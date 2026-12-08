@@ -1,0 +1,55 @@
+# Backlog mestre
+
+**Estado inicial:** planejamento. Todos os itens são BACKLOG/IDEA; nenhum está READY ou IN PROGRESS.
+
+## P0 — Fundação e controles
+| ID | Item | Resultado | Dependência |
+|---|---|---|---|
+| ICS-001 | Definir casos de uso internos prioritários | Fluxo inicial e resultado claros | — |
+| ICS-002 | Especificar arquitetura modular e contratos | Fronteiras documentadas | 001 |
+| ICS-003 | Threat model e classificação de dados | Riscos e controles identificados | 001 |
+| ICS-004 | Orçamento/limites por tarefa de IA | Custos, retries, timeouts e concorrência delimitados | 002 |
+| ICS-005 | Registro de evidências e proveniência | Recomendações rastreáveis | 002 |
+| ICS-006 | Aprovação humana e auditoria | Nenhuma ação externa sem autorização | 003 |
+| ICS-007 | Logs, métricas e traces mínimos | Execuções diagnosticáveis | 002 |
+
+## P1 — Inteligência e produção
+| ID | Item | Resultado | Dependência |
+|---|---|---|---|
+| ICS-101 | Comparador de nichos | Critérios, fontes e incerteza | 005 |
+| ICS-102 | Mapa de dores, desejos e objeções | Problemas priorizados por evidência | 101 |
+| ICS-103 | Análise de concorrência | Ofertas e diferenciais comparados | 101 |
+| ICS-104 | Ficha/scorecard de produto | Candidato avaliado | 005 |
+| ICS-105 | Modelo de margem e custos | Margem estimada com premissas | 104 |
+| ICS-106 | Avaliação de logística/devoluções | Riscos e lacunas visíveis | 104 |
+| ICS-107 | Brief, ângulos e ganchos | Ideias vinculadas a público/evidência | 104 |
+| ICS-108 | Roteiro curto e cenas | Conteúdo estruturado | 107 |
+| ICS-109 | Adaptação por canal/formato | Variantes adequadas | 108 |
+| ICS-110 | Evals editoriais e factualidade | Regressões detectadas | 005,108 |
+| ICS-111 | Produção em lote com limites | Reuso sem custo descontrolado | 004,108 |
+
+## P2 — Distribuição e conversão
+| ID | Item | Resultado | Dependência |
+|---|---|---|---|
+| ICS-201 | Calendário editorial | Planejamento de ativos | 109 |
+| ICS-202 | Conectores oficiais | Integração permitida e auditável | 003,006 |
+| ICS-203 | Links e tracking | Origem/resultado atribuíveis | 201 |
+| ICS-204 | Ofertas e afiliados | Ofertas e comissões registradas | 104 |
+| ICS-205 | Funis e landing pages | Caminho até conversão | 203 |
+| ICS-206 | Aprovação de publicação | Autorização e histórico | 006,202 |
+
+## P3 — Expansão
+| ID | Item | Resultado | Dependência |
+|---|---|---|---|
+| ICS-301 | Criador assistido de e-books/low-ticket | Conteúdo baseado em pesquisa | 101,110 |
+| ICS-302 | Esteira de produtos | Ofertas complementares | 204 |
+| ICS-303 | UGC/avatar/influenciador sintético | Ativos com consentimento/transparência | 003,110 |
+| ICS-304 | Biblioteca de ativos | Reuso e versionamento | 111 |
+| ICS-305 | Analytics de desempenho | Métricas de conteúdo/campanha/negócio | 007,203 |
+| ICS-306 | Preparação SaaS multi-tenant | Isolamento, billing e suporte | Evidência de demanda externa |
+
+## Ideias para pesquisa futura
+Formatos POV/UGC; biblioteca de prompts versionada; prospecção UGC sem disparos; análise de comentários como sinal de demanda; comparação afiliado/marca própria/marketplace/dropshipping; geração de produtos digitais a partir de problemas validados.
+
+## Descartado ou bloqueado
+Compra de seguidores/engajamento artificial; bypass de limites ou scraping não autorizado; depoimentos/provas sociais fabricados; clonagem de identidade/voz sem consentimento e direitos documentados.
