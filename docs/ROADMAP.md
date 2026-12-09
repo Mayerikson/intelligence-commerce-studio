@@ -33,3 +33,18 @@ Documento complementar: [ICS-AGENTIC-CONTENT-ROADMAP.md](ICS-AGENTIC-CONTENT-ROA
 - **DEFERRED:** squads, runtime multiagente, publicação/prospecção/compra autônomas e SaaS público.
 
 A extensão complementa as fases oficiais sem antecipar distribuição, operação autônoma ou implementação.
+
+
+## Execução no portfólio — 2027
+
+- [ ] Proteger uma alocação-base de 12 horas semanais para ICS.
+- [ ] Direcionar pelo menos metade do tempo a descoberta de clientes, oferta, conteúdo comercial, distribuição, vendas e análise — não apenas programação.
+- [ ] Definir uma hipótese comercial e um resultado principal por semana.
+- [ ] Registrar leads, conversas qualificadas, propostas, vendas pagas, reembolsos, custos variáveis e margem de contribuição.
+- [ ] Registrar diariamente horas planejadas/realizadas, evidência e tarefas deslocadas.
+- [ ] Exigir trade-off explícito para cada nova tarefa que entre em execução.
+- [ ] Revisar mensalmente o progresso para a meta atribuída de R$ 3.500/mês em dezembro de 2027, sem tratar a meta como previsão ou garantia.
+
+Contrato comum: [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). Compromissos específicos: [Portfolio Execution Commitments 2027](PORTFOLIO-EXECUTION-COMMITMENTS-2027.md).
+
+**Gate de execução:** READY exige hipótese, público, escopo, evidência, orçamento, dependências e critério de aceite; progresso comercial é medido por evidência de cliente e resultado econômico, não por volume de código.
