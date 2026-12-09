@@ -24,6 +24,7 @@ Este repositório contém exclusivamente documentação de produto, arquitetura 
 - [Requisitos](docs/PRODUCT-REQUIREMENTS.md)
 - [Arquitetura proposta](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Agentic Content & Commerce Roadmap](docs/ICS-AGENTIC-CONTENT-ROADMAP.md)
 - [Backlog mestre](backlog/BACKLOG.md)
 - [Governança de IA](docs/AI-GOVERNANCE.md)
 - [Segurança](docs/SECURITY-STANDARD.md)
@@ -43,3 +44,6 @@ Alternativos: `DEFERRED`, `REJECTED`.
 - Clonagem de pessoa real sem autorização verificável.
 - Scraping que viole termos, controles de acesso ou privacidade.
 - Editor de vídeo completo.
+
+## Evolução documental — Agentic Content & Commerce
+A proposta [ICS Agentic Content & Commerce Roadmap](docs/ICS-AGENTIC-CONTENT-ROADMAP.md) detalha Market Intelligence, Product Intelligence, Content Engine, GPEC, biblioteca versionada de frameworks/Skills, evals, Bounded Efficiency, Explainability e Observability. É planejamento complementar; não autoriza implementação nem altera os gates de aprovação vigentes.
