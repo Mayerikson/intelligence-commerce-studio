@@ -25,6 +25,7 @@ Este repositório contém exclusivamente documentação de produto, arquitetura 
 - [Arquitetura proposta](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Agentic Content & Commerce Roadmap](docs/ICS-AGENTIC-CONTENT-ROADMAP.md)
+- [Agentic Commerce Opportunities 2027](docs/AGENTIC-COMMERCE-OPPORTUNITIES-2027.md)
 - [Backlog mestre](backlog/BACKLOG.md)
 - [Governança de IA](docs/AI-GOVERNANCE.md)
 - [Segurança](docs/SECURITY-STANDARD.md)
@@ -42,13 +43,11 @@ Alternativos: `DEFERRED`, `REJECTED`.
 - Publicação autônoma em redes sociais.
 - Compra automática ou gestão autônoma de mídia.
 - Clonagem de pessoa real sem autorização verificável.
-- Scraping que viole termos, controles de acesso ou privacidade.
+- Scraping que viole termos de plataforma, controles de acesso ou privacidade.
 - Editor de vídeo completo.
 
 ## Evolução documental — Agentic Content & Commerce
 A proposta [ICS Agentic Content & Commerce Roadmap](docs/ICS-AGENTIC-CONTENT-ROADMAP.md) detalha Market Intelligence, Product Intelligence, Content Engine, GPEC, biblioteca versionada de frameworks/Skills, evals, Bounded Efficiency, Explainability e Observability. É planejamento complementar; não autoriza implementação nem altera os gates de aprovação vigentes.
 
-
 ## Execução no portfólio 2027
-
 O ICS é a prioridade comercial principal, com alocação-base de 12 horas semanais. Consulte [Portfolio Execution Commitments 2027](PORTFOLIO-EXECUTION-COMMITMENTS-2027.md) e o contrato comum [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). A regra é priorizar evidência de clientes, ofertas, vendas e margem; novas funcionalidades não substituem validação comercial sem trade-off explícito.
