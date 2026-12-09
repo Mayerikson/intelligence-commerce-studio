@@ -53,3 +53,16 @@ Formatos POV/UGC; biblioteca de prompts versionada; prospecção UGC sem disparo
 
 ## Descartado ou bloqueado
 Compra de seguidores/engajamento artificial; bypass de limites ou scraping não autorizado; depoimentos/provas sociais fabricados; clonagem de identidade/voz sem consentimento e direitos documentados.
+
+## P4 — Agentic Content & Commerce (proposta documental)
+Documento: [docs/ICS-AGENTIC-CONTENT-ROADMAP.md](../docs/ICS-AGENTIC-CONTENT-ROADMAP.md).
+- ICS-401 Definir contratos de Market Opportunity Brief, Product Scorecard e Content Brief.
+- ICS-402 Versionar framework GPEC e rubrica de avaliação.
+- ICS-403 Criar registry de frameworks/Skills com proveniência, licença, validade e versão.
+- ICS-404 Definir schema de evidências, claims, hipóteses e incertezas.
+- ICS-405 Definir budgets, métricas, eventos e critérios de abstenção por workflow.
+- ICS-406 Criar fixtures e baseline para Market Intelligence, Product Intelligence e Content Engine.
+- ICS-407 Comparar baseline com Few-shot e Skills especializadas.
+- ICS-408 Avaliar integração de tracking/analytics com dados autorizados.
+- ICS-409 Avaliar módulos especializados; agentes separados apenas com ganho demonstrado.
+**Aceite:** fontes permitidas; claims rastreáveis; cálculos reproduzíveis; rubricas versionadas; custo/latência dentro de limites; revisão humana; sem ações externas automáticas. Itens propostos, não implementados.
