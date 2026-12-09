@@ -22,3 +22,14 @@ REVIEW → DONE: testes/evals, segurança, observabilidade e homologação concl
 
 ## Explicitamente adiados
 SaaS público, multi-tenancy completo e billing; publicação autônoma; compra automática e mídia paga autônoma; clone de pessoa sem consentimento/direitos; editor proprietário completo; rede de agentes sem necessidade comprovada.
+
+## Extensão proposta — Agentic Content & Commerce Roadmap
+Documento complementar: [ICS-AGENTIC-CONTENT-ROADMAP.md](ICS-AGENTIC-CONTENT-ROADMAP.md).
+
+- **P0:** contratos de Market Opportunity Brief, Product Scorecard e Content Brief; rubrica GPEC; proveniência e limites.
+- **P1:** primeiro workflow interno assistido, com evidências, cálculos determinísticos e revisão humana.
+- **P2:** tracking e analytics com dados autorizados; experimentos controlados.
+- **P3:** módulos/Skills especializados; agentes separados somente se evals demonstrarem ganho.
+- **DEFERRED:** squads, runtime multiagente, publicação/prospecção/compra autônomas e SaaS público.
+
+A extensão complementa as fases oficiais sem antecipar distribuição, operação autônoma ou implementação.
