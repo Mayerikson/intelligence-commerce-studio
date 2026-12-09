@@ -66,3 +66,14 @@ Documento: [docs/ICS-AGENTIC-CONTENT-ROADMAP.md](../docs/ICS-AGENTIC-CONTENT-ROA
 - ICS-408 Avaliar integração de tracking/analytics com dados autorizados.
 - ICS-409 Avaliar módulos especializados; agentes separados apenas com ganho demonstrado.
 **Aceite:** fontes permitidas; claims rastreáveis; cálculos reproduzíveis; rubricas versionadas; custo/latência dentro de limites; revisão humana; sem ações externas automáticas. Itens propostos, não implementados.
+
+
+## P5 — Portfolio Execution Control integration (2027)
+Documento específico: [docs/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md](../docs/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md). Contrato transversal: [PIA PEC](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md).
+- ICS-501 Definir compromisso semanal e resultado comercial principal.
+- ICS-502 Registrar capacidade planejada versus horas reais.
+- ICS-503 Adicionar check-in diário com evidências de clientes, ofertas e vendas.
+- ICS-504 Criar scorecard semanal do funil e margem de contribuição.
+- ICS-505 Sinalizar scope creep e mudanças de prioridade sem trade-off.
+- ICS-506 Produzir relatório mensal de progresso da meta comercial.
+**Aceite:** alocação-base de 12h/semana; ≥50% do tempo em trabalho de mercado/cliente/oferta/venda/análise; evidência de vendas e margem; sem despesas pagas sem caixa e aprovação; nenhum compromisso novo desloca outro silenciosamente.
