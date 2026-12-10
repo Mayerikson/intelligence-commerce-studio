@@ -48,3 +48,7 @@ A extensão complementa as fases oficiais sem antecipar distribuição, operaç�
 Contrato comum: [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). Compromissos específicos: [Portfolio Execution Commitments 2027](PORTFOLIO-EXECUTION-COMMITMENTS-2027.md).
 
 **Gate de execução:** READY exige hipótese, público, escopo, evidência, orçamento, dependências e critério de aceite; progresso comercial é medido por evidência de cliente e resultado econômico, não por volume de código.
+
+## Distribution & Commerce — OpenPost evaluation record
+
+The OpenPost candidate is governed by [OPENPOST-ADOPTION-DECISION.md](OPENPOST-ADOPTION-DECISION.md) and the existing [Commerce & Content Distribution Opportunities 2027](COMMERCE-CONTENT-DISTRIBUTION-OPPORTUNITIES-2027.md). This remains a Phase 4 evaluation item, not an implementation authorization or a reason to advance distribution before the upstream commercial/content workflow is validated.
