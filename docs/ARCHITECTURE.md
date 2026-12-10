@@ -1,52 +1,51 @@
-# Architecture — ICS MVP 001
+# Architecture — proposta lógica, não implementada
 
-**Status:** approved target architecture; not implemented.
+## Direção
+Monólito modular inicialmente, com limites de domínio claros e interfaces de integração. Evitar microserviços prematuros. Separar orquestração de IA, evidências, ativos e integrações por contratos explícitos.
 
-## Direction
+## Módulos
+1. Market Intelligence
+2. Product Intelligence
+3. Content Engine
+4. Distribution Engine
+5. Commerce Engine
+6. Analytics Engine
 
-Start with an internal single-workspace modular monolith for ICS. Avoid premature microservices. OpenPost is a separate upstream application. No public SaaS or multi-tenant billing in MVP 001.
+## Capacidades transversais
+Identity & Access; Evidence Registry; AI Orchestration; Evaluation; Observability; Policy & Approval.
 
-## System boundaries
+## Fluxo de referência
+Brief/hipótese → pesquisa autorizada → registro de evidências → análise/recomendação → aprovação da oportunidade → geração de conteúdo → avaliação automática → revisão humana → distribuição autorizada → métricas observadas.
 
-### ICS — source of truth for commercial workflow
-1. Product Intelligence: product candidates, scorecards, evidence and eligibility.
-2. Content Engine: content briefs, scripts, scene plans, captions, disclosures and asset provenance.
-3. Approval & Policy: version-bound human approval and audit history.
-4. Commerce: affiliate link metadata and authorized result imports.
-5. Analytics: social and commerce metrics with provenance and limitations.
+## Contratos conceituais
+- `Evidence`: origem, referência, tipo, data, locator, licença/termos conhecidos e hash quando aplicável.
+- `Observation`: valor, unidade, janela temporal, origem, qualidade e limitações.
+- `Recommendation`: conclusão, critérios, evidências, incerteza, dados faltantes e validade.
+- `GenerationRun`: tarefa, modelo/provedor, versão de prompt, tokens/custo, duração, status e artefatos.
+- `Approval`: ator, decisão, escopo, timestamp e justificativa.
+- `ContentAsset`: objetivo, público, canal, versão, alegações e evidências.
+- `Experiment`: hipótese, variantes, métrica primária, janela e resultado.
 
-### OpenPost — external distribution service
-- Media library, channel variants, calendar and supported publishing workflows.
-- Separate database, media storage, secrets and upgrade lifecycle.
-- ICS communicates through documented API/SDK only.
-- No shared database and no direct dependency on internal OpenPost schema.
+## Preparação para SaaS
+Evitar pressupor usuário global único nos contratos. Reservar conceito de workspace/owner quando isso não gerar complexidade desnecessária. Não implementar isolamento multi-tenant completo até existir decisão comercial, threat model e requisitos de privacidade definidos.
 
-## MVP data flow
+## Integrações
+Adapters para IA, pesquisa, armazenamento e plataformas. Domínios não devem depender diretamente de SDKs de fornecedores. Redes sociais e marketplaces via APIs oficiais, scopes mínimos e políticas vigentes.
 
-Product candidate → evidence-backed scorecard → approved product → content brief/package → factual/rights evaluation → human approval → OpenPost draft → explicit publish approval → platform result → affiliate report import → contribution report.
+## Decisões em aberto
+Stack/runtime; banco e armazenamento de mídia; workflow/filas; provedores de IA; autenticação/autorização; hospedagem/observabilidade; fontes e permissões de dados. Exigir ADRs após requisitos da fase 0.
 
-## Core contracts
 
-- Evidence: source, URL/ref, type, collected_at, locator, terms/license known, quality and limitations.
-- ProductCandidate: marketplace, listing, seller, price/time, ratings/time, commission/source, eligibility, shipping/returns and risk.
-- ProductScore: rubric version, criterion scores, weights, missing evidence, total and confidence.
-- ContentPackage: product ID, audience/problem, hooks, script, scene plan, voice-over, caption, CTA, disclosure, claims/evidence, asset rights, channel variants and version hash.
-- Approval: actor, timestamp, version hash, destination, decision and reason.
-- DistributionJob: OpenPost ID, destination, status, idempotency key, timestamps and provider result.
-- AffiliateOutcome: program, product/link/content IDs, reporting window, clicks, attributed orders, approved/cancelled orders, pending/approved/paid commission and source.
+## Approved MVP 001 architecture addendum (2026-12-10)
 
-## Hosting
-
-- Browser-only access for owner.
-- Cloud-hosted ICS and OpenPost, separate services and data stores.
-- Oracle Cloud Always Free is preferred only if capacity is available and usage remains within free eligibility.
-- If no free capacity, stop; no paid fallback without approval.
-- HTTPS, least privilege, persistent storage, backup/restore, secret management and audit logs required before production use.
-
-## AI orchestration
-
-Adapters to model providers. Each workflow declares cost/call/time/retry limits and stop conditions. Keep calculations deterministic. External content and tool outputs are untrusted data. No agent can approve or publish on behalf of the owner.
-
-## Non-goals
-
-Public SaaS, multi-tenant isolation, billing, proprietary scheduler/editor, full marketplace APIs, autonomous scraping, autonomous publishing, paid media, autonomous purchase or unrestricted agent teams.
+- ICS is an internal single-workspace modular monolith; no public SaaS or multi-tenant billing.
+- OpenPost is a separate service with its own database, media storage, secrets and release lifecycle.
+- The owner accesses both through a browser; no local installation.
+- Integration uses a documented OpenPost API/SDK adapter; first milestone is draft creation only.
+- Product evidence, scorecards, content packages, approvals and affiliate outcomes belong to ICS.
+- OpenPost social metrics do not establish marketplace orders or commissions.
+- Human approval is bound to content version/hash and destination; material edits invalidate approval.
+- Affiliate results come from authorized affiliate dashboards/exports/API, with manual CSV import as initial fallback.
+- Oracle Always Free is conditional on actual free capacity; no paid fallback without explicit owner approval.
+- Deployment requires HTTPS, persistent data/media, backup/restore, least privilege and secrets outside Git/logs.
+- See [MVP-001-SCOPE.md](MVP-001-SCOPE.md) for contracts, boundaries and acceptance criteria.
