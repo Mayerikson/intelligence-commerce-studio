@@ -38,4 +38,17 @@
 Segurança por padrão; segredos fora do Git/logs; proveniência; limites de orçamento/latência/tentativas; logs estruturados e correlação; testes de contrato, regressão, evals e segurança; exportabilidade; troca de provedor de IA.
 
 ## Fora do escopo aprovado
-Implementação nesta etapa; infraestrutura e deploy; banco de produção; integrações reais; multi-tenancy operacional e billing; agentes com autonomia irrestrita.
+SaaS público; multi-tenancy operacional e billing; quatro integrações completas de marketplace no primeiro release; publicação, compras ou mensagens autônomas; mídia paga; editor proprietário; scraping que viole termos; agentes com autonomia irrestrita.
+
+
+## MVP 001 — critérios funcionais adicionais
+
+- O fluxo mínimo deve funcionar para um nicho, um programa de afiliados e um canal elegível antes de expandir.
+- Scorecards e recomendações devem mostrar evidências, data, rubrica e campos UNKNOWN.
+- Pacotes de conteúdo devem incluir ganchos, roteiro, cenas, narração, legenda, CTA, disclosure, claims e proveniência dos ativos.
+- Aprovação deve estar vinculada ao hash/versão do conteúdo e destino.
+- OpenPost deve receber um draft; publicação exige confirmação humana separada.
+- Retries de distribuição devem ser idempotentes e reconciliados antes de qualquer repetição.
+- Importação de resultados deve distinguir cliques, pedidos atribuídos, pedidos aprovados/cancelados e comissão pendente/aprovada/paga.
+- Dashboard não pode misturar views sociais com atribuição de vendas.
+- Ver escopo e testes de aceite em [MVP-001-SCOPE.md](MVP-001-SCOPE.md).

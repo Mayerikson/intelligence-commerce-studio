@@ -34,3 +34,18 @@ Adapters para IA, pesquisa, armazenamento e plataformas. Domínios não devem de
 
 ## Decisões em aberto
 Stack/runtime; banco e armazenamento de mídia; workflow/filas; provedores de IA; autenticação/autorização; hospedagem/observabilidade; fontes e permissões de dados. Exigir ADRs após requisitos da fase 0.
+
+
+## Approved MVP 001 architecture addendum (2026-12-10)
+
+- ICS is an internal single-workspace modular monolith; no public SaaS or multi-tenant billing.
+- OpenPost is a separate service with its own database, media storage, secrets and release lifecycle.
+- The owner accesses both through a browser; no local installation.
+- Integration uses a documented OpenPost API/SDK adapter; first milestone is draft creation only.
+- Product evidence, scorecards, content packages, approvals and affiliate outcomes belong to ICS.
+- OpenPost social metrics do not establish marketplace orders or commissions.
+- Human approval is bound to content version/hash and destination; material edits invalidate approval.
+- Affiliate results come from authorized affiliate dashboards/exports/API, with manual CSV import as initial fallback.
+- Oracle Always Free is conditional on actual free capacity; no paid fallback without explicit owner approval.
+- Deployment requires HTTPS, persistent data/media, backup/restore, least privilege and secrets outside Git/logs.
+- See [MVP-001-SCOPE.md](MVP-001-SCOPE.md) for contracts, boundaries and acceptance criteria.

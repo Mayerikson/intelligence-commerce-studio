@@ -91,3 +91,22 @@ Plano operacional: [experiments/affiliate-pilot-001/README.md](../experiments/af
 | [#10](https://github.com/Mayerikson/intelligence-commerce-studio/issues/10) | P1 | Medir funil, comissões e decidir próximo ciclo | Relatório de 14 dias com dados atribuídos |
 
 **Status:** planejamento preparado; não marcar tarefas como DONE até haver evidência. O nicho casa/cozinha/organização é uma hipótese inicial, não uma decisão de mercado comprovada.
+
+
+## P0 — MVP 001 implementation (approved 2026-12-10)
+
+Scope: [docs/MVP-001-SCOPE.md](../docs/MVP-001-SCOPE.md). Cross-agent handoff: [HANDOFF.md](../HANDOFF.md).
+
+| Issue | Item | Acceptance |
+|---|---|---|
+| [#6](https://github.com/Mayerikson/intelligence-commerce-studio/issues/6) | Compare niches and approve niche | Dated evidence and owner-approved niche |
+| [#7](https://github.com/Mayerikson/intelligence-commerce-studio/issues/7) | Validate affiliate program eligibility/rules | At least one accessible program and official current terms |
+| [#12](https://github.com/Mayerikson/intelligence-commerce-studio/issues/12) | Deploy OpenPost separately on free cloud | HTTPS, persistence, backup/restore, security verified; no paid resource |
+| [#13](https://github.com/Mayerikson/intelligence-commerce-studio/issues/13) | Build ICS MVP 001 vertical slice | Product score → content package → approval → OpenPost draft → results import; tests pass |
+
+P1 after the vertical slice:
+- #8 score the first 10 products with actual program data.
+- #9 produce up to 10 faceless videos with verified rights/claims and approval.
+- #10 measure clicks, attributed/approved/cancelled orders and commissions for 14 days after the first approved publication.
+
+Do not close or mark work DONE based only on documentation. Require implementation evidence and acceptance tests.

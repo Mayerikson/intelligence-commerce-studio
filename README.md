@@ -1,7 +1,7 @@
 # Intelligence Commerce Studio
 
-**Status:** planejamento aprovado; implementação não iniciada  
-**Versão documental:** 0.1.0  
+**Status:** escopo do MVP 001 aprovado; implementação não iniciada  
+**Versão documental:** 0.3.0  
 **Modelo inicial:** ferramenta interna, preparada para futura evolução SaaS  
 **Repositório:** independente do Biblr
 
@@ -14,7 +14,7 @@ Organizar inteligência de mercado, validação de produtos, produção de conte
 - Construir módulos desacoplados sobre um núcleo compartilhado.
 - Não automatizar publicação, compra, gasto com anúncios ou contato comercial sem autorização explícita.
 - Aplicar Bounded Efficiency, Explainability e Observability desde a primeira capacidade técnica.
-- Não iniciar implementação até a fundação estar especificada e aprovada.
+- Implementação autorizada somente dentro do escopo aprovado em docs/MVP-001-SCOPE.md, preservando os gates de segurança e aprovação humana.
 
 ## Estado atual
 Este repositório contém documentação de produto, arquitetura proposta, roadmap, backlog e governança. A aplicação executável ainda não foi iniciada. O primeiro experimento comercial interno foi organizado como **ICS Affiliate Pilot 001**, com hipótese inicial no nicho de utilidades práticas para casa/cozinha/organização, operação faceless e orçamento incremental de R$ 0. Consulte [o plano do piloto](experiments/affiliate-pilot-001/README.md).
@@ -65,3 +65,15 @@ A proposta [ICS Agentic Content & Commerce Roadmap](docs/ICS-AGENTIC-CONTENT-ROA
 
 ## Execução no portfólio 2027
 O ICS é a prioridade comercial principal, com alocação-base de 12 horas semanais. Consulte [Portfolio Execution Commitments 2027](PORTFOLIO-EXECUTION-COMMITMENTS-2027.md) e o contrato comum [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). A regra é priorizar evidência de clientes, ofertas, vendas e margem; novas funcionalidades não substituem validação comercial sem trade-off explícito.
+
+
+## MVP 001 — Affiliate Engine (escopo aprovado em 2026-12-10)
+
+O primeiro MVP executará um fluxo completo e restrito: oportunidade de produto → scorecard com evidências → pacote de conteúdo faceless → aprovação humana → rascunho no OpenPost → publicação autorizada → importação de resultados de afiliados.
+
+- OpenPost será uma aplicação separada, com banco e mídia próprios.
+- O proprietário acessará tudo pelo navegador; não haverá instalação local.
+- Oracle Cloud Always Free é apenas a opção preferencial, condicionada à disponibilidade real de recursos gratuitos.
+- O orçamento incremental continua em R$ 0; não autorizar upgrades ou serviços pagos por inferência.
+
+Documentação oficial do escopo: [MVP 001](docs/MVP-001-SCOPE.md), [HANDOFF](HANDOFF.md) e [protocolo obrigatório de handoff](docs/HANDOFF-PROTOCOL.md).

@@ -51,7 +51,7 @@ Contrato comum: [Portfolio Execution Control (PIA)](https://github.com/Mayerikso
 
 ## Distribution & Commerce — OpenPost evaluation record
 
-The OpenPost candidate is governed by [OPENPOST-ADOPTION-DECISION.md](OPENPOST-ADOPTION-DECISION.md) and the existing [Commerce & Content Distribution Opportunities 2027](COMMERCE-CONTENT-DISTRIBUTION-OPPORTUNITIES-2027.md). This remains a Phase 4 evaluation item, not an implementation authorization or a reason to advance distribution before the upstream commercial/content workflow is validated.
+OpenPost adoption is approved for the bounded ICS MVP 001 as a separate service, conditional on free cloud capacity, license/security review and verification of the exact social-channel capability. It does not authorize autonomous publishing or paid infrastructure. See [OPENPOST-ADOPTION-DECISION.md](OPENPOST-ADOPTION-DECISION.md).
 
 
 ## Experimento comercial interno — ICS Affiliate Pilot 001 (2026-12-10)
@@ -68,3 +68,18 @@ Este piloto é uma validação comercial manual e assistida, não uma autorizaç
 **Gate de saída:** evidência rastreável de publicação, cliques, pedidos atribuídos, vendas aprovadas, comissões e cancelamentos; decisão documentada de continuar, ajustar ou trocar nicho. Visualizações isoladas não comprovam vendas.
 
 Plano e templates: [experiments/affiliate-pilot-001/README.md](../experiments/affiliate-pilot-001/README.md). Issues: #6 nicho, #7 elegibilidade, #8 produtos, #9 conteúdo, #10 mensuração.
+
+
+## Approved delivery slice — MVP 001
+
+The owner approved the MVP scope in [MVP-001-SCOPE.md](MVP-001-SCOPE.md). The earlier phase sequencing is retained as the broader product roadmap; this narrow vertical slice is the authorized first implementation:
+
+1. Evidence-backed product candidate and deterministic scorecard.
+2. Sourced faceless content package.
+3. Version-bound human approval.
+4. OpenPost draft creation through a documented API/SDK adapter.
+5. Explicit approval before schedule/publication.
+6. Affiliate report import and reconciliation.
+7. Minimal dashboard showing source, reporting window and unknown values.
+
+The first real test starts with one eligible affiliate program and one eligible social channel. Four-marketplace integrations, SaaS, autonomous publication and paid spend remain deferred.

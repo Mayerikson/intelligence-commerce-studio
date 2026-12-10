@@ -89,3 +89,10 @@ The 2027 commitments document currently contains conflicting December gross mont
 Success is not views alone. A valid report separates reach and views; clicks; attributed orders; approved orders; commission accrued; commission paid; cancellations/returns; incremental costs; net contribution after applicable costs/taxes.
 
 If views are high but clicks are low, review the content/product fit and CTA. If clicks are high but orders are low, review price, listing, seller trust and delivery. If orders are attributed but commissions are cancelled, investigate the program rules and product quality. Do not scale based on unapproved commissions.
+
+
+## MVP 001 integration
+
+The approved implementation scope is [ICS MVP 001 — Affiliate Engine](../../docs/MVP-001-SCOPE.md). OpenPost is the separate distribution service. The initial real-world loop is limited to one eligible affiliate program and one eligible social channel. ICS creates a draft first; public publication requires explicit human approval. The 14-day measurement window starts only after the first approved publication.
+
+Current cross-agent continuity record: [HANDOFF.md](../../HANDOFF.md).
