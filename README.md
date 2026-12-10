@@ -1,67 +1,66 @@
 # Intelligence Commerce Studio
 
-**Status:** planejamento aprovado; implementação não iniciada  
-**Versão documental:** 0.1.0  
-**Modelo inicial:** ferramenta interna, preparada para futura evolução SaaS  
-**Repositório:** independente do Biblr
+**Status:** MVP 001 scope approved; implementation not started  
+**Document version:** 0.3.0  
+**Operating model:** internal-first, single workspace, cloud/browser-only  
+**Budget:** R$ 0 incremental cash spend; paid resources require explicit approval  
+**Repository:** independent from Biblr
 
-## Propósito
-Organizar inteligência de mercado, validação de produtos, produção de conteúdo e operações de Social Commerce em um fluxo mensurável e governado por evidências.
+## Purpose
 
-## Decisões fundamentais
-- Começar como ferramenta interna; não assumir prematuramente custos e complexidade de um SaaS multi-tenant.
-- Projetar fronteiras e contratos que permitam evolução futura para multiusuário/multiempresa.
-- Construir módulos desacoplados sobre um núcleo compartilhado.
-- Não automatizar publicação, compra, gasto com anúncios ou contato comercial sem autorização explícita.
-- Aplicar Bounded Efficiency, Explainability e Observability desde a primeira capacidade técnica.
-- Não iniciar implementação até a fundação estar especificada e aprovada.
+Operate a measurable affiliate-commerce workflow: research product opportunities, score offers, create sourced faceless content, review and approve it, distribute through OpenPost, and reconcile attributed affiliate outcomes.
 
-## Estado atual
-Este repositório contém documentação de produto, arquitetura proposta, roadmap, backlog e governança. A aplicação executável ainda não foi iniciada. O primeiro experimento comercial interno foi organizado como **ICS Affiliate Pilot 001**, com hipótese inicial no nicho de utilidades práticas para casa/cozinha/organização, operação faceless e orçamento incremental de R$ 0. Consulte [o plano do piloto](experiments/affiliate-pilot-001/README.md).
+## Approved MVP
 
-## Documentos
-- [Visão do produto](docs/PRODUCT-VISION.md)
-- [Requisitos](docs/PRODUCT-REQUIREMENTS.md)
-- [Arquitetura proposta](docs/ARCHITECTURE.md)
+The official first release is [ICS MVP 001 — Affiliate Engine](docs/MVP-001-SCOPE.md). It is a narrow end-to-end workflow, not a broad SaaS build.
+
+- ICS owns market/product intelligence, content briefs, approvals, affiliate links and business analytics.
+- OpenPost runs independently as the distribution/content-operations layer.
+- Access is through a browser; no local software installation is required.
+- Oracle Cloud Always Free is the preferred hosting candidate only if free capacity is actually available.
+- Human approval remains mandatory before external publication and other material actions.
+- First pilot starts with one affiliate program and one eligible social channel.
+
+## Current status
+
+No ICS application code, Oracle VM, OpenPost deployment, social connection, public post, attributed order or commission has been verified yet. See [PROJECT-STATUS.md](PROJECT-STATUS.md) and [HANDOFF.md](HANDOFF.md).
+
+## Documents
+
+- [MVP 001 scope, schedule and profitability gates](docs/MVP-001-SCOPE.md)
+- [Current cross-agent handoff](HANDOFF.md)
+- [Mandatory handoff protocol](docs/HANDOFF-PROTOCOL.md)
+- [Project status](PROJECT-STATUS.md)
+- [Product vision](docs/PRODUCT-VISION.md)
+- [Product requirements](docs/PRODUCT-REQUIREMENTS.md)
+- [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Agentic Content & Commerce Roadmap](docs/ICS-AGENTIC-CONTENT-ROADMAP.md)
-- [Agentic Commerce Opportunities 2027](docs/AGENTIC-COMMERCE-OPPORTUNITIES-2027.md)
-- [Backlog mestre](backlog/BACKLOG.md)
-- [Governança de IA](docs/AI-GOVERNANCE.md)
-- [Segurança](docs/SECURITY-STANDARD.md)
-- [Observabilidade](docs/OBSERVABILITY-STANDARD.md)
-- [Padrão de avaliação](docs/EVALUATION-STANDARD.md)
-- [Registro de fontes](docs/SOURCES-REGISTER.md)
-- [ICS Affiliate Pilot 001 — plano de execução](experiments/affiliate-pilot-001/README.md)
-- [Pesquisa e seleção de nicho](experiments/affiliate-pilot-001/NICHE-RESEARCH.md)
-- [Plano do experimento de 14 dias](experiments/affiliate-pilot-001/EXECUTION-PLAN.md)
-- [Scorecard de produtos](experiments/affiliate-pilot-001/PRODUCT-SCORECARD.md)
-- [Playbook de conteúdo faceless](experiments/affiliate-pilot-001/CONTENT-PLAYBOOK.md)
-- [Prontidão dos programas de afiliados](experiments/affiliate-pilot-001/PLATFORM-READINESS.md)
+- [Master backlog](backlog/BACKLOG.md)
+- [AI governance](docs/AI-GOVERNANCE.md)
+- [Security standard](docs/SECURITY-STANDARD.md)
+- [Observability standard](docs/OBSERVABILITY-STANDARD.md)
+- [OpenPost adoption decision](docs/OPENPOST-ADOPTION-DECISION.md)
+- [Affiliate Pilot 001](experiments/affiliate-pilot-001/README.md)
+- [Niche research](experiments/affiliate-pilot-001/NICHE-RESEARCH.md)
+- [14-day execution plan](experiments/affiliate-pilot-001/EXECUTION-PLAN.md)
+- [Product scorecard](experiments/affiliate-pilot-001/PRODUCT-SCORECARD.md)
+- [Faceless content playbook](experiments/affiliate-pilot-001/CONTENT-PLAYBOOK.md)
+- [Affiliate platform readiness](experiments/affiliate-pilot-001/PLATFORM-READINESS.md)
 - [ADR-001](docs/architecture-decisions/ADR-001-internal-first-saas-ready.md)
 
-## Estados do backlog
-`IDEA` → `BACKLOG` → `READY` → `IN PROGRESS` → `REVIEW` → `DONE`  
-Alternativos: `DEFERRED`, `REJECTED`.
+## Core decisions
 
-## Primeiro experimento comercial — Affiliate Pilot 001
-- Modelo: afiliados de marketplaces; sem estoque, fabricação ou compra de amostras.
-- Plataformas-alvo: Shopee, TikTok Shop, Mercado Livre e Amazon, condicionadas à elegibilidade e às regras vigentes.
-- Formato: perfil novo, vídeos verticais faceless, narração e edição.
-- Hipótese inicial de nicho: utilidades práticas para casa, cozinha e organização; sujeita a comparação com beleza e acessórios tecnológicos.
-- Orçamento incremental: R$ 0; sem mídia paga, ferramentas pagas ou compras de produtos.
-- Execução assistida: publicação e ações externas somente após revisão e aprovação humana.
+- Build internal-first; defer public SaaS, multi-tenancy and billing.
+- Use a modular monolith for ICS; keep OpenPost as a separate service with its own database and media.
+- Integrate through documented APIs/SDKs, never by sharing internal databases.
+- Preserve evidence provenance, explainability, bounded efficiency and observability.
+- No scraping that violates terms, fake claims, unlicensed assets or autonomous external actions.
+- No paid hosting, API, ads, tools, subscriptions or contractor costs without explicit owner approval.
 
-## Não objetivos iniciais
-- SaaS público e billing multi-tenant.
-- Publicação autônoma em redes sociais.
-- Compra automática ou gestão autônoma de mídia.
-- Clonagem de pessoa real sem autorização verificável.
-- Scraping que viole termos de plataforma, controles de acesso ou privacidade.
-- Editor de vídeo completo.
+## Affiliate Pilot 001
 
-## Evolução documental — Agentic Content & Commerce
-A proposta [ICS Agentic Content & Commerce Roadmap](docs/ICS-AGENTIC-CONTENT-ROADMAP.md) detalha Market Intelligence, Product Intelligence, Content Engine, GPEC, biblioteca versionada de frameworks/Skills, evals, Bounded Efficiency, Explainability e Observability. É planejamento complementar; não autoriza implementação nem altera os gates de aprovação vigentes.
+The initial commercial experiment is marketplace affiliate marketing for third-party products, faceless content with voice-over/editing, a new profile and R$ 0 incremental budget. Home/kitchen/organization remains a provisional niche candidate until issues #6 and #7 are resolved. See the pilot documents for rules and gates.
 
-## Execução no portfólio 2027
-O ICS é a prioridade comercial principal, com alocação-base de 12 horas semanais. Consulte [Portfolio Execution Commitments 2027](PORTFOLIO-EXECUTION-COMMITMENTS-2027.md) e o contrato comum [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). A regra é priorizar evidência de clientes, ofertas, vendas e margem; novas funcionalidades não substituem validação comercial sem trade-off explícito.
+## Handoff rule
+
+Every meaningful milestone and every transfer to another AI/developer MUST update [HANDOFF.md](HANDOFF.md) following [HANDOFF-PROTOCOL.md](docs/HANDOFF-PROTOCOL.md). The repository, not chat history, is the source of truth.

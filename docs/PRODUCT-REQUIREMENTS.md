@@ -1,41 +1,51 @@
-# Product Requirements — planejamento
+# Product Requirements — ICS MVP 001
 
-## MI — Market Intelligence
-- Comparar nichos, subnichos, públicos, problemas e desejos.
-- Registrar critérios e pontuações justificadas.
-- Armazenar fontes, data de coleta, cobertura e limitações.
-- Produzir relatório comparativo; não declarar demanda comprovada sem dados.
-
-## PI — Product Intelligence
-- Registrar candidatos a produto e atributos relevantes.
-- Avaliar utilidade, clareza do benefício, preço, avaliações, disponibilidade, compatibilidade e potencial de demonstração.
-- Modelar custo, comissão, frete, taxas, devoluções e margem quando houver dados.
-- Sinalizar dados ausentes e riscos; não inventar margem nem fornecedor.
+## MI / PI — Product and Market Intelligence
+- Compare niches and audience problems using dated, permitted sources.
+- Store candidate product/listing, seller, price/time, rating/review count/time, commission/source, eligibility, shipping/returns, rights and risk.
+- Use a deterministic, versioned weighted scorecard.
+- Mark unavailable information UNKNOWN; never infer commission or margin.
+- Keep supply of affiliate offers, views, search interest and sales as distinct evidence types.
 
 ## CE — Content Engine
-- Gerar conceitos, ganchos, roteiros, cenas, legendas e CTAs.
-- Suportar conteúdo educativo, demonstração, comparação, relacionamento e oferta.
-- Adaptar formato e linguagem por plataforma sem prometer alcance.
-- Preservar fatos, características do produto e alegações autorizadas.
-- Avaliar automaticamente e exigir revisão humana antes de uso externo.
+- Generate a content brief, hooks, script, scene plan, voice-over text, captions, CTA and disclosure.
+- Link factual claims to evidence and record media provenance/rights.
+- Support faceless original content.
+- Never claim personal testing or experience unless verified.
+- Apply bounded model calls/time/cost and evaluate output before review.
 
-## DE — Distribution Engine
-- Planejar calendário e preparar ativos para canais autorizados.
-- Futuras integrações apenas via APIs oficiais e permissões aplicáveis.
-- Publicação automatizada desabilitada por padrão; aprovação explícita e auditoria obrigatórias.
+## Approval & Policy
+- Human approval required before any external publication, message, purchase, account change or spending.
+- Approval binds to content version/hash, destination and time window.
+- Material edits invalidate approval.
+- Keep an audit record of actor, time, decision and reason.
 
-## CO — Commerce Engine
-- Organizar ofertas, links rastreáveis, afiliados, leads e funis.
-- Não executar pagamentos, compras, mensagens ou gastos de mídia sem confirmação e autorização.
-- Registrar origem e validade das informações comerciais.
+## Distribution
+- OpenPost is a separate external distribution service.
+- ICS creates drafts through documented API/SDK after integration validation.
+- Scheduling/publication requires a second explicit approval.
+- Idempotency and status reconciliation prevent duplicate posts.
+- Manual native publishing is the fallback where provider API permissions are unavailable.
 
-## AN — Analytics Engine
-- Correlacionar campanhas, conteúdos e resultados com fontes autorizadas.
-- Diferenciar métricas observadas de estimativas.
-- Mostrar atribuição incompleta e limitações dos dados.
+## Commerce
+- Store affiliate link metadata and associate it with product/content IDs.
+- Import metrics only from authorized affiliate dashboards, exports or APIs.
+- Initially allow manual CSV/data entry.
+- Separate clicks, attributed orders, approved orders, cancellations, pending commission, approved commission and paid commission.
 
-## Requisitos não funcionais
-Segurança por padrão; segredos fora do Git/logs; proveniência; limites de orçamento/latência/tentativas; logs estruturados e correlação; testes de contrato, regressão, evals e segurança; exportabilidade; troca de provedor de IA.
+## Analytics
+- Minimal dashboard: product pipeline, content/approval status, publication state and affiliate outcomes.
+- Every metric has source and reporting window.
+- Distinguish observed values, estimates and unknowns.
+- OpenPost social analytics is not the source of truth for marketplace sales.
 
-## Fora do escopo aprovado
-Implementação nesta etapa; infraestrutura e deploy; banco de produção; integrações reais; multi-tenancy operacional e billing; agentes com autonomia irrestrita.
+## Non-functional requirements
+- Private single workspace; browser-only access.
+- Secrets outside Git, prompts and logs.
+- Least privilege, HTTPS, backup/restore and auditability.
+- Versioned evidence, rubrics, prompts and content.
+- Tests for score calculations, approval invalidation, idempotency, permissions and import reconciliation.
+- Exportability and provider adapters.
+
+## Deferred
+Public SaaS, multi-tenant billing, four complete marketplace integrations, autonomous posting, autonomous purchases/DMs, paid media, proprietary editor, scraping that violates terms and unbounded multi-agent runtime.

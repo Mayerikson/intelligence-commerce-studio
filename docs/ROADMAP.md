@@ -1,70 +1,45 @@
 # Roadmap
 
-**Status:** proposto; nenhuma fase de implementação iniciada. Fases são gates, não prazos prometidos.
+**Status:** MVP 001 scope approved; implementation not started. Gates are acceptance criteria, not promised dates.
 
-| Fase | Objetivo | Entregáveis | Gate de saída |
+| Phase | Objective | Deliverables | Exit gate |
 |---|---|---|---|
-| 0. Fundação | Validar escopo e governança | Visão, requisitos, arquitetura, ADRs, threat model, critérios de aceitação | Escopo e riscos aprovados |
-| 1. Market Intelligence | Descobrir oportunidades | Nichos, dores, audiência, concorrência e evidências | Recomendações reproduzíveis e auditáveis |
-| 2. Product Intelligence | Avaliar produtos | Ficha, demanda, margem, logística e risco | Decisão sustentada por dados suficientes |
-| 3. Content Engine | Produzir e avaliar conteúdo | Brief, ganchos, roteiros, cenas, variações e evals | Qualidade aceita em casos de referência e revisão humana |
-| 4. Distribution & Commerce | Conectar conteúdo a canais e ofertas | Calendário, conectores autorizados, tracking e funis | Integrações conformes e ações aprovadas/auditadas |
-| 5. Analytics & Expansion | Aprender com resultados | Métricas, atribuição, e-books/low-ticket e expansão | Dados reais justificam expansão |
+| 0. Cloud foundation | Browser-only, secure and persistent hosting | Oracle Always Free VM if available; HTTPS; backups; OpenPost separate deployment | Free resources verified, restore tested, no secrets in Git |
+| 1. Product Intelligence | Find and evaluate affiliate products | Evidence-backed product records and deterministic scorecard | One niche, one program, enough evidence for a product decision |
+| 2. Content Engine | Produce faceless content packages | Brief, hooks, script, scene plan, voice-over, captions, disclosure and provenance | Claims supported, assets licensed, human review passed |
+| 3. Approval & Distribution | Safely prepare and publish content | Version-bound approval, OpenPost draft adapter, status reconciliation | One verified draft and one approved test post; duplicate-safe |
+| 4. Commerce & Measurement | Reconcile commercial results | Affiliate links, authorized report import, funnel and commission dashboard | Clicks/orders/approved commissions/cancellations separated |
+| 5. Repeatability & Expansion | Prove economics before expansion | Additional products/channels, experiments and contribution analysis | Repeatable contribution-positive outcomes justify expansion |
 
-## Sequência
-Fase 0 → 1 → 2 → 3. Fases 4 e 5 avançam após validar o fluxo de oportunidade até conteúdo. Segurança, Bounded Efficiency, Explainability e Observability são transversais desde a primeira implementação.
+## MVP execution sequence
 
-## Promoção de backlog
-IDEA → BACKLOG: problema claro e alinhamento à visão.  
-BACKLOG → READY: escopo, dependências, riscos, evidências e aceitação definidos.  
-READY → IN PROGRESS: capacidade e prioridade aprovadas.  
-REVIEW → DONE: testes/evals, segurança, observabilidade e homologação concluídos.
+1. Complete niche/program evidence gates (#6 and #7).
+2. Deploy OpenPost independently on free cloud resources if available (#12).
+3. Implement the ICS thin vertical slice (#13).
+4. Integrate ICS → OpenPost draft only; retain manual publishing fallback.
+5. Verify one eligible program and one social channel.
+6. Run a 14-day measurement window from the first approved post.
+7. Expand only after reliability and commercial evidence.
 
-## Explicitamente adiados
-SaaS público, multi-tenancy completo e billing; publicação autônoma; compra automática e mídia paga autônoma; clone de pessoa sem consentimento/direitos; editor proprietário completo; rede de agentes sem necessidade comprovada.
+## Promotion of backlog
 
-## Extensão proposta — Agentic Content & Commerce Roadmap
-Documento complementar: [ICS-AGENTIC-CONTENT-ROADMAP.md](ICS-AGENTIC-CONTENT-ROADMAP.md).
+IDEA → BACKLOG: problem and alignment clear.  
+BACKLOG → READY: scope, dependencies, risks, evidence and acceptance defined.  
+READY → IN PROGRESS: capacity and priority approved.  
+REVIEW → DONE: tests/evals, security, observability and owner acceptance completed.
 
-- **P0:** contratos de Market Opportunity Brief, Product Scorecard e Content Brief; rubrica GPEC; proveniência e limites.
-- **P1:** primeiro workflow interno assistido, com evidências, cálculos determinísticos e revisão humana.
-- **P2:** tracking e analytics com dados autorizados; experimentos controlados.
-- **P3:** módulos/Skills especializados; agentes separados somente se evals demonstrarem ganho.
-- **DEFERRED:** squads, runtime multiagente, publicação/prospecção/compra autônomas e SaaS público.
+## Explicitly deferred
 
-A extensão complementa as fases oficiais sem antecipar distribuição, operação autônoma ou implementação.
+Public SaaS, multi-tenant billing, four complete marketplace APIs, autonomous publishing, autonomous purchases, paid media, autonomous DMs, proprietary video editor, unbounded multi-agent runtime, scraping that violates terms, and predictive revenue claims.
 
+## Portfolio execution
 
-## Execução no portfólio — 2027
+The existing planning baseline is approximately 12 hours/week. Protect commercial work—customer/product research, offer preparation, content, distribution, sales and analysis—rather than allowing infrastructure/programming to consume the entire allocation. Record actual time and evidence in the portfolio control workflow.
 
-- [ ] Proteger uma alocação-base de 12 horas semanais para ICS.
-- [ ] Direcionar pelo menos metade do tempo a descoberta de clientes, oferta, conteúdo comercial, distribuição, vendas e análise — não apenas programação.
-- [ ] Definir uma hipótese comercial e um resultado principal por semana.
-- [ ] Registrar leads, conversas qualificadas, propostas, vendas pagas, reembolsos, custos variáveis e margem de contribuição.
-- [ ] Registrar diariamente horas planejadas/realizadas, evidência e tarefas deslocadas.
-- [ ] Exigir trade-off explícito para cada nova tarefa que entre em execução.
-- [ ] Revisar mensalmente o progresso para a meta atribuída de R$ 3.500/mês em dezembro de 2027, sem tratar a meta como previsão ou garantia.
+## OpenPost
 
-Contrato comum: [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). Compromissos específicos: [Portfolio Execution Commitments 2027](PORTFOLIO-EXECUTION-COMMITMENTS-2027.md).
+OpenPost adoption is approved only as a bounded, separate distribution service for MVP 001, conditional on free hosting, security, license and target-platform capability checks. See [OPENPOST-ADOPTION-DECISION.md](OPENPOST-ADOPTION-DECISION.md) and issue #12.
 
-**Gate de execução:** READY exige hipótese, público, escopo, evidência, orçamento, dependências e critério de aceite; progresso comercial é medido por evidência de cliente e resultado econômico, não por volume de código.
+## Handoff
 
-## Distribution & Commerce — OpenPost evaluation record
-
-The OpenPost candidate is governed by [OPENPOST-ADOPTION-DECISION.md](OPENPOST-ADOPTION-DECISION.md) and the existing [Commerce & Content Distribution Opportunities 2027](COMMERCE-CONTENT-DISTRIBUTION-OPPORTUNITIES-2027.md). This remains a Phase 4 evaluation item, not an implementation authorization or a reason to advance distribution before the upstream commercial/content workflow is validated.
-
-
-## Experimento comercial interno — ICS Affiliate Pilot 001 (2026-12-10)
-
-Este piloto é uma validação comercial manual e assistida, não uma autorização para antecipar a implementação da aplicação ou integrações automáticas.
-
-- **Modelo:** afiliados de marketplaces; sem estoque, produto próprio, compra de amostras ou mídia paga.
-- **Formato:** novo perfil faceless, com narração e edição.
-- **Nicho candidato:** utilidades práticas para casa/cozinha/organização; hipótese provisória a comparar com beleza e acessórios tecnológicos.
-- **Canais/programas:** Shopee, TikTok Shop, Mercado Livre e Amazon, conforme elegibilidade, regras e disponibilidade de mídia.
-- **Ciclo:** 14 dias após a primeira publicação aprovada; 10 produtos avaliados e até 10 vídeos originais.
-- **Orçamento:** R$ 0 incremental.
-
-**Gate de saída:** evidência rastreável de publicação, cliques, pedidos atribuídos, vendas aprovadas, comissões e cancelamentos; decisão documentada de continuar, ajustar ou trocar nicho. Visualizações isoladas não comprovam vendas.
-
-Plano e templates: [experiments/affiliate-pilot-001/README.md](../experiments/affiliate-pilot-001/README.md). Issues: #6 nicho, #7 elegibilidade, #8 produtos, #9 conteúdo, #10 mensuração.
+Every meaningful milestone and every cross-agent transfer must update root [HANDOFF.md](../HANDOFF.md) according to [HANDOFF-PROTOCOL.md](HANDOFF-PROTOCOL.md).

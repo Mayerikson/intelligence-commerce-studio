@@ -1,91 +1,46 @@
 # ICS Affiliate Pilot 001
 
 **Snapshot:** 2026-12-10  
-**Repository:** Mayerikson/intelligence-commerce-studio  
 **Status:** planned; no accounts, posts, sales or commissions verified yet.  
 **Operating mode:** internal-first, assisted, manual approval.  
-**Incremental budget:** R$ 0.
+**Incremental budget:** R$ 0.  
+**MVP:** [ICS MVP 001 — Affiliate Engine](../../docs/MVP-001-SCOPE.md).
 
-## 1. Owner-approved direction
+## Owner-approved direction
+- Affiliate marketing for third-party marketplace products.
+- No own product, inventory, manufacturing, sample purchase or fulfillment in this first pilot.
+- Target programs: Shopee, TikTok Shop, Mercado Livre and Amazon, subject to actual eligibility.
+- New faceless profile with voice-over and editing.
+- No paid ads, subscriptions, APIs, samples or contractors.
+- Human approval before external publication or other consequential actions.
 
-- Business model: affiliate marketing for third-party marketplace products.
-- No own product, inventory, manufacturing, sample purchase or fulfillment in this pilot.
-- Target marketplaces/programs: Shopee, TikTok Shop, Mercado Livre and Amazon.
-- New social profile; faceless content with voice-over and editing.
-- Niche selection delegated to research; no niche is treated as validated until the comparison and owner gate are complete.
-- No paid ads, subscriptions, API spend or contractor expense.
-- Human approval before publishing, messaging or any external action.
+## Niche candidate
+Practical home, kitchen and organization utilities is the provisional candidate. Compare against beauty/personal care and simple tech accessories before owner approval. This is not a validated or guaranteed profitable niche.
 
-## 2. Preliminary niche recommendation
+## MVP workflow
+1. Research niche and program eligibility.
+2. Score product candidates with source dates and actual commission data.
+3. Create an original faceless content package.
+4. Review claims, disclosure, link and asset rights.
+5. Approve a specific content version and destination.
+6. Create a draft in OpenPost; publish only after explicit confirmation.
+7. Import authorized affiliate results and separate attributed/approved/cancelled orders and paid commissions.
 
-**Candidate:** practical home, kitchen and organization utilities.
+## Pilot limits
+- Score up to 10 candidates; create content for the best 3–5 after eligibility/rights checks.
+- Start with one approved program and one eligible social channel.
+- Up to 10 original videos in the first cycle.
+- 14-day measurement starts only after the first approved post.
+- Views are not sales; OpenPost analytics is not affiliate attribution.
 
-Why it is the strongest first hypothesis for this format:
-- Practical home/kitchen products can be explained with a visible problem → demonstration → benefit structure without requiring a presenter on camera.
-- A recent 30-day affiliate-offer dataset showed Home & Decoration as the largest classified offer category (23.3%). This is supply of affiliate offers, not sales demand.
-- Recent sampled affiliate videos/offers included kitchen and cleaning utilities with high view counts. These are content attention signals, not attributed orders.
-- Product selection can cover a broad range of low/mid ticket items across marketplaces.
+## Issues
+- #6 niche selection.
+- #7 program eligibility.
+- #8 product shortlist.
+- #9 content production.
+- #10 measurement.
+- #12 OpenPost deployment.
+- #13 MVP vertical slice.
 
-**Alternatives to compare:** beauty/personal care and simple tech accessories. Beauty has strong visual content potential but higher claim/trust risk; tech has comparison potential but more compatibility, warranty and obsolescence risk.
-
-The final niche decision must use the scorecard in [NICHE-RESEARCH.md](NICHE-RESEARCH.md), native platform signals, current commission tables and the owner's approval. The preliminary recommendation may be overturned.
-
-## 3. Commercial workflow
-
-1. Research niche and demand signals.
-2. Verify account/program eligibility and rules.
-3. Select and score products using real affiliate-panel data.
-4. Create original faceless content with voice-over and editing.
-5. Review claims, disclosure, media rights and links.
-6. Publish manually on approved channels.
-7. Record clicks, attributed orders, approved commissions, cancellations and paid commissions.
-8. Decide continue / adjust / switch based on evidence.
-
-## 4. First 14-day cycle
-
-The 14-day clock starts only after:
-- niche and account identity are approved;
-- at least one affiliate program has approved the account;
-- links and disclosure have been tested;
-- the first content is approved and published.
-
-Target deliverables: 10 product scorecards, up to 10 original videos, one new brand profile, daily measurement and a final decision memo. Do not promise a sales count before there is baseline data.
-
-## 5. Platform sequence
-
-- **Shopee:** apply and verify eligibility, public profile requirements, approved link generation and current rules.
-- **Mercado Livre:** apply as affiliate; distinguish affiliate link program from creator/video campaign eligibility.
-- **TikTok Shop:** verify creator permissions. Official policy currently describes minimum age and follower requirements, with a pilot path for new creators; verify the account's actual eligibility and limits in the Creator Center.
-- **Amazon:** build public original content and verify site/social eligibility. The current Associates help page states three qualifying sales within 180 days for review; do not treat application as guaranteed approval.
-
-See [PLATFORM-READINESS.md](PLATFORM-READINESS.md).
-
-## 6. Operating guardrails
-
-- Disclose affiliate/commercial relationship clearly near the link and as required by each program and applicable rules.
-- Do not claim personal testing, ownership or experience if the product was not tested.
-- Do not invent product benefits, ratings, sales volume, discounts, scarcity, price or commission.
-- Use seller/platform media only when its program terms grant the required right; otherwise use original assets or properly licensed material.
-- Do not download/repost creator content without permission.
-- Do not scrape, bypass platform controls, buy engagement or spam comments/DMs.
-- No health, safety or performance claims beyond reliable product evidence.
-- Do not publish automatically; human approval is required.
-- Keep affiliate credentials and personal identity documents out of GitHub, content briefs and logs.
-
-## 7. GitHub execution queue
-
-- [#6 — Compare niches and approve the commercial hypothesis](https://github.com/Mayerikson/intelligence-commerce-studio/issues/6)
-- [#7 — Verify eligibility and rules of the four affiliate programs](https://github.com/Mayerikson/intelligence-commerce-studio/issues/7)
-- [#8 — Select and score the first 10 products](https://github.com/Mayerikson/intelligence-commerce-studio/issues/8)
-- [#9 — Produce and test 10 original faceless videos](https://github.com/Mayerikson/intelligence-commerce-studio/issues/9)
-- [#10 — Measure funnel, commissions and decide the next cycle](https://github.com/Mayerikson/intelligence-commerce-studio/issues/10)
-
-## 8. Unresolved portfolio decision
-
-The 2027 commitments document currently contains conflicting December gross monthly target figures: R$ 5,000 in its Mission section and R$ 3,500 in its commercial scorecard. This pilot does not choose between them. The owner must confirm the portfolio target before it is used as an official operating KPI.
-
-## 9. Definition of success
-
-Success is not views alone. A valid report separates reach and views; clicks; attributed orders; approved orders; commission accrued; commission paid; cancellations/returns; incremental costs; net contribution after applicable costs/taxes.
-
-If views are high but clicks are low, review the content/product fit and CTA. If clicks are high but orders are low, review price, listing, seller trust and delivery. If orders are attributed but commissions are cancelled, investigate the program rules and product quality. Do not scale based on unapproved commissions.
+## Safety and governance
+Do not claim personal testing, invent price/commission/stock, reuse unlicensed media, scrape against terms, buy engagement or publish without human approval. Keep all credentials and identity documents out of GitHub.

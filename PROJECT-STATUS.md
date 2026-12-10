@@ -1,36 +1,52 @@
 # Project Status
 
-- Projeto: Intelligence Commerce Studio
-- Versão documental: 0.2.0 (planejamento do piloto)
-- Data: 2026-12-10
-- Direção comercial: internal-first, SaaS-ready
-- Etapa: preparação do primeiro experimento comercial interno — ICS Affiliate Pilot 001
-- Aplicação executável: NÃO INICIADA
-- Integrações de marketplace: NÃO INICIADAS
-- Perfis sociais: AINDA NÃO CRIADOS
-- Programas de afiliados: elegibilidade/cadastro a validar
-- Orçamento incremental autorizado: R$ 0
-- Formato: conteúdo faceless com narração e edição
-- Nicho candidato: utilidades práticas para casa, cozinha e organização
-- Status da hipótese: PROVISÓRIA — precisa de comparação e validação
-- Backlog do piloto: issues #6–#10
+- Project: Intelligence Commerce Studio
+- Document version: 0.3.0
+- Status: MVP 001 scope APPROVED; implementation NOT STARTED
+- Last updated: 2026-12-10
+- Commercial direction: internal-first affiliate operation
+- Access model: browser-only; no local installation for owner
+- Incremental cash budget: R$ 0
+- Preferred hosting candidate: Oracle Cloud Always Free, conditional on account/region capacity; no paid upgrade authorized
+- Distribution layer: OpenPost, separate self-hosted service; deployment not started
+- MVP: product scorecard → sourced faceless content → human approval → OpenPost draft → approved publication → affiliate result reconciliation
+- Niche: home/kitchen/organization provisional; not validated
+- Affiliate programs: Shopee, TikTok Shop, Mercado Livre and Amazon targeted; eligibility not confirmed
+- Application code: not started
+- Oracle VM: not provisioned/verified
+- OpenPost deployment: not deployed
+- Social accounts: not connected
+- Sales/commissions: none verified
 
-## Próximos gates
-1. Comparar casa/cozinha, beleza/cuidados pessoais e acessórios tecnológicos com scorecard e evidências recentes (issue #6).
-2. Validar elegibilidade, regras, comissões e direitos de mídia dos quatro programas (issue #7).
-3. Aprovar nicho e subnicho; somente depois escolher nome/identidade do perfil.
-4. Selecionar dez produtos com dados dos painéis e listings (issue #8).
-5. Produzir dez peças originais e publicar manualmente após aprovação (issue #9).
-6. Medir funil e comissões por 14 dias a partir da primeira publicação aprovada (issue #10).
+## Priority order
 
-## Limites atuais
-- Nenhum produto será comprado para o piloto.
-- Nenhum anúncio pago, assinatura ou API paga.
-- Nenhum vídeo/imagem de terceiros será reutilizado sem direito ou autorização aplicável.
-- Não alegar teste pessoal, resultado, preço, disponibilidade ou comissão sem evidência.
-- Nenhuma publicação, mensagem, compra ou ação externa autônoma.
-- O piloto não comprova ainda vendas, margem, audiência ou elegibilidade de programas.
-- O produto próprio Cachos Livres fica fora do primeiro experimento afiliado; pode ser reavaliado depois.
+1. Resolve niche and program eligibility evidence (#6 and #7).
+2. Provision only Oracle Always Free resources if actually available; stop if paid capacity is required.
+3. Deploy OpenPost independently with HTTPS, persistent storage and tested backup/restore (#12).
+4. Build ICS MVP vertical slice: product scorecard, content package, approval gate and minimal dashboard (#13).
+5. Integrate ICS to create OpenPost drafts; verify one eligible social channel.
+6. Publish one human-approved test and import affiliate results.
+7. Run the 14-day measurement cycle after first approved publication.
 
-## Decisões de portfólio pendentes
-Os documentos de compromissos 2027 contêm divergência entre meta mensal bruta de R$ 5.000 (seção Mission) e R$ 3.500 (seção 2027 commercial scorecard). Não escolher uma delas por inferência; solicitar confirmação do owner antes de usar como meta oficial.
+## Delivery estimate
+
+Planning estimate at approximately 12 hours/week with AI-assisted development:
+- Oracle VM readiness: 1–5 working days or longer if verification/capacity blocks.
+- OpenPost deployment after VM readiness: 1–3 working days.
+- ICS vertical slice: 2–3 weeks.
+- Draft adapter/reconciliation: 1–2 weeks.
+- QA/first controlled post: 3–5 working days.
+- Overall: 4–6 calendar weeks after a usable VM; 6–10+ weeks if account, cloud capacity, OAuth or learning blockers occur. Not a commitment.
+
+## Commercial status
+
+No profitability has been demonstrated. Use actual paid/approved commissions, cancellations, taxes, direct costs and owner time. The project is not to be described as profitable until the economic viability gates in [MVP-001-SCOPE.md](docs/MVP-001-SCOPE.md) are met.
+
+## Governance
+
+- Human approval required before external publication, messaging, purchases, account changes or spending.
+- No paid resources without explicit owner approval.
+- No credentials, tokens, personal documents or secrets in GitHub.
+- OpenPost is separate; do not embed/copy its source.
+- No autonomous scraping or unsupported claims.
+- Update HANDOFF.md at every milestone and transfer.

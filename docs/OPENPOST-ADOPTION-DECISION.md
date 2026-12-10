@@ -1,96 +1,64 @@
-# OpenPost Adoption — Evaluation Record
+# OpenPost Adoption — MVP 001 Decision
 
-**Recorded:** 2026-12-09  
-**Status:** candidate for evaluation; no implementation, deployment, account connection, or publishing authorization.  
-**Strategic placement:** Distribution & Commerce (Phase 4), after the Market Intelligence → Product Intelligence → Content Engine workflow is validated.
+**Decision date:** 2026-12-10  
+**Status:** APPROVED FOR BOUNDED MVP ADOPTION; deployment not started.  
+**Role:** separate self-hosted distribution/content-operations service.  
+**Condition:** R$ 0 incremental budget; Oracle Always Free capacity must be verified; no paid fallback without explicit approval.
 
 ## 1. Decision
 
-Evaluate OpenPost before building a proprietary social publisher. Treat it as an external distribution system behind an adapter/contract, not as a new ICS core module and not as a replacement for the ICS offer, evidence, content, approval, and commercial measurement workflows.
+Use [getopenpost/openpost](https://github.com/getopenpost/openpost) as the distribution layer for ICS MVP 001. Do not copy, merge or embed OpenPost's source code into the ICS repository. Keep its application, database, media storage, secrets and release lifecycle separate.
 
-The existing ICS discovery register already identifies OpenPost as a P1 feasibility candidate. This record makes the evaluation gates explicit; it does not promote the item to READY or IN PROGRESS.
+ICS owns product intelligence, evidence, content briefs, approvals, affiliate links and business outcomes. OpenPost owns supported channel publishing operations, media handling, calendar and social metrics.
 
-Upstream reference: https://github.com/getopenpost/openpost
+## 2. Preconditions before deployment
 
-## 2. Upstream facts checked
+- Re-check current upstream release, deployment docs, security advisories and API/SDK contracts.
+- Pin a reviewed release; do not deploy a floating latest tag.
+- Review AGPL-3.0 obligations for the intended self-hosted/network use, modifications and distribution model. Do not assume a separate service removes all license obligations; obtain legal review if modifying or offering a network service.
+- Verify Oracle account, region and actual Always Free compute availability. Only provision resources explicitly marked free.
+- If free capacity is unavailable, stop and present alternatives; never enable paid usage without owner approval.
+- Deploy with HTTPS, persistent database/media storage, strong unique secrets, least privilege, firewall, updates, backups and a tested restore.
+- Do not connect social accounts until deployment security and exact provider permissions are checked.
 
-Readme and license were inspected on 2026-12-09:
-- OpenPost describes post composition, platform-specific variants, calendar/queues, media library, analytics, AI-assisted writing, and automation interfaces.
-- Its README lists API, SDK, CLI, MCP, and n8n as integration surfaces.
-- The README lists several social networks, while explicitly warning that posting formats, inbox capabilities, and analytics vary by platform.
-- Some integrations may require provider app approval or publicly reachable media URLs.
-- The repository's LICENSE file contains GNU Affero General Public License v3 (AGPL-3.0).
-- The repository includes a Docker Compose example using the published container image, a configurable port, an environment file, and a persistent media volume.
+## 3. Integration boundary
 
-These are upstream repository statements and files, not independent verification of current platform API eligibility, hosted-service terms, security posture, or compatibility with ICS accounts.
+- Use documented OpenPost HTTP API/SDK; MCP may support operator workflows but is not a runtime dependency for ICS.
+- Never share databases or depend on OpenPost internal schema.
+- First integration milestone is create/update draft only.
+- Schedule/publish requires explicit human approval bound to content version, destination and intended time.
+- Use idempotency and reconcile asynchronous job/result status before retries.
+- Keep manual native-platform publishing as fallback.
+- Affiliate clicks, attributed orders and commissions remain sourced from marketplace affiliate dashboards/authorized exports, not OpenPost analytics.
 
-## 3. Responsibility boundaries
+## 4. Platform constraints
 
-| Concern | System of responsibility |
-|---|---|
-| Market research, evidence, offer and margin | ICS |
-| Content brief, claims, brand and editorial evaluation | ICS |
-| Approved source media produced by Biblr, where applicable | Biblr |
-| Calendar, channel-specific post composition and scheduling | OpenPost candidate |
-| Final approval to publish | Human owner / authorized operator |
-| Leads, sales, attribution and contribution margin | ICS, using authorized data |
-| Cross-project policy, access boundaries and shared capability oversight | PIA / institutional governance |
+Capability must be verified on the exact account and current provider rules:
+- TikTok Direct Post may require app review and is not automatically available to apps only publishing to an operator's own/team accounts; inbox/manual path may be required.
+- TikTok Shop product tagging is not implied by social post publishing.
+- Instagram professional account type and permissions may be required; Shopping tags are separate.
+- YouTube public upload may require OAuth verification/audit.
+- Do not mark a channel as integrated until a real test is completed.
 
-OpenPost must not become the source of truth for offers, prices, customer records, claims, or commercial outcomes. ICS must not depend on OpenPost's internal database schema.
+## 5. MVP deployment gates
 
-## 4. Evaluation sequence
+1. Oracle free VM and networking verified.
+2. OpenPost pinned release deployed separately.
+3. HTTPS, persistent storage and media URL verified.
+4. Backup and restore test passed.
+5. Admin/workspace protected with MFA/strong auth where available.
+6. Social account connected only after explicit owner approval.
+7. ICS creates a draft without publishing.
+8. Approval and idempotent publication workflow verified before public posts.
 
-### O0 — Requirements and feasibility (P1 discovery)
-- Select one real offer, brand, channel, and account type.
-- Verify official platform API support, required scopes, app review, rate limits, media constraints, and terms.
-- Verify OpenPost's current release, deployment requirements, upgrade path, backup/restore, security controls, and supported integration interface.
-- Review AGPL-3.0 implications for the intended self-hosting, modification, network operation, and distribution model with appropriate legal advice.
-- Estimate infrastructure, storage, media egress, maintenance, and operator time.
-- Document unsupported features and manual fallbacks.
+## 6. Upstream references
 
-### O1 — Isolated internal pilot (after approval)
-- Use a non-production or low-risk workspace and one authorized account.
-- Connect no customer or client account without explicit authorization.
-- Test draft creation, media attachment, scheduling, approval, publish result, status reconciliation, cancellation, retry, and audit history.
-- Verify that content edits invalidate prior approval where relevant.
-- Test backup and restore before storing important assets.
+- https://github.com/getopenpost/openpost
+- https://github.com/getopenpost/openpost/releases
+- https://openpo.st/docs/self-hosting
+- https://openpo.st/docs/automate/api
+- https://openpo.st/docs/mcp/chatgpt
 
-### O2 — Controlled adapter (only after O1 passes)
-- Integrate through a documented API/SDK/MCP surface that is verified for the selected use case.
-- Use least-privilege credentials and a dedicated integration identity where supported.
-- Exchange versioned content packages and stable IDs; do not share databases.
-- Keep publishing approval outside the model and outside the scheduler.
-- Reconcile outcomes before retrying an ambiguous publication to prevent duplicates.
+## 7. Status vocabulary
 
-### O3 — Measured expansion
-Expand to another channel or brand only when the first pilot demonstrates reliability, acceptable cost, and measurable operational benefit. Review attribution quality before optimizing for reach or engagement.
-
-## 5. Human approval and safety
-
-No autonomous publication, external messaging, prospecting, purchase, paid-media spend, offer/price change, or account-permission change is authorized by this document.
-
-Every publication approval must identify the content version/hash, destination account/channel, intended time window, and approving actor. A material change to content or destination requires a new approval.
-
-Do not bypass CAPTCHA, access controls, provider limits, app review, or platform terms. Do not place credentials in prompts, content packages, logs, or Git.
-
-## 6. Acceptance criteria
-
-A future adoption decision requires:
-- documented compatibility for the exact target account and channel;
-- license review completed for the intended operating model;
-- threat model and data-flow review;
-- least-privilege credentials and revocation procedure;
-- tested backup/restore and upgrade/rollback plan;
-- idempotent publication and reliable status reconciliation;
-- auditable human approval;
-- measured cost and time saved;
-- a documented manual fallback.
-
-## 7. Relationship to existing ICS planning
-
-This record supplements:
-- `docs/ROADMAP.md` — Phase 4, Distribution & Commerce;
-- `docs/COMMERCE-CONTENT-DISTRIBUTION-OPPORTUNITIES-2027.md` — OpenPost feasibility candidate;
-- `docs/ICS-AGENTIC-CONTENT-ROADMAP.md` — approval, observability, bounded efficiency, and evaluation gates.
-
-It does not change the ICS-first commercial priority, the 12-hour weekly planning allocation, or the rule that validated customer and revenue evidence takes precedence over infrastructure work.
+This decision approves bounded adoption as the target architecture. It does not mean OpenPost is deployed, accounts are connected, APIs are approved, or any post has been published.
