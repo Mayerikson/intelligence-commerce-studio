@@ -42,3 +42,11 @@ New features and product ideas go to the idea inbox. They do not enter implement
 Progress means customer evidence, validated offers, paid conversions, improved margin or a workflow that measurably reduces delivery time. More modules, agents, prompts or code are not success by themselves.
 
 See the PIA repository's docs/PORTFOLIO-EXECUTION-CONTROL.md for the common operating rules.
+
+## 2026-12-10 — Affiliate Pilot 001 operating addendum
+
+The owner selected third-party marketplace affiliate marketing as the first commercial experiment: new faceless profile, voice-over/editing, Shopee, TikTok Shop, Mercado Livre and Amazon as target programs, and BRL 0 incremental budget. This supersedes the earlier assumption that the first experiment would sell an owned digital product. Owned products remain a later option; Cachos Livres is not the first pilot.
+
+The 14-day test clock starts only after niche approval, program eligibility, affiliate link validation and first approved publication. The pilot's provisional niche is practical home/kitchen/organization utilities, subject to evidence-based comparison and owner approval. No paid ads, paid tools, sample purchases or autonomous external actions.
+
+**Open target conflict:** the Mission section above says BRL 5,000 gross monthly in December 2027, while the commercial scorecard says BRL 3,500. This addendum intentionally does not choose one. Owner confirmation is required before treating either as the official portfolio target.

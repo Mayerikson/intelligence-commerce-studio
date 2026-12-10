@@ -102,3 +102,14 @@ Do not scale paid media or paid APIs from vanity metrics or unverified attributi
 - No new development branch or implementation solely because a tool is trending.
 
 **Current decision:** keep this as a discovery and prioritization document. The next commercial proof remains more important than building a broad publisher or adding agents.
+
+
+## 9. Affiliate Pilot 001 — first commercial test
+
+Owner direction (2026-12-10): marketplace affiliate model, products from third-party sellers, no owned inventory/product creation in this pilot; new faceless profile with voice-over and editing; Shopee, TikTok Shop, Mercado Livre and Amazon as target programs; incremental budget BRL 0.
+
+Candidate niche: practical home, kitchen and organization utilities. Compare with beauty/personal care and tech accessories before final approval. Do not confuse affiliate-offer volume or video views with sales demand.
+
+Pilot design: 10 scored product candidates, up to 10 original vertical videos, manual/human-approved posting, 14-day measurement from first approved publication. Track clicks, attributed orders, approved commissions, cancellations and paid commissions separately.
+
+No paid media, paid subscriptions, sample purchases, autonomous posting, scraping, fake reviews or unlicensed seller/creator footage. See [Affiliate Pilot 001](../experiments/affiliate-pilot-001/README.md) and issues #6–#10.

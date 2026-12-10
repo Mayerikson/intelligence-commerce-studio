@@ -18,3 +18,22 @@ Os materiais recebidos são referências de ideias e práticas ensinadas; não s
 
 ## Proveniência futura
 Registrar arquivo, página/seção ou URL, data de consulta, trecho, licença/termos conhecidos e classificar conclusão como observação, inferência ou hipótese.
+
+
+## Public market and platform sources — Affiliate Pilot 001 (consulted 2026-12-10)
+
+| Source | Observation used | Limitation |
+|---|---|---|
+| [Pro Afiliados — Ofertas de afiliados em números](https://kabum.awin1.me/dados) (updated 2026-12-09) | 30-day affiliate-offer supply by marketplace/category; Casa e Decoração 23.3% of classified offers | Offer volume is not product demand, orders or revenue |
+| [Exame — TikTok Shop niches](https://exame.com/tecnologia/examelab/tiktok-shop-no-brasil-os-nichos-mais-lucrativos-e-as-novas-taxas-de-comissao//) | Opinion Box survey and TikTok Shop category context | Survey/market-level signal, not a guarantee for a new profile |
+| [Nolyn — TikTok affiliate product sample](https://www.nolyn.ai/pt/case-studies/produtos-para-afiliados-tiktok-shop-brasil) | Sample of Brazilian affiliate videos and views in a defined observation window | Limited sample; views do not indicate sales |
+| [Nolyn — product offer sample](https://www.nolyn.ai/pt/guides/o-que-vender-para-ganhar-dinheiro) | Examples of highly shared home/kitchen affiliate offers | Third-party sample; not official marketplace sales data |
+| [Shopee — registration for creators and affiliates](https://help.shopee.com.br/portal/10/article/124092-Como-se-inscrever-no-Programa-de-Criadores-e-Afiliados-Shopee) | Official signup path; PF/PJ and social profile information; review period stated by Shopee | Requirements and approval may change |
+| [TikTok Shop — creator eligibility](https://seller-br.tiktok.com/university/essay?default_language=pt-BR&knowledge_id=1396756526679824) | Official creator permission requirements, including age/follower and identity requirements | Recheck current account-specific onboarding; pilot program can have separate limits |
+| [TikTok Shop — pilot program for creators](https://seller-br.tiktok.com/university/essay?knowledge_id=2918995033900817) | Official pilot rules for new affiliate creators, including temporary limits | Recheck before every posting cycle |
+| [TikTok Shop — identity verification](https://seller-br.tiktok.com/university/essay?knowledge_id=1415000913184513) | Official identity-verification steps | Never store identity documents in GitHub |
+| [Mercado Livre — affiliates and creators](https://www.mercadolivre.com.br/l/afiliados-home) | Official affiliate program, eligible products and commission/payment information | Commission varies by eligible product and program terms |
+| [Amazon Associates — qualifying sales](https://associados.amazon.com.br/help/node/topic/G7MJTPEP9NC3YKMG) | Three qualifying sales within 180 days for application review | Current terms and site eligibility must be rechecked |
+| [Amazon Associates — disclosure](https://associados.amazon.com.br/help/node/topic/GPXFHVYZMTGPUMPE) | Required clear affiliate disclosure | Follow full current policy and applicable Brazilian rules |
+
+**Evidence classification:** these sources support a candidate niche and compliance checklist. They do not establish conversion rate, expected income, profitability or a definitive most-profitable niche.

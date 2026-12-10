@@ -77,3 +77,17 @@ Documento específico: [docs/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md](../docs/PO
 - ICS-505 Sinalizar scope creep e mudanças de prioridade sem trade-off.
 - ICS-506 Produzir relatório mensal de progresso da meta comercial.
 **Aceite:** alocação-base de 12h/semana; ≥50% do tempo em trabalho de mercado/cliente/oferta/venda/análise; evidência de vendas e margem; sem despesas pagas sem caixa e aprovação; nenhum compromisso novo desloca outro silenciosamente.
+
+
+## P6 — ICS Affiliate Pilot 001 (primeiro experimento comercial)
+Plano operacional: [experiments/affiliate-pilot-001/README.md](../experiments/affiliate-pilot-001/README.md).
+
+| Issue | Prioridade | Item | Gate |
+|---|---|---|---|
+| [#6](https://github.com/Mayerikson/intelligence-commerce-studio/issues/6) | P0 | Comparar nichos e aprovar hipótese comercial | Scorecard com evidências; owner aprova nicho |
+| [#7](https://github.com/Mayerikson/intelligence-commerce-studio/issues/7) | P0 | Validar elegibilidade e regras dos quatro programas | Matriz oficial, datada e sem requisitos presumidos |
+| [#8](https://github.com/Mayerikson/intelligence-commerce-studio/issues/8) | P1 | Selecionar e pontuar dez produtos | 10 fichas; pelo menos 3 candidatos viáveis |
+| [#9](https://github.com/Mayerikson/intelligence-commerce-studio/issues/9) | P1 | Produzir e testar dez vídeos faceless originais | 10 peças aprovadas, claims e direitos revisados |
+| [#10](https://github.com/Mayerikson/intelligence-commerce-studio/issues/10) | P1 | Medir funil, comissões e decidir próximo ciclo | Relatório de 14 dias com dados atribuídos |
+
+**Status:** planejamento preparado; não marcar tarefas como DONE até haver evidência. O nicho casa/cozinha/organização é uma hipótese inicial, não uma decisão de mercado comprovada.
