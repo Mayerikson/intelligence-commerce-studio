@@ -5,7 +5,7 @@
 **Status:** scope approved; implementation not started.  
 **Default branch at handoff:** main  
 **Latest merged baseline known at handoff:** af7f29afc5dcfa7ea35330cabd8aed93a1bd885c  
-**Current documentation branch:** docs/mvp-001-scope-handoff (pending PR/merge; update this file after merge with the merge commit SHA).
+**Current documentation branch:** docs/mvp-001-scope-handoff. **Open PR:** [#14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14). **Latest scope commit before this handoff refresh:** c3e22e2ec26a54e6e426915f85d49e2dd32fafdf.
 
 ## 1. Read this first
 
@@ -61,7 +61,9 @@ Research and score one eligible affiliate product, generate a sourced faceless c
 - No affiliate program approval, public post, attributed order or commission has been verified.
 - The home/kitchen/organization niche is a provisional candidate, not a validated selection.
 - GitHub issues #6–#10 cover niche, program eligibility, product shortlist, content production and measurement.
-- Issue #12 covers OpenPost adoption/deployment. Verify its current status.
+- [Issue #12](https://github.com/Mayerikson/intelligence-commerce-studio/issues/12) covers OpenPost deployment/adoption; approved for bounded MVP use, not deployed.
+- [Issue #13](https://github.com/Mayerikson/intelligence-commerce-studio/issues/13) tracks the ICS vertical slice.
+- [PR #14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14) contains the MVP scope and handoff documentation; it is open and not merged.
 
 ## 6. Next actions, in order
 

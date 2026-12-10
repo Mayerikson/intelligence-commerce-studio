@@ -3,6 +3,7 @@
 - Project: Intelligence Commerce Studio
 - Document version: 0.3.0
 - Status: MVP 001 scope APPROVED; implementation NOT STARTED
+- Documentation PR: #14 open; not merged
 - Last updated: 2026-12-10
 - Commercial direction: internal-first affiliate operation
 - Access model: browser-only; no local installation for owner
