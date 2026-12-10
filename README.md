@@ -17,7 +17,7 @@ Organizar inteligência de mercado, validação de produtos, produção de conte
 - Não iniciar implementação até a fundação estar especificada e aprovada.
 
 ## Estado atual
-Este repositório contém exclusivamente documentação de produto, arquitetura proposta, roadmap, backlog e governança. Não contém aplicação executável, infraestrutura, integrações ou agentes.
+Este repositório contém documentação de produto, arquitetura proposta, roadmap, backlog e governança. A aplicação executável ainda não foi iniciada. O primeiro experimento comercial interno foi organizado como **ICS Affiliate Pilot 001**, com hipótese inicial no nicho de utilidades práticas para casa/cozinha/organização, operação faceless e orçamento incremental de R$ 0. Consulte [o plano do piloto](experiments/affiliate-pilot-001/README.md).
 
 ## Documentos
 - [Visão do produto](docs/PRODUCT-VISION.md)
@@ -32,11 +32,25 @@ Este repositório contém exclusivamente documentação de produto, arquitetura 
 - [Observabilidade](docs/OBSERVABILITY-STANDARD.md)
 - [Padrão de avaliação](docs/EVALUATION-STANDARD.md)
 - [Registro de fontes](docs/SOURCES-REGISTER.md)
+- [ICS Affiliate Pilot 001 — plano de execução](experiments/affiliate-pilot-001/README.md)
+- [Pesquisa e seleção de nicho](experiments/affiliate-pilot-001/NICHE-RESEARCH.md)
+- [Plano do experimento de 14 dias](experiments/affiliate-pilot-001/EXECUTION-PLAN.md)
+- [Scorecard de produtos](experiments/affiliate-pilot-001/PRODUCT-SCORECARD.md)
+- [Playbook de conteúdo faceless](experiments/affiliate-pilot-001/CONTENT-PLAYBOOK.md)
+- [Prontidão dos programas de afiliados](experiments/affiliate-pilot-001/PLATFORM-READINESS.md)
 - [ADR-001](docs/architecture-decisions/ADR-001-internal-first-saas-ready.md)
 
 ## Estados do backlog
 `IDEA` → `BACKLOG` → `READY` → `IN PROGRESS` → `REVIEW` → `DONE`  
 Alternativos: `DEFERRED`, `REJECTED`.
+
+## Primeiro experimento comercial — Affiliate Pilot 001
+- Modelo: afiliados de marketplaces; sem estoque, fabricação ou compra de amostras.
+- Plataformas-alvo: Shopee, TikTok Shop, Mercado Livre e Amazon, condicionadas à elegibilidade e às regras vigentes.
+- Formato: perfil novo, vídeos verticais faceless, narração e edição.
+- Hipótese inicial de nicho: utilidades práticas para casa, cozinha e organização; sujeita a comparação com beleza e acessórios tecnológicos.
+- Orçamento incremental: R$ 0; sem mídia paga, ferramentas pagas ou compras de produtos.
+- Execução assistida: publicação e ações externas somente após revisão e aprovação humana.
 
 ## Não objetivos iniciais
 - SaaS público e billing multi-tenant.

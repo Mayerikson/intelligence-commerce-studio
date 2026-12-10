@@ -52,3 +52,19 @@ Contrato comum: [Portfolio Execution Control (PIA)](https://github.com/Mayerikso
 ## Distribution & Commerce — OpenPost evaluation record
 
 The OpenPost candidate is governed by [OPENPOST-ADOPTION-DECISION.md](OPENPOST-ADOPTION-DECISION.md) and the existing [Commerce & Content Distribution Opportunities 2027](COMMERCE-CONTENT-DISTRIBUTION-OPPORTUNITIES-2027.md). This remains a Phase 4 evaluation item, not an implementation authorization or a reason to advance distribution before the upstream commercial/content workflow is validated.
+
+
+## Experimento comercial interno — ICS Affiliate Pilot 001 (2026-12-10)
+
+Este piloto é uma validação comercial manual e assistida, não uma autorização para antecipar a implementação da aplicação ou integrações automáticas.
+
+- **Modelo:** afiliados de marketplaces; sem estoque, produto próprio, compra de amostras ou mídia paga.
+- **Formato:** novo perfil faceless, com narração e edição.
+- **Nicho candidato:** utilidades práticas para casa/cozinha/organização; hipótese provisória a comparar com beleza e acessórios tecnológicos.
+- **Canais/programas:** Shopee, TikTok Shop, Mercado Livre e Amazon, conforme elegibilidade, regras e disponibilidade de mídia.
+- **Ciclo:** 14 dias após a primeira publicação aprovada; 10 produtos avaliados e até 10 vídeos originais.
+- **Orçamento:** R$ 0 incremental.
+
+**Gate de saída:** evidência rastreável de publicação, cliques, pedidos atribuídos, vendas aprovadas, comissões e cancelamentos; decisão documentada de continuar, ajustar ou trocar nicho. Visualizações isoladas não comprovam vendas.
+
+Plano e templates: [experiments/affiliate-pilot-001/README.md](../experiments/affiliate-pilot-001/README.md). Issues: #6 nicho, #7 elegibilidade, #8 produtos, #9 conteúdo, #10 mensuração.
