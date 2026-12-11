@@ -1,11 +1,11 @@
 # HANDOFF — Intelligence Commerce Studio
 
-**Last updated:** 2026-12-10  
+**Last updated:** 2026-12-10 — Data Intelligence Pilot 001 decision recorded  
 **Current scope:** ICS MVP 001 — Affiliate Engine  
 **Status:** scope approved; implementation not started.  
 **Default branch at handoff:** main  
-**Latest merged baseline known at handoff:** af7f29afc5dcfa7ea35330cabd8aed93a1bd885c  
-**Current documentation branch:** docs/mvp-001-scope-handoff. **Open PR:** [#14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14). **Latest scope commit before this handoff refresh:** c3e22e2ec26a54e6e426915f85d49e2dd32fafdf.
+**Latest main baseline inspected for this handoff:** 9aae1ed4fdd7fa03ed5e0ef512a4e0c33222e240  
+**Previous scope PR:** [#14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14) is merged. This handoff update is on branch `docs/ics-data-intelligence-pilot-001`.
 
 ## 1. Read this first
 
@@ -63,7 +63,7 @@ Research and score one eligible affiliate product, generate a sourced faceless c
 - GitHub issues #6–#10 cover niche, program eligibility, product shortlist, content production and measurement.
 - [Issue #12](https://github.com/Mayerikson/intelligence-commerce-studio/issues/12) covers OpenPost deployment/adoption; approved for bounded MVP use, not deployed.
 - [Issue #13](https://github.com/Mayerikson/intelligence-commerce-studio/issues/13) tracks the ICS vertical slice.
-- [PR #14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14) contains the MVP scope and handoff documentation; it is open and not merged.
+- [PR #14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14) contains the MVP scope and handoff documentation; it is merged.
 
 ## 6. Next actions, in order
 
@@ -121,3 +121,16 @@ Every handoff must state:
 - explicit statement of what was not done.
 
 Never include secrets, tokens, passwords, personal IDs or private credentials.
+
+
+## 11. Data Intelligence Pilot 001 — owner-approved, not implemented
+
+- Decision: bounded pilot for ICS; isolated Python service via versioned API.
+- Proposed service repository: `Mayerikson/ics-data-intelligence-service` (not created).
+- AI Data Science Team is a Beta MIT reference; exact commit and dependencies must be pinned before use.
+- The Awesome list is a reference catalog only.
+- R$ 0 incremental; no paid API/model/hosting. Deterministic metrics work without LLM.
+- Start with synthetic fixtures and manual authorized CSV exports. No scraping or platform connectors.
+- No raw ICS data to PIA/Biblr. PIA may receive only owner-approved sanitized summaries after its S1 security gate.
+- Read `docs/architecture-decisions/ADR-002-data-intelligence-pilot-001.md`, `experiments/data-intelligence-pilot-001/TECHNICAL-PLAN.md`, `VALIDATION-PLAN.md` and `HANDOFF.md`.
+- Implementation, service repository, API adapter, data import and deployment are NOT STARTED.

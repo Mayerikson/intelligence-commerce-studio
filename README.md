@@ -39,6 +39,10 @@ Este repositório contém documentação de produto, arquitetura proposta, roadm
 - [Playbook de conteúdo faceless](experiments/affiliate-pilot-001/CONTENT-PLAYBOOK.md)
 - [Prontidão dos programas de afiliados](experiments/affiliate-pilot-001/PLATFORM-READINESS.md)
 - [ADR-001](docs/architecture-decisions/ADR-001-internal-first-saas-ready.md)
+- [ADR-002 — Isolated Data Intelligence Pilot 001](docs/architecture-decisions/ADR-002-data-intelligence-pilot-001.md)
+- [Data Intelligence Pilot 001 — technical plan](experiments/data-intelligence-pilot-001/TECHNICAL-PLAN.md)
+- [Data Intelligence Pilot 001 — validation plan](experiments/data-intelligence-pilot-001/VALIDATION-PLAN.md)
+- [Data Intelligence Pilot 001 — AI handoff](experiments/data-intelligence-pilot-001/HANDOFF.md)
 
 ## Estados do backlog
 `IDEA` → `BACKLOG` → `READY` → `IN PROGRESS` → `REVIEW` → `DONE`  

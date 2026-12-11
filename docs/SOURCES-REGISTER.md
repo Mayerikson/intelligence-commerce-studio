@@ -37,3 +37,11 @@ Registrar arquivo, página/seção ou URL, data de consulta, trecho, licença/te
 | [Amazon Associates — disclosure](https://associados.amazon.com.br/help/node/topic/GPXFHVYZMTGPUMPE) | Required clear affiliate disclosure | Follow full current policy and applicable Brazilian rules |
 
 **Evidence classification:** these sources support a candidate niche and compliance checklist. They do not establish conversion rate, expected income, profitability or a definitive most-profitable niche.
+
+
+## Data Intelligence Pilot 001 — technical references (consulted 2026-12-10)
+
+| Source | Use | Status / limitation |
+|---|---|---|
+| [Business Science AI Data Science Team](https://github.com/business-science/ai-data-science-team) | Experimental Python agents for loading/inspection, EDA, Pandas analysis, wrangling and visualization | MIT license; README marks project Beta; inspected source version `0.0.0.9017` and commit `4ffeb7f38178aa250917f29b01355f8b89ba809e`. Pin reviewed commit and dependencies; do not treat its subprocess sandbox as a security boundary. |
+| [Awesome Generative AI Data Scientist](https://github.com/business-science/awesome-generative-ai-data-scientist) | Discovery index for future evaluation/observability/document tooling | Reference only; not a runtime dependency and no resources copied. |
