@@ -45,3 +45,16 @@ Registrar arquivo, página/seção ou URL, data de consulta, trecho, licença/te
 |---|---|---|
 | [Business Science AI Data Science Team](https://github.com/business-science/ai-data-science-team) | Experimental Python agents for loading/inspection, EDA, Pandas analysis, wrangling and visualization | MIT license; README marks project Beta; inspected source version `0.0.0.9017` and commit `4ffeb7f38178aa250917f29b01355f8b89ba809e`. Pin reviewed commit and dependencies; do not treat its subprocess sandbox as a security boundary. |
 | [Awesome Generative AI Data Scientist](https://github.com/business-science/awesome-generative-ai-data-scientist) | Discovery index for future evaluation/observability/document tooling | Reference only; not a runtime dependency and no resources copied. |
+
+
+## Pacotes de referência ZIP avaliados — 2026-12-11
+
+| Arquivo | Conteúdo efetivamente inspecionado | Tratamento no ICS | Limitação |
+|---|---|---|---|
+| `05. AULA 05 - Ciclo da VITÓRIA PÚBLICA - Descrição - Catálogo Telegram @ListagemCursos @mestredoscursoss.zip` | Descrições de aulas sobre viabilidade, demanda, concorrência, métricas, anúncios, preço, kits e marketplaces; descrição resumida da aula Ciclo da Vitória Pública. | Temas candidatos para MI/PI, vinculados ao backlog existente. | Predominam descrições de catálogo, não aulas completas. Não comprovam método, eficácia ou dados atuais. |
+| `02. VPS KVM1.zip` | Material didático sobre Hermes Agent, Cron, `/goal`, plugins, subagentes e exemplos YAML de agente/tarefa. | Sem adoção no ICS. Conceitos de coordenação ficam como referência futura para avaliação pelo AVP/PIA. | Não é um pacote completo de implantação VPS nem uma arquitetura de produção validada. Nenhuma instalação, serviço ou integração foi aprovada. |
+| `5. Ideias--visuais.zip` | PDFs de ganchos, formatos, cliffhangers, ideias visuais, edição, e-books e modelos de imagem; notebooks didáticos de Agent Loop, schemas/function calling, seleção de ferramentas e tratamento de erros. | Padrões criativos abstratos mapeados para CE/AN; notebooks não entram no runtime ICS. | Exemplos não comprovam viralidade ou conversão. Notebooks indicam uso de modelo simulado/offline. Direitos de reutilização dos materiais integrais não foram verificados. |
+
+**Decisão detalhada:** [Revisão de adoção dos pacotes de referência](ADOPTION-REVIEW-2026-12-11.md).
+
+**Regra de proveniência:** o registro não reproduz PDFs, imagens, prompts, notebooks ou aulas. Não reutilizar conteúdo integral sem confirmar licença, autoria, direitos e autorização. Tratar métodos como hipóteses até que sejam testados com dados autorizados e critérios definidos.
