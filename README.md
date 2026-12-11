@@ -68,7 +68,7 @@ Alternativos: `DEFERRED`, `REJECTED`.
 A proposta [ICS Agentic Content & Commerce Roadmap](docs/ICS-AGENTIC-CONTENT-ROADMAP.md) detalha Market Intelligence, Product Intelligence, Content Engine, GPEC, biblioteca versionada de frameworks/Skills, evals, Bounded Efficiency, Explainability e Observability. É planejamento complementar; não autoriza implementação nem altera os gates de aprovação vigentes.
 
 ## Execução no portfólio 2027
-O ICS é a prioridade comercial principal, com alocação-base de 12 horas semanais. Consulte [Portfolio Execution Commitments 2027](PORTFOLIO-EXECUTION-COMMITMENTS-2027.md) e o contrato comum [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). A regra é priorizar evidência de clientes, ofertas, vendas e margem; novas funcionalidades não substituem validação comercial sem trade-off explícito.
+O ICS é a prioridade comercial principal, com alocação-base de 12 horas semanais. Consulte [Portfolio Execution Commitments 2027](docs/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md) e o contrato comum [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). A regra é priorizar evidência de clientes, ofertas, vendas e margem; novas funcionalidades não substituem validação comercial sem trade-off explícito.
 
 
 ## MVP 001 — Affiliate Engine (escopo aprovado em 2026-12-10)
