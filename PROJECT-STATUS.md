@@ -3,8 +3,13 @@
 - Project: Intelligence Commerce Studio
 - Document version: 0.3.0
 - Status: MVP 001 scope APPROVED; implementation NOT STARTED
-- Documentation PR: #14 open; not merged
+- Documentation PR #14: merged
 - Last updated: 2026-12-10
+- Data Intelligence Pilot 001: owner-approved plan; implementation NOT STARTED
+- Proposed service repo: Mayerikson/ics-data-intelligence-service (not created)
+- Integration: isolated Python service via versioned API; no connector or deployment exists
+- Pilot budget: R$ 0 incremental; no paid inference or hosting authorized
+- Upstream AI Data Science Team: MIT, Beta, inspected version 0.0.0.9017; dependency pinning and security review required
 - Commercial direction: internal-first affiliate operation
 - Access model: browser-only; no local installation for owner
 - Incremental cash budget: R$ 0
@@ -51,3 +56,8 @@ No profitability has been demonstrated. Use actual paid/approved commissions, ca
 - OpenPost is separate; do not embed/copy its source.
 - No autonomous scraping or unsupported claims.
 - Update HANDOFF.md at every milestone and transfer.
+
+
+## Data Intelligence Pilot 001 — status
+
+The bounded pilot is documented in `experiments/data-intelligence-pilot-001/`. It is separate from the approved MVP 001 critical path. No source data has been imported, no service has been implemented, and no commercial result is verified. Start with synthetic fixtures and deterministic analytics; agent analysis remains optional and disabled until isolation and zero-cost gates pass.

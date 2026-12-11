@@ -39,6 +39,10 @@ Este repositório contém documentação de produto, arquitetura proposta, roadm
 - [Playbook de conteúdo faceless](experiments/affiliate-pilot-001/CONTENT-PLAYBOOK.md)
 - [Prontidão dos programas de afiliados](experiments/affiliate-pilot-001/PLATFORM-READINESS.md)
 - [ADR-001](docs/architecture-decisions/ADR-001-internal-first-saas-ready.md)
+- [ADR-002 — Isolated Data Intelligence Pilot 001](docs/architecture-decisions/ADR-002-data-intelligence-pilot-001.md)
+- [Data Intelligence Pilot 001 — technical plan](experiments/data-intelligence-pilot-001/TECHNICAL-PLAN.md)
+- [Data Intelligence Pilot 001 — validation plan](experiments/data-intelligence-pilot-001/VALIDATION-PLAN.md)
+- [Data Intelligence Pilot 001 — AI handoff](experiments/data-intelligence-pilot-001/HANDOFF.md)
 
 ## Estados do backlog
 `IDEA` → `BACKLOG` → `READY` → `IN PROGRESS` → `REVIEW` → `DONE`  
@@ -64,7 +68,7 @@ Alternativos: `DEFERRED`, `REJECTED`.
 A proposta [ICS Agentic Content & Commerce Roadmap](docs/ICS-AGENTIC-CONTENT-ROADMAP.md) detalha Market Intelligence, Product Intelligence, Content Engine, GPEC, biblioteca versionada de frameworks/Skills, evals, Bounded Efficiency, Explainability e Observability. É planejamento complementar; não autoriza implementação nem altera os gates de aprovação vigentes.
 
 ## Execução no portfólio 2027
-O ICS é a prioridade comercial principal, com alocação-base de 12 horas semanais. Consulte [Portfolio Execution Commitments 2027](PORTFOLIO-EXECUTION-COMMITMENTS-2027.md) e o contrato comum [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). A regra é priorizar evidência de clientes, ofertas, vendas e margem; novas funcionalidades não substituem validação comercial sem trade-off explícito.
+O ICS é a prioridade comercial principal, com alocação-base de 12 horas semanais. Consulte [Portfolio Execution Commitments 2027](docs/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md) e o contrato comum [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). A regra é priorizar evidência de clientes, ofertas, vendas e margem; novas funcionalidades não substituem validação comercial sem trade-off explícito.
 
 
 ## MVP 001 — Affiliate Engine (escopo aprovado em 2026-12-10)
