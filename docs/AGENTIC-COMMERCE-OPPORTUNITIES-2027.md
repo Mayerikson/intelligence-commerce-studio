@@ -57,6 +57,14 @@ Cada Skill deve declarar:
 
 Manter o Content Engine integrado à estratégia comercial, com separação clara entre pesquisa, geração, avaliação, aprovação e distribuição. Provedores de imagem/voz/vídeo devem ser adapters substituíveis, com direitos e custos registrados. A especificação operacional de geração audiovisual permanece no Biblr; este projeto não deve duplicar o pipeline de produção do Biblr.
 
+### E. UI generativa declarativa (A2UI e padrões equivalentes) — candidata / adiada
+
+Avaliar interfaces compostas por componentes para tarefas em que uma resposta em texto não seja suficiente, por exemplo: comparar scorecards, revisar evidências, selecionar uma oferta ou aprovar um pacote de conteúdo. A referência A2UI 1.0 é um sinal de mercado/protocolo, não uma adoção técnica nem uma camada de segurança.
+
+Se houver um caso de uso comprovado, preferir composição declarativa sobre um catálogo fixo de componentes permitidos: o agente propõe dados e composição; o backend valida schema, identidade, permissões e estado; o frontend renderiza componentes conhecidos; ações externas continuam atrás dos gates de aprovação existentes. Não aceitar código arbitrário gerado pelo modelo nem permitir que a descrição da UI conceda autorização.
+
+**Gate de avaliação:** somente após o MVP 001 demonstrar fricção real na interface estática. Comparar formulário/tela predefinida, composição de componentes e alternativas; medir conclusão da tarefa, erros, acessibilidade, latência, custo, previsibilidade e segurança. Manter fallback para UI estática. Sem dependência A2UI ou runtime novo no MVP atual.
+
 ## 3. Princípios de experiência e confiança
 
 - Não manipular agentes com instruções ocultas, conteúdo enganoso ou dados deliberadamente enviesados.

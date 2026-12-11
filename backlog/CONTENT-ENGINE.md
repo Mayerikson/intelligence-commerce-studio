@@ -8,8 +8,17 @@
 - CE-006: Adaptação por plataforma/formato.
 - CE-007: Produção em lote com orçamento e concorrência limitados.
 - CE-008: Biblioteca de prompts versionada e avaliada.
-- CE-009: Evals de factualidade, aderência, alegações e qualidade editorial.
+- CE-009: Evals de factualidade, aderência, sustentação de alegações, originalidade/POV, demonstração/prova, repetição/AI slop e qualidade editorial.
 - CE-010: Aprovação humana e histórico de versões.
 - CE-011: Briefs POV/UGC/avatar com consentimento e transparência.
+- CE-012: Rubrica de conteúdo defensável: ponto de vista específico, demonstração ou evidência original, identidade editorial reconhecível, continuidade de séries e biblioteca de ativos próprios; rejeitar experiência inventada, depoimentos/engajamento fabricados e conteúdo em massa sem valor adicional.
+
+### CE-012 — Critérios de avaliação
+
+- A prova deve ser verificável e proporcional à alegação; não inventar teste, experiência pessoal, avaliação ou resultado.
+- Para conteúdo de afiliados, demonstrar uso/benefício quando houver acesso legítimo ao produto; se não houver teste, declarar a limitação e não simular experiência.
+- A identidade editorial pode ser faceless, mas deve ter consistência de ponto de vista, linguagem e critérios — não exige personagem artificial.
+- Séries e ativos reutilizáveis devem aumentar continuidade e reconhecimento sem repetir templates mecanicamente.
+- Visualizações, likes e volume de publicações não substituem cliques atribuídos, vendas aprovadas, margem ou feedback real.
 
 Todos em BACKLOG; nenhum READY.
