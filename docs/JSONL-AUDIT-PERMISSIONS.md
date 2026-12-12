@@ -57,3 +57,25 @@ O teste agora usa [icacls /grant](https://learn.microsoft.com/windows-server/adm
 O gravador reaplica e verifica a DACL em cada abertura. Não há mudança na implementação de segurança. Falha do utilitário ou ausência da ACE esperada reprova o teste. Usar Windows PowerShell e icacls.exe do sistema, sem elevar o terminal.
 
 A suíte passa a ter 39 testes com a regressão HTTP 400. O adaptador fecha HTTPError mesmo quando a abertura da resposta falha antes da entrada no contexto. Os casos 408 e 503 exigem fechamento imediato e preservam a classificação de resultado incerto. Linux Python 3.12.14 teve 39/39 com umask 000, 022 e 077. A nova execução Windows permanece pendente. Para repetir, usar o comando acima com -X dev e conferir também a ausência de ResourceWarning na saída de erro.
+
+### Reconferência da PR #27 · origem dos arquivos
+
+Antes desta atualização, a branch fix/audit-jsonl-windows-acl e a PR apontavam para 2594e0146ef1733dcf224b33ccc148b892d89bd4. O relato de 38 testes com Set-Acl corresponde ao padrão da revisão 5289872. Sem inspecionar a pasta local, não é possível determinar seu commit ou a causa da divergência. Preserve a pasta antiga. Para comparar, execute nela pelo PowerShell:
+
+```powershell
+Select-String -Path .\tests\python\test_automation.py -Pattern 'Set-Acl','icacls.exe','test_http_error_closed_after_reading_safe_code'
+# Apenas em checkout Git
+git rev-parse HEAD
+git status --short
+```
+
+Extraia o ZIP do commit que inclui o verificador em outra pasta vazia. Na raiz extraída, em NTFS local, use Windows 10, Python 3.15.0 e uma conta comum:
+
+```powershell
+python -I -B -X dev -W always .\tools\verify_pr27.py
+$LASTEXITCODE
+```
+
+O verificador é específico desta revisão dos fontes Python (2594e01). Compara SHA-256 após normalizar CRLF, usa cache de bytecode vazio e mostra os caminhos importados. Não autentica o próprio ZIP. Mudanças posteriores nos fontes exigem nova conferência do manifesto. Esperado: Set-Acl False, icacls.exe True, exc.close() True, 39 testes OK sem skips, saída 0 e nenhum ResourceWarning. Examine também stderr, pois avisos podem não mudar o código de saída. Guarde a saída completa, omitindo dados pessoais dos caminhos antes de compartilhar.
+
+Evidência local: Linux Python 3.12.14, 39/39 com cada umask 000, 022 e 077. O verificador também passou 39/39 sem avisos. Em cópia isolada com test_automation.py de 5289872 detectou Set-Acl e interrompeu antes dos testes com saída 2. A execução Linux não exercita a DACL nativa. Homologação Windows pendente.
