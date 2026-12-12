@@ -79,7 +79,7 @@ Documento específico: [docs/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md](../docs/PO
 **Aceite:** alocação-base de 12h/semana; ≥50% do tempo em trabalho de mercado/cliente/oferta/venda/análise; evidência de vendas e margem; sem despesas pagas sem caixa e aprovação; nenhum compromisso novo desloca outro silenciosamente.
 
 
-## P6 — ICS Affiliate Pilot 001 (primeiro experimento comercial)
+## ICS Affiliate Pilot 001 — primeiro experimento comercial
 Plano operacional: [experiments/affiliate-pilot-001/README.md](../experiments/affiliate-pilot-001/README.md).
 
 | Issue | Prioridade | Item | Gate |

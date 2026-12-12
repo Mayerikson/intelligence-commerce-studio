@@ -1,11 +1,11 @@
 # HANDOFF — Intelligence Commerce Studio
 
-**Last updated:** 2026-12-10 — Data Intelligence Pilot 001 decision recorded  
+**Last updated:** 2026-12-11 — current `main` reviewed; documentation corrections proposed
 **Current scope:** ICS MVP 001 — Affiliate Engine  
 **Status:** scope approved; implementation not started.  
 **Default branch at handoff:** main  
-**Latest main baseline inspected for this handoff:** 9aae1ed4fdd7fa03ed5e0ef512a4e0c33222e240  
-**Previous scope PR:** [#14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14) is merged. This handoff update is on branch `docs/ics-data-intelligence-pilot-001`.
+**Latest main baseline inspected for this handoff:** 152405fb465ff68aa0312476a0c69a4c1192266c
+**Previous scope PR:** [#14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14) is merged. This snapshot was checked against `main`; the documentation-only corrections are proposed separately and do not represent implementation progress.
 
 ## 1. Read this first
 

@@ -83,6 +83,12 @@ The MVP is successful when this workflow works end-to-end for one niche, one app
 - Channel: start with one eligible social channel and one approved affiliate program. Expand to additional channels/marketplaces only after a verified post and measurement loop.
 - Measurement window: 14 days from first approved publication, followed by a decision to continue/adjust/switch. A 14-day pilot is an early signal, not proof of durable profitability.
 
+### Separate commercial validation from product validation
+
+Affiliate Pilot 001 evaluates the niche, offer and publishing approach; it does not, by itself, prove that ICS provides product value. MVP technical acceptance evaluates whether the approved workflow operates end to end; it does not, by itself, prove commercial viability.
+
+When making a claim that ICS improves the operator's work, record a comparable manual baseline and the assisted result separately. At minimum, capture time spent per workflow, evidence completeness, rework/revisions and operational failures or retries, with task counts and limitations. Define any numerical acceptance threshold with the owner before collecting the comparison; none is approved by this scope. Keep these workflow measures separate from views, clicks, attributed orders, approved commissions and paid commissions.
+
 ## 5. Explicitly out of scope
 
 - Public SaaS, multi-tenant isolation, billing and customer onboarding.

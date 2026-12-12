@@ -43,7 +43,7 @@ A extensão complementa as fases oficiais sem antecipar distribuição, operaç�
 - [ ] Registrar leads, conversas qualificadas, propostas, vendas pagas, reembolsos, custos variáveis e margem de contribuição.
 - [ ] Registrar diariamente horas planejadas/realizadas, evidência e tarefas deslocadas.
 - [ ] Exigir trade-off explícito para cada nova tarefa que entre em execução.
-- [ ] Revisar mensalmente o progresso para a meta atribuída de R$ 3.500/mês em dezembro de 2027, sem tratar a meta como previsão ou garantia.
+- [ ] Revisar mensalmente o progresso para a meta atribuída de receita bruta mensal em dezembro de 2027; o valor oficial está pendente de confirmação do proprietário, pois os documentos divergem entre R$ 3.500 e R$ 5.000.
 
 Contrato comum: [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). Compromissos específicos: [Portfolio Execution Commitments 2027](PORTFOLIO-EXECUTION-COMMITMENTS-2027.md).
 
