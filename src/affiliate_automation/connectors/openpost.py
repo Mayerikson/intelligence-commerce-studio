@@ -5,6 +5,7 @@ import hashlib
 import json
 import urllib.error
 import urllib.request
+from contextlib import suppress
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
@@ -111,9 +112,16 @@ class OpenPostDraftPublisher:
                 response_body = response.read(self._config.max_response_bytes + 1)
                 request_id = _clean_request_id(response.headers.get("X-Request-ID"))
         except urllib.error.HTTPError as exc:
-            if exc.code == 408 or exc.code >= 500 or exc.code in (301, 302, 303, 307, 308):
-                raise UnknownWriteOutcome(exc.code, "reconcile_before_retry") from None
-            raise OpenPostError(exc.code, _safe_error_code(exc)) from None
+            # _open raised before the response context was entered. HTTPError
+            # owns a file-like response even if the body must not be read.
+            try:
+                if exc.code == 408 or exc.code >= 500 or exc.code in (301, 302, 303, 307, 308):
+                    raise UnknownWriteOutcome(exc.code, "reconcile_before_retry") from None
+                raise OpenPostError(exc.code, _safe_error_code(exc)) from None
+            finally:
+                # A cleanup I/O error must not change the retry classification.
+                with suppress(OSError):
+                    exc.close()
         except (TimeoutError, OSError, urllib.error.URLError) as exc:
             raise UnknownWriteOutcome(0, "reconcile_before_retry") from None
 
