@@ -25,13 +25,13 @@ EXPECTED = {
     "src/affiliate_automation/pipeline.py": "a9a8a6c6349dfaed4a93e59403568f0ab34738441140017ebc721ed9e1078432",
     "src/affiliate_automation/ports.py": "8165f84668a22eb1dfffc5fd2f78d3b9e0618b690c9c5bf107f5a86c169cc666",
     "src/affiliate_automation/signals.py": "7d1824c07b4e757f0e83cb5b2abdeff61cd79dce646166cf08f5f7e616dfe55b",
-    "tests/python/test_automation.py": "74993378263d10a675d0906764d8f8f819ac2a0e53aeeb91a3e6f137ed9ef302",
+    "tests/python/test_automation.py": "5e72caaea3c98d90b70fb3be5f43bfa0c11147e4567a8bf383f427fbdf0ae0c5",
     "tests/python/test_offline_lab.py": "49c66a2a459948645ff80dd4d39b3db276120266572e8540552273001575c76c",
 }
 
 
 def main():
-    print("ICS PR 27 | Python sources at 2594e01", flush=True)
+    print("ICS PR 27 | Ownership Compatibility 001", flush=True)
     print(platform.system(), platform.release(), sys.version)
     print("Interpreter:", sys.executable)
     print("Root:", ROOT)
@@ -77,8 +77,8 @@ def main():
         result = unittest.TextTestRunner(verbosity=2).run(suite)
         del suite
         gc.collect()
-        if not result.wasSuccessful() or result.skipped or result.testsRun != 39:
-            print("STOP: expected 39 passing tests and no skips.")
+        if not result.wasSuccessful() or result.skipped or result.testsRun != 41:
+            print("STOP: expected 41 passing tests and no skips.")
             return 1
         return 0
 
