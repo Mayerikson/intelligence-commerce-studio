@@ -1,0 +1,23 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Runtime data and audit logs
+var/
+data/
+*.jsonl
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/
