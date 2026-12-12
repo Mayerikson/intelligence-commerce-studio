@@ -6,7 +6,7 @@
 **Weekly allocation baseline:** 12 hours.
 
 ## Mission for 2027
-Use ICS to validate and operate a low-cost hybrid commercial workflow that can contribute to the portfolio's December 2027 gross monthly revenue target of BRL 5,000. Start internal-first; do not build a public SaaS before proving demand.
+Use ICS to validate and operate a low-cost hybrid commercial workflow that can contribute to the portfolio's December 2027 gross monthly revenue target. The official amount is pending owner confirmation because this document contains conflicting figures. Start internal-first; do not build a public SaaS before proving demand.
 
 ## Protected outcome
 Validate one offer and one repeatable path from market research to product/offer evaluation, content and paid conversion. Keep evidence for audience, customer problem, offer, price, variable costs, fees, refunds and contribution margin.
@@ -21,7 +21,7 @@ Validate one offer and one repeatable path from market research to product/offer
 - Record actual hours and commercial evidence in the daily/weekly PEC check-in.
 
 ## 2027 commercial scorecard
-- December gross monthly revenue target: BRL 3,500 attributed to ICS as the portfolio planning allocation; target, not forecast or guarantee.
+- December gross monthly revenue target: PENDING OWNER CONFIRMATION. This document contains BRL 3,500 and BRL 5,000 in different sections; neither amount is the official KPI until the owner resolves the conflict. Any confirmed target is a planning target, not a forecast or guarantee.
 - Revenue streams to test: own products and paid services. SaaS subscriptions remain deferred until external demand is demonstrated.
 - Track leads, qualified conversations, offers made, paid orders, refunds, payment fees, variable delivery costs and contribution margin.
 - Do not claim product-market fit from isolated sales; require repeatability and positive contribution margin.

@@ -4,7 +4,7 @@
 - Document version: 0.3.0
 - Status: MVP 001 scope APPROVED; implementation NOT STARTED
 - Documentation PR #14: merged
-- Last updated: 2026-12-10
+- Last updated: 2026-12-11
 - Data Intelligence Pilot 001: owner-approved plan; implementation NOT STARTED
 - Proposed service repo: Mayerikson/ics-data-intelligence-service (not created)
 - Integration: isolated Python service via versioned API; no connector or deployment exists
@@ -47,6 +47,8 @@ Planning estimate at approximately 12 hours/week with AI-assisted development:
 ## Commercial status
 
 No profitability has been demonstrated. Use actual paid/approved commissions, cancellations, taxes, direct costs and owner time. The project is not to be described as profitable until the economic viability gates in [MVP-001-SCOPE.md](docs/MVP-001-SCOPE.md) are met.
+
+The official December 2027 gross monthly revenue target remains pending owner confirmation: the portfolio documents contain R$ 3,500 and R$ 5,000. Neither amount should be used as the official KPI until the conflict is resolved.
 
 ## Governance
 

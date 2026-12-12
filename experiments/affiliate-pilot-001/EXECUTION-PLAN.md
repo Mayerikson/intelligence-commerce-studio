@@ -17,17 +17,19 @@
 - [ ] Select products only from eligible listings and verify seller, price, ratings, shipping and commission in the account.
 - [ ] Prepare a disclosure statement and link tracking sheet.
 - [ ] Test one link and confirm the destination is correct.
+- [ ] Prepare and approve the first content asset, including claims, disclosure, rights and destination.
 
-## 14-day schedule
+## 14-day measurement schedule
+
+Day 1 begins with the first approved publication. Complete niche comparison, eligibility checks, product selection, link testing and approval of the first asset during pre-flight; if any of these gates is not ready, the measurement clock has not started. Production or account delays before the first post do not consume pilot days.
 
 | Window | Work | Output |
 |---|---|---|
-| Days 1–2 | Compare niches, confirm program eligibility, review platform policies | Approved niche decision and platform readiness matrix |
-| Days 3–4 | Score 10 product candidates; select best 3–5 for content | Product scorecards with commission estimates |
-| Days 5–6 | Create hooks, scripts, voice-over, edit and review | First 5 approved videos |
-| Days 7–10 | Publish manually, observe reach, retention and clicks; create next 5 videos | Up to 10 published assets and daily log |
-| Days 11–13 | Continue approved distribution; review product and hook performance | Updated funnel and content comparison |
-| Day 14 | Reconcile platform reports and write decision memo | Continue / adjust / switch decision |
+| Days 1–2 | Publish the first approved asset; verify destination and tracking; capture initial reach, retention and click data | First post and dated baseline observations |
+| Days 3–6 | Continue approved manual distribution; publish prepared assets and record per-post results | Daily log with content/product/link IDs |
+| Days 7–10 | Publish remaining approved assets as ready; compare observed hooks and product angles without changing attribution definitions | Up to 10 posts and updated funnel |
+| Days 11–13 | Continue approved distribution; allow for attribution/reporting delays and reconcile available records | Reconciled interim results and limitations |
+| Day 14 | Reconcile platform reports and write decision memo | Continue / adjust / switch / inconclusive decision |
 
 The clock pauses if account approval, link tracking or media rights are not ready. Do not publish in breach of a platform's eligibility rules.
 
@@ -56,4 +58,5 @@ Record by post and product:
 - Distinguish pending, approved and paid commissions.
 - Calculate contribution only after actual fees, refunds, taxes and costs are known.
 - State sample size and limitations.
-- Owner decides whether to continue, adjust or switch niche.
+- If the sample is too small or distribution insufficient to interpret the funnel, report the cycle as inconclusive rather than declaring demand or product failure.
+- Owner decides whether to continue, adjust or switch niche; do not invent numerical thresholds after observing results.
