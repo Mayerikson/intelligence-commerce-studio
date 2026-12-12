@@ -71,6 +71,11 @@ class OpenPostDraftPublisher:
     def __init__(self, config: OpenPostConfig) -> None:
         self._config = config
 
+    def _open(self, request: urllib.request.Request):
+        # Never forward credentials to a redirect target.
+        opener = urllib.request.build_opener(_RejectRedirects())
+        return opener.open(request, timeout=self._config.timeout_seconds)
+
     def create_draft(self, draft: ContentDraft, approval: PublicationApproval) -> DraftReceipt:
         if not draft.requires_human_review or draft.status != "draft":
             raise PermissionError("somente rascunhos revisáveis podem ser enviados")
@@ -101,9 +106,7 @@ class OpenPostDraftPublisher:
             },
         )
         try:
-            # No redirect handler: a credential-bearing request is never forwarded elsewhere.
-            opener = urllib.request.build_opener(_RejectRedirects())
-            with opener.open(request, timeout=self._config.timeout_seconds) as response:
+            with self._open(request) as response:
                 status = response.status
                 response_body = response.read(self._config.max_response_bytes + 1)
                 request_id = _clean_request_id(response.headers.get("X-Request-ID"))
