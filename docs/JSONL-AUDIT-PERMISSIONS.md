@@ -43,3 +43,17 @@ Cada sistema executa testes comuns de redação de segredos, Unicode, append, re
 Linux x86_64, Python 3.12.14, base com 31 testes aprovados. Após a alteração, 38 de 38 aprovados em cada execução com umask 000, 022 e 077. Windows 10/Python 3.15.0 e macOS aguardam execução nativa da correção. Registrar sistema, versão, volume, SHA, contagem e resultado sem credenciais antes do aceite. Não confundir o resultado POSIX com validação da DACL.
 
 Referências de contrato: [Python os.chmod](https://docs.python.org/3/library/os.html#os.chmod), [CreateFileW](https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-createfilew), [SetSecurityInfo](https://learn.microsoft.com/windows/win32/api/aclapi/nf-aclapi-setsecurityinfo), [GetSecurityInfo](https://learn.microsoft.com/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo).
+
+### Segunda rodada · correção do preparo do teste no Windows
+
+Na revisão 5289872, o proprietário registrou 37 aprovações e um erro no Windows 10 com Python 3.15.0. A falha ocorreu em Set-Acl antes da segunda gravação. O teste alterava uma regra de acesso (DACL), sem pedir Get-Acl -Audit nem editar regras de auditoria (SACL). Set-Acl recebia o objeto de segurança completo. A exceção de SeSecurityPrivilege é consistente com uma tentativa de persistir também informações de auditoria, mas não identifica sozinha a máscara solicitada nem prova que a SACL foi modificada.
+
+O teste agora usa [icacls /grant](https://learn.microsoft.com/windows-server/administration/windows-commands/icacls) para conceder leitura ao SID numérico Everyone (S-1-1-0) somente no arquivo temporário sintético do próprio usuário. A operação modifica a DACL e requer WRITE_DAC, já incluído no controle total do titular. Não solicita acesso à SACL nem elevação. PowerShell apenas lê a ACL. O teste exige:
+
+1. Antes da alteração, DACL protegida com somente o titular.
+2. Antes de reabrir, exatamente duas regras e uma concessão explícita de leitura para S-1-1-0.
+3. Após reabrir e anexar, restauração da proteção original e leitura dos dois registros em ordem.
+
+O gravador reaplica e verifica a DACL em cada abertura. Não há mudança na implementação de segurança. Falha do utilitário ou ausência da ACE esperada reprova o teste. Usar Windows PowerShell e icacls.exe do sistema, sem elevar o terminal.
+
+A suíte passa a ter 39 testes com a regressão HTTP 400. O adaptador fecha HTTPError mesmo quando a abertura da resposta falha antes da entrada no contexto. Os casos 408 e 503 exigem fechamento imediato e preservam a classificação de resultado incerto. Linux Python 3.12.14 teve 39/39 com umask 000, 022 e 077. A nova execução Windows permanece pendente. Para repetir, usar o comando acima com -X dev e conferir também a ausência de ResourceWarning na saída de erro.
