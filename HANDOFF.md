@@ -1,14 +1,10 @@
 # HANDOFF — Intelligence Commerce Studio
 
-**Last updated:** 2026-12-11 — Python automation core implemented locally; review pending
-**Current scope:** ICS MVP 001 — Affiliate Engine  
-**Status:** Python core IN REVIEW; end-to-end MVP NOT DONE.
-**Default branch at handoff:** main  
-**Latest main baseline inspected for this handoff:** e925ebec7cd9d241c99c96086d8e953c2ec14a5c
-**Implementation branch:** `feat/affiliate-automation-mvp` (local only; not pushed; no PR opened)
-**Local implementation commit:** `6f549d25c49076e3744ef01ce14d9a096997acd5`
-**Remote delivery:** GitHub rejected push with HTTP 403; no remote branch or PR was created.
-**Previous scope PR:** [#14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14) is merged; it does not include the Python changes on this feature branch.
+**Last updated:** 2026-12-12 — Package 005 IN REVIEW, end-to-end MVP NOT DONE.
+
+**Baseline:** main at `e6ae6bc77fef65a26d4433f4ce1abe5cc6c7489e`. [#19](https://github.com/Mayerikson/intelligence-commerce-studio/pull/19) merged the draft-only Python core at `13c2540561dac81780cf73c4076b4bf3b779f0b9`. This supersedes earlier local-only delivery notes.
+
+**Distribution proposal:** [#21](https://github.com/Mayerikson/intelligence-commerce-studio/pull/21), `docs/package-005-distribution-engine`, [plan](docs/PACKAGE-005-DISTRIBUTION-ENGINE.md) at `815efdcb761ad8fef7d1ddefc519d53168473146`. All 22 existing Python tests passed in an isolated offline copy of main. No deployment, live integration, account change or publication. The manual pilot rule in #9 and the separate confirmation in MVP 001 remain in force. Owner review required before changing scope.
 
 ## 1. Read this first
 
@@ -56,7 +52,7 @@ Research and score one eligible affiliate product, generate a sourced faceless c
 
 ## 5. Current state
 
-- Documentation, commercial pilot planning, and an initial Python automation package exist on the implementation branch.
+- Documentation, commercial pilot planning, and an initial Python automation package exist on main.
 - No browser application, database-backed workflow, or production service has been implemented.
 - Python core supports local authorized-JSON import, bounded deterministic signal assessment, content draft generation, structured redacted logs, a separate owner-only JSONL audit log, and an OpenPost create-draft adapter gated by exact content hash and destination approval.
 - OpenPost adapter tests use a mocked HTTP transport; no real workspace, token, social account, marketplace credential or API call was used.
@@ -74,7 +70,7 @@ Research and score one eligible affiliate product, generate a sourced faceless c
 
 ## 6. Next actions, in order
 
-1. Restore a GitHub credential with write access, then push this reviewed local branch and open the intended draft PR; no remote branch/PR currently exists.
+1. Review Package 005 with the owner. If authorized, demonstrate batch approval and restart recovery offline before enabling any live distribution.
 2. Complete #6 and #7 with dated evidence; owner approves final niche and first affiliate program.
 3. Select one authorized marketplace/trend source and implement its adapter only after credentials, scopes, terms, and metric semantics are verified.
 4. Complete the web application, persistence, product evidence, approval workflow, and authorized import path.
