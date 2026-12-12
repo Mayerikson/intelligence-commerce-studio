@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>ICS · Laboratório de campanhas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f4f5f0;
+      color: #183934;
+      font: 15px/1.5 system-ui;
+    }
+    header,
+    nav,
+    main {
+      max-width: 1230px;
+      margin: auto;
+      padding: 18px 4%;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding-top: 26px;
+    }
+    nav {
+      padding-block: 0;
+      gap: 4px;
+    }
+    nav button {
+      background: transparent;
+      color: #526961;
+    }
+    nav .on {
+      background: #dceadf;
+      color: #143f36;
+    }
+    .brand {
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: -1px;
+    }
+    .sp {
+      flex: 1;
+    }
+    small,
+    .label {
+      color: #567168;
+      font-size: 13px;
+    }
+    .label {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0 0 12px;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 40px);
+      letter-spacing: -1.4px;
+    }
+    h2 {
+      font-size: 20px;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      padding: 10px 13px;
+      border: 1px solid #cdd9d1;
+      border-radius: 9px;
+      background: white;
+      color: inherit;
+      max-width: 100%;
+    }
+    button {
+      background: #14594b;
+      color: white;
+      cursor: pointer;
+      border: 0;
+      font-weight: 650;
+      font-size: 14px;
+    }
+    button:hover {
+      filter: brightness(0.91);
+    }
+    .alt {
+      background: #e7efe9;
+      color: #174e46;
+    }
+    .hot {
+      background: #ffd791;
+      color: #54320f;
+    }
+    .card,
+    .hero {
+      background: white;
+      border-radius: 17px;
+      border: 1px solid #dfe6de;
+      padding: 22px;
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+    .hero {
+      background: #103e37;
+      color: white;
+      padding: 30px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero .label {
+      color: #bce2c9;
+    }
+    .hero p {
+      max-width: 650px;
+    }
+    .hero button {
+      background: #bef392;
+      color: #15382b;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+      gap: 14px;
+    }
+    .grid .card {
+      margin: 4px 0;
+    }
+    .n {
+      font-size: 30px;
+      font-weight: 750;
+      letter-spacing: -1px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    label :is(input:not([type="checkbox"]), select),
+    textarea {
+      width: 100%;
+      margin: 5px 0 12px;
+    }
+    textarea {
+      font: 13px/1.4 monospace;
+      min-height: 110px;
+    }
+    input[type="checkbox"] {
+      accent-color: #14594b;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      padding: 10px 0;
+    }
+    details {
+      border-top: 1px solid #e6ece7;
+      padding: 4px 0;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th,
+    td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #e4eae4;
+    }
+    th {
+      font-size: 12px;
+      color: #567168;
+    }
+    b.tag {
+      background: #e1efe6;
+      color: #225c4d;
+      font-size: 12px;
+      border-radius: 20px;
+      padding: 6px 11px;
+    }
+    .bar {
+      height: 6px;
+      background: #72c79a;
+      border-radius: 8px;
+    }
+    #message {
+      background: #ffe4bc;
+      color: #522f0d;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      text-align: center;
+      padding: 10px;
+    }
+    #message:empty {
+      display: none;
+    }
+    code {
+      font-size: 13px;
+    }
+    form {
+      margin: 8px 0;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <header>
+    <span class="brand">◩ ICS</span><b class="tag">Laboratório offline</b
+    ><span class="sp"></span>
+    <div id="user" class="row"></div>
+  </header>
+  <nav></nav>
+  <div role="alert" id="message"></div>
+  <main>
+    <div class="card" style="max-width: 470px; margin: 10vh auto">
+      <div class="label">Affiliate Engine · 001</div>
+      <h1>Acesso local</h1>
+      <p>
+        Use a chave individual exibida no terminal. Apenas dados sintéticos.
+      </p>
+      <form id="login">
+        <label
+          >Chave temporária<input
+            type="password"
+            name="key"
+            autocomplete="off"
+            required /></label
+        ><button>Entrar no laboratório</button>
+      </form>
+    </div>
+  </main>
+  <script>
+    const $ = (q) => document.querySelector(q),
+      main = $("main"),
+      msg = $("#message"),
+      pairs = Object.entries,
+      values = Object.values;
+    let s,
+      key = "",
+      tab = "Visão geral",
+      admin = false,
+      filter = "user";
+    const esc = (v) =>
+      String(v)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    const cash = (n) =>
+      n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const time = (t) => t.replace("T", " • ");
+    const options = (obj) =>
+      pairs(obj)
+        .map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`)
+        .join("");
+    const list = (arr) => options(Object.fromEntries(arr.map((x) => [x, x])));
+    const table = (head, rows) =>
+      `<div class=scroll><table><thead><tr>${head.map((x) => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    const card = (title, body) =>
+      `<section class=card><h2>${title}</h2>${body}</section>`;
+    const tiles = (data) =>
+      `<div class=grid>${pairs(data)
+        .map(
+          ([k, v]) =>
+            `<div class=card><small>${esc(k)}</small><div class=n>${esc(v)}</div></div>`,
+        )
+        .join("")}</div>`;
+    function error(e) {
+      msg.textContent = e.message;
+    }
+    async function send(data, next = tab) {
+      try {
+        msg.textContent = "";
+        const r = await fetch("/lab", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + key,
+          },
+          body: JSON.stringify(data),
+        });
+        const v = await r.json();
+        if (!r.ok) throw Error(v.error);
+        s = v;
+        admin = s.actor === "owner";
+        tab = next;
+        render();
+      } catch (e) {
+        error(e);
+      }
+    }
+    $("#login").onsubmit = (e) => {
+      e.preventDefault();
+      key = e.target.elements.key.value;
+      send({ op: "view" });
+    };
+    function render() {
+      const tabs = [
+        "Visão geral",
+        "Participantes",
+        "Produtos",
+        "Campanhas",
+        "Calendário",
+        "Resultados",
+        "Auditoria",
+      ];
+      $("#user").innerHTML =
+        `<strong>${esc(s.people[s.actor])}</strong>${admin ? `<button class=hot onclick="send({op:'pause',paused:!s.paused})">${s.paused ? "Retomar" : "Pausar tudo"}</button>` : ""}<button class=alt onclick="send({op:'view'})">Atualizar</button><button class=alt onclick="location.reload()">Sair</button>`;
+      $("nav").innerHTML = tabs
+        .map(
+          (t) =>
+            `<button class="${tab === t ? "on" : ""}" onclick="tab='${t}';render()">${t}</button>`,
+        )
+        .join("");
+      main.innerHTML =
+        (s.paused
+          ? '<div class="card hot">Operação pausada · aprovações e envios suspensos</div>'
+          : "") +
+        `<div class=label>Relógio simulado · ${time(s.clock)} UTC</div>` +
+        [home, people, products, batches, calendar, results, audit][
+          tabs.indexOf(tab)
+        ]() +
+        "<p><small>Somente simulação • Sem entrega social, rastreamento ou receita real</small></p>";
+      window.scrollTo(0, 0);
+    }
+    function home() {
+      return (
+        `<section class=hero><div class=label>Affiliate Engine / 001</div><h1>Campanhas em laboratório</h1><p>Compare ofertas, revise as peças de cada titular e acompanhe o resultado de envios fictícios.</p>${admin && !values(s.offers).length && !values(s.accounts).length ? "<button onclick=\"send({op:'seed'})\">Carregar demonstração</button>" : `<button onclick="tab='Campanhas';render()">Ver campanhas →</button>`}</section>` +
+        tiles({
+          Ofertas: values(s.offers).length,
+          Contas: values(s.accounts).length,
+          "Entregas simuladas": values(s.sent).length,
+          Resultados: values(s.results).length,
+        }) +
+        card(
+          "Grupos experimentais",
+          `<div class=grid>${pairs(s.groups)
+            .map(
+              ([k, v]) =>
+                `<div><h3>${k} · ${v}</h3>${
+                  values(s.offers)
+                    .filter((p) => p.group === k)
+                    .map((p) => esc(p.name))
+                    .join(" • ") || "Sem ofertas"
+                }</div>`,
+            )
+            .join("")}</div>`,
+        ) +
+        card(
+          "Como experimentar",
+          "1. Carregue a demonstração ou cadastre dados fictícios. 2. Prepare e aprove um lote em Campanhas. 3. Avance o relógio no Calendário. 4. Importe a amostra em Resultados.",
+        )
+      );
+    }
+    function people() {
+      return (
+        "<h1>Participantes</h1><div class=grid>" +
+        pairs(s.people)
+          .filter(([u]) => admin || u === s.actor)
+          .map(([u, n]) =>
+            card(
+              esc(n),
+              `<small>${u} · ${u === "owner" ? "Administração" : "Somente suas contas"}</small>
+ ${admin ? `<form data-op=rename><input type=hidden name=user value="${u}"><label>Nome fictício<input name=name value="${esc(n)}" required></label><button class=alt>Salvar nome</button></form>` : ""}
+ ${pairs(s.accounts)
+   .filter(([, a]) => a.user === u)
+   .map(
+     ([k, a]) =>
+       `<p>${a.network} · ${a.enabled ? "Permitida" : "Bloqueada"} ${u === s.actor ? `<button class=alt onclick="send({op:'permission',account:'${k}',enabled:${!a.enabled}})">${a.enabled ? "Revogar" : "Permitir"}</button>` : ""}</p>`,
+   )
+   .join("")}
+ <form data-op=account><input type=hidden name=user value="${u}"><label>Conta sintética<select name=network>${list(s.networks)}</select></label><button>Cadastrar conta</button></form>`,
+            ),
+          )
+          .join("") +
+        "</div>"
+      );
+    }
+    const sample = {
+      name: "Cesto Nuvem",
+      category: "Casa",
+      market: "Amazon",
+      seller: "Loja fictícia",
+      price: 28.9,
+      rating: 4.4,
+      reviews: 32,
+      group: "A",
+      evidence: "Ficha de teste 04",
+    };
+    function importer(op, rows) {
+      return `<form data-op="${op}"><label>JSON sintético · amostra editável<textarea name=rows required>${esc(JSON.stringify(rows, null, 2))}</textarea></label><button>Importar ${op === "metrics" ? "resultados" : "ofertas"}</button></form>`;
+    }
+    function products() {
+      return (
+        "<h1>Produtos e ofertas</h1>" +
+        pairs(s.offers)
+          .map(([id, p]) =>
+            card(
+              esc(p.name),
+              `<b class=tag>${id} · ${s.groups[p.group]}</b> ${esc(p.category)} · ${p.market} · ${cash(p.price)} · ★ ${p.rating.toFixed(1)} (${p.reviews})<p>${esc(p.seller)} · ${esc(p.evidence)} · ${p.updated}</p><details><summary>Links sintéticos por titular</summary>${pairs(
+                p.links,
+              )
+                .map(
+                  ([u, l]) => `<p>${esc(s.people[u])} · <code>${l}</code></p>`,
+                )
+                .join("")}</details>`,
+            ),
+          )
+          .join("") +
+        (admin
+          ? card(
+              "Nova oferta",
+              `<form data-op=offer><div class=grid>${["Nome", "Categoria", "Vendedor", "Evidência"].map((l, i) => `<label>${l}<input name="${["name", "category", "seller", "evidence"][i]}" required maxlength=120></label>`).join("")}<label>Programa<select name=market>${list(["Amazon", "Mercado Livre"])}</select></label><label>Grupo<select name=group>${options(s.groups)}</select></label><label>Preço R$<input type=number min=.01 step=.01 name=price required></label><label>Nota<input name=rating type=number min=0 max=5 step=.1 required></label><label>Avaliações<input name=reviews type=number min=0 required></label></div><button>Cadastrar oferta</button></form><details><summary>Importar catálogo JSON</summary>${importer("import", [sample])}</details>`,
+            )
+          : "")
+      );
+    }
+    function editor(b) {
+      const targets = pairs(s.accounts).filter(([, a]) => a.enabled);
+      const selected = (type, k) =>
+        b
+          ? b.pieces.some((p) => p[type] === k)
+          : type === "product" ||
+            ["owner-Instagram", "p1-Facebook", "p2-TikTok"].includes(k);
+      return `<form data-op=prepare>${b ? `<input type=hidden name=id value="${b.id}"><input type=hidden name=stamp value="${b.stamp}">` : ""}<div class=grid><label>Campanha<input name=name required value="${esc(b?.name || "Casa em ordem")}"></label><label>Pergunta para o público<input name=angle required value="${esc(b?.angle || "Qual detalhe faria diferença na sua rotina?")}"></label><label>Início UTC · intervalo de 1 h por produto<input type=datetime-local name=start required value="${new Date(Date.parse(s.clock + "Z") + 3600000).toISOString().slice(0, 16)}"></label></div><div class=grid><div><h3>Ofertas</h3>${pairs(
+        s.offers,
+      )
+        .map(
+          ([k, p]) =>
+            `<label><input type=checkbox name=products value="${k}" ${selected("product", k) ? "checked" : ""}>${p.group} · ${esc(p.name)}</label>`,
+        )
+        .join(
+          "",
+        )}</div><div><h3>Contas permitidas</h3>${targets.map(([k, a]) => `<label><input type=checkbox name=accounts value="${k}" ${selected("account", k) ? "checked" : ""}>${esc(s.people[a.user])} · ${a.network}</label>`).join("")}</div></div><p>Cada oferta gera uma peça para cada conta selecionada.</p><button>${b ? "Criar nova versão e invalidar aprovações" : "Preparar campanha"}</button></form>`;
+    }
+    const stages = {
+      review: "Revisão",
+      draft: "Rascunhos simulados",
+      scheduled: "Agendada",
+      done: "Encerrada",
+    };
+    function batches() {
+      return (
+        "<h1>Campanhas</h1>" +
+        values(s.batches)
+          .reverse()
+          .map((b) =>
+            card(
+              esc(b.name) + " · v" + b.version,
+              `<p><b class=tag>${stages[b.stage]}</b> ${b.pieces.length} peças · lote ${b.id}</p>${b.pieces.map((p) => `<details><summary>${time(p.slot)} · ${p.account} · ${esc(p.draft.title)}</summary><p>${esc(p.script)}</p><p>${esc(p.draft.hook)} ${esc(p.draft.caption)} ${esc(p.draft.call_to_action)}</p><strong>${esc(p.draft.affiliate_disclosure)}</strong></details>`).join("")}
+ ${admin && ["review", "draft"].includes(b.stage) ? `<details><summary>Revisar seleção, horário e pergunta</summary>${editor(b)}</details><button onclick="send({op:'${b.stage === "review" ? "approve" : "schedule"}',id:'${b.id}',stamp:'${b.stamp}'})">${b.stage === "review" ? "Aprovar lote e simular rascunhos" : "Confirmar calendário em lote"}</button>` : ""}
+ ${b.history.length ? `<details><summary>Histórico de versões</summary>${b.history.map((v) => `<p>v${v.version} · ${esc(v.angle)} · ${v.stamp}</p>`).join("")}</details>` : ""}`,
+            ),
+          )
+          .join("") +
+        (admin ? card("Novo lote", editor()) : "")
+      );
+    }
+    const all = () => values(s.batches).flatMap((b) => b.pieces);
+    function calendar() {
+      const rows = values(s.batches)
+        .filter((b) => b.calendar)
+        .flatMap((b) => b.pieces)
+        .sort((a, b) => a.slot.localeCompare(b.slot));
+      const until = [s.clock, ...rows.map((p) => p.slot)].sort().pop();
+      return (
+        "<h1>Calendário simulado</h1>" +
+        card(
+          "Entregas UTC",
+          table(
+            ["Quando", "ID", "Conta", "Produto", "Estado"],
+            rows.map((p) => [
+              time(p.slot),
+              p.id,
+              p.account,
+              s.offers[p.product].name,
+              {
+                failed: "Falha simulada",
+                sent: "Simulada",
+                cancelled: "Cancelada",
+              }[p.state] || "Na fila",
+            ]),
+          ),
+        ) +
+        (admin
+          ? card(
+              "Controlar o relógio",
+              `<form data-op=advance class=row><input type=datetime-local name=until value="${until}" required><label><input type=checkbox name=fail> Simular uma falha</label><button>Avançar e simular envios</button></form>Para repetir só as falhas, avance sem marcar a opção. Entregas concluídas permanecem intactas.`,
+            )
+          : "")
+      );
+    }
+    function results() {
+      const groups = {};
+      for (const p of all()) {
+        const r = s.results[p.id];
+        if (!r) continue;
+        let o = s.offers[p.product],
+          a = s.accounts[p.account],
+          k = {
+            user: a.user + " • " + s.people[a.user],
+            product: o.name + " • " + p.product,
+            group: s.groups[o.group],
+            network: a.network,
+            market: o.market,
+          }[filter];
+        let t = (groups[k] ??= {});
+        for (const m of s.metrics) t[m] = (t[m] || 0) + r[m];
+      }
+      const total = (m) => values(groups).reduce((n, v) => n + v[m], 0);
+      const rows = Object.keys(s.sent)
+        .filter((id) => !s.results[id])
+        .map((id, i) => ({
+          id,
+          alcance: 100 + 10 * i,
+          impressoes: 160 + 20 * i,
+          curtidas: 10 + i,
+          comentarios: 2,
+          compartilhamentos: 3,
+          salvos: 4,
+          cliques: 6 + i,
+          pedidos: i % 3,
+          comissao_centavos: 250 * (i % 3),
+          feedback: ["Qual o tamanho?", "Quanto cabe?", "Tem outras cores?"][
+            i % 3
+          ],
+        }));
+      return (
+        "<h1>Resultados sintéticos</h1>" +
+        (values(groups).length
+          ? tiles({
+              Impressões: total("impressoes"),
+              Cliques: total("cliques"),
+              Pedidos: total("pedidos"),
+              "Comissão simulada": cash(total("comissao_centavos") / 100),
+            }) +
+            card(
+              "Desempenho",
+              `<select aria-label="Agrupar" onchange="filter=this.value;render()">${options({ user: "Participante", network: "Rede social", product: "Produto", group: "Segmento", market: "Programa" }).replace('value="' + filter + '"', 'selected value="' + filter + '"')}</select>` +
+                table(
+                  [
+                    "Grupo",
+                    "Alcance ∑",
+                    "Impressões",
+                    "Curtidas",
+                    "Comentários",
+                    "Compart.",
+                    "Salvos",
+                    "Cliques",
+                    "Pedidos",
+                    "Conversão",
+                    "Comissão",
+                  ],
+                  pairs(groups).map(([k, r]) => [
+                    k,
+                    ...s.metrics.slice(0, -1).map((m) => r[m]),
+                    r.cliques
+                      ? ((100 * r.pedidos) / r.cliques).toFixed(1) + "%"
+                      : "ND",
+                    cash(r.comissao_centavos / 100),
+                  ]),
+                ) +
+                "<small>Alcance somado por peça, sem deduplicar pessoas. Conversão = pedidos / cliques.</small>",
+            ) +
+            card(
+              "O que testar",
+              pairs(groups)
+                .map(
+                  ([k, r]) =>
+                    `<p><b>${esc(k)}</b> · ${!r.cliques ? "Rever pergunta e chamada para ação" : !r.pedidos ? "Investigar frete e condições da oferta" : "Repetir com outra oferta antes de ampliar"}</p>`,
+                )
+                .join(""),
+            ) +
+            card(
+              "Comentários de exemplo",
+              values(s.results)
+                .map((r) => `<p>${r.id} · ${esc(r.feedback)}</p>`)
+                .join(""),
+            )
+          : "<p>Sem resultados importados.</p>") +
+        (admin && rows.length
+          ? card("Importar amostra fictícia", importer("metrics", rows))
+          : "")
+      );
+    }
+    function audit() {
+      return (
+        "<h1>Auditoria</h1>" +
+        s.audit
+          .map(
+            ([n, t, u, op, detail]) =>
+              `<details><summary>#${n} · ${t} · ${u} · ${esc(op)}</summary><pre>${esc(detail)}</pre></details>`,
+          )
+          .join("")
+      );
+    }
+    main.addEventListener("submit", (e) => {
+      if (!e.target.dataset.op) return;
+      e.preventDefault();
+      try {
+        const f = new FormData(e.target),
+          d = { ...Object.fromEntries(f), op: e.target.dataset.op };
+        if (d.op === "prepare") {
+          d.products = f.getAll("products");
+          d.accounts = f.getAll("accounts");
+        }
+        if (d.op === "offer") {
+          delete d.op;
+          for (const k of ["price", "rating", "reviews"]) d[k] = Number(d[k]);
+          return send({ op: "import", rows: [d] });
+        }
+        if (d.rows) d.rows = JSON.parse(d.rows);
+        send(d);
+      } catch (e) {
+        error(e);
+      }
+    });
+  </script>
+</html>
