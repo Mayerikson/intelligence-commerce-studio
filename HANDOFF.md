@@ -6,6 +6,8 @@
 **Default branch at handoff:** main  
 **Latest main baseline inspected for this handoff:** e925ebec7cd9d241c99c96086d8e953c2ec14a5c
 **Implementation branch:** `feat/affiliate-automation-mvp` (local only; not pushed; no PR opened)
+**Local implementation commit:** `6f549d25c49076e3744ef01ce14d9a096997acd5`
+**Remote delivery:** GitHub rejected push with HTTP 403; no remote branch or PR was created.
 **Previous scope PR:** [#14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14) is merged; it does not include the Python changes on this feature branch.
 
 ## 1. Read this first
@@ -72,7 +74,7 @@ Research and score one eligible affiliate product, generate a sourced faceless c
 
 ## 6. Next actions, in order
 
-1. Review/merge the local Python package only after code review; connect it to the ICS workflow without creating a separate service.
+1. Restore a GitHub credential with write access, then push this reviewed local branch and open the intended draft PR; no remote branch/PR currently exists.
 2. Complete #6 and #7 with dated evidence; owner approves final niche and first affiliate program.
 3. Select one authorized marketplace/trend source and implement its adapter only after credentials, scopes, terms, and metric semantics are verified.
 4. Complete the web application, persistence, product evidence, approval workflow, and authorized import path.
