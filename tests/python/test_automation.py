@@ -366,7 +366,9 @@ class TestOpenPostAdapter(unittest.TestCase):
         with patch("affiliate_automation.connectors.openpost.urllib.request.build_opener", return_value=fake):
             with self.assertRaises(UnknownWriteOutcome) as caught:
                 publisher.create_draft(draft, approval)
+        self.assertEqual(caught.exception.status_code, 503)
         self.assertNotIn("secret", str(caught.exception))
+        self.assertTrue(fake.error.closed)
 
     def test_http_408_is_an_unknown_write_outcome(self):
         config = OpenPostConfig("https://app.openpo.st", "ws_1", "token", ("acc_1",))
@@ -377,6 +379,21 @@ class TestOpenPostAdapter(unittest.TestCase):
             with self.assertRaises(UnknownWriteOutcome) as caught:
                 publisher.create_draft(draft, approval)
         self.assertEqual(caught.exception.status_code, 408)
+        self.assertTrue(fake.error.closed)
+
+    def test_http_error_closed_after_reading_safe_code(self):
+        draft, approval = self._draft_and_approval()
+        publisher = OpenPostDraftPublisher(
+            OpenPostConfig("https://app.openpo.st", "ws_1", "token", ("acc_1",))
+        )
+        body = io.BytesIO(b'{"code":"invalid_input","detail":"synthetic-secret"}')
+        error = HTTPError("https://example.invalid", 400, "bad request", {}, body)
+        with patch.object(publisher, "_open", side_effect=error):
+            with self.assertRaises(OpenPostError) as caught:
+                publisher.create_draft(draft, approval)
+        self.assertEqual(caught.exception.code, "invalid_input")
+        self.assertNotIn("synthetic-secret", str(caught.exception))
+        self.assertTrue(body.closed)
 
     def test_non_draft_remote_state_is_not_reported_as_success(self):
         config = OpenPostConfig("https://app.openpo.st", "ws_1", "token", ("acc_1",))
@@ -532,19 +549,32 @@ class TestSafeAuditLog(unittest.TestCase):
                 path = Path(temp) / "acl.jsonl"
                 sink = JSONLAuditSink(path)
                 sink.record(run_id="1", event="test", status="ok")
+                assert_private(self, path)
+                # Change only the disposable file's DACL. No owner, group or
+                # audit policy update. Numeric SID works on localized Windows.
+                icacls = Path(os.environ["SystemRoot"]) / "System32/icacls.exe"
+                subprocess.run(
+                    [str(icacls), str(path), "/grant", "*S-1-1-0:R"],
+                    check=True, timeout=30,
+                )
+                # Independently verify the extra grant before exercising repair.
                 run_acl_check(path, """
-$everyone = [System.Security.Principal.SecurityIdentifier]::new('S-1-1-0')
-$rule = [System.Security.AccessControl.FileSystemAccessRule]::new($everyone, 'Read', 'Allow')
-$acl.AddAccessRule($rule)
-Set-Acl -LiteralPath $env:ICS_TEST_FILE -AclObject $acl
-$after = Get-Acl -LiteralPath $env:ICS_TEST_FILE
-if ($after.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier]).Count -lt 2) {
-    throw 'Test did not add a second rule'
+$sid = [System.Security.Principal.SecurityIdentifier]
+$rules = @($acl.GetAccessRules($true, $true, $sid))
+$read = [System.Security.AccessControl.FileSystemRights]::ReadData
+$extra = @($rules | Where-Object {
+    $_.IdentityReference.Value -eq 'S-1-1-0' -and
+    !$_.IsInherited -and $_.AccessControlType -eq 'Allow' -and
+    ($_.FileSystemRights -band $read) -eq $read
+})
+if ($rules.Count -ne 2 -or $extra.Count -ne 1) {
+    throw 'Expected a second explicit Everyone read ACE before reopening'
 }
 """)
-                sink.record(run_id="2", event="test", status="ok")
+                JSONLAuditSink(path).record(run_id="2", event="test", status="ok")
                 assert_private(self, path)
-                self.assertEqual(len(path.read_bytes().splitlines()), 2)
+                records = [json.loads(line) for line in path.read_bytes().splitlines()]
+                self.assertEqual([row["run_id"] for row in records], ["1", "2"])
 
         def test_windows_rejects_unverified_acl_before_write(self):
             with tempfile.TemporaryDirectory() as temp:
