@@ -1,0 +1,45 @@
+# Proteção da auditoria JSONL
+
+Correção incremental sobre a [PR #25](https://github.com/Mayerikson/intelligence-commerce-studio/pull/25), base [610681c](https://github.com/Mayerikson/intelligence-commerce-studio/commit/610681c953977dadf06838f162eca6bc99637494). Escopo exclusivo de JSONLAuditSink. O banco SQLite do laboratório tem trilha própria e não é alterado aqui.
+
+## Diagnóstico
+
+O relato de homologação no Windows 10 com Python 3.15.0 registrou 30 sucessos e uma falha na comparação de st_mode. Os valores decimais 438 e 384 correspondem a 0666 e 0600 em octal. No Windows, os bits de modo refletem em particular o atributo de somente leitura. Eles não medem quem tem acesso. Esse erro não demonstra que terceiros leram o log. O caminho antigo não verificava uma DACL.
+
+## Política por plataforma
+
+- **Windows local com ACLs persistentes (alvo NTFS).** Obtém o SID do usuário do processo e passa a CreateFileW um descritor com proprietário explícito e DACL protegida da herança, com uma única regra de controle total para esse SID. A criação já é restrita antes da primeira escrita. Em cada abertura, exige arquivo regular sem múltiplos vínculos, mesmo proprietário e volume com ACLs persistentes. Aplica a DACL pelo handle exclusivo e relê proprietário, proteção e regra completa antes de transferir o handle ao descritor CRT para append binário. Recusa ponto de reanálise final, caminho UNC e fluxo alternativo. Não depende de nomes de grupos localizados, de pywin32 nem de PowerShell em produção.
+- **Linux/macOS POSIX.** Cria com modo 0600 sujeito à umask. Usa O_NOFOLLOW no componente final, verifica arquivo regular, vínculo único e UID efetivo, aplica fchmod e exige leitura de volta de 0600 no mesmo descritor antes de anexar bytes. Requer sistema local com semântica POSIX. O modo não certifica ausência de outras políticas ou ACLs estendidas, especialmente no macOS. Usar diretório privado sem concessões adicionais.
+- **Falha fechada.** Se a proteção não puder ser aplicada ou confirmada, a operação falha antes de gravar o evento. Pode restar um arquivo vazio. Não há redução para um esquema permissivo. O gravador trata escritas curtas e interrompe se não houver progresso. Uma falha de disco depois de parte da linha pode deixar um registro incompleto.
+
+## Limitações operacionais
+
+Usar um caminho dedicado, em diretório local controlado pelo operador, sem redirecionamentos em diretórios ancestrais, sem compartilhamento de rede e com um escritor. No Windows o acesso simultâneo pode falhar por compartilhamento. Um arquivo legado próprio terá permissões ampliadas removidas, inclusive regras explícitas de terceiros. Se o proprietário for outro, inclusive grupo administrativo, ou a abertura for negada, interromper e verificar a titularidade fora do aplicativo. A correção não revoga acessos anteriores ou cópias já existentes. Não inserir segredos em nenhum campo. A filtragem por chaves e padrões conhecidos é defesa adicional, sem garantia de detectar qualquer texto sensível.
+
+A fronteira é a identidade local do sistema operacional. Participantes na mesma conta do Windows ou no mesmo UID compartilham essa fronteira. A política não isola esses participantes entre si, não criptografa os dados e não fornece imutabilidade contra o proprietário ou administradores privilegiados.
+
+## Verificação reproduzível
+
+Na raiz da branch de correção, Windows 10 com volume NTFS, Python 3.15.0 e Windows PowerShell 5.1 para conferência independente nos testes:
+
+~~~powershell
+python --version
+$env:PYTHONPATH = "src"
+python -B -W error -m unittest discover -s tests/python -v
+~~~
+
+Executar com o mesmo usuário do laboratório. A suíte usa arquivos temporários e dados fictícios. O processo PowerShell local consulta Get-Acl e compara SIDs, quantidade de regras, herança e direitos. Um teste acrescenta uma regra de leitura ampla exclusivamente a um arquivo temporário sintético e exige sua remoção ao reabrir. Outro simula falha de proteção antes da correção de modo ou DACL para examinar a proteção inicial. A indisponibilidade da ferramenta não é tratada como aprovação. Não usar arquivos de auditoria reais.
+
+Em Linux ou macOS, com Python 3.11 ou superior:
+
+~~~sh
+PYTHONPATH=src python3 -B -W error -m unittest discover -s tests/python -v
+~~~
+
+Cada sistema executa testes comuns de redação de segredos, Unicode, append, reabertura, erros de proteção, escritas curtas e hard links, além de três testes nativos. A suíte do MVP inclui HTTP local em loopback. Não há chamadas a serviços comerciais.
+
+### Evidência de 12/12/2026
+
+Linux x86_64, Python 3.12.14, base com 31 testes aprovados. Após a alteração, 38 de 38 aprovados em cada execução com umask 000, 022 e 077. Windows 10/Python 3.15.0 e macOS aguardam execução nativa da correção. Registrar sistema, versão, volume, SHA, contagem e resultado sem credenciais antes do aceite. Não confundir o resultado POSIX com validação da DACL.
+
+Referências de contrato: [Python os.chmod](https://docs.python.org/3/library/os.html#os.chmod), [CreateFileW](https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-createfilew), [SetSecurityInfo](https://learn.microsoft.com/windows/win32/api/aclapi/nf-aclapi-setsecurityinfo), [GetSecurityInfo](https://learn.microsoft.com/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo).
