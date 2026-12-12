@@ -1,5 +1,7 @@
 # Proteção da auditoria JSONL
 
+> **Atualização vigente · Ownership Compatibility 001 (#29).** O verificador nesta revisão exige 41 testes. As contagens e pendências abaixo relativas à #27 são históricas. Consulte o handoff no fim do documento.
+
 Correção incremental sobre a [PR #25](https://github.com/Mayerikson/intelligence-commerce-studio/pull/25), base [610681c](https://github.com/Mayerikson/intelligence-commerce-studio/commit/610681c953977dadf06838f162eca6bc99637494). Escopo exclusivo de JSONLAuditSink. O banco SQLite do laboratório tem trilha própria e não é alterado aqui.
 
 ## Diagnóstico
@@ -79,3 +81,21 @@ $LASTEXITCODE
 O verificador é específico desta revisão dos fontes Python (2594e01). Compara SHA-256 após normalizar CRLF, usa cache de bytecode vazio e mostra os caminhos importados. Não autentica o próprio ZIP. Mudanças posteriores nos fontes exigem nova conferência do manifesto. Esperado: Set-Acl False, icacls.exe True, exc.close() True, 39 testes OK sem skips, saída 0 e nenhum ResourceWarning. Examine também stderr, pois avisos podem não mudar o código de saída. Guarde a saída completa, omitindo dados pessoais dos caminhos antes de compartilhar.
 
 Evidência local: Linux Python 3.12.14, 39/39 com cada umask 000, 022 e 077. O verificador também passou 39/39 sem avisos. Em cópia isolada com test_automation.py de 5289872 detectou Set-Acl e interrompeu antes dos testes com saída 2. A execução Linux não exercita a DACL nativa. Homologação Windows pendente.
+
+## Handoff · Windows ACL Ownership Compatibility 001
+
+Na [execução anterior](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49035381352), o SHA 461c412 da #27 passou 39/39 em Linux e 38/39 em ambos os Windows. A homologação do proprietário em Windows 10 com Python 3.15.0 foi 39/39 naquele SHA.
+
+A [matriz isolada da #29](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49038098312) executou 7db7815673296ec662286d1a7546c2e3cc22895c. Os dois Windows reportaram `Default Windows owner class: administrators`. Get-Acl confirmou que o arquivo comum criado por Path.write_text pertencia ao grupo Administradores local, diferente do usuário do processo. O teste anterior presumiu que os dois seriam iguais. O gravador corretamente recusou esse arquivo. A classificação usa SIDs e não registra identidades pessoais.
+
+O teste de redação agora reabre um arquivo criado com titular explícito pelo gravador e verificado independentemente. Um segundo teste mantém a criação comum e exige recusa sem escrita nem tentativa de reparar a DACL se o proprietário divergir. Quando coincidem, exige escrita e permissões privadas. Outro teste simula uma identidade diferente mantendo a leitura real do proprietário em ambos os sistemas. Não há troca de dono, elevação ou alteração da política de produção. Não pré-crie o log com ferramentas genéricas. Em caso de divergência, preserve o arquivo para análise e use um caminho novo em diretório privado.
+
+| Ambiente | Python | Resultado |
+|---|---|---|
+| Windows hosted | 3.11.9 e 3.15.2 | 41/41 em cada |
+| Ubuntu hosted | 3.11.18 e 3.15.2 | 41/41 em cada |
+| Linux local | 3.12.14 | 41/41 com umask 000, 022 e 077 |
+
+Para repetir em terminal comum, na raiz desta revisão, execute `python -I -B -X dev -W always tools/verify_pr27.py`. Exija saída 0, 41 testes e nenhum ResourceWarning. A verificação usa o manifesto desta revisão. O workflow isolado executa o HEAD da #29, restrito ao par de branches de correção. Não substitui a CI geral nem testa a integração à main. O bloqueio de rede no Python não constitui isolamento do sistema operacional.
+
+Antes de integrar, revisar individualmente #29 → #27 → #25 e revalidar o candidato resultante com a CI geral. A #28 continua apontando para a revisão histórica. Nenhuma aprovação de publicação ou de uso de contas reais decorre destes testes.

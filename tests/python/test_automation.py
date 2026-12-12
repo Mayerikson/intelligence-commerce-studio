@@ -439,13 +439,15 @@ if ($r.AccessControlType -ne 'Allow' -or $r.FileSystemRights -ne 'FullControl') 
         test.assertEqual(os.stat(path).st_uid, os.geteuid())
 
 
-def run_acl_check(path: Path, script: str) -> None:
+def run_acl_check(path: Path, script: str) -> str:
     powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    subprocess.run(
+    result = subprocess.run(
         [str(powershell), "-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
          "$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TEST_FILE;" + script],
         env={**os.environ, "ICS_TEST_FILE": str(path)}, check=True, timeout=30,
+        stdout=subprocess.PIPE, text=True,
     )
+    return result.stdout.strip()
 
 
 class TestSafeAuditLog(unittest.TestCase):
@@ -464,8 +466,13 @@ class TestSafeAuditLog(unittest.TestCase):
     def test_audit_sink_redacts_token_values_and_omits_secret_fields(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "audit.jsonl"
-            path.write_text("", encoding="utf-8")
-            if os.name == "posix":
+            if os.name == "nt":
+                # Ordinary creation can assign a group owner on Windows.
+                # Start with a real private file and independently verify it.
+                JSONLAuditSink(path).record(run_id="initial", event="test", status="ok")
+                assert_private(self, path)
+            else:
+                path.write_text("", encoding="utf-8")
                 os.chmod(path, 0o644)
             sink = JSONLAuditSink(path)
             sink.record(
@@ -477,6 +484,54 @@ class TestSafeAuditLog(unittest.TestCase):
             self.assertNotIn("authorization", text)
             self.assertIn("[REDACTED]", text)
             assert_private(self, path)
+
+    def test_rejects_mismatched_principal_before_repair(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "owned.jsonl"
+            sink = JSONLAuditSink(path)
+            sink.record(run_id="initial", event="test", status="ok")
+            before = path.read_bytes()
+            if os.name == "nt":
+                principal, other = "affiliate_automation._windows_audit._user", "S-1-1-0"
+                repair = "affiliate_automation._windows_audit._set_security"
+            else:
+                principal, other = "os.geteuid", os.geteuid() + 1
+                repair = "os.fchmod"
+            # Simulate only the caller identity. Read the real owner from disk.
+            with patch(principal, return_value=other), patch(repair) as change:
+                with self.assertRaises(PermissionError):
+                    sink.record(run_id="forbidden", event="test", status="ok")
+                change.assert_not_called()
+            self.assertEqual(path.read_bytes(), before)
+            assert_private(self, path)
+
+    def test_default_owner_of_preexisting_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "default.jsonl"
+            path.write_text("", encoding="utf-8")
+            owner = "user"
+            if os.name == "nt":
+                owner = run_acl_check(path, """
+$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+$owner = $acl.GetOwner([System.Security.Principal.SecurityIdentifier])
+if ($owner.Equals($me)) { 'user' }
+elseif ($owner.IsWellKnown([System.Security.Principal.WellKnownSidType]::BuiltinAdministratorsSid)) {
+    'administrators'
+} else { 'other' }
+""")
+                self.assertIn(owner, {"user", "administrators", "other"})
+                print("Default Windows owner class:", owner, flush=True)
+            sink = JSONLAuditSink(path)
+            if owner == "user":
+                sink.record(run_id="accepted", event="test", status="ok")
+                self.assertEqual(json.loads(path.read_bytes())["run_id"], "accepted")
+                assert_private(self, path)
+            else:
+                with patch("affiliate_automation._windows_audit._set_security") as change:
+                    with self.assertRaisesRegex(PermissionError, "outro titular"):
+                        sink.record(run_id="denied", event="test", status="ok")
+                    change.assert_not_called()
+                self.assertEqual(path.read_bytes(), b"")
 
     def test_private_creation_reopen_and_nested_redaction(self):
         with tempfile.TemporaryDirectory() as temp:
