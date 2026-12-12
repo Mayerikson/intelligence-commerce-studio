@@ -1,0 +1,63 @@
+name: ICS offline
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ics-offline-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    name: ${{ matrix.source }} / ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.15']
+        # Only the foundation PR also checks the exact owner-tested snapshot.
+        source: ${{ fromJSON(github.event_name == 'pull_request' && github.head_ref == 'ci/foundation-001' && github.event.pull_request.head.repo.full_name == github.repository && '["event","pr27"]' || '["event"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.source == 'pr27' && '461c41285c80b617caf064adb77877e00e4d93b8' || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Identify checkout
+        run: git rev-parse HEAD
+      - name: Run offline unittest discovery
+        shell: python -I -B -X dev -W always {0}
+        run: |
+          import gc
+          import sys
+          import unittest
+          import warnings
+          from pathlib import Path
+
+          def offline(event, args):
+              if event == "socket.getaddrinfo" and args[0] == "127.0.0.1":
+                  return
+              if event == "socket.connect" and args[1][0] == "127.0.0.1":
+                  return
+              if event in ("socket.connect", "socket.sendto", "socket.getaddrinfo", "urllib.Request"):
+                  raise RuntimeError("External requests forbidden during tests")
+
+          sys.addaudithook(offline)
+          print(sys.version, flush=True)
+          sys.path.insert(0, str(Path("src").resolve()))
+          with warnings.catch_warnings(record=True) as seen:
+              warnings.simplefilter("always", ResourceWarning)
+              suite = unittest.defaultTestLoader.discover("tests/python")
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+              gc.collect()
+          for item in seen:
+              sys.stderr.write(warnings.formatwarning(item.message, item.category, item.filename, item.lineno))
+          leaks = any(issubclass(item.category, ResourceWarning) for item in seen)
+          sys.exit(int(not result.wasSuccessful() or not result.testsRun or bool(result.skipped) or leaks))
