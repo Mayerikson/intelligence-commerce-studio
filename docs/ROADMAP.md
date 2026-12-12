@@ -1,6 +1,62 @@
-# Roadmap
+# Roadmap do Intelligence Commerce Studio
 
-**Status:** proposto; nenhuma fase de implementação iniciada. Fases são gates, não prazos prometidos.
+**Decisão de 12/12/2026 · Prioridade P0 — homologar o Affiliate Engine e obter os primeiros resultados comerciais reais.** O MVP 001 está implementado na [#25](https://github.com/Mayerikson/intelligence-commerce-studio/pull/25), aguardando homologação humana. O núcleo da [#19](https://github.com/Mayerikson/intelligence-commerce-studio/pull/19) está integrado. A primeira operação real passa ao MVP 002. O AI Commerce Studio fica reservado ao MVP 004, sem trabalho de implementação agora.
+
+**Próxima ação única:** executar a [homologação offline no Windows](https://github.com/Mayerikson/intelligence-commerce-studio/blob/610681c953977dadf06838f162eca6bc99637494/docs/MVP-001-OFFLINE.md) com os três participantes no commit [610681c](https://github.com/Mayerikson/intelligence-commerce-studio/commit/610681c953977dadf06838f162eca6bc99637494). Registrar um único parecer com versão do Windows, Python, navegador, resultado por perfil, falhas reproduzíveis e decisão de cada participante. O proprietário decide o aceite e autoriza o merge da #25 separadamente.
+
+## Fase 5 · atualização proposta para o quadro central
+
+Recorte do ICS para revisão humana. O [quadro institucional do AVP](https://github.com/Mayerikson/ai-venture-powerhouse/blob/b422b2354f3e84dfffc51396fbb77bd84165ab9d/portfolio/PHASE-5-EXECUTION-CONTROL.md) permanece intacto. O estado se aplica à entrega indicada. A conclusão do código não implica aceite operacional.
+
+| Prioridade | Entrega | Estado | Evidência e condição de avanço |
+|---|---|---|---|
+| P0 | MVP 001 · implementação offline | DONE | [#25](https://github.com/Mayerikson/intelligence-commerce-studio/pull/25) registra 31 testes locais e simulação no Chromium. Código em revisão, fora da main no corte |
+| P0 | MVP 001 · aceite humano e merge | BLOCKED | [Governança offline](https://github.com/Mayerikson/intelligence-commerce-studio/blob/610681c953977dadf06838f162eca6bc99637494/docs/MVP-001-OFFLINE-GOVERNANCE.md). Faltam parecer no Windows e autorização individual |
+| P0 | MVP 002 · preparação comercial ICS-04 | IN PROGRESS | [#22](https://github.com/Mayerikson/intelligence-commerce-studio/pull/22), [#23](https://github.com/Mayerikson/intelligence-commerce-studio/pull/23) e [#24](https://github.com/Mayerikson/intelligence-commerce-studio/pull/24) documentam pesquisa, cadastro informado e estratégia. A investigação antecede esta reorganização |
+| P0 | MVP 002 · operação real do piloto | BLOCKED | [#7](https://github.com/Mayerikson/intelligence-commerce-studio/issues/7), [#9](https://github.com/Mayerikson/intelligence-commerce-studio/issues/9) e [#10](https://github.com/Mayerikson/intelligence-commerce-studio/issues/10). Falta homologar titulares, oferta, canal e mensuração. Nenhuma das nove posições comprovada no último dossiê |
+| Posterior | MVP 003 · inteligência das três audiências | NOT STARTED | [#10](https://github.com/Mayerikson/intelligence-commerce-studio/issues/10) e [#25](https://github.com/Mayerikson/intelligence-commerce-studio/pull/25). Os indicadores atuais são sintéticos |
+| Futuro | MVP 004 · AI Commerce Studio | NOT STARTED | Decisão de escopo abaixo. Apenas planejamento futuro, sem integração com Biblr |
+| Futuro | MVP 005 · escala e automação | NOT STARTED | [#21](https://github.com/Mayerikson/intelligence-commerce-studio/pull/21) propõe distribuição, sem comprovar automação real |
+
+Os números dos MVPs designam etapas de produto. O Pacote 005 de distribuição e a [#21](https://github.com/Mayerikson/intelligence-commerce-studio/pull/21) permanecem referências de arquitetura. Preservar os IDs P01–P10, as correspondências ainda provisórias, X1–X3 e os dados históricos. Manter os registros LAB e suas métricas separados de ofertas e vendas reais.
+
+## Critérios de entrada e saída
+
+### MVP 001 — Fundação offline
+
+- **Entrada cumprida.** Núcleo Python, templates e adaptador OpenPost reutilizados sob autorização exclusiva para simulação.
+- **Entrega implementada.** Painel local, três perfis, contas e links fictícios separados, campanhas versionadas, duas aprovações em lote, relógio virtual, recuperação, auditoria e resultados simulados.
+- **Saída.** No Windows, verificar os três acessos, isolamento, revogação, pausa, falha parcial, reinício, ausência de duplicidade e importação idempotente. O lote padrão deve terminar com nove entregas fictícias. Registrar aceite ou devolver falhas à #25. Não conectar contas reais nessa verificação.
+
+### MVP 002 — Homologação e operação real
+
+- **Entrada.** A homologação no Windows é a primeira atividade e encerra o aceite do 001. Para passar a dados reais, exigir aceite humano do 001, decisão individual sobre a integração da #25 e autorização específica de operação. Não usar chaves do laboratório em produção.
+- **Operação.** Configurar identidades individuais, consentimento revogável e acesso mínimo dos três participantes. Separar contas, programa, oferta, vendedor, link e atribuição por titular. Conferir Amazon Associados e Mercado Livre Afiliados, começando por P02 e P01. Validar variante, reputação, disponibilidade, comissão aplicável, divulgação publicitária e direitos. Shopee e TikTok Shop aguardam elegibilidade independente.
+- **Distribuição assistida.** Iniciar com um programa e um canal comprovadamente aptos. Verificar formato, API oficial, permissões e limites por conta antes de integrar OpenPost. Reutilizar [#12](https://github.com/Mayerikson/intelligence-commerce-studio/issues/12) e [#13](https://github.com/Mayerikson/intelligence-commerce-studio/issues/13). Preservar a regra manual da [#9](https://github.com/Mayerikson/intelligence-commerce-studio/issues/9) e a aprovação de conteúdo e destino. Sem suporte autorizado, limitar a preparação ao rascunho e usar publicação nativa assistida somente com autorização. Agendamento e envio automáticos reais exigem nova decisão explícita.
+- **Saída.** Uma publicação real autorizada com identificador, data, peça, titular, destino e oferta rastreáveis. Registrar janela de 14 dias desde a primeira publicação aprovada, fontes, cliques e relatório do programa, inclusive resultados nulos comprovados. Conciliar pedidos, cancelamentos e comissões por estado. Documentar continuar, ajustar ou interromper. Dados ausentes permanecem desconhecidos. Uma publicação sozinha não comprova receita.
+
+### MVP 003 — Inteligência de audiência
+
+- **Entrada.** Ciclo real do 002 rastreável, com definições comuns por fonte e período.
+- **Trabalho.** Comparar as três audiências por participante, rede, produto e proposta A Econômico, B Custo-benefício e C Premium. Não inferir renda. Separar alcance e interação, cliques, conversão, pedidos aprovados e comissões pendentes, estornadas e pagas. Usar denominadores compatíveis e registrar limites de atribuição.
+- **Saída.** Relatório reproduzível com cobertura por titular, lacunas e uma decisão justificada para o ciclo seguinte. Adiar conclusões sobre diferenças entre audiências quando faltarem observações comparáveis.
+
+### MVP 004 — AI Commerce Studio · reservado para o futuro
+
+- **Entrada futura.** Evidências do 003 que justifiquem experimentar formatos, escopo e orçamento aprovados e revisão de direitos. Nenhuma atividade audiovisual autorizada nesta etapa.
+- **Escopo futuro.** Personagens virtuais fixos e variáveis, identidades visuais variáveis, roteiros e vídeos comerciais gerados por IA e conteúdo em estilo UGC identificado como sintético e publicitário. Não simular depoimentos de uso real. Integrar peças ao versionamento e às aprovações das campanhas existentes.
+- **Biblr.** Avaliar no futuro a reutilização modular de componentes audiovisuais, considerando interfaces, licenças, consentimento, custos e isolamento. Sem cópia do repositório, fusão, importação ou dependência de execução. A avaliação não condiciona os MVPs 001–003.
+- **Saída futura.** Experimento autorizado com origem e direitos registrados, identificação adequada e comparação de desempenho por personagem e formato contra uma referência equivalente. Documentar se vale prosseguir.
+
+### MVP 005 — Escala e automação
+
+- **Entrada futura.** Fluxos do 002 homologados, evidências do 003 e autorização por canal. Resultados do 004 são necessários apenas para escalar formatos sintéticos.
+- **Escopo futuro.** Ampliar distribuição, otimizar campanhas e recomendar ofertas com base nos resultados. Automatizar apenas fluxos autorizados com pausa, revogação, reconciliação de falhas e prevenção de duplicidade.
+- **Saída futura.** Comprovar por canal a entrega, recuperação sem duplicação e atribuição comercial, com limites operacionais e decisão humana de expansão.
+
+## Histórico preservado · fases e escopo anteriores
+
+As seções seguintes registram a evolução do planejamento. Para prioridade e sequência, prevalece a divisão acima. Os controles do [escopo original](MVP-001-SCOPE.md) continuam aplicáveis. A parte do fluxo que exige publicação e relatórios reais será verificada no 002. Esta revisão documental não autoriza implantação, gasto ou merge.
 
 | Fase | Objetivo | Entregáveis | Gate de saída |
 |---|---|---|---|
