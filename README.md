@@ -1,6 +1,6 @@
 # Intelligence Commerce Studio
 
-**Status:** escopo do MVP 001 aprovado; implementação não iniciada  
+**Status:** escopo do MVP 001 aprovado; núcleo Python inicial em revisão; fluxo end-to-end ainda não concluído
 **Versão documental:** 0.3.0  
 **Modelo inicial:** ferramenta interna, preparada para futura evolução SaaS  
 **Repositório:** independente do Biblr
@@ -17,7 +17,7 @@ Organizar inteligência de mercado, validação de produtos, produção de conte
 - Implementação autorizada somente dentro do escopo aprovado em docs/MVP-001-SCOPE.md, preservando os gates de segurança e aprovação humana.
 
 ## Estado atual
-Este repositório contém documentação de produto, arquitetura proposta, roadmap, backlog e governança. A aplicação executável ainda não foi iniciada. O primeiro experimento comercial interno foi organizado como **ICS Affiliate Pilot 001**, com hipótese inicial no nicho de utilidades práticas para casa/cozinha/organização, operação faceless e orçamento incremental de R$ 0. Consulte [o plano do piloto](experiments/affiliate-pilot-001/README.md).
+Este repositório contém documentação de produto, arquitetura, roadmap, backlog e governança, além de um núcleo Python inicial para importação autorizada de tendências, processamento de sinais, geração determinística de rascunhos e adaptador OpenPost draft-only. A aplicação web e os conectores de marketplace ao vivo ainda não foram iniciados. O primeiro experimento comercial interno foi organizado como **ICS Affiliate Pilot 001**, com hipótese inicial no nicho de utilidades práticas para casa/cozinha/organização, operação faceless e orçamento incremental de R$ 0. Consulte [o plano do piloto](experiments/affiliate-pilot-001/README.md).
 
 ## Documentos
 - [Visão do produto](docs/PRODUCT-VISION.md)
@@ -43,6 +43,7 @@ Este repositório contém documentação de produto, arquitetura proposta, roadm
 - [Data Intelligence Pilot 001 — technical plan](experiments/data-intelligence-pilot-001/TECHNICAL-PLAN.md)
 - [Data Intelligence Pilot 001 — validation plan](experiments/data-intelligence-pilot-001/VALIDATION-PLAN.md)
 - [Data Intelligence Pilot 001 — AI handoff](experiments/data-intelligence-pilot-001/HANDOFF.md)
+- [Núcleo Python de automação de afiliados](docs/affiliate-automation-python.md)
 
 ## Estados do backlog
 `IDEA` → `BACKLOG` → `READY` → `IN PROGRESS` → `REVIEW` → `DONE`  
@@ -81,3 +82,15 @@ O primeiro MVP executará um fluxo completo e restrito: oportunidade de produto 
 - O orçamento incremental continua em R$ 0; não autorizar upgrades ou serviços pagos por inferência.
 
 Documentação oficial do escopo: [MVP 001](docs/MVP-001-SCOPE.md), [HANDOFF](HANDOFF.md) e [protocolo obrigatório de handoff](docs/HANDOFF-PROTOCOL.md).
+
+### Execução técnica do núcleo Python
+
+Os comandos abaixo são destinados a desenvolvimento e validação do pacote; não substituem a experiência final pelo navegador aprovada para o proprietário.
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+python -m pip install -e .
+affiliate-automation run --input ./trends.json --output ./out/run.json
+```
+
+O exemplo usa apenas um arquivo local com dados capturados manualmente ou por fonte autorizada. OpenPost só recebe um rascunho se uma aprovação humana versionada for fornecida pelo fluxo de integração; não existe publicação autônoma.

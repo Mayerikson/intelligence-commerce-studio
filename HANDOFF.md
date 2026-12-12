@@ -1,11 +1,14 @@
 # HANDOFF — Intelligence Commerce Studio
 
-**Last updated:** 2026-12-11 — current `main` reviewed; documentation corrections proposed
+**Last updated:** 2026-12-11 — Python automation core implemented locally; review pending
 **Current scope:** ICS MVP 001 — Affiliate Engine  
-**Status:** scope approved; implementation not started.  
+**Status:** Python core IN REVIEW; end-to-end MVP NOT DONE.
 **Default branch at handoff:** main  
-**Latest main baseline inspected for this handoff:** 152405fb465ff68aa0312476a0c69a4c1192266c
-**Previous scope PR:** [#14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14) is merged. This snapshot was checked against `main`; the documentation-only corrections are proposed separately and do not represent implementation progress.
+**Latest main baseline inspected for this handoff:** e925ebec7cd9d241c99c96086d8e953c2ec14a5c
+**Implementation branch:** `feat/affiliate-automation-mvp` (local only; not pushed; no PR opened)
+**Local implementation commit:** `6f549d25c49076e3744ef01ce14d9a096997acd5`
+**Remote delivery:** GitHub rejected push with HTTP 403; no remote branch or PR was created.
+**Previous scope PR:** [#14](https://github.com/Mayerikson/intelligence-commerce-studio/pull/14) is merged; it does not include the Python changes on this feature branch.
 
 ## 1. Read this first
 
@@ -53,8 +56,12 @@ Research and score one eligible affiliate product, generate a sourced faceless c
 
 ## 5. Current state
 
-- Documentation and commercial pilot planning exist.
-- No ICS application code has been implemented.
+- Documentation, commercial pilot planning, and an initial Python automation package exist on the implementation branch.
+- No browser application, database-backed workflow, or production service has been implemented.
+- Python core supports local authorized-JSON import, bounded deterministic signal assessment, content draft generation, structured redacted logs, a separate owner-only JSONL audit log, and an OpenPost create-draft adapter gated by exact content hash and destination approval.
+- OpenPost adapter tests use a mocked HTTP transport; no real workspace, token, social account, marketplace credential or API call was used.
+- 22 Python unit/integration tests, syntax compilation, CLI help, and a temporary JSON-to-audit CLI smoke test were verified offline. Docker availability/build, production deployment, live marketplace collection, and a real OpenPost round-trip remain unverified.
+- The Dockerfile is a finite non-root CLI job image, not a server or deployed microservice.
 - No Oracle VM has been provisioned or verified.
 - No OpenPost instance has been deployed.
 - No social accounts are connected.
@@ -67,15 +74,14 @@ Research and score one eligible affiliate product, generate a sourced faceless c
 
 ## 6. Next actions, in order
 
-1. Complete #6 and #7 with dated evidence; owner approves final niche and first program.
-2. Confirm Oracle Always Free account/region capacity and provision only eligible free resources. Stop if only paid capacity is offered.
-3. Deploy a pinned OpenPost release independently; configure HTTPS, persistent storage and backup/restore.
-4. Build the ICS thin vertical slice described in docs/MVP-001-SCOPE.md.
-5. Create product scorecard, content package and version-bound approval record.
-6. Integrate ICS → OpenPost draft only; test retries/idempotency and status reconciliation.
-7. Test one authorized social destination; manual native publishing is the fallback if provider approval blocks API publishing.
-8. Import authorized affiliate results and calculate contribution.
-9. Update this handoff after each meaningful milestone and before asking another agent to continue.
+1. Restore a GitHub credential with write access, then push this reviewed local branch and open the intended draft PR; no remote branch/PR currently exists.
+2. Complete #6 and #7 with dated evidence; owner approves final niche and first affiliate program.
+3. Select one authorized marketplace/trend source and implement its adapter only after credentials, scopes, terms, and metric semantics are verified.
+4. Complete the web application, persistence, product evidence, approval workflow, and authorized import path.
+5. Provision only eligible free infrastructure and deploy OpenPost independently after free capacity, license, HTTPS, persistence, and backup/restore checks.
+6. Use the OpenPost adapter to create one approved draft; reconcile status and duplicate handling before any publication work.
+7. Test one authorized channel, then import affiliate results and calculate contribution from attributed data.
+8. Update this handoff after each meaningful milestone and before asking another agent to continue.
 
 ## 7. Planning estimate
 

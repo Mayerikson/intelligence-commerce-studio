@@ -2,7 +2,7 @@
 
 - Project: Intelligence Commerce Studio
 - Document version: 0.3.0
-- Status: MVP 001 scope APPROVED; implementation NOT STARTED
+- Status: MVP 001 scope APPROVED; Python automation core IN REVIEW; end-to-end MVP NOT DONE
 - Documentation PR #14: merged
 - Last updated: 2026-12-11
 - Data Intelligence Pilot 001: owner-approved plan; implementation NOT STARTED
@@ -18,11 +18,19 @@
 - MVP: product scorecard → sourced faceless content → human approval → OpenPost draft → approved publication → affiliate result reconciliation
 - Niche: home/kitchen/organization provisional; not validated
 - Affiliate programs: Shopee, TikTok Shop, Mercado Livre and Amazon targeted; eligibility not confirmed
-- Application code: not started
+- Application code: Python core package in feature branch; browser application and persistent workflow not started
 - Oracle VM: not provisioned/verified
 - OpenPost deployment: not deployed
 - Social accounts: not connected
 - Sales/commissions: none verified
+
+## Python automation core — implementation status
+
+- Package: `src/affiliate_automation/`; finite CLI, standard-library runtime, and non-root Docker image are present in `feat/affiliate-automation-mvp`.
+- Implemented: local import of authorized JSON observations, bounded deterministic signal scoring with coverage/UNKNOWN, traceable content drafts, safe structured logs, owner-only JSONL audit, and an OpenPost adapter that creates drafts only after content-hash/destination approval.
+- Verification: 22 offline unit/integration tests pass; syntax compilation, CLI help, and temporary JSON-to-audit smoke test pass. OpenPost behavior is mocked; no marketplace/OpenPost account was connected.
+- Not implemented: live marketplace/trends connectors, database/API/UI integration, approval persistence, production deployment, scheduling, sentiment analysis, A/B allocation/evaluation, publication, or sales measurement.
+- Overall MVP status remains NOT DONE; no commercial data or outcome has been verified.
 
 ## Priority order
 

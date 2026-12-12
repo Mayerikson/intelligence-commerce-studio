@@ -1,4 +1,4 @@
-# Architecture — proposta lógica, não implementada
+# Architecture — proposta lógica com núcleo Python inicial em revisão
 
 ## Direção
 Monólito modular inicialmente, com limites de domínio claros e interfaces de integração. Evitar microserviços prematuros. Separar orquestração de IA, evidências, ativos e integrações por contratos explícitos.
@@ -49,3 +49,13 @@ Stack/runtime; banco e armazenamento de mídia; workflow/filas; provedores de IA
 - Oracle Always Free is conditional on actual free capacity; no paid fallback without explicit owner approval.
 - Deployment requires HTTPS, persistent data/media, backup/restore, least privilege and secrets outside Git/logs.
 - See [MVP-001-SCOPE.md](MVP-001-SCOPE.md) for contracts, boundaries and acceptance criteria.
+
+## Núcleo Python de automação — implementação inicial (2026-12-11)
+
+- `src/affiliate_automation/` contém domínio puro e portas `TrendSource`, `SignalProcessor`, `ContentGenerator`, `DraftPublisher` e `AuditSink`; os módulos não dependem de SDK de marketplace.
+- A primeira entrada executável é `JSONFileTrendSource` para dados importados manualmente ou capturados por fonte autorizada. Conectores ao vivo de marketplace/trends dependem de autorização, escopos e disponibilidade confirmados e ainda não existem.
+- `WeightedSignalProcessor` aplica somente regras configuradas por nome, unidade exata, peso e faixa; mantém cobertura e `UNKNOWN`, e produz ordenação relativa — nunca chance de venda/comissão.
+- `TemplateContentGenerator` produz conteúdo rastreável sem LLM; conteúdo começa em `draft` e exige revisão humana.
+- `OpenPostDraftPublisher` usa a API documentada para criar `Publication` em rascunho; não implementa schedule/publish. O registro humano de aprovação precisa corresponder ao SHA-256 do conteúdo e ao destino exato.
+- Logs estruturados e auditoria JSONL são separados e redigem credenciais. `Dockerfile` executa uma tarefa CLI finita e não cria serviço/daemon/microserviço; não há deploy nesta mudança.
+- Análise de sentimento, experimentação A/B, armazenamento persistente, API/UI ICS e clientes oficiais adicionais são pontos de extensão futuros, não capacidades implementadas.
