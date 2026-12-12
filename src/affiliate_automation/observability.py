@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import stat
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -85,6 +86,28 @@ def _clean_identifier(value: str | None) -> str | None:
     return clean or None
 
 
+def _open_private(path: Path) -> int:
+    if os.name == "nt":
+        from ._windows_audit import open_private
+
+        return open_private(path)
+    if os.name != "posix" or not hasattr(os, "O_NOFOLLOW"):
+        raise PermissionError("Plataforma sem proteção de auditoria suportada")
+    flags = os.O_APPEND | os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    fd = os.open(path, flags, 0o600)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.geteuid():
+            raise PermissionError("A auditoria exige arquivo regular próprio sem links")
+        os.fchmod(fd, 0o600)
+        if stat.S_IMODE(os.fstat(fd).st_mode) != 0o600:
+            raise PermissionError("Modo 0600 não confirmado")
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
 class JSONLAuditSink:
     """Append-only audit log; creates the file with owner-only permissions."""
 
@@ -119,12 +142,13 @@ class JSONLAuditSink:
             "details": safe_details,
         }
         line = (json.dumps(event_record, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
-        fd = os.open(self.path, os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)
+        fd = _open_private(self.path)
         try:
-            os.fchmod(fd, 0o600)
             remaining = memoryview(line)
             while remaining:
                 written = os.write(fd, remaining)
+                if written <= 0:
+                    raise OSError("Gravação da auditoria interrompida")
                 remaining = remaining[written:]
         finally:
             os.close(fd)
