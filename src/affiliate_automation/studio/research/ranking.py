@@ -25,6 +25,10 @@ def indicators(candidate,brief,now=None):
              missing=[k for k in WEIGHTS if k not in mask],
              score=round(sum(WEIGHTS[k]*scores[k] for k in mask)/sum(WEIGHTS[k] for k in mask),2) if enough else None,
              rank=None)
+    if budget and not brief['min_price']<=known['price']<=brief['max_price']:
+        fit.update(state='NOT_COMPARABLE',score=None,reason='OUTSIDE_PRICE_RANGE')
+    if known.get('category') is not None and known['category']!=brief['category']:
+        fit.update(state='NOT_COMPARABLE',score=None,reason='OUTSIDE_CATEGORY')
     econ_fields={'price':budget,'commission_percent':'commission_percent' in known,
                  'eligibility':review.get('eligibility_checked') is True,
                  'channel':review.get('channel_checked') is True}

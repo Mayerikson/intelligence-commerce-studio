@@ -212,3 +212,13 @@ class ResearchWorkflowTests(unittest.TestCase):
         with patch.object(module,'get',side_effect=lambda store,kind,key:None if kind=='research_brief' else original(store,kind,key)):
             state=self.r.request(briefing())
         self.assertEqual(state['run']['status'],'RUNNING');self.assertEqual(state['run']['search_calls'],1)
+
+    def test_verified_outside_price_is_filtered_not_unknown_zero(self):
+        state=self.reviewed();c=copy.deepcopy(state['items'][0]['candidate']);b=state['brief']['brief']
+        for o in c['observations']:
+            if o['field']=='price':o['value']=1000
+        result=indicators(c,b)
+        self.assertEqual(result['fit']['criteria']['budget'],0)
+        self.assertEqual(result['fit']['state'],'NOT_COMPARABLE')
+        self.assertEqual(result['fit']['reason'],'OUTSIDE_PRICE_RANGE')
+        self.assertIsNone(result['fit']['score']);self.assertIsNone(result['fit']['rank'])
