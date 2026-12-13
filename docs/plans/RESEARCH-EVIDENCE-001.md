@@ -1,6 +1,6 @@
 # Research & Evidence 001 — plano definitivo proposto
 
-13/12/2026. Estado PROPOSED / AWAITING OWNER APPROVAL. Direção técnica aprovada; implementação e ativação externa NÃO autorizadas. Esta PR é exclusivamente documental. Independent: false.
+13/12/2026. Estado PROPOSED / AWAITING OWNER APPROVAL. Direção técnica aprovada; implementação e ativação externa NÃO autorizadas. Esta PR é exclusivamente documental. Independent: false — implementação e autorrevisão pelo mesmo agente; revisão independente do código ainda NOT_RUN. A revisão/aprovação humana do plano não é uma revisão independente da implementação.
 
 ## 1. Resultado e limites da entrega
 
@@ -272,7 +272,7 @@ Estimativa 46–74 h de trabalho, incluindo desenvolvimento e testes de cada par
 | Aprovação/promoção e interface | 8–12 | Fluxo integral sem redigitação |
 | Regressões, evals e homologação Windows/documentação | 8–14 | Evidências offline e, se autorizado, gate live separado |
 
-Primeiros três dias de 6–8 h: contratos/políticas, dados de evidência e início do workflow offline, aproximadamente 18–24 h. Não equivalem ao aceite final de AC01–17. Primeiro ciclo real só será declarado após LIVE01, sem confundir resultados simulados ou importação manual.
+Primeiros três dias: 6 h/dia, total exato de 18 h disponíveis para contratos/políticas, dados de evidência e início do workflow offline. Estimativa total 46–74 h, aproximadamente 8–13 dias de trabalho a 6 h/dia. Não equivalem ao aceite final de AC01–17. Primeiro ciclo real só será declarado após LIVE01, sem confundir resultados simulados ou importação manual.
 
 ## 11. Homologação Windows proposta
 
