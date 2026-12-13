@@ -93,3 +93,19 @@ Conclusão desta etapa depende das evidências reais. Revisão independente post
 No checkpoint 0973cf5, suíte nativa 142/142, integrações e navegador passaram (transcrição fornecida pelo proprietário, resumida em windows-checkpoint-0973cf5.json). Durante o fechamento, uma sonda adicional mostrou que a igualdade Python aceitava `source_value=true` alterado para número `1` em manifesto resselado. A comparação de mapeamentos, aprovação, recomendações e valores passa a usar digest JSON canônico, preservando os tipos JSON, e o subcaso adversarial foi acrescentado ao teste de manifesto existente (total continua 142). Nenhum dado real foi alterado. O checkpoint anterior é mantido como evidência histórica; repetir os verificadores e navegador no novo SHA, sem transferir automaticamente aquele PASS.
 
 O venv criado no CMD ficou na pasta irmã `C:\Users\Mayerikson\ics-pr40-corrections-win.venv`, em vez de .venv interno. O caminho foi diagnosticado e confirmado por sys.executable/venv=True antes da instalação. Esse ambiente novo e exclusivo foi utilizado sem remover/mover pastas e sem alterar os venvs anteriores.
+
+## Checkpoint corrections-002 - e70b004
+
+- Código validado: `e70b0042115a2133cfe303032ac9df7c7759f0bf`.
+- Plataforma: Windows 10 build 19045; Python 3.12.15 x64.
+- Servidor descartável: `127.0.0.1:8767`; encerrado normalmente.
+- Chromium offline: PASS; exit code 0; zero pageerrors e zero console errors.
+- Cenários: briefing, descoberta simulada, dois candidatos, INSUFFICIENT_DATA, revisão de evidências, indicadores independentes, aprovação humana, duas ofertas, proveniência, filtro de catálogo, layout móvel e rejeição persistida após reload.
+- Rede externa bloqueada durante o teste.
+- Quatro capturas preservadas em `docs/validation/evidence/research-evidence-001/corrections-002/`.
+- Integridade: quatro hashes SHA-256 conferidos; manifesto `SHA256SUMS` e registro `windows-checkpoint-e70b004.json`.
+- Suíte completa de 142 testes: não reexecutada localmente neste checkpoint.
+- CI do novo SHA: pendente de conferência.
+- Revisão independente: NOT_RUN. LIVE01: NOT_RUN. Aceite integral: NÃO CONCEDIDO.
+
+Este checkpoint complementa `corrections-001`, sem substituir ou modificar suas evidências históricas.
