@@ -1,5 +1,12 @@
 # Project Status
 
+## Implementação autorizada em 13/12/2026 — IN REVIEW
+
+Base main 40f149e0e71c4e31e3a121b1d8a1e91f8721109f. Branch `feat/market-intelligence-pilot-001`, refs #6–#10/#12/#13. Painel local, SQLite separado, catálogo/evidências, score comercial com cobertura, revisão de links, conteúdos, campanhas, exportação e resultados reportados implementados. Reuso do núcleo e adaptador OpenPost. Manual-first funcional, sem novas dependências de runtime. Pesquisa e geração externas são contratos configuráveis não homologados ao vivo. Não há três ofertas reais aprovadas nem links reais validados. Homologação Windows do proprietário e aceite pendentes. [Evidências e matriz](docs/validation/STUDIO-2026-12-13.md).
+
+O novo pedido define operação local privada, substituindo a exigência anterior de implantação remota para este recorte. Preservam-se os registros de cloud/OpenPost como histórico e backlog. A conta local do sistema operacional é a fronteira do administrador único. Parceiras não recebem credenciais. MVP comercial continua NOT_READY e nenhuma PR anterior foi integrada.
+
+
 - Project: Intelligence Commerce Studio
 - Document version: 0.3.0
 - Status: MVP 001 scope APPROVED; Python automation core IN REVIEW; end-to-end MVP NOT DONE

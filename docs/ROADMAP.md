@@ -1,5 +1,24 @@
 # Roadmap do Intelligence Commerce Studio
 
+## Prioridade autorizada — preparação local em três dias, 13/12/2026
+
+A entrega `feat/market-intelligence-pilot-001` implementa fluxo local privado de pesquisa configurável/manual, catálogo, score, links, conteúdos e exportação. Preserva os seis módulos e os checkpoints anteriores. O novo pedido autoriza o recorte local, sem contas reais ou publicação. [Matriz e metas](validation/STUDIO-2026-12-13.md) e [manual CMD](STUDIO-LOCAL.md).
+
+| Janela | Software entregue nesta branch | Gate ainda pendente |
+|---|---|---|
+| Dia 1 | Catálogo SQLite, evidências, score comercial, pesquisa configurável, comparação e links manuais | Dez candidatos atuais e três ofertas confirmadas, configuração/autorização de pesquisa |
+| Dia 2 | Conteúdo para cinco canais, revisão, campanhas, exportação e preview OpenPost offline | Seis conteúdos-base reais e mídias com direitos, a partir de três ofertas aprovadas |
+| Dia 3 | Checklist, histórico, backup/restore e handoff | Homologação Windows, links atuais, aceite e autorização específica antes de divulgação |
+
+### FUTURE / NOT STARTED — K-Means
+
+Agrupar produtos por preço, comissão, popularidade, avaliações, categoria e desempenho somente quando houver base suficiente, consistente e autorizada, com variáveis normalizadas, tratamento de desconhecidos e avaliação de utilidade. Nenhum algoritmo ou biblioteca instalado nesta entrega. Sem KNIME.
+
+### FUTURE / NOT STARTED — Market Basket Analysis
+
+Investigar compra conjunta e venda cruzada somente com transações reais, itens identificados, permissão de processamento e volume adequado para suporte/confiança/lift. Relatório agregado de afiliado sem cesta por transação não satisfaz o pré-requisito. Nenhuma implementação ou dependência nesta entrega.
+
+
 **Decisão de 12/12/2026 · Prioridade P0 — homologar o Affiliate Engine e obter os primeiros resultados comerciais reais.** O MVP 001 está implementado na [#25](https://github.com/Mayerikson/intelligence-commerce-studio/pull/25), aguardando homologação humana. O núcleo da [#19](https://github.com/Mayerikson/intelligence-commerce-studio/pull/19) está integrado. A primeira operação real passa ao MVP 002. O AI Commerce Studio fica reservado ao MVP 004, sem trabalho de implementação agora.
 
 **Próxima ação única:** executar a [homologação offline no Windows](https://github.com/Mayerikson/intelligence-commerce-studio/blob/610681c953977dadf06838f162eca6bc99637494/docs/MVP-001-OFFLINE.md) com os três participantes no commit [610681c](https://github.com/Mayerikson/intelligence-commerce-studio/commit/610681c953977dadf06838f162eca6bc99637494). Registrar um único parecer com versão do Windows, Python, navegador, resultado por perfil, falhas reproduzíveis e decisão de cada participante. O proprietário decide o aceite e autoriza o merge da #25 separadamente.

@@ -1,5 +1,16 @@
 # HANDOFF — Intelligence Commerce Studio
 
+## Entrega Market Intelligence & Affiliate Pilot 001 em 13/12/2026
+
+Branch `feat/market-intelligence-pilot-001`, base exata `40f149e0e71c4e31e3a121b1d8a1e91f8721109f`, referências #6–#10/#12/#13. O proprietário autorizou implementação isolada com painel local privado, sem merge, contas reais, publicação ou despesa. Não foram integradas as PRs #25/#27 nem os documentos #33/#34. Preservam-se visão integral, público histórico e candidatos.
+
+Implementados catálogo comercial separado do laboratório, rubrica comercial versionada sobre WeightedSignalProcessor, agente limitado com pesquisa independente, OpenRouter/Brave desativados por padrão, contingência manual, links conferidos pelo proprietário, conteúdo/revisão, campanhas/exportação e resultados reportados. Única extensão do adaptador anterior é porta de transporte _open para preview sem HTTP. Veja [manual Windows CMD](docs/STUDIO-LOCAL.md) e [evidências e bloqueios](docs/validation/STUDIO-2026-12-13.md).
+
+41 testes locais Linux passaram, incluindo 22 anteriores e 19 novos. Fluxo Chromium com rede externa bloqueada passou. CI nova confere Studio em Windows/Linux e baseline completo em Linux. A proteção JSONL Windows legada continua assunto da #27, sem claim de correção nesta entrega. Catálogo operacional começa vazio. Fila de 13 candidatos históricos é opcional e não representa pesquisa atual. Sem ofertas ou links reais homologados.
+
+Próxima ação única é homologar a PR no Windows do proprietário usando dados autorizados e o fluxo manual, antes de ativar qualquer integração ou publicação. Registrar o SHA exato do checkout com `git rev-parse HEAD`. Configuração externa, elegibilidade e fontes atuais permanecem pendentes. Não avançar para operação comercial por inferência de PASS em mocks.
+
+
 **Last updated:** 2026-12-11 — Python automation core implemented locally; review pending
 **Current scope:** ICS MVP 001 — Affiliate Engine  
 **Status:** Python core IN REVIEW; end-to-end MVP NOT DONE.

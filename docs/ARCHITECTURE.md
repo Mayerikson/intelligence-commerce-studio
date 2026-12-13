@@ -1,5 +1,14 @@
 # Architecture — proposta lógica com núcleo Python inicial em revisão
 
+## Evolução local autorizada em 13/12/2026
+
+Market Intelligence, Product Intelligence, Content Engine, Distribution Engine, Commerce Intelligence e Analytics & Learning permanecem os seis domínios. A implementação `affiliate_automation.studio` oferece o fluxo local vertical sem substituir o núcleo de domínio existente. Store SQLite conserva revisões e eventos transacionais, quotas e backup, em banco distinto do laboratório.
+
+SearchProvider e IntelligenceProvider são portas independentes. MarketIntelligenceAgent limita planejamento a duas consultas e registra modelo e fontes. OpenRouter não é buscador. O core de sinais alimenta rubrica comercial com cobertura explícita. Produto tem múltiplas ofertas; oferta tem programa, identificador externo e validação manual de link. Usuário é a conta local administrativa. Parceiras e canais são metadados, sem login. Histórico A/B/C de público e posicionamento de preço são campos separados.
+
+O servidor usa somente 127.0.0.1, Host/Origin exatos, cookie HttpOnly/SameSite e nonce de requisição. Sem frontend remoto, telemetria externa, credenciais de parceiras ou API de publicação. OpenPost é reutilizado para preview de contrato com transporte em memória, nunca apresentado como draft externo. [Manual e limites](STUDIO-LOCAL.md). O modelo local foi autorizado pelo novo pedido, sem eliminar os registros anteriores da direção cloud. Segurança NTFS e computador do proprietário exigem homologação própria.
+
+
 ## Direção
 Monólito modular inicialmente, com limites de domínio claros e interfaces de integração. Evitar microserviços prematuros. Separar orquestração de IA, evidências, ativos e integrações por contratos explícitos.
 
