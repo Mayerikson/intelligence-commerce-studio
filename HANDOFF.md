@@ -4,7 +4,7 @@
 
 Branch `feat/isolated-llm-runtime-001`, base da #35 `049e2798f23d1bf3c68029e67f765a23fd50fbaf`. Adaptação de contratos, orçamento prévio, cache de execução, JSON e circuit breaker do Biblr `66677c54ec8085adfaf9dbe5ba07b00373162df7`, sem importar vbp ou compartilhar bancos, credenciais e orçamento. [ADR-004](docs/architecture-decisions/ADR-004-isolated-llm-runtime.md) e [validação](docs/validation/LLM-RUNTIME-001.md).
 
-59 testes locais passaram, incluindo as 41 regressões da #35. Catálogo, ofertas, links, campanhas e candidatos permanecem sem alteração. OpenRouter delega ao contrato novo, mantendo padrão desativado, preço zero, uma chamada por execução e quota diária anterior. Cache e deduplicação são somente em memória da execução. CI verifica runtime e Studio no Windows/Linux. Provedores reais e publicação não foram ativados.
+PR #36 aberta em Draft sobre a branch da #35. Código 9614c98, HEAD validado bc08883a8f2f36a08153741dfbf9544ebe37a342. A CI 49133629022 passou Ubuntu com 59 testes e Windows com 37 testes Studio/runtime. 59 testes locais passaram, incluindo as 41 regressões da #35. Catálogo, ofertas, links, campanhas e candidatos permanecem sem alteração. OpenRouter delega ao contrato novo, mantendo padrão desativado, preço zero, uma chamada por execução e quota diária anterior. Cache e deduplicação são somente em memória da execução. CI verifica runtime e Studio no Windows/Linux. Provedores reais e publicação não foram ativados.
 
 Esta etapa é IN REVIEW e não autoriza a próxima. A recomendação posterior é cache e orçamento persistentes por projeto/finalidade, dependente de nova aprovação. Próxima ação única é revisar os resultados e aprovar individualmente esta PR, sem merge automático.
 

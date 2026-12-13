@@ -38,3 +38,9 @@ Na raiz do checkout desta PR
 ## Limitações e próxima etapa
 
 Cache e orçamento por execução são voláteis. Não há deduplicação entre processos nem ledger durável. A fachada Studio trata cada chamada como execução independente para preservar a quota diária da #35 e não habilita retry de modelo. O JSON estruturado e cadeias explícitas ficam disponíveis na nova API isolada, sem modificar orquestração comercial. Não houve homologação ao vivo ou medição de créditos. Próxima PR recomendada é cache/ledger persistente, apenas após aprovação.
+
+## CI remota e registro da PR
+
+A [PR #36](https://github.com/Mayerikson/intelligence-commerce-studio/pull/36) está em Draft, base feat/market-intelligence-pilot-001. A [run 49133629022](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49133629022) passou nos dois jobs no HEAD `bc08883a8f2f36a08153741dfbf9544ebe37a342`, código implementado em `9614c98`. Ubuntu/Python 3.12 executa os 59 testes e Windows/Python 3.12 os 37 testes Studio/runtime. Nenhum teste anterior foi removido ou alterado. Resultado sem skips. Chromium offline passou, pacote wheel contém runtime e painel e links/diff --check passaram.
+
+A PR #35 foi reconferida e continua aberta em Draft, HEAD inicial 049e279, sem alteração. Arquivos comerciais e histórico foram comparados byte a byte com esse commit. Não houve chamadas reais, ativação de conta, migração de banco ou merge. O commit final de documentação é registrado no HEAD da PR #36 e na descrição da entrega, evitando referência autorreferente ao próprio hash. A homologação no computador do proprietário e de provedores externos não é inferida por esses resultados.
