@@ -1,0 +1,363 @@
+[
+  {
+    "id": 49137022389,
+    "sha": "1b141c36a02028427f29d4415ccd1d9899200ac7",
+    "conclusion": "failure",
+    "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49137022389",
+    "jobs": [
+      {
+        "name": "Complete baseline and integration / ubuntu-latest",
+        "id": 151153033774,
+        "conclusion": "success",
+        "annotations": []
+      },
+      {
+        "name": "Complete baseline and integration / windows-latest",
+        "id": 151153033943,
+        "conclusion": "failure",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/1b141c36a02028427f29d4415ccd1d9899200ac7/.github",
+            "start_line": 152,
+            "start_column": null,
+            "end_line": 152,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "",
+            "message": "Process completed with exit code 1.",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/1b141c36a02028427f29d4415ccd1d9899200ac7/.github",
+            "start_line": 143,
+            "start_column": null,
+            "end_line": 143,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_automation.TestSafeAuditLog.test_audit_sink_redacts_token_values_and_omits_secret_fields",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_automation.py\", line 423, in test_audit_sink_redacts_token_values_and_omits_secret_fields\n    sink.record(\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\src\\affiliate_automation\\observability.py\", line 124, in record\n    os.fchmod(fd, 0o600)\n    ^^^^^^^^^\nAttributeError: module 'os' has no attribute 'fchmod'. Did you mean: 'chmod'?\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/1b141c36a02028427f29d4415ccd1d9899200ac7/.github",
+            "start_line": 129,
+            "start_column": null,
+            "end_line": 129,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_automation.TestCLI.test_cli_imports_authorized_json_and_writes_draft_and_audit",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_automation.py\", line 198, in test_cli_imports_authorized_json_and_writes_draft_and_audit\n    result = cli_main([\n             ^^^^^^^^^^\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\src\\affiliate_automation\\cli.py\", line 112, in main\n    run_result = pipeline.run(\n                 ^^^^^^^^^^^^^\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\src\\affiliate_automation\\pipeline.py\", line 52, in run\n    self.audit_sink.record(\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\src\\affiliate_automation\\observability.py\", line 124, in record\n    os.fchmod(fd, 0o600)\n    ^^^^^^^^^\nAttributeError: module 'os' has no attribute 'fchmod'. Did you mean: 'chmod'?\n",
+            "raw_details": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 49137314644,
+    "sha": "3bfa08ea55d51790c9668f0d265b426505c4329e",
+    "conclusion": "failure",
+    "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49137314644",
+    "jobs": [
+      {
+        "name": "Complete baseline and integration / windows-latest",
+        "id": 151153980905,
+        "conclusion": "failure",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3bfa08ea55d51790c9668f0d265b426505c4329e/.github",
+            "start_line": 356,
+            "start_column": null,
+            "end_line": 356,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "",
+            "message": "Process completed with exit code 1.",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3bfa08ea55d51790c9668f0d265b426505c4329e/.github",
+            "start_line": 343,
+            "start_column": null,
+            "end_line": 343,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_automation.TestSafeAuditLog.test_audit_sink_redacts_token_values_and_omits_secret_fields",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_automation.py\", line 437, in test_audit_sink_redacts_token_values_and_omits_secret_fields\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 33, in run_acl_check\n    result = subprocess.run(\n             ^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', \"$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TEST_FILE;\\n$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User\\n$sid = [System.Security.Principal.SecurityIdentifier]\\n$rules = @($acl.GetAccessRules($true, $true, $sid))\\nif ($acl.GetOwner($sid).Value -ne $me.Value) { throw 'Wrong owner' }\\nif (!$acl.AreAccessRulesProtected) { throw 'Inheritance enabled' }\\nif ($rules.Count -ne 1) { throw 'Unexpected rule count' }\\n$r = $rules[0]\\nif ($r.IsInherited -or $r.IdentityReference.Value -ne $me.Value) { throw 'Wrong trustee' }\\nif ($r.AccessControlType -ne 'Allow' -or $r.FileSystemRights -ne 'FullControl') { throw 'Wrong rights' }\\n\"]' returned non-zero exit status 1.\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3bfa08ea55d51790c9668f0d265b426505c4329e/.github",
+            "start_line": 331,
+            "start_column": null,
+            "end_line": 331,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_windows_replaces_extra_ace_on_reopen",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 162, in test_windows_replaces_extra_ace_on_reopen\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 33, in run_acl_check\n    result = subprocess.run(\n             ^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', \"$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TEST_FILE;\\n$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User\\n$sid = [System.Security.Principal.SecurityIdentifier]\\n$rules = @($acl.GetAccessRules($true, $true, $sid))\\nif ($acl.GetOwner($sid).Value -ne $me.Value) { throw 'Wrong owner' }\\nif (!$acl.AreAccessRulesProtected) { throw 'Inheritance enabled' }\\nif ($rules.Count -ne 1) { throw 'Unexpected rule count' }\\n$r = $rules[0]\\nif ($r.IsInherited -or $r.IdentityReference.Value -ne $me.Value) { throw 'Wrong trustee' }\\nif ($r.AccessControlType -ne 'Allow' -or $r.FileSystemRights -ne 'FullControl') { throw 'Wrong rights' }\\n\"]' returned non-zero exit status 1.\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3bfa08ea55d51790c9668f0d265b426505c4329e/.github",
+            "start_line": 319,
+            "start_column": null,
+            "end_line": 319,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_windows_rejects_unverified_acl_before_write",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 196, in test_windows_rejects_unverified_acl_before_write\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 33, in run_acl_check\n    result = subprocess.run(\n             ^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', \"$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TEST_FILE;\\n$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User\\n$sid = [System.Security.Principal.SecurityIdentifier]\\n$rules = @($acl.GetAccessRules($true, $true, $sid))\\nif ($acl.GetOwner($sid).Value -ne $me.Value) { throw 'Wrong owner' }\\nif (!$acl.AreAccessRulesProtected) { throw 'Inheritance enabled' }\\nif ($rules.Count -ne 1) { throw 'Unexpected rule count' }\\n$r = $rules[0]\\nif ($r.IsInherited -or $r.IdentityReference.Value -ne $me.Value) { throw 'Wrong trustee' }\\nif ($r.AccessControlType -ne 'Allow' -or $r.FileSystemRights -ne 'FullControl') { throw 'Wrong rights' }\\n\"]' returned non-zero exit status 1.\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3bfa08ea55d51790c9668f0d265b426505c4329e/.github",
+            "start_line": 307,
+            "start_column": null,
+            "end_line": 307,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_windows_private_at_creation_even_before_repair",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 155, in test_windows_private_at_creation_even_before_repair\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 33, in run_acl_check\n    result = subprocess.run(\n             ^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', \"$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TEST_FILE;\\n$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User\\n$sid = [System.Security.Principal.SecurityIdentifier]\\n$rules = @($acl.GetAccessRules($true, $true, $sid))\\nif ($acl.GetOwner($sid).Value -ne $me.Value) { throw 'Wrong owner' }\\nif (!$acl.AreAccessRulesProtected) { throw 'Inheritance enabled' }\\nif ($rules.Count -ne 1) { throw 'Unexpected rule count' }\\n$r = $rules[0]\\nif ($r.IsInherited -or $r.IdentityReference.Value -ne $me.Value) { throw 'Wrong trustee' }\\nif ($r.AccessControlType -ne 'Allow' -or $r.FileSystemRights -ne 'FullControl') { throw 'Wrong rights' }\\n\"]' returned non-zero exit status 1.\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3bfa08ea55d51790c9668f0d265b426505c4329e/.github",
+            "start_line": 295,
+            "start_column": null,
+            "end_line": 295,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_rejects_mismatched_principal_before_repair",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 61, in test_rejects_mismatched_principal_before_repair\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 33, in run_acl_check\n    result = subprocess.run(\n             ^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', \"$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TEST_FILE;\\n$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User\\n$sid = [System.Security.Principal.SecurityIdentifier]\\n$rules = @($acl.GetAccessRules($true, $true, $sid))\\nif ($acl.GetOwner($sid).Value -ne $me.Value) { throw 'Wrong owner' }\\nif (!$acl.AreAccessRulesProtected) { throw 'Inheritance enabled' }\\nif ($rules.Count -ne 1) { throw 'Unexpected rule count' }\\n$r = $rules[0]\\nif ($r.IsInherited -or $r.IdentityReference.Value -ne $me.Value) { throw 'Wrong trustee' }\\nif ($r.AccessControlType -ne 'Allow' -or $r.FileSystemRights -ne 'FullControl') { throw 'Wrong rights' }\\n\"]' returned non-zero exit status 1.\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3bfa08ea55d51790c9668f0d265b426505c4329e/.github",
+            "start_line": 283,
+            "start_column": null,
+            "end_line": 283,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_private_creation_reopen_and_nested_redaction",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 102, in test_private_creation_reopen_and_nested_redaction\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 33, in run_acl_check\n    result = subprocess.run(\n             ^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', \"$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TEST_FILE;\\n$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User\\n$sid = [System.Security.Principal.SecurityIdentifier]\\n$rules = @($acl.GetAccessRules($true, $true, $sid))\\nif ($acl.GetOwner($sid).Value -ne $me.Value) { throw 'Wrong owner' }\\nif (!$acl.AreAccessRulesProtected) { throw 'Inheritance enabled' }\\nif ($rules.Count -ne 1) { throw 'Unexpected rule count' }\\n$r = $rules[0]\\nif ($r.IsInherited -or $r.IdentityReference.Value -ne $me.Value) { throw 'Wrong trustee' }\\nif ($r.AccessControlType -ne 'Allow' -or $r.FileSystemRights -ne 'FullControl') { throw 'Wrong rights' }\\n\"]' returned non-zero exit status 1.\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3bfa08ea55d51790c9668f0d265b426505c4329e/.github",
+            "start_line": 272,
+            "start_column": null,
+            "end_line": 272,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_default_owner_of_preexisting_file",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 69, in test_default_owner_of_preexisting_file\n    owner = run_acl_check(path, \"\"\"\n            ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 33, in run_acl_check\n    result = subprocess.run(\n             ^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', \"$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TEST_FILE;\\n$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User\\n$owner = $acl.GetOwner([System.Security.Principal.SecurityIdentifier])\\nif ($owner.Equals($me)) { 'user' }\\nelseif ($owner.IsWellKnown([System.Security.Principal.WellKnownSidType]::BuiltinAdministratorsSid)) {\\n    'administrators'\\n} else { 'other' }\\n\"]' returned non-zero exit status 1.\n",
+            "raw_details": ""
+          }
+        ]
+      },
+      {
+        "name": "Complete baseline and integration / ubuntu-latest",
+        "id": 151153981205,
+        "conclusion": "success",
+        "annotations": []
+      }
+    ]
+  },
+  {
+    "id": 49137418380,
+    "sha": "5f20ddd4d150ab8f693875b9d3c117cc91bba070",
+    "conclusion": "failure",
+    "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49137418380",
+    "jobs": [
+      {
+        "name": "Complete baseline and integration / windows-latest",
+        "id": 151154322309,
+        "conclusion": "failure",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/5f20ddd4d150ab8f693875b9d3c117cc91bba070/.github",
+            "start_line": 370,
+            "start_column": null,
+            "end_line": 370,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "",
+            "message": "Process completed with exit code 1.",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/5f20ddd4d150ab8f693875b9d3c117cc91bba070/.github",
+            "start_line": 352,
+            "start_column": null,
+            "end_line": 352,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_automation.TestSafeAuditLog.test_audit_sink_redacts_token_values_and_omits_secret_fields",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_automation.py\", line 437, in test_audit_sink_redacts_token_values_and_omits_secret_fields\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 40, in run_acl_check\n    raise AssertionError(\"Independent ACL inspection failed: \" + result.stderr[-3000:])\nAssertionError: Independent ACL inspection failed: Get-Acl : The 'Get-Acl' command was found in the module 'Microsoft.PowerShell.Security', but the module could not be \nloaded. For more information, run 'Import-Module Microsoft.PowerShell.Security'.\nAt line:1 char:37\n+ $ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TES ...\n+                                     ~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (Get-Acl:String) [], ParentContainsErrorRecordException\n    + FullyQualifiedErrorId : CouldNotAutoloadMatchingModule\n \n\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/5f20ddd4d150ab8f693875b9d3c117cc91bba070/.github",
+            "start_line": 335,
+            "start_column": null,
+            "end_line": 335,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_windows_replaces_extra_ace_on_reopen",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 164, in test_windows_replaces_extra_ace_on_reopen\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 40, in run_acl_check\n    raise AssertionError(\"Independent ACL inspection failed: \" + result.stderr[-3000:])\nAssertionError: Independent ACL inspection failed: Get-Acl : The 'Get-Acl' command was found in the module 'Microsoft.PowerShell.Security', but the module could not be \nloaded. For more information, run 'Import-Module Microsoft.PowerShell.Security'.\nAt line:1 char:37\n+ $ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TES ...\n+                                     ~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (Get-Acl:String) [], ParentContainsErrorRecordException\n    + FullyQualifiedErrorId : CouldNotAutoloadMatchingModule\n \n\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/5f20ddd4d150ab8f693875b9d3c117cc91bba070/.github",
+            "start_line": 318,
+            "start_column": null,
+            "end_line": 318,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_windows_rejects_unverified_acl_before_write",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 198, in test_windows_rejects_unverified_acl_before_write\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 40, in run_acl_check\n    raise AssertionError(\"Independent ACL inspection failed: \" + result.stderr[-3000:])\nAssertionError: Independent ACL inspection failed: Get-Acl : The 'Get-Acl' command was found in the module 'Microsoft.PowerShell.Security', but the module could not be \nloaded. For more information, run 'Import-Module Microsoft.PowerShell.Security'.\nAt line:1 char:37\n+ $ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TES ...\n+                                     ~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (Get-Acl:String) [], ParentContainsErrorRecordException\n    + FullyQualifiedErrorId : CouldNotAutoloadMatchingModule\n \n\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/5f20ddd4d150ab8f693875b9d3c117cc91bba070/.github",
+            "start_line": 301,
+            "start_column": null,
+            "end_line": 301,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_windows_private_at_creation_even_before_repair",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 157, in test_windows_private_at_creation_even_before_repair\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 40, in run_acl_check\n    raise AssertionError(\"Independent ACL inspection failed: \" + result.stderr[-3000:])\nAssertionError: Independent ACL inspection failed: Get-Acl : The 'Get-Acl' command was found in the module 'Microsoft.PowerShell.Security', but the module could not be \nloaded. For more information, run 'Import-Module Microsoft.PowerShell.Security'.\nAt line:1 char:37\n+ $ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TES ...\n+                                     ~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (Get-Acl:String) [], ParentContainsErrorRecordException\n    + FullyQualifiedErrorId : CouldNotAutoloadMatchingModule\n \n\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/5f20ddd4d150ab8f693875b9d3c117cc91bba070/.github",
+            "start_line": 284,
+            "start_column": null,
+            "end_line": 284,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_rejects_mismatched_principal_before_repair",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 63, in test_rejects_mismatched_principal_before_repair\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 40, in run_acl_check\n    raise AssertionError(\"Independent ACL inspection failed: \" + result.stderr[-3000:])\nAssertionError: Independent ACL inspection failed: Get-Acl : The 'Get-Acl' command was found in the module 'Microsoft.PowerShell.Security', but the module could not be \nloaded. For more information, run 'Import-Module Microsoft.PowerShell.Security'.\nAt line:1 char:37\n+ $ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TES ...\n+                                     ~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (Get-Acl:String) [], ParentContainsErrorRecordException\n    + FullyQualifiedErrorId : CouldNotAutoloadMatchingModule\n \n\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/5f20ddd4d150ab8f693875b9d3c117cc91bba070/.github",
+            "start_line": 267,
+            "start_column": null,
+            "end_line": 267,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_private_creation_reopen_and_nested_redaction",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 104, in test_private_creation_reopen_and_nested_redaction\n    assert_private(self, path)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 15, in assert_private\n    run_acl_check(path, \"\"\"\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 40, in run_acl_check\n    raise AssertionError(\"Independent ACL inspection failed: \" + result.stderr[-3000:])\nAssertionError: Independent ACL inspection failed: Get-Acl : The 'Get-Acl' command was found in the module 'Microsoft.PowerShell.Security', but the module could not be \nloaded. For more information, run 'Import-Module Microsoft.PowerShell.Security'.\nAt line:1 char:37\n+ $ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TES ...\n+                                     ~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (Get-Acl:String) [], ParentContainsErrorRecordException\n    + FullyQualifiedErrorId : CouldNotAutoloadMatchingModule\n \n\n",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/5f20ddd4d150ab8f693875b9d3c117cc91bba070/.github",
+            "start_line": 251,
+            "start_column": null,
+            "end_line": 251,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "test_audit_portability.AuditPortabilityTests.test_default_owner_of_preexisting_file",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 71, in test_default_owner_of_preexisting_file\n    owner = run_acl_check(path, \"\"\"\n            ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_audit_portability.py\", line 40, in run_acl_check\n    raise AssertionError(\"Independent ACL inspection failed: \" + result.stderr[-3000:])\nAssertionError: Independent ACL inspection failed: Get-Acl : The 'Get-Acl' command was found in the module 'Microsoft.PowerShell.Security', but the module could not be \nloaded. For more information, run 'Import-Module Microsoft.PowerShell.Security'.\nAt line:1 char:37\n+ $ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TES ...\n+                                     ~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (Get-Acl:String) [], ParentContainsErrorRecordException\n    + FullyQualifiedErrorId : CouldNotAutoloadMatchingModule\n \n\n",
+            "raw_details": ""
+          }
+        ]
+      },
+      {
+        "name": "Complete baseline and integration / ubuntu-latest",
+        "id": 151154322689,
+        "conclusion": "success",
+        "annotations": []
+      }
+    ]
+  },
+  {
+    "id": 49137544049,
+    "sha": "3e50d7c2f572a026432267c89949973de7914462",
+    "conclusion": "success",
+    "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49137544049",
+    "jobs": [
+      {
+        "name": "Complete baseline and integration / ubuntu-latest",
+        "id": 151154730240,
+        "conclusion": "success",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3e50d7c2f572a026432267c89949973de7914462/.github",
+            "start_line": 37,
+            "start_column": null,
+            "end_line": 37,
+            "end_column": null,
+            "annotation_level": "notice",
+            "title": "Integration summary",
+            "message": "PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3e50d7c2f572a026432267c89949973de7914462/.github",
+            "start_line": 113,
+            "start_column": null,
+            "end_line": 113,
+            "end_column": null,
+            "annotation_level": "notice",
+            "title": "Regression summary",
+            "message": "RESULT tests=94 failures=0 errors=0 skips=0 resource_warnings=0",
+            "raw_details": ""
+          }
+        ]
+      },
+      {
+        "name": "Complete baseline and integration / windows-latest",
+        "id": 151154730603,
+        "conclusion": "success",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3e50d7c2f572a026432267c89949973de7914462/.github",
+            "start_line": 36,
+            "start_column": null,
+            "end_line": 36,
+            "end_column": null,
+            "annotation_level": "notice",
+            "title": "Integration summary",
+            "message": "PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/3e50d7c2f572a026432267c89949973de7914462/.github",
+            "start_line": 115,
+            "start_column": null,
+            "end_line": 115,
+            "end_column": null,
+            "annotation_level": "notice",
+            "title": "Regression summary",
+            "message": "RESULT tests=94 failures=0 errors=0 skips=0 resource_warnings=0",
+            "raw_details": ""
+          }
+        ]
+      }
+    ]
+  }
+]
