@@ -1,7 +1,7 @@
 name: Market Intelligence Pilot offline
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/market-intelligence-pilot-001]
 permissions:
   contents: read
 jobs:
@@ -38,10 +38,12 @@ jobs:
           sys.addaudithook(offline)
           sys.path.insert(0,str(Path('src').resolve()))
           # Existing Windows audit baseline is tracked separately in unmerged #27.
-          pattern='test_studio.py' if sys.platform=='win32' else 'test*.py'
+          patterns=['test_studio.py','test_llm_runtime.py'] if sys.platform=='win32' else ['test*.py']
           with warnings.catch_warnings(record=True) as seen:
               warnings.simplefilter('always', ResourceWarning)
-              suite=unittest.defaultTestLoader.discover('tests/python',pattern=pattern)
+              suite=unittest.TestSuite()
+              for pattern in patterns:
+                  suite.addTests(unittest.defaultTestLoader.discover('tests/python',pattern=pattern))
               result=unittest.TextTestRunner(verbosity=2).run(suite)
               gc.collect()
           for test, detail in result.failures + result.errors:
