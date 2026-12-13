@@ -73,7 +73,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError('Formato inválido')
             op=raw.get('op');data=raw.get('data',{})
             s=self.server.studio
-            commands=dict(product=s.product,import_products=s.import_products,offer=s.offer,link=s.link,research=s.research,
+            commands=dict(research_brief=s.research_brief,research_run=s.research_run,
+                          research_material=s.research_material,research_review=s.research_review,
+                          research_detail=s.research_detail,research_promote=s.research_promote,product=s.product,import_products=s.import_products,offer=s.offer,link=s.link,research=s.research,
                           generate=s.generate,edit_content=s.edit_content,
                           approve_content=s.approve_content,campaign=s.campaign,
                           approve_campaign=s.approve_campaign,preview=s.preview,results=s.results,publication=s.publication)

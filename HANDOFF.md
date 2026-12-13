@@ -1,5 +1,14 @@
 # HANDOFF — Intelligence Commerce Studio
 
+## Research & Evidence 001 — implementação autorizada, PR #40 Draft
+
+Base aprovada #39 `4a1b0ef312e9cfdf803ff6f568174cddf6992722`, branch feat/research-evidence-001 em worktree próprio. main e heads #35–#39 preservados. Antes do código, commit 599f1f9 alinhou 18 h nos primeiros três dias (6 h/dia, 46–74 h / 8–13 dias) e explicou Independent false: mesmo agente implementa/autorrevisa; revisão independente de código NOT_RUN. Aprovação humana do plano não foi tratada como revisão independente do código.
+
+Checkpoint 1: contratos, evidências com hashes/referências fixas sobre Store, extração estruturada sobre runtime/ledger ICS, indicadores independentes, revisão humana e promoção atômica ao catálogo, HTTP/UI e testes novos implementados. Linux local: 116/116 testes (94 anteriores +22 novos), zero failures/errors/skips/ResourceWarnings; ensaio integrado anterior PASS. Arquivos e SHAs do checkpoint no histórico/descrição da PR #40; código ainda IN REVIEW, não DONE. Windows CI e testes de navegador da nova interface em validação. Windows 10 nativo desta nova revisão ainda NOT_RUN, depende do operador; execução anterior no SHA #38 não certifica código novo.
+
+Defaults externos desativados; gate adicional research_external_authorized falso. Sem credenciais reais, Biblr, publicação, merge, despesas ou LIVE01. Próximo checkpoint: ampliar casos de qualidade/proveniência, ensaio HTTP/restart/restore novo, browser e CI Ubuntu/Windows. Preservar cadastro manual como contingência e rubricas históricas. Nenhum resultado simulado equivale a pesquisa externa real.
+
+
 ## Research & Evidence 001 — plano proposto em 13/12/2026
 
 Revisão documental solicitada pelo proprietário, ainda pendente de aprovação definitiva: consumer-fit-v1 separado de affiliate-economics-v1; cobertura própria e INSUFFICIENT_DATA, mínimo 90% com critérios críticos para adequação e 4/4 para monetização; comparação somente sob contexto/máscara comum elegível. commercial-v1/offer-price-v1 preservados. Mapeamento integral das evidências/candidatos para produto/ofertas com manifesto versionado de promoção, hashes/origem/método e testes de não perda/restart/restore. Dependência explícita main → #35 → #36 → #37 → #38 → #39; futura branch própria e PR Draft de implementação sobre o head aprovado da #39. AC01–AC17 e LIVE01 separados. Esta revisão continua exclusivamente documental, sem pesquisa externa, inferência, implementação, merge ou alterações no Biblr, com R$0.
