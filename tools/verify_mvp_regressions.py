@@ -31,6 +31,6 @@ resources = [w for w in seen if issubclass(w.category, ResourceWarning)]
 for warning in seen:
     sys.stderr.write(warnings.formatwarning(warning.message, warning.category,
                                            warning.filename, warning.lineno))
-print(f'RESULT tests={result.testsRun} failures={len(result.failures)} '
+print(f'::notice title=Regression summary::RESULT tests={result.testsRun} failures={len(result.failures)} '
       f'errors={len(result.errors)} skips={len(result.skipped)} resource_warnings={len(resources)}')
 sys.exit(int(not result.wasSuccessful() or not result.testsRun or bool(result.skipped) or bool(resources)))

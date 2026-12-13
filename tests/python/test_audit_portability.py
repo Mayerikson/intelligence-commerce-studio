@@ -30,9 +30,11 @@ if ($r.AccessControlType -ne 'Allow' -or $r.FileSystemRights -ne 'FullControl') 
 
 def run_acl_check(path: Path, script: str) -> str:
     powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    # .NET Framework API avoids PowerShell module autoloading inherited from
+    # a hosted pwsh parent; the ACL checks below remain independent and exact.
     result = subprocess.run(
         [str(powershell), "-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
-         "$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TEST_FILE;" + script],
+         "$ErrorActionPreference='Stop'; $acl=[System.IO.File]::GetAccessControl($env:ICS_TEST_FILE);" + script],
         env={**os.environ, "ICS_TEST_FILE": str(path)}, check=False, timeout=30,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
     )

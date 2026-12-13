@@ -191,5 +191,6 @@ if __name__ == '__main__':
         child_probe(Path(sys.argv[2]))
     elif len(sys.argv) == 1:
         verify()
+        print('::notice title=Integration summary::PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore')
     else:
         raise SystemExit('No operational database argument accepted')
