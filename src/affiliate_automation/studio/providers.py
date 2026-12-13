@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 from urllib import request, error
 from urllib.parse import urlencode, urlparse
@@ -62,8 +62,26 @@ class Settings:
     trial: float = 65
     economic: float = 50
     value: float = 200
+    cache_enabled: bool = False
+    cache_namespace: str = 'ics-public'
+    cache_config_version: str = '1'
+    cache_ttl_seconds: int = 3600
+    cache_max_entries: int = 128
+    cache_max_bytes: int = 1000000
+    purpose_daily_calls: dict = field(default_factory=dict)
+    model_daily_calls: dict = field(default_factory=dict)
+    daily_tokens_est: int | None = None
 
     def __post_init__(self):
+        from ..llm.persistence import label
+        if type(self.cache_enabled) is not bool:
+            raise ValueError('invalid_cache_opt_in')
+        for value in (self.cache_namespace,self.cache_config_version):label(value)
+        for value in (self.cache_ttl_seconds,self.cache_max_entries,self.cache_max_bytes):
+            if type(value) is not int or value<1:raise ValueError('invalid_cache_limit')
+        for limits in (self.purpose_daily_calls,self.model_daily_calls):
+            if not isinstance(limits,dict) or any(type(v) is not int or v<0 for v in limits.values()):raise ValueError('invalid_scope_limits')
+        if self.daily_tokens_est is not None and (type(self.daily_tokens_est) is not int or self.daily_tokens_est<0):raise ValueError('invalid_token_limit')
         if type(self.external_enabled) is not bool:
             raise ValueError('external_enabled deve ser booleano')
         if self.search_provider not in ('manual', 'brave'):
@@ -121,10 +139,16 @@ class BraveSearch:
 
 class OpenRouter:
     name = 'openrouter'
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, store=None, purpose='market_analysis'):
         self.settings = settings
+        self.store = store
+        self.purpose = purpose
+        self.manages_quota = store is not None
 
-    def complete(self, messages):
+    def for_purpose(self,purpose):
+        return OpenRouter(self.settings,self.store,purpose)
+
+    def complete(self, messages, *, operation_id=None):
         from ..llm import Budget, LLMError, OpenAICompatible, Runtime
         # Compatibility facade. One invocation is one execution, with no model retry.
         # Studio's existing daily quota remains authoritative and is not multiplied.
@@ -135,7 +159,23 @@ class OpenRouter:
                         budget=Budget(max_calls=1,max_tokens_est=26000,max_seconds=15),
                         max_tokens=self.settings.max_tokens)
         try:
-            result=runtime.complete(messages)
+            if self.store is not None:
+                from ..llm.persistence import Ledger, Limits, PersistentRuntime
+                from uuid import uuid4
+                if not self.settings.external_enabled or not self.settings.model or not os.getenv('ICS_OPENROUTER_KEY'):
+                    raise LLMError('provider_disabled')
+                ledger=Ledger(self.store.path,ttl=self.settings.cache_ttl_seconds,
+                              max_entries=self.settings.cache_max_entries,max_bytes=self.settings.cache_max_bytes)
+                persistent=PersistentRuntime(provider,ledger,
+                    Limits(self.settings.max_requests,self.settings.purpose_daily_calls.get(self.purpose),
+                           self.settings.model_daily_calls.get(self.settings.model),self.settings.daily_tokens_est),
+                    project='ics',purpose=self.purpose,namespace=self.settings.cache_namespace,
+                    config_version=self.settings.cache_config_version,max_tokens=self.settings.max_tokens,
+                    budget=Budget(max_calls=1,max_tokens_est=26000,max_seconds=15))
+                result=persistent.complete(messages,operation_id=operation_id or uuid4().hex,
+                       cache_allowed=self.settings.cache_enabled and self.purpose in ('product_research','market_analysis'))
+            else:
+                result=runtime.complete(messages)
             return {k:result[k] for k in ('text','model','requested_model','usage')}
         except LLMError:
             raise ProviderBlocked('OpenRouter indisponível ou bloqueado; edição manual disponível') from None

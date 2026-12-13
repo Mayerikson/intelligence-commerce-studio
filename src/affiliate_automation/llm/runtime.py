@@ -141,6 +141,7 @@ class OpenAICompatible:
         self._key=api_key
         self._enabled=enabled
         self._base=base_url.rstrip('/')
+        self.cache_identity=self._base
         self.project=project
         # Ephemeral credential context prevents cache reuse across account bindings.
         self.scope=hashlib.sha256(canonical([project,self._base,uuid4().hex]).encode()).hexdigest()
