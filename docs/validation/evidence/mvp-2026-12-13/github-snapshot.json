@@ -1,0 +1,89 @@
+{
+  "main": "40f149e0e71c4e31e3a121b1d8a1e91f8721109f",
+  "prs": [
+    {
+      "number": 35,
+      "state": "open",
+      "draft": true,
+      "head": "049e2798f23d1bf3c68029e67f765a23fd50fbaf",
+      "branch": "feat/market-intelligence-pilot-001",
+      "base": "main",
+      "base_sha": "40f149e0e71c4e31e3a121b1d8a1e91f8721109f",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "ci": {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49116858460",
+        "sha": "049e2798f23d1bf3c68029e67f765a23fd50fbaf",
+        "conclusion": "success",
+        "jobs": [
+          {
+            "name": "Studio / windows-latest / Python 3.12",
+            "conclusion": "success",
+            "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49116858460/job/151088993114"
+          },
+          {
+            "name": "Studio / ubuntu-latest / Python 3.12",
+            "conclusion": "success",
+            "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49116858460/job/151088993345"
+          }
+        ]
+      }
+    },
+    {
+      "number": 36,
+      "state": "open",
+      "draft": true,
+      "head": "29d0b5f34ef75235978861ac077efebb4b1b9360",
+      "branch": "feat/isolated-llm-runtime-001",
+      "base": "feat/market-intelligence-pilot-001",
+      "base_sha": "049e2798f23d1bf3c68029e67f765a23fd50fbaf",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "ci": {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49133760198",
+        "sha": "29d0b5f34ef75235978861ac077efebb4b1b9360",
+        "conclusion": "success",
+        "jobs": [
+          {
+            "name": "Studio / ubuntu-latest / Python 3.12",
+            "conclusion": "success",
+            "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49133760198/job/151142686143"
+          },
+          {
+            "name": "Studio / windows-latest / Python 3.12",
+            "conclusion": "success",
+            "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49133760198/job/151142686476"
+          }
+        ]
+      }
+    },
+    {
+      "number": 37,
+      "state": "open",
+      "draft": true,
+      "head": "43d62bfdea2467b821eeef23fdcacecf7f96f27c",
+      "branch": "feat/persistent-cache-budget-001",
+      "base": "feat/isolated-llm-runtime-001",
+      "base_sha": "29d0b5f34ef75235978861ac077efebb4b1b9360",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "ci": {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49135836767",
+        "sha": "43d62bfdea2467b821eeef23fdcacecf7f96f27c",
+        "conclusion": "success",
+        "jobs": [
+          {
+            "name": "Studio / windows-latest / Python 3.12",
+            "conclusion": "success",
+            "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49135836767/job/151149263314"
+          },
+          {
+            "name": "Studio / ubuntu-latest / Python 3.12",
+            "conclusion": "success",
+            "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49135836767/job/151149263779"
+          }
+        ]
+      }
+    }
+  ]
+}
