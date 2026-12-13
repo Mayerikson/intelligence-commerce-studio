@@ -217,7 +217,16 @@ class StudioTests(unittest.TestCase):
 
     def test_sqlite_backup_and_restore(self):
         self.setup_offer()
-        backup=self.store.backup()
+        connections=[]
+        real_connect=sqlite3.connect
+        def tracked(*args,**kwargs):
+            connection=real_connect(*args,**kwargs)
+            connections.append(connection)
+            return connection
+        with patch('sqlite3.connect',side_effect=tracked):
+            backup=self.store.backup()
+        with self.assertRaises(sqlite3.ProgrammingError):
+            connections[0].execute('SELECT 1')
         restored=Store(backup)
         self.addCleanup(restored.db.close)
         self.assertEqual(restored.list('offer'),self.store.list('offer'))

@@ -1,6 +1,6 @@
 """Append-only entity revisions, transactional events, quotas and cold recovery."""
 from __future__ import annotations
-from contextlib import contextmanager
+from contextlib import contextmanager, closing
 from uuid import uuid4
 import hashlib
 import json
@@ -94,7 +94,7 @@ class Store:
 
     def backup(self):
         target=self.path.parent/('backup-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')+'.sqlite3')
-        with sqlite3.connect(target) as copy:
+        with closing(sqlite3.connect(target)) as copy:
             self.db.backup(copy)
             if copy.execute('PRAGMA integrity_check').fetchone()[0]!='ok':
                 raise ValueError('Backup inválido')
