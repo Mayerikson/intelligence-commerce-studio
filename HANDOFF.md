@@ -1,5 +1,16 @@
 # HANDOFF — Intelligence Commerce Studio
 
+## Reconciliação da visão integral em 13/12/2026
+
+O ICS preserva Market Intelligence, Product Intelligence, Content Engine, Distribution Engine, Commerce Intelligence e Analytics & Learning. Commerce Engine e Analytics Engine são os nomes históricos dos dois últimos domínios. O Affiliate Engine MVP 001 é o primeiro fluxo vertical. O laboratório offline é ferramenta de testes. Nenhum deles substitui a visão completa.
+
+Mayerikson é o único administrador e as duas irmãs são parceiras externas sem login. Preservam-se o público histórico A — Baixa renda, B — Classe média e C — Maior poder aquisitivo e os IDs P01–P10/X1–X3. Recomenda-se avaliar Econômico/Custo-benefício/Premium da #24 como dimensão independente de posicionamento, sujeita a aprovação. A #33 deve ser lida como proposta de acesso e distribuição dentro dessa arquitetura completa.
+
+A [auditoria de reconciliação](docs/audits/ICS-VISAO-INTEGRAL-2026-12-13.md) separa main, PRs abertas, simulação e integrações não homologadas, reconcilia #19–#33/#6–#13 e propõe roadmap e critérios de operação. A main auditada é `40f149e0e71c4e31e3a121b1d8a1e91f8721109f`. O núcleo da #19 está integrado, apesar de afirmações históricas abaixo sobre push recusado ou código somente em branch. O laboratório #25 e a correção #27 permanecem em revisão. Não há painel comercial completo comprovado.
+
+Esta proposta é somente documental, na branch `docs/reconcile-full-product-vision-2026-12-13`. Preserva decisões e registros anteriores. Orçamento incremental R$ 0. Estimativa de 100–164 horas de preparação e 112–186 horas de trabalho ativo até concluir o primeiro ciclo e relatório, além de observação e espera externa. Não somar estimativas sobrepostas das #24/#33. Próxima ação única é revisar e aprovar a reconciliação antes de implementar. Código, testes, integrações e main permanecem sem alteração nesta entrega.
+
+
 **Last updated:** 2026-12-11 — Python automation core implemented locally; review pending
 **Current scope:** ICS MVP 001 — Affiliate Engine  
 **Status:** Python core IN REVIEW; end-to-end MVP NOT DONE.
