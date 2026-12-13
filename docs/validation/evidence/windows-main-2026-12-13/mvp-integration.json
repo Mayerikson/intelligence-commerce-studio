@@ -1,0 +1,26 @@
+{
+  "result": "PASS",
+  "platform": "win32",
+  "workflow": "HTTP commercial + subprocess simulated runtime + app restart + separate restore",
+  "products": 1,
+  "offers": 2,
+  "score": 90,
+  "before_restart": {
+    "transport_calls": 1,
+    "quota": 1,
+    "ledger": 1,
+    "cache": 1
+  },
+  "after_restart": {
+    "transport_calls": 0,
+    "quota": 1,
+    "ledger": 1,
+    "cache": 1
+  },
+  "backup_integrity": "ok",
+  "restored_integrity": "ok",
+  "sensitive_markers_absent": true,
+  "external_network": "blocked by audit hook in every process",
+  "zip_sha256": "0aa70b764cd727972a8794b41a3bb547464aca29157e9f87017c4a0b7a4d1627"
+}
+::notice title=Integration summary::PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore
