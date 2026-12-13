@@ -33,9 +33,11 @@ def run_acl_check(path: Path, script: str) -> str:
     result = subprocess.run(
         [str(powershell), "-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
          "$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:ICS_TEST_FILE;" + script],
-        env={**os.environ, "ICS_TEST_FILE": str(path)}, check=True, timeout=30,
-        stdout=subprocess.PIPE, text=True,
+        env={**os.environ, "ICS_TEST_FILE": str(path)}, check=False, timeout=30,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
     )
+    if result.returncode:
+        raise AssertionError("Independent ACL inspection failed: " + result.stderr[-3000:])
     return result.stdout.strip()
 
 
