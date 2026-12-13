@@ -1,7 +1,7 @@
 name: MVP complete offline homologation
 on:
   pull_request:
-    branches: [feat/persistent-cache-budget-001]
+    branches: [feat/persistent-cache-budget-001, docs/research-evidence-001-plan]
 permissions:
   contents: read
 jobs:
@@ -25,3 +25,6 @@ jobs:
       - name: Cross-process commercial runtime restart backup and restore
         if: ${{ always() }}
         run: python -I -B -X dev -W always tools/verify_mvp_integration.py
+      - name: Research discovery review promotion restart and restore
+        if: ${{ always() }}
+        run: python -I -B -X dev -W always tools/verify_research_integration.py

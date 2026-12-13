@@ -1,0 +1,94 @@
+{
+  "evidence_type": "Owner-supplied CMD transcript summarized by assistant; not a raw log or independent review",
+  "code_sha": "d663362c7c4bc26d7f166504e04737d515c04bb4",
+  "windows": "10.0.19045.6466",
+  "python": "3.12.15 x64",
+  "node": "26.14.0",
+  "playwright": "1.62.1",
+  "chrome": "Existing Program Files executable; version not collected",
+  "worktree": "C:\\Users\\Mayerikson\\ics-research-evidence-win",
+  "venv_verified": true,
+  "pip_check": "No broken requirements found.",
+  "tests": {
+    "run": 122,
+    "passed": 122,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "resource_warnings": 0,
+    "seconds": 31.715,
+    "exit_code": 0
+  },
+  "research_integration": {
+    "result": "PASS",
+    "platform": "win32",
+    "products": 1,
+    "offers": 2,
+    "search_calls": 2,
+    "llm_calls": 1,
+    "ledger_rows": 1,
+    "repeat_and_restart_no_new_calls": true,
+    "backup_restore": "ok",
+    "full_provenance": true,
+    "external_network": "blocked",
+    "live01": "NOT_RUN",
+    "exit_code": 0
+  },
+  "legacy_integration": {
+    "result": "PASS",
+    "platform": "win32",
+    "products": 1,
+    "offers": 2,
+    "score": 90,
+    "before_restart": {
+      "transport_calls": 1,
+      "quota": 1,
+      "ledger": 1,
+      "cache": 1
+    },
+    "after_restart": {
+      "transport_calls": 0,
+      "quota": 1,
+      "ledger": 1,
+      "cache": 1
+    },
+    "backup_integrity": "ok",
+    "restored_integrity": "ok",
+    "sensitive_markers_absent": true,
+    "zip_sha256": "c65bd51e5553252e47a6176d30acba4f6be604a4092cd09df4323c5ca82ecace",
+    "exit_code": 0
+  },
+  "browser": {
+    "result": "PASS",
+    "exit_code": 0,
+    "pageerrors": 0,
+    "console_errors": 0,
+    "external_network": "blocked",
+    "viewport_mobile": [
+      390,
+      844
+    ],
+    "fixture_server_stopped": true
+  },
+  "new_worktree_clean": true,
+  "original_branch": "docs/align-pilot-measurement-targets",
+  "original_untracked_patch_preserved": true,
+  "screenshots_location": "Owner TEMP/ics-research-browser-evidence; hashes read by owner, images not downloaded",
+  "screenshots": [
+    {
+      "file": "research-catalog-two-offers.png",
+      "bytes": 81060,
+      "sha256": "a99f95f440be593cf014c57a1a5293e8aafde4f62edbdd0665931762242e04eb"
+    },
+    {
+      "file": "research-mobile.png",
+      "bytes": 218073,
+      "sha256": "7dc3880e864d8449c9404e18dc03c40178a09b4f0ff62071cb8a11d2854346f2"
+    },
+    {
+      "file": "research-ranked-and-promoted.png",
+      "bytes": 238740,
+      "sha256": "b24fb11819f919b1227f0153eaae904d272a477015d5a9d948489022b5f42cef"
+    }
+  ]
+}

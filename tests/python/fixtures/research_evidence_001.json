@@ -1,0 +1,121 @@
+{
+  "schema_version": "ics.research.eval.v1",
+  "provenance": "Synthetic curated expected outcomes; no market accuracy claim",
+  "cases": [
+    {
+      "id": "complete",
+      "fit": "COMPARABLE",
+      "fit_coverage": 1,
+      "economics": "COMPARABLE"
+    },
+    {
+      "id": "no_review",
+      "review": {
+        "need_checked": false,
+        "identity_checked": false
+      },
+      "fit": "INSUFFICIENT_DATA",
+      "fit_coverage": 0.4,
+      "economics": "COMPARABLE"
+    },
+    {
+      "id": "no_variant",
+      "field": "variant",
+      "change": {
+        "verified": false
+      },
+      "fit": "INSUFFICIENT_DATA",
+      "fit_coverage": 0.4,
+      "economics": "COMPARABLE"
+    },
+    {
+      "id": "no_price",
+      "field": "price",
+      "change": {
+        "value": null
+      },
+      "fit": "INSUFFICIENT_DATA",
+      "fit_coverage": 0.7,
+      "economics": "INSUFFICIENT_DATA"
+    },
+    {
+      "id": "no_delivery",
+      "field": "delivery",
+      "change": {
+        "verified": false
+      },
+      "fit": "COMPARABLE",
+      "fit_coverage": 0.9,
+      "economics": "COMPARABLE"
+    },
+    {
+      "id": "no_commission",
+      "field": "commission_percent",
+      "change": {
+        "value": null
+      },
+      "fit": "COMPARABLE",
+      "fit_coverage": 1,
+      "economics": "INSUFFICIENT_DATA"
+    },
+    {
+      "id": "zero_commission",
+      "field": "commission_percent",
+      "change": {
+        "value": 0
+      },
+      "fit": "COMPARABLE",
+      "fit_coverage": 1,
+      "economics": "COMPARABLE",
+      "gross_cents": 0
+    },
+    {
+      "id": "expired_price",
+      "field": "price",
+      "change": {
+        "observed_at": "2000-01-01T00:00:00Z"
+      },
+      "fit": "INSUFFICIENT_DATA",
+      "fit_coverage": 0.7,
+      "economics": "INSUFFICIENT_DATA"
+    },
+    {
+      "id": "conflict_price",
+      "field": "price",
+      "change": {
+        "conflict": true
+      },
+      "fit": "INSUFFICIENT_DATA",
+      "fit_coverage": 0.7,
+      "economics": "INSUFFICIENT_DATA"
+    },
+    {
+      "id": "snippet_price",
+      "field": "price",
+      "change": {
+        "method": "search_snippet"
+      },
+      "fit": "INSUFFICIENT_DATA",
+      "fit_coverage": 0.7,
+      "economics": "INSUFFICIENT_DATA"
+    },
+    {
+      "id": "no_eligibility",
+      "review": {
+        "eligibility_checked": false
+      },
+      "fit": "COMPARABLE",
+      "fit_coverage": 1,
+      "economics": "INSUFFICIENT_DATA"
+    },
+    {
+      "id": "no_channel",
+      "review": {
+        "channel_checked": false
+      },
+      "fit": "COMPARABLE",
+      "fit_coverage": 1,
+      "economics": "INSUFFICIENT_DATA"
+    }
+  ]
+}

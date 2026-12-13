@@ -62,6 +62,8 @@ class Settings:
     trial: float = 65
     economic: float = 50
     value: float = 200
+    research_external_authorized: bool = False
+    research_search_cache_authorized: bool = False
     cache_enabled: bool = False
     cache_namespace: str = 'ics-public'
     cache_config_version: str = '1'
@@ -74,6 +76,7 @@ class Settings:
 
     def __post_init__(self):
         from ..llm.persistence import label
+        if type(self.research_external_authorized) is not bool or type(self.research_search_cache_authorized) is not bool:raise ValueError('invalid_research_authorization')
         if type(self.cache_enabled) is not bool:
             raise ValueError('invalid_cache_opt_in')
         for value in (self.cache_namespace,self.cache_config_version):label(value)
@@ -103,7 +106,7 @@ class Settings:
 
     def status(self):
         return dict(model=self.model or None, research=self.search_provider,
-                    external_enabled=self.external_enabled, cash_budget_brl=0,
+                    external_enabled=self.external_enabled,research_external_authorized=self.research_external_authorized, cash_budget_brl=0,
                     openrouter_key_present=bool(os.getenv('ICS_OPENROUTER_KEY')),
                     search_key_present=bool(os.getenv('ICS_SEARCH_KEY')),
                     note='Configuração não equivale a integração homologada')
@@ -149,6 +152,12 @@ class OpenRouter:
         return OpenRouter(self.settings,self.store,purpose)
 
     def complete(self, messages, *, operation_id=None):
+        return self._complete(messages,operation_id=operation_id)
+
+    def complete_json(self,messages,*,operation_id):
+        return self._complete(messages,operation_id=operation_id,json_mode=True)
+
+    def _complete(self, messages, *, operation_id=None,json_mode=False):
         from ..llm import Budget, LLMError, OpenAICompatible, Runtime
         # Compatibility facade. One invocation is one execution, with no model retry.
         # Studio's existing daily quota remains authoritative and is not multiplied.
@@ -172,11 +181,17 @@ class OpenRouter:
                     project='ics',purpose=self.purpose,namespace=self.settings.cache_namespace,
                     config_version=self.settings.cache_config_version,max_tokens=self.settings.max_tokens,
                     budget=Budget(max_calls=1,max_tokens_est=26000,max_seconds=15))
-                result=persistent.complete(messages,operation_id=operation_id or uuid4().hex,
+                op=operation_id or uuid4().hex
+                before={r['id'] for r in ledger.history() if r['purpose']==self.purpose and r['operation_id']==op}
+                result=persistent.complete(messages,operation_id=op,json_mode=json_mode,
                        cache_allowed=self.settings.cache_enabled and self.purpose in ('product_research','market_analysis'))
             else:
-                result=runtime.complete(messages)
-            return {k:result[k] for k in ('text','model','requested_model','usage')}
+                result=runtime.complete(messages,json_mode=json_mode)
+            transport_calls=(len({r['id'] for r in ledger.history() if r['purpose']==self.purpose and r['operation_id']==op}-before) if self.store is not None else runtime.budget.calls)
+            keys=('text','model','requested_model','usage')+( ('json',) if json_mode else () )
+            output={k:result[k] for k in keys}
+            if json_mode:output['transport_calls']=transport_calls
+            return output
         except LLMError:
             raise ProviderBlocked('OpenRouter indisponível ou bloqueado; edição manual disponível') from None
 

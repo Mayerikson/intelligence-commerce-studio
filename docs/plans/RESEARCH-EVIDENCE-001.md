@@ -1,6 +1,6 @@
 # Research & Evidence 001 — plano definitivo proposto
 
-13/12/2026. Estado PROPOSED / AWAITING OWNER APPROVAL. Direção técnica aprovada; implementação e ativação externa NÃO autorizadas. Esta PR é exclusivamente documental. Independent: false.
+13/12/2026. Estado APPROVED pelo proprietário no SHA #39 4a1b0ef. Implementação autorizada na PR #40; ativação externa LIVE01 NÃO autorizada. O original documental da #39 permanece preservado. Independent: false — implementação e autorrevisão pelo mesmo agente; revisão independente do código ainda NOT_RUN. A revisão/aprovação humana do plano não é uma revisão independente da implementação.
 
 ## 1. Resultado e limites da entrega
 
@@ -272,7 +272,7 @@ Estimativa 46–74 h de trabalho, incluindo desenvolvimento e testes de cada par
 | Aprovação/promoção e interface | 8–12 | Fluxo integral sem redigitação |
 | Regressões, evals e homologação Windows/documentação | 8–14 | Evidências offline e, se autorizado, gate live separado |
 
-Primeiros três dias de 6–8 h: contratos/políticas, dados de evidência e início do workflow offline, aproximadamente 18–24 h. Não equivalem ao aceite final de AC01–17. Primeiro ciclo real só será declarado após LIVE01, sem confundir resultados simulados ou importação manual.
+Primeiros três dias: 6 h/dia, total exato de 18 h disponíveis para contratos/políticas, dados de evidência e início do workflow offline. Estimativa total 46–74 h, aproximadamente 8–13 dias de trabalho a 6 h/dia. Não equivalem ao aceite final de AC01–17. Primeiro ciclo real só será declarado após LIVE01, sem confundir resultados simulados ou importação manual.
 
 ## 11. Homologação Windows proposta
 
@@ -293,3 +293,7 @@ Atualizações propostas para a implementação: HANDOFF com SHA inicial/final, 
 Esta PR documental altera apenas este plano, HANDOFF.md e docs/ROADMAP.md para registrar a proposta e seus gates. Revisão documental solicitada pelo proprietário: indicadores independentes, gates INSUFFICIENT_DATA, mapeamento completo de proveniência e cadeia #35–#39 explícita. Nenhum critério deste documento foi implementado nesta revisão. Nenhum módulo, teste, workflow, configuração externa, banco ou regra comercial é alterado. ADR, arquivos de implementação e atualizações operacionais são inventário futuro sujeito à aprovação.
 
 Próxima ação única: proprietário aprovar este plano definitivo, incluindo escopo AC01–17, indicadores separados, gates de cobertura, proveniência, dependências, limites e faixa de horas. Somente então iniciar implementação em branch/PR Draft independente. Autorização externa LIVE01 permanece separada, mesmo após aprovação do código.
+
+## Correção autorizada após reprovação do aceite
+
+O aceite global antes declarado é substituído pelo acompanhamento em `docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md`. A base aprovada 4a1b0ef e AC01–AC17 permanecem. Reproduções adversariais da auditoria são requisitos adicionais de regressão; não substituem os 122 testes anteriores. Validade/conflito, fencing de UNKNOWN, extração BRL, promoção independente da ordem, completude do manifesto e rejeição versionada estão no escopo corretivo. Windows CI não substitui revalidação no Windows 10 real do proprietário no novo SHA. LIVE01 e revisão independente continuam separados.

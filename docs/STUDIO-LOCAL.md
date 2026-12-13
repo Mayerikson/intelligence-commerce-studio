@@ -121,3 +121,15 @@ Para executar os testes desta etapa em Windows CMD
 A API Ledger.history permite consultar metadados de reservas, sem prompts ou credenciais. A fachada OpenRouter.complete mantém a interface anterior e aceita operation_id opcional para idempotência explícita. IDs diferentes são operações distintas quando não há cache aplicável. Não há idempotência externa homologada.
 
 [ADR-005](architecture-decisions/ADR-005-persistent-cache-budget-ledger.md) documenta migração, concorrência, retenção, recuperação e rollback. [Matriz de validação](validation/PERSISTENT-CACHE-BUDGET-001.md) separa testes de homologação comercial. Nenhuma integração foi ativada por esta atualização.
+
+## Research & Evidence 001 — PR #40 em revisão
+
+No menu Pesquisa, o briefing estruturado é a entrada principal: necessidade, categoria, público, A/B/C, faixa BRL, localidade e Amazon/ML. ID repetido recupera a execução sem novo envio; briefing divergente sob mesmo ID é recusado. Resultados mantêm fontes/trechos e observações ainda não verificadas. Revisar os campos e justificar notas; não há nota de adequação pré-preenchida. Indicadores de adequação, monetização e cobertura são separados, com INSUFFICIENT_DATA/NOT_COMPARABLE explícitos. Selecionar versões elegíveis e aprovar inclui produto/ofertas no catálogo e gera manifesto rastreável; não gera link ou publicação. Abrir pesquisa salva recupera evidências e candidatos.
+
+Sem configuração autorizada, pesquisa estruturada retorna BLOCKED. `research_external_authorized` é um gate adicional falso por padrão. `research_search_cache_authorized`, também falso, autoriza cache de busca somente junto com cache_enabled e termos compatíveis; não autoriza chamada externa por si só. Não ativar esses campos ou OpenRouter/Brave sem autorização LIVE01 posterior e comprovação de custo zero. Nenhuma credencial nova é requerida para os testes offline.
+
+Contingência Importar material autorizado aceita JSON público/licenciado com sources e extraction.candidates[].observations[]; cada observação tem field/value/source_index/quote literal. Sources têm marketplace/url/title/excerpt/observed_at/limitation. Moeda BRL deve estar comprovada. Importação não é busca online e exige declaração administrativa; não importar dados privados. Limite HTTP existente 256 KB continua vigente. Fixtures de testes não são pré-carregadas no aplicativo operacional.
+
+Na tabela do catálogo, pontuação comercial histórica não equivale à adequação/monetização calculada em Pesquisa. Oferta recém-promovida sem critérios commercial-v1 pode exibir dados insuficientes mesmo com adequação de pesquisa revisada. Isso preserva as rubricas e não transfere nota automaticamente. Link/conteúdo/campanha mantêm suas revisões independentes.
+
+[ADR-006](architecture-decisions/ADR-006-research-evidence-001.md) e [validação reproduzível](validation/RESEARCH-EVIDENCE-001.md) documentam limites e evidências Windows/Linux.

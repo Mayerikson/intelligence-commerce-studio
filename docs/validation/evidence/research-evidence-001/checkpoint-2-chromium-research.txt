@@ -1,0 +1,1 @@
+PASS Chromium offline: briefing, fake discovery with runtime, two candidates, INSUFFICIENT_DATA, evidence review, independent indicators, human approval, one product/two offers, provenance manifest, catalog filter and mobile. Zero pageerrors/console errors. External network blocked.

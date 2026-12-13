@@ -168,6 +168,34 @@ class Studio:
                         offer_url_hash=digest(offer['url']),actor='owner')
         return self.store.put('offer',offer['id'],offer|dict(affiliate_url=affiliate,link_validation=validation),offer['version'])
 
+    def research_brief(self,d):
+        from .research.workflow import Research
+        return Research(self).request(d)
+
+    def research_run(self,d):
+        from .research.workflow import Research
+        return Research(self).run(d)
+
+    def research_material(self,d):
+        from .research.workflow import Research
+        return Research(self).material(d)
+
+    def research_review(self,d):
+        from .research.workflow import Research
+        return Research(self).review(d)
+
+    def research_reject(self,d):
+        from .research.workflow import Research
+        return Research(self).reject(d)
+
+    def research_detail(self,d):
+        from .research.workflow import Research
+        return Research(self).state(d['request_id'])
+
+    def research_promote(self,d):
+        from .research.promotion import promote
+        return promote(self,d)
+
     def research(self,d):
         query=text(d['query'],500)
         key='R-'+uuid4().hex[:12]
@@ -401,7 +429,8 @@ class Studio:
     def state(self):
         return dict(products=self.store.list('product'),offers=self.store.list('offer'),
                     contents=self.store.list('content'),campaigns=self.store.list('campaign'),
-                    research=self.store.list('research'),results=self.store.list('result'),
+                    research=self.store.list('research'),research_briefs=self.store.list('research_brief'),
+                    research_promotions=self.store.list('research_promotion'),results=self.store.list('result'),
                     publications=self.store.list('publication'),
                     audit=self.store.events(),providers=self.settings.status(),
                     marketplaces=MARKETPLACES,categories=CATEGORIES,channels=CHANNELS,
