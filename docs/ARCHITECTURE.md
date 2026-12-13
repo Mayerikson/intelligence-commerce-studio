@@ -1,5 +1,16 @@
 # Architecture — proposta lógica com núcleo Python inicial em revisão
 
+## Persistent Cache & Budget Ledger 001 — etapa autorizada em 13/12/2026
+
+Branch preparada `feat/persistent-cache-budget-001`, base da #36 e SHA inicial `29d0b5f34ef75235978861ac077efebb4b1b9360`, conferidos antes de alterações. A nova PR é Draft sobre feat/isolated-llm-runtime-001. Evolui Runtime pelo contrato Provider e usa somente o SQLite indicado por Store.path. As tabelas próprias runtime_migrations/ledger/claims/cache não substituem quota nem usam user_version.
+
+Reserva diária e incremento de quota são atômicos com BEGIN IMMEDIATE. Cache público opt-in usa namespace estável não secreto, versão, TTL e limites. Lease vencida/timeout mantém UNKNOWN sem refund ou reenvio. Geração de conteúdo não usa cache persistente. Não se ativaram OpenRouter, Brave ou contas reais. Não se alteraram regras comerciais ou candidatos históricos.
+
+Testes locais cobrem 85 casos, incluindo 59 regressões, processo interrompido, concorrência, limites e backup/restauração. Chromium offline passou. [ADR-005](architecture-decisions/ADR-005-persistent-cache-budget-ledger.md) e [validação](validation/PERSISTENT-CACHE-BUDGET-001.md) registram escopo, migração e limites.
+
+Próxima prioridade é revisão humana e homologação da cadeia #35 → #36 → #37 no computador do proprietário. Não fazer merge, apagar pendências ou iniciar outra etapa sem autorização. Rollback preserva quota, histórico e tabelas aditivas, sem exclusão automática.
+
+
 ## Evolução local autorizada em 13/12/2026
 
 Market Intelligence, Product Intelligence, Content Engine, Distribution Engine, Commerce Intelligence e Analytics & Learning permanecem os seis domínios. A implementação `affiliate_automation.studio` oferece o fluxo local vertical sem substituir o núcleo de domínio existente. Store SQLite conserva revisões e eventos transacionais, quotas e backup, em banco distinto do laboratório.
