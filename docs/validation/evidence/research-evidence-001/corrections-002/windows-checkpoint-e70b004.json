@@ -1,0 +1,46 @@
+{
+  "evidence_type": "Owner CMD transcript summarized; original transcript in conversation",
+  "code_sha": "e70b0042115a2133cfe303032ac9df7c7759f0bf",
+  "python": "3.12.15 x64",
+  "venv": "C:\\Users\\Mayerikson\\ics-pr40-corrections-win.venv",
+  "tests": {
+    "total": null,
+    "failures": null,
+    "errors": null,
+    "skips": null,
+    "resource_warnings": null,
+    "seconds": null,
+    "exit_code": null,
+    "status": "NOT_RE-RUN_LOCALLY_FOR_E70B004_IN_THIS_TRANSCRIPT"
+  },
+  "research_integration": {
+    "result": "PASS",
+    "platform": "win32",
+    "browser_server": "127.0.0.1:8767",
+    "exit_code": 0
+  },
+  "browser": {
+    "result": "PASS",
+    "exit_code": 0,
+    "pageerrors": 0,
+    "console_errors": 0,
+    "mobile": true,
+    "rejection_reload": true,
+    "external_network_blocked": true
+  },
+  "artifacts": {
+    "research-catalog-two-offers.png": "a99f95f440be593cf014c57a1a5293e8aafde4f62edbdd0665931762242e04eb",
+    "research-mobile.png": "6e819d1fe755093c797b9e696b8224c983a23003139a06e492a22d9146b047a1",
+    "research-ranked-and-promoted.png": "1e0f6070bf0e44e3dc4e13b9a8289fa40fd1b8f261aa873acfee58382cb77a9c",
+    "research-rejected-mobile.png": "83f73a4af6dfe5dd52a22f5a7553074389d413a4c7efd31a2f8a7e7cae062d00"
+  },
+  "platform": "Windows-10-10.0.19045-SP0",
+  "fixture_stopped": true,
+  "worktree_clean_before_documentation": true,
+  "notes": [
+    "Final Windows browser/offline revalidation for e70b004.",
+    "This checkpoint documents browser and evidence capture only.",
+    "Full 142-test local rerun for e70b004 is not evidenced in this transcript.",
+    "Previous checkpoint 0973cf5 was superseded by canonical JSON type comparison hardening."
+  ]
+}

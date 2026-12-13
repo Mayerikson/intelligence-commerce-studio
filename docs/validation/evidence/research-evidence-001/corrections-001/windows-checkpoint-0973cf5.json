@@ -1,0 +1,42 @@
+{
+  "evidence_type": "Owner CMD transcript summarized; original transcript in conversation",
+  "code_sha": "0973cf5c505c4366449d5bf62400514e9a48fefe",
+  "python": "3.12.15 x64",
+  "venv": "C:\\Users\\Mayerikson\\ics-pr40-corrections-win.venv",
+  "tests": {
+    "total": 142,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "resource_warnings": 0,
+    "seconds": 41.591,
+    "exit_code": 0
+  },
+  "research_integration": {
+    "result": "PASS",
+    "platform": "win32",
+    "order_independent_promotion": true,
+    "rejection_persisted_restored": true,
+    "expiry_conflict_http": true,
+    "exit_code": 0
+  },
+  "legacy_integration": {
+    "result": "PASS",
+    "exit_code": 0,
+    "zip_sha256": "8a085e850d4ae8e4a0648a96e202b48c53da382fb091c447484ffacd985e06ea"
+  },
+  "browser": {
+    "result": "PASS",
+    "exit_code": 0,
+    "pageerrors": 0,
+    "console_errors": 0,
+    "mobile": true,
+    "rejection_reload": true
+  },
+  "node": "26.14.0",
+  "playwright": "1.62.1",
+  "fixture_stopped": true,
+  "worktree_clean": true,
+  "superseded_for_final_revalidation": "Canonical JSON type comparison hardening follows this checkpoint",
+  "live01": "NOT_RUN"
+}

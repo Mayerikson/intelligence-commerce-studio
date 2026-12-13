@@ -1,0 +1,8 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "sqlite": "3.53.1",
+  "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+  "node": "v24.22.3",
+  "code_sha": "d663362c7c4bc26d7f166504e04737d515c04bb4"
+}

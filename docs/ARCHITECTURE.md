@@ -1,5 +1,10 @@
 # Architecture — proposta lógica com núcleo Python inicial em revisão
 
+## Research & Evidence 001 — implementação em revisão, PR #40
+
+Briefing → pesquisa → evidências → candidatos → indicadores separados → aprovação → catálogo funciona offline sobre Store/revisions e Runtime/Ledger existentes. Fontes/provas permanecem versionadas, promoção transacional conserva manifesto por campo; projeções antigas de evidence não são a cópia integral. Consumer-fit, affiliate-economics e cobertura não substituem commercial-v1/offer-price-v1. Defaults externos desativados, sem banco Biblr ou novo serviço. [ADR-006](architecture-decisions/ADR-006-research-evidence-001.md) e [matriz de execução](validation/RESEARCH-EVIDENCE-001.md) separam testes offline de LIVE01 não autorizado.
+
+
 ## Persistent Cache & Budget Ledger 001 — etapa autorizada em 13/12/2026
 
 Branch preparada `feat/persistent-cache-budget-001`, base da #36 e SHA inicial `29d0b5f34ef75235978861ac077efebb4b1b9360`, conferidos antes de alterações. A nova PR é Draft sobre feat/isolated-llm-runtime-001. Evolui Runtime pelo contrato Provider e usa somente o SQLite indicado por Store.path. As tabelas próprias runtime_migrations/ledger/claims/cache não substituem quota nem usam user_version.

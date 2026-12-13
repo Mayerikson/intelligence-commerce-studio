@@ -1,0 +1,41 @@
+{
+  "main": "40f149e0e71c4e31e3a121b1d8a1e91f8721109f",
+  "prs": [
+    {
+      "number": 35,
+      "head": "049e2798f23d1bf3c68029e67f765a23fd50fbaf",
+      "base": "main",
+      "draft": true,
+      "state": "open"
+    },
+    {
+      "number": 36,
+      "head": "29d0b5f34ef75235978861ac077efebb4b1b9360",
+      "base": "feat/market-intelligence-pilot-001",
+      "draft": true,
+      "state": "open"
+    },
+    {
+      "number": 37,
+      "head": "43d62bfdea2467b821eeef23fdcacecf7f96f27c",
+      "base": "feat/isolated-llm-runtime-001",
+      "draft": true,
+      "state": "open"
+    },
+    {
+      "number": 38,
+      "head": "2851b7fbb55637bc789acf122248a5e4ea873314",
+      "base": "feat/persistent-cache-budget-001",
+      "draft": true,
+      "state": "open"
+    },
+    {
+      "number": 39,
+      "head": "4a1b0ef312e9cfdf803ff6f568174cddf6992722",
+      "base": "audit/mvp-homologacao-2026-12-13",
+      "draft": true,
+      "state": "open"
+    }
+  ],
+  "implementation_base": "4a1b0ef312e9cfdf803ff6f568174cddf6992722"
+}

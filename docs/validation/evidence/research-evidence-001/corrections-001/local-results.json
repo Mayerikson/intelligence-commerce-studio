@@ -1,0 +1,23 @@
+{
+  "initial_sha": "375f68ff04d45f6c70052bf3616fcce8129c6d5c",
+  "baseline_tests": 122,
+  "new_tests": 20,
+  "total_tests": 142,
+  "results": [
+    {
+      "check": "linux-regressions",
+      "exit_code": 0
+    },
+    {
+      "check": "linux-legacy-integration",
+      "exit_code": 0
+    },
+    {
+      "check": "linux-research-integration",
+      "exit_code": 0
+    }
+  ],
+  "live01": "NOT_RUN",
+  "windows_native": "PENDING_NEW_SHA",
+  "independent_review": "NOT_RUN"
+}
