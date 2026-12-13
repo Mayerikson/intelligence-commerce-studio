@@ -1,5 +1,14 @@
 # Roadmap do Intelligence Commerce Studio
 
+## Runtime LLM isolado — primeira etapa em 13/12/2026
+
+Branch `feat/isolated-llm-runtime-001`, base da #35 `049e2798f23d1bf3c68029e67f765a23fd50fbaf`. Adaptação de contratos, orçamento prévio, cache de execução, JSON e circuit breaker do Biblr `66677c54ec8085adfaf9dbe5ba07b00373162df7`, sem importar vbp ou compartilhar bancos, credenciais e orçamento. [ADR-004](architecture-decisions/ADR-004-isolated-llm-runtime.md) e [validação](validation/LLM-RUNTIME-001.md).
+
+59 testes locais passaram, incluindo as 41 regressões da #35. Catálogo, ofertas, links, campanhas e candidatos permanecem sem alteração. OpenRouter delega ao contrato novo, mantendo padrão desativado, preço zero, uma chamada por execução e quota diária anterior. Cache e deduplicação são somente em memória da execução. CI verifica runtime e Studio no Windows/Linux. Provedores reais e publicação não foram ativados.
+
+Esta etapa é IN REVIEW e não autoriza a próxima. A recomendação posterior é cache e orçamento persistentes por projeto/finalidade, dependente de nova aprovação. Próxima ação única é revisar os resultados e aprovar individualmente esta PR, sem merge automático.
+
+
 ## Prioridade autorizada — preparação local em três dias, 13/12/2026
 
 A entrega `feat/market-intelligence-pilot-001` implementa fluxo local privado de pesquisa configurável/manual, catálogo, score, links, conteúdos e exportação. Preserva os seis módulos e os checkpoints anteriores. O novo pedido autoriza o recorte local, sem contas reais ou publicação. [Matriz e metas](validation/STUDIO-2026-12-13.md) e [manual CMD](STUDIO-LOCAL.md).
