@@ -1,5 +1,14 @@
 # Project Status
 
+## Decisão vigente de usuários em 13/12/2026
+
+O proprietário definiu Mayerikson como único usuário administrativo do produto comercial. As duas irmãs serão parceiras externas de distribuição, sem login, senha ou acesso ao painel. A aprovação da implementação técnica continua pendente. A [proposta ADR-003](docs/architecture-decisions/ADR-003-single-admin-external-partners.md) compara alternativas, audita #25/#27/#32 e #13, define limites de atribuição e estima 47–73 horas de engenharia para o produto mínimo redefinido, sem implantação ou integrações ao vivo.
+
+A branch documental `docs/single-admin-external-partners-2026-12-13` parte de main `40f149e0e71c4e31e3a121b1d8a1e91f8721109f`. O laboratório de três papéis e a matriz da #32 são históricos e continuam úteis para regressão. Não representam mais o modelo de usuários comercial. MVP 001 permanece IN REVIEW, sem homologação do produto redefinido. MVP 002 depende do aceite formal e da elegibilidade do primeiro programa/canal. Não presumir rastreamento equivalente entre Amazon e Mercado Livre. As consultas públicas nesta sessão foram bloqueadas pelo proxy HTTP 403.
+
+Esta entrega altera somente documentação. Não executa homologação nova, não modifica código ou testes e não conecta contas. Validação documental prevista com `git diff --check`, conferência de links locais e inspeção do escopo do diff. A evidência anterior de 41 testes permanece histórica. Próxima ação única é a aprovação técnica do ADR-003 pelo proprietário antes de implementar. As seções anteriores no tempo, mantidas abaixo, devem ser lidas como histórico quando divergirem desta decisão.
+
+
 - Project: Intelligence Commerce Studio
 - Document version: 0.3.0
 - Status: MVP 001 scope APPROVED; Python automation core IN REVIEW; end-to-end MVP NOT DONE
