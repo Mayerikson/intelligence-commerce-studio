@@ -140,3 +140,8 @@ Never include secrets, tokens, passwords, personal IDs or private credentials.
 - No raw ICS data to PIA/Biblr. PIA may receive only owner-approved sanitized summaries after its S1 security gate.
 - Read `docs/architecture-decisions/ADR-002-data-intelligence-pilot-001.md`, `experiments/data-intelligence-pilot-001/TECHNICAL-PLAN.md`, `VALIDATION-PLAN.md` and `HANDOFF.md`.
 - Implementation, service repository, API adapter, data import and deployment are NOT STARTED.
+
+
+## Reconferência de 13/12/2026
+
+Auditoria em `audit/mvp001-homologacao-2026-12-13`, base exata `cdd5441b5fef6a7ea23603db6cc61dc92ced7af2` da #27. Issue #13. 41 testes Linux passaram e smoke HTTP das três identidades e restauração SQLite passaram. Homologação Windows do proprietário e aceite formal pendentes. MVP 001 IN REVIEW. Próxima ação única é a homologação Windows nesta revisão. Evidências e dependências no [registro de auditoria](docs/audits/MVP-001-HOMOLOGACAO-2026-12-13.md). Este registro atualiza as afirmações históricas anteriores de ausência de painel e PRs. Sem merge ou operação comercial.
