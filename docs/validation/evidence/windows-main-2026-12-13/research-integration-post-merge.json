@@ -1,0 +1,17 @@
+{
+  "result": "PASS",
+  "platform": "win32",
+  "products": 1,
+  "offers": 2,
+  "search_calls": 2,
+  "llm_calls": 1,
+  "ledger_rows": 1,
+  "repeat_and_restart_no_new_calls": true,
+  "backup_restore": "ok",
+  "full_provenance": true,
+  "order_independent_promotion": true,
+  "rejection_persisted_restored": true,
+  "expiry_conflict_http": true,
+  "external_network": "blocked",
+  "live01": "NOT_RUN"
+}
