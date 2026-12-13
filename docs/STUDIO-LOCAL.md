@@ -101,3 +101,23 @@ A suíte completa herdada da main tem problema Windows na auditoria JSONL, trata
 Evidências e bloqueios estão no [registro de validação](validation/STUDIO-2026-12-13.md). A configuração local de desenvolvimento nesta nuvem não valida o computador Windows do proprietário.
 
 Verificação opcional de interface para quem já dispõe de Playwright e Chromium, sem adicionar dependência ao runtime. Iniciar instância de teste com banco temporário vazio em 8766 e executar `node tools/verify_studio_browser.cjs`. O script bloqueia rede externa, cria somente fixtures em banco de teste e exporta ZIP/screenhots para a pasta temporária do sistema. `STUDIO_CHROMIUM_PATH` permite escolher o executável existente. Nunca apontar esse teste para o banco operacional do proprietário.
+
+## Persistent Cache & Budget Ledger 001 — PR #37
+
+A configuração local existente passa a aceitar `cache_enabled` (padrão falso), `cache_namespace` (ics-public), `cache_config_version` (1), `cache_ttl_seconds` (3600), `cache_max_entries` (128) e `cache_max_bytes` (1000000). São limites operacionais configuráveis, sem autorização de ativação externa. A escolha de namespace deve ser pública e não conter identificador secreto ou hash de credencial.
+
+`purpose_daily_calls` e `model_daily_calls` são mapas opcionais de limites de chamadas. `daily_tokens_est` é um teto opcional por projeto/dia UTC, ausente por padrão. Não se atribuiu novo orçamento financeiro nem teto diário de tokens por inferência. `max_requests` continua sendo o limite diário por provedor e respeita o consumo anterior da tabela quota. Não apague quota após atualização.
+
+O cache só participa de pesquisa pública autorizada. `content_generation` permanece sem cache persistente no Studio. Opt-in é declaração administrativa de que as entradas e resultados podem ser cacheados. Não enviar dados pessoais, material privado ou segredos ao fluxo de pesquisa. A implementação não é um classificador universal de dados sensíveis. Trocar namespace/config_version ou usar Ledger.invalidate invalida a reutilização anterior, sem apagar histórico financeiro. Ao rotacionar credenciais, revisar também essa versão, pois a identidade de cache não usa a chave nem seu hash.
+
+As tabelas runtime_migrations, runtime_ledger, runtime_claims e runtime_cache ficam no mesmo arquivo indicado por --db, incluídas no backup existente. Não há caminho para banco Biblr. Falha/lock SQLite bloqueia envio; timeout e reserva vencida ficam UNKNOWN sem devolução de quota. Ao reiniciar, a primeira inicialização do ledger recupera pendências vencidas. UNKNOWN exige diagnóstico humano e não tem botão de reenvio automático. Não excluir claims para forçar nova tentativa.
+
+Para executar os testes desta etapa em Windows CMD
+
+```bat
+.venv\Scripts\python.exe -B -X dev -W always -m unittest discover -s tests\python -p test_llm_persistence.py -v
+```
+
+A API Ledger.history permite consultar metadados de reservas, sem prompts ou credenciais. A fachada OpenRouter.complete mantém a interface anterior e aceita operation_id opcional para idempotência explícita. IDs diferentes são operações distintas quando não há cache aplicável. Não há idempotência externa homologada.
+
+[ADR-005](architecture-decisions/ADR-005-persistent-cache-budget-ledger.md) documenta migração, concorrência, retenção, recuperação e rollback. [Matriz de validação](validation/PERSISTENT-CACHE-BUDGET-001.md) separa testes de homologação comercial. Nenhuma integração foi ativada por esta atualização.

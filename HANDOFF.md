@@ -1,5 +1,16 @@
 # HANDOFF — Intelligence Commerce Studio
 
+## Persistent Cache & Budget Ledger 001 — etapa autorizada em 13/12/2026
+
+Branch preparada `feat/persistent-cache-budget-001`, base da #36 e SHA inicial `29d0b5f34ef75235978861ac077efebb4b1b9360`, conferidos antes de alterações. A nova PR é Draft sobre feat/isolated-llm-runtime-001. Evolui Runtime pelo contrato Provider e usa somente o SQLite indicado por Store.path. As tabelas próprias runtime_migrations/ledger/claims/cache não substituem quota nem usam user_version.
+
+Reserva diária e incremento de quota são atômicos com BEGIN IMMEDIATE. Cache público opt-in usa namespace estável não secreto, versão, TTL e limites. Lease vencida/timeout mantém UNKNOWN sem refund ou reenvio. Geração de conteúdo não usa cache persistente. Não se ativaram OpenRouter, Brave ou contas reais. Não se alteraram regras comerciais ou candidatos históricos.
+
+PR #37 em Draft. Código 030498a, SHA validado 1dfd5d9360cf3f94b321eb223d6193189a8c7d26. A CI 49135690374 passou 85 testes Ubuntu e 63 Windows. Testes locais cobrem 85 casos, incluindo 59 regressões, processo interrompido, concorrência, limites e backup/restauração. Chromium offline passou. [ADR-005](docs/architecture-decisions/ADR-005-persistent-cache-budget-ledger.md) e [validação](docs/validation/PERSISTENT-CACHE-BUDGET-001.md) registram escopo, migração e limites.
+
+Próxima prioridade é revisão humana e homologação da cadeia #35 → #36 → #37 no computador do proprietário. Não fazer merge, apagar pendências ou iniciar outra etapa sem autorização. Rollback preserva quota, histórico e tabelas aditivas, sem exclusão automática.
+
+
 ## Runtime LLM isolado — primeira etapa em 13/12/2026
 
 Branch `feat/isolated-llm-runtime-001`, base da #35 `049e2798f23d1bf3c68029e67f765a23fd50fbaf`. Adaptação de contratos, orçamento prévio, cache de execução, JSON e circuit breaker do Biblr `66677c54ec8085adfaf9dbe5ba07b00373162df7`, sem importar vbp ou compartilhar bancos, credenciais e orçamento. [ADR-004](docs/architecture-decisions/ADR-004-isolated-llm-runtime.md) e [validação](docs/validation/LLM-RUNTIME-001.md).
