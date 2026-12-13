@@ -46,3 +46,5 @@ Rollback reverte somente a implementação desta branch. Preservar banco, novas 
 A contabilidade é de chamadas e tokens, custo permitido R$ 0. Não é conciliação de fatura externa. A indisponibilidade/lock de SQLite bloqueia antes da chamada, ou deixa pendência conservadora quando ocorre depois dela. A sincronização depende do relógio UTC do computador e de SQLite local com semântica de locks suportada, sem banco em compartilhamento de rede.
 
 Próxima prioridade é revisão humana da cadeia #35 → #36 → #37 e homologação no computador do proprietário. Qualquer etapa posterior exige nova autorização.
+
+O consumo de tokens anterior ao ledger é desconhecido e não é reconstruído de quota.used. Tetos novos de tokens se aplicam às reservas registradas, enquanto chamadas anteriores continuam contadas pela quota preservada.

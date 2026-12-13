@@ -6,7 +6,7 @@ Branch preparada `feat/persistent-cache-budget-001`, base da #36 e SHA inicial `
 
 Reserva diária e incremento de quota são atômicos com BEGIN IMMEDIATE. Cache público opt-in usa namespace estável não secreto, versão, TTL e limites. Lease vencida/timeout mantém UNKNOWN sem refund ou reenvio. Geração de conteúdo não usa cache persistente. Não se ativaram OpenRouter, Brave ou contas reais. Não se alteraram regras comerciais ou candidatos históricos.
 
-Testes locais cobrem 85 casos, incluindo 59 regressões, processo interrompido, concorrência, limites e backup/restauração. Chromium offline passou. [ADR-005](docs/architecture-decisions/ADR-005-persistent-cache-budget-ledger.md) e [validação](docs/validation/PERSISTENT-CACHE-BUDGET-001.md) registram escopo, migração e limites.
+PR #37 em Draft. Código 030498a, SHA validado 1dfd5d9360cf3f94b321eb223d6193189a8c7d26. A CI 49135690374 passou 85 testes Ubuntu e 63 Windows. Testes locais cobrem 85 casos, incluindo 59 regressões, processo interrompido, concorrência, limites e backup/restauração. Chromium offline passou. [ADR-005](docs/architecture-decisions/ADR-005-persistent-cache-budget-ledger.md) e [validação](docs/validation/PERSISTENT-CACHE-BUDGET-001.md) registram escopo, migração e limites.
 
 Próxima prioridade é revisão humana e homologação da cadeia #35 → #36 → #37 no computador do proprietário. Não fazer merge, apagar pendências ou iniciar outra etapa sem autorização. Rollback preserva quota, histórico e tabelas aditivas, sem exclusão automática.
 

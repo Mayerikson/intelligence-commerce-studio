@@ -40,3 +40,9 @@ Sem alteração em store.py, regras de produto/oferta/link/campanha, scoring.py,
 UNKNOWN bloqueia reenvio automático e exige reconciliação humana, sem promessa de exactly-once externo. Lease não tem heartbeat. Cache é opt-in de resultados públicos e não é criptografia nem classificador de dados sensíveis. A expiração ocorre no acesso. Totais de tokens reais dependem do usage fornecido pelo provedor. operation_id explícito pode ser passado à fachada; quando omitido, cada invocação administrativa recebe um ID novo. Chamadas privadas sem cache não são deduplicadas por conteúdo entre IDs distintos.
 
 Nenhuma chave, conta, Brave ou OpenRouter foi ativado. O orçamento continua zero. Próxima ação única é revisão e homologação da cadeia, sem merge automático ou avanço para outra etapa. Auditor único, independent false.
+
+## Evidência remota confirmada
+
+PR #37 em Draft, base feat/isolated-llm-runtime-001. A [run 49135690374](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49135690374) passou no SHA `1dfd5d9360cf3f94b321eb223d6193189a8c7d26`, com código `030498a`. Ubuntu/Python 3.12 passou 85 testes e Windows/Python 3.12 passou 63 testes Studio/runtime/persistência, sem skips. A contagem Windows preserva o recorte já documentado de auditoria JSONL legada. O wheel contém o módulo persistente e Chromium offline passou.
+
+As PRs #35 e #36 continuam abertas em Draft, com seus SHAs anteriores preservados. O SHA final documental é registrado na descrição da PR #37 e consultável no HEAD. Nenhuma alteração destrutiva ou ativação de provedor foi realizada. Tokens consumidos antes da existência do ledger não podem ser reconstruídos da tabela quota. Novos tetos de tokens não inventam esse histórico desconhecido.
