@@ -2,7 +2,7 @@
 
 ## Research & Evidence 001 — plano proposto em 13/12/2026
 
-Direção técnica aprovada pelo proprietário; implementação e ativação externa ainda aguardam aprovação. [Plano definitivo proposto](docs/plans/RESEARCH-EVIDENCE-001.md), branch docs/research-evidence-001-plan, base #38 `2851b7fbb55637bc789acf122248a5e4ea873314`. Esta entrega é somente documental, em PR Draft própria. #35–#38 e main preservadas.
+Direção técnica aprovada pelo proprietário; implementação e ativação externa ainda aguardam aprovação. Plano na [PR #39](https://github.com/Mayerikson/intelligence-commerce-studio/pull/39), Draft; commit inicial documental `2b004f7cb4c90fe920f8a8f56f99ca9a18caed6e`. [Plano definitivo proposto](docs/plans/RESEARCH-EVIDENCE-001.md), branch docs/research-evidence-001-plan, base #38 `2851b7fbb55637bc789acf122248a5e4ea873314`. Esta entrega é somente documental, em PR Draft própria. #35–#38 e main preservadas.
 
 Escopo proposto integral: briefing → pesquisa → evidências → candidatos → ranking → aprovação → catálogo, com reuso de runtime/ledger/Store ICS e padrões documentais Biblr remoto `66677c54ec8085adfaf9dbe5ba07b00373162df7`. Biblr local informado `a9f2169898f48394db10abbf94319feb1708f8b7` está 264 commits atrás; não foi atualizado. Fontes/contas, preços e cotas gratuitas ainda exigem prova e autorização. Defaults externos desativados, R$0, seis módulos, público feminino/baixa e média renda, A/B/C e contingência manual preservados. K-Means/Market Basket FUTURE.
 
