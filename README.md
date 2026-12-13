@@ -1,5 +1,10 @@
 # Intelligence Commerce Studio
 
+## Market Intelligence & Affiliate Pilot 001 — implementação local em revisão
+
+A branch `feat/market-intelligence-pilot-001` evolui a main com painel privado loopback, administrador local único, catálogo persistente, fontes, score comercial, comparação de ofertas, links manuais, campanhas e exportação para parceiras externas. Os seis módulos continuam preservados. Veja [operação e Windows CMD](docs/STUDIO-LOCAL.md) e [matriz/evidências](docs/validation/STUDIO-2026-12-13.md). Provedores externos e publicação permanecem desativados por padrão. Nenhuma oferta, comissão ou venda foi presumida. As seções históricas abaixo não descrevem integralmente esta branch.
+
+
 **Status:** escopo do MVP 001 aprovado; núcleo Python inicial em revisão; fluxo end-to-end ainda não concluído
 **Versão documental:** 0.3.0  
 **Modelo inicial:** ferramenta interna, preparada para futura evolução SaaS  

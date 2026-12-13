@@ -1,5 +1,30 @@
 # Architecture — proposta lógica com núcleo Python inicial em revisão
 
+## Research & Evidence 001 — implementação em revisão, PR #40
+
+Briefing → pesquisa → evidências → candidatos → indicadores separados → aprovação → catálogo funciona offline sobre Store/revisions e Runtime/Ledger existentes. Fontes/provas permanecem versionadas, promoção transacional conserva manifesto por campo; projeções antigas de evidence não são a cópia integral. Consumer-fit, affiliate-economics e cobertura não substituem commercial-v1/offer-price-v1. Defaults externos desativados, sem banco Biblr ou novo serviço. [ADR-006](architecture-decisions/ADR-006-research-evidence-001.md) e [matriz de execução](validation/RESEARCH-EVIDENCE-001.md) separam testes offline de LIVE01 não autorizado.
+
+
+## Persistent Cache & Budget Ledger 001 — etapa autorizada em 13/12/2026
+
+Branch preparada `feat/persistent-cache-budget-001`, base da #36 e SHA inicial `29d0b5f34ef75235978861ac077efebb4b1b9360`, conferidos antes de alterações. A nova PR é Draft sobre feat/isolated-llm-runtime-001. Evolui Runtime pelo contrato Provider e usa somente o SQLite indicado por Store.path. As tabelas próprias runtime_migrations/ledger/claims/cache não substituem quota nem usam user_version.
+
+Reserva diária e incremento de quota são atômicos com BEGIN IMMEDIATE. Cache público opt-in usa namespace estável não secreto, versão, TTL e limites. Lease vencida/timeout mantém UNKNOWN sem refund ou reenvio. Geração de conteúdo não usa cache persistente. Não se ativaram OpenRouter, Brave ou contas reais. Não se alteraram regras comerciais ou candidatos históricos.
+
+Testes locais cobrem 85 casos, incluindo 59 regressões, processo interrompido, concorrência, limites e backup/restauração. Chromium offline passou. [ADR-005](architecture-decisions/ADR-005-persistent-cache-budget-ledger.md) e [validação](validation/PERSISTENT-CACHE-BUDGET-001.md) registram escopo, migração e limites.
+
+Próxima prioridade é revisão humana e homologação da cadeia #35 → #36 → #37 no computador do proprietário. Não fazer merge, apagar pendências ou iniciar outra etapa sem autorização. Rollback preserva quota, histórico e tabelas aditivas, sem exclusão automática.
+
+
+## Evolução local autorizada em 13/12/2026
+
+Market Intelligence, Product Intelligence, Content Engine, Distribution Engine, Commerce Intelligence e Analytics & Learning permanecem os seis domínios. A implementação `affiliate_automation.studio` oferece o fluxo local vertical sem substituir o núcleo de domínio existente. Store SQLite conserva revisões e eventos transacionais, quotas e backup, em banco distinto do laboratório.
+
+SearchProvider e IntelligenceProvider são portas independentes. MarketIntelligenceAgent limita planejamento a duas consultas e registra modelo e fontes. OpenRouter não é buscador. O core de sinais alimenta rubrica comercial com cobertura explícita. Produto tem múltiplas ofertas; oferta tem programa, identificador externo e validação manual de link. Usuário é a conta local administrativa. Parceiras e canais são metadados, sem login. Histórico A/B/C de público e posicionamento de preço são campos separados.
+
+O servidor usa somente 127.0.0.1, Host/Origin exatos, cookie HttpOnly/SameSite e nonce de requisição. Sem frontend remoto, telemetria externa, credenciais de parceiras ou API de publicação. OpenPost é reutilizado para preview de contrato com transporte em memória, nunca apresentado como draft externo. [Manual e limites](STUDIO-LOCAL.md). O modelo local foi autorizado pelo novo pedido, sem eliminar os registros anteriores da direção cloud. Segurança NTFS e computador do proprietário exigem homologação própria.
+
+
 ## Direção
 Monólito modular inicialmente, com limites de domínio claros e interfaces de integração. Evitar microserviços prematuros. Separar orquestração de IA, evidências, ativos e integrações por contratos explícitos.
 

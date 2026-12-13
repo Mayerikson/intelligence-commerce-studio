@@ -1,5 +1,24 @@
 # Project Status
 
+## Research & Evidence 001 — PR #40 Draft, IN REVIEW
+
+Implementação autorizada sobre #39 4a1b0ef; código validado d663362. Fluxo offline estruturado até aprovação/catálogo, indicadores independentes, evidências/manifestações e regressões preservados. 122/122 testes (94 anteriores +28 novos) em Linux, Windows CI e Windows 10 real; ensaios HTTP novo/anterior, restart/restore e browser novo passaram, com evidências do operador separadas da CI. Ver [matriz](docs/validation/RESEARCH-EVIDENCE-001.md). LIVE01 NÃO EXECUTADO, fontes/contas reais fechadas. Parecer técnico offline PASS, aceite/merge humanos pendentes; sem resultado comercial verificado.
+
+
+## Homologação integrada em 13/12/2026 — PARTIAL / Windows proprietário BLOCKED
+
+PR [#38](https://github.com/Mayerikson/intelligence-commerce-studio/pull/38), Draft, branch audit/mvp-homologacao-2026-12-13, base #37 `43d62bfdea2467b821eeef23fdcacecf7f96f27c`. Código dos ensaios `1b141c36a02028427f29d4415ccd1d9899200ac7`. #35/#36/#37 reconciliadas, abertas e Draft; main preservada. Linux: 85/85 testes sem skips, fluxo HTTP comercial com duas ofertas, runtime simulado em processo separado, reinício/cache/quota, backup/restauração e Chromium passaram. Nova CI cobre também todos os 22 testes legados no Windows, sem exclusões.
+
+O proprietário confirmou ausência de acesso ao Windows 10; instalação, diretório original, NTFS e fluxo nativo não foram verificados. Homologação nativa 0% executada; percentual global de implementação não aferível sem baseline ponderada. [Relatório, matriz, comandos CMD e evidências](docs/validation/MVP-HOMOLOGATION-2026-12-13.md). Artefatos sanitizados com manifesto SHA-256. Mantidos seis módulos, administrador único, parceiras externas, defaults desativados e R$ 0. Correção P1 isolada reutiliza o writer JSONL privado da #27 cdd5441 para os dois erros os.fchmod reproduzidos no Windows CI, com nove testes de segurança adicionais; Linux 94/94 passou, sem skips. Código corrigido 3bfa08e; ensaios finais 3e50d7c2f572a026432267c89949973de7914462. CI integral 49137544049 SUCCESS: 94/94 Ubuntu e 94/94 Windows hospedado, sem skips/ResourceWarnings, integração em ambos PASS. Inspeção independente de DACL usa .NET Framework para evitar falha de autoload de módulo PowerShell. Nenhuma mudança em PR anterior, conta real, publicação ou merge. Próxima ação única: executar o roteiro no Windows 10 do proprietário e registrar o aceite/bloqueios.
+
+
+## Implementação autorizada em 13/12/2026 — IN REVIEW
+
+Base main 40f149e0e71c4e31e3a121b1d8a1e91f8721109f. Branch `feat/market-intelligence-pilot-001`, refs #6–#10/#12/#13. Painel local, SQLite separado, catálogo/evidências, score comercial com cobertura, revisão de links, conteúdos, campanhas, exportação e resultados reportados implementados. Reuso do núcleo e adaptador OpenPost. Manual-first funcional, sem novas dependências de runtime. Pesquisa e geração externas são contratos configuráveis não homologados ao vivo. Não há três ofertas reais aprovadas nem links reais validados. Homologação Windows do proprietário e aceite pendentes. [Evidências e matriz](docs/validation/STUDIO-2026-12-13.md).
+
+O novo pedido define operação local privada, substituindo a exigência anterior de implantação remota para este recorte. Preservam-se os registros de cloud/OpenPost como histórico e backlog. A conta local do sistema operacional é a fronteira do administrador único. Parceiras não recebem credenciais. MVP comercial continua NOT_READY e nenhuma PR anterior foi integrada.
+
+
 - Project: Intelligence Commerce Studio
 - Document version: 0.3.0
 - Status: MVP 001 scope APPROVED; Python automation core IN REVIEW; end-to-end MVP NOT DONE
@@ -71,3 +90,7 @@ The official December 2027 gross monthly revenue target remains pending owner co
 ## Data Intelligence Pilot 001 — status
 
 The bounded pilot is documented in `experiments/data-intelligence-pilot-001/`. It is separate from the approved MVP 001 critical path. No source data has been imported, no service has been implemented, and no commercial result is verified. Start with synthetic fixtures and deterministic analytics; agent analysis remains optional and disabled until isolation and zero-cost gates pass.
+
+### Atualização posterior ao aceite da #40 — 13/12/2026
+
+A auditoria adversarial reprovou o aceite integral; correções autorizadas em andamento na mesma branch Draft. 142 testes locais (122 preservados +20), integrações e Chromium offline PASS. CI e Windows 10 nativo do novo SHA precisam ser registrados no checkpoint corretivo. Consulte docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md. Revisão independente e LIVE01 NOT_RUN; não há lançamento comercial homologado.

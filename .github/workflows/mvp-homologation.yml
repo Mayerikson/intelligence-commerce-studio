@@ -1,0 +1,30 @@
+name: MVP complete offline homologation
+on:
+  pull_request:
+    branches: [main, feat/persistent-cache-budget-001, docs/research-evidence-001-plan]
+permissions:
+  contents: read
+jobs:
+  complete:
+    name: Complete baseline and integration / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Complete suite without platform exclusions
+        run: python -I -B -X dev -W always tools/verify_mvp_regressions.py
+      - name: Cross-process commercial runtime restart backup and restore
+        if: ${{ always() }}
+        run: python -I -B -X dev -W always tools/verify_mvp_integration.py
+      - name: Research discovery review promotion restart and restore
+        if: ${{ always() }}
+        run: python -I -B -X dev -W always tools/verify_research_integration.py

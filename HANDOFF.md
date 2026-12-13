@@ -1,5 +1,78 @@
 # HANDOFF — Intelligence Commerce Studio
 
+## Fechamento Research & Evidence 001 — offline PASS / PR #40 IN REVIEW
+
+Código congelado d663362c7c4bc26d7f166504e04737d515c04bb4. CI 49166284989 SUCCESS: 122 testes em Ubuntu/Windows, ensaios anterior/novo PASS. Linux local 122/122, dois ensaios e Chromium novo/legado PASS. Windows 10.0.19045.6466, Python 3.12.15: proprietário executou em novo worktree detached, 122 testes em 31,715 s e ambos ensaios PASS, todos exit 0; Chrome/Playwright 1.62.1 novo PASS, exit 0. Hashes nativos das três capturas registrados como fornecidos pelo operador; arquivos nativos não foram baixados. Novo worktree terminou limpo, main local documental/patch e worktrees anteriores preservados. Servidor de teste 8767 encerrado normalmente. Não confundir esses resultados com pesquisa real: LIVE01 NOT_RUN, providers operacionais desativados.
+
+[Relatório/AC01–17 e limitações](docs/validation/RESEARCH-EVIDENCE-001.md), ADR-006 e manual atualizados. Store/runtime/ledger internos/scoring/testes anteriores não alterados. Implementação usa contratos e padrões documentais Biblr remoto fixado, sem modificar Biblr. Independent false continua significando autorrevisão pelo mesmo agente; não atribuir independência à CI ou à operação assistida. Estimativa de planejamento 46–74 h, 6 h/dia e 18 h em três dias; não se declarou essa estimativa como horas efetivamente trabalhadas.
+
+Próxima ação única: revisão humana da PR #40 e aceite offline. Merge e LIVE01 exigem decisões separadas. Nenhuma conta real, despesa, publicação ou integração definitiva realizada. Os checkpoints anteriores abaixo são históricos e não substituem este fechamento.
+
+
+## Research & Evidence 001 — implementação autorizada, PR #40 Draft
+
+Base aprovada #39 `4a1b0ef312e9cfdf803ff6f568174cddf6992722`, branch feat/research-evidence-001 em worktree próprio. main e heads #35–#39 preservados. Antes do código, commit 599f1f9 alinhou 18 h nos primeiros três dias (6 h/dia, 46–74 h / 8–13 dias) e explicou Independent false: mesmo agente implementa/autorrevisa; revisão independente de código NOT_RUN. Aprovação humana do plano não foi tratada como revisão independente do código.
+
+Checkpoint 3 em validação: 122/122 testes Linux (94 anteriores +28 novos), sem skips/ResourceWarnings; filtro por preço comprovado retorna NOT_COMPARABLE fora do briefing, mantendo valor conhecido. CI do checkpoint 2 `240f47ccab1580127207fd50ee5688115fbd8a42`, run 49146510990, passou Ubuntu/Windows com 121 testes, ensaios anterior/novo de HTTP/restart/restore. Chromium novo repetido após ajustes de revisão/ranking passou. Native Windows em preparação assistida, sem tocar no patch/worktrees do proprietário.
+
+Checkpoint 2 em validação: 121 testes Linux (94 anteriores +27 novos), zero failures/errors/skips/ResourceWarnings. Ensaio HTTP novo passou busca falsa com runtime/ledger reais, revisão, um produto/duas ofertas, promoção repetida, reinício e restauração com proveniência; ensaio #38 preservado. Chromium novo e legado passaram, rede externa bloqueada, sem pageerrors; suite nova valida corpus de 12 casos anotados, moeda/origem de oferta, gates, cache opt-in de busca e concorrência. Código não altera Store, runtime/ledger internos, rubricas históricas ou testes anteriores. CI Ubuntu/Windows do checkpoint 1 passou; novo SHA será verificado. Windows 10 nativo do código novo ainda NOT_RUN; LIVE01 não autorizado.
+
+Checkpoint 1: contratos, evidências com hashes/referências fixas sobre Store, extração estruturada sobre runtime/ledger ICS, indicadores independentes, revisão humana e promoção atômica ao catálogo, HTTP/UI e testes novos implementados. Linux local: 116/116 testes (94 anteriores +22 novos), zero failures/errors/skips/ResourceWarnings; ensaio integrado anterior PASS. Arquivos e SHAs do checkpoint no histórico/descrição da PR #40; código ainda IN REVIEW, não DONE. Windows CI e testes de navegador da nova interface em validação. Windows 10 nativo desta nova revisão ainda NOT_RUN, depende do operador; execução anterior no SHA #38 não certifica código novo.
+
+Defaults externos desativados; gate adicional research_external_authorized falso. Sem credenciais reais, Biblr, publicação, merge, despesas ou LIVE01. Próximo checkpoint: ampliar casos de qualidade/proveniência, ensaio HTTP/restart/restore novo, browser e CI Ubuntu/Windows. Preservar cadastro manual como contingência e rubricas históricas. Nenhum resultado simulado equivale a pesquisa externa real.
+
+
+## Research & Evidence 001 — plano proposto em 13/12/2026
+
+Revisão documental solicitada pelo proprietário, ainda pendente de aprovação definitiva: consumer-fit-v1 separado de affiliate-economics-v1; cobertura própria e INSUFFICIENT_DATA, mínimo 90% com critérios críticos para adequação e 4/4 para monetização; comparação somente sob contexto/máscara comum elegível. commercial-v1/offer-price-v1 preservados. Mapeamento integral das evidências/candidatos para produto/ofertas com manifesto versionado de promoção, hashes/origem/método e testes de não perda/restart/restore. Dependência explícita main → #35 → #36 → #37 → #38 → #39; futura branch própria e PR Draft de implementação sobre o head aprovado da #39. AC01–AC17 e LIVE01 separados. Esta revisão continua exclusivamente documental, sem pesquisa externa, inferência, implementação, merge ou alterações no Biblr, com R$0.
+
+Direção técnica aprovada pelo proprietário; implementação e ativação externa ainda aguardam aprovação. Plano na [PR #39](https://github.com/Mayerikson/intelligence-commerce-studio/pull/39), Draft; commit inicial documental `2b004f7cb4c90fe920f8a8f56f99ca9a18caed6e`. [Plano definitivo proposto](docs/plans/RESEARCH-EVIDENCE-001.md), branch docs/research-evidence-001-plan, base #38 `2851b7fbb55637bc789acf122248a5e4ea873314`. Esta entrega é somente documental, em PR Draft própria. #35–#38 e main preservadas.
+
+Escopo proposto integral: briefing → pesquisa → evidências → candidatos → ranking → aprovação → catálogo, com reuso de runtime/ledger/Store ICS e padrões documentais Biblr remoto `66677c54ec8085adfaf9dbe5ba07b00373162df7`. Biblr local informado `a9f2169898f48394db10abbf94319feb1708f8b7` está 264 commits atrás; não foi atualizado. Fontes/contas, preços e cotas gratuitas ainda exigem prova e autorização. Defaults externos desativados, R$0, seis módulos, público feminino/baixa e média renda, A/B/C e contingência manual preservados. K-Means/Market Basket FUTURE.
+
+Atualização de evidência fornecida pelo proprietário após o relatório histórico abaixo: Windows 10, Python 3.12.15, 94/94 testes e integração win32 PASS, exit codes 0 no SHA #38. Painel abriu; configuração desativada, bloqueio da pesquisa, cadastro/histórico/aprovação de produto observados em capturas. Homologação visual foi pausada e não está integralmente aprovada; pesquisa real não foi homologada. Não sobrescrever registros anteriores como se já contivessem essa evidência.
+
+Estimativa proposta 46–74 h; primeiros três dias cobrem somente parte offline. Nenhum código, teste ou configuração foi alterado neste marco. Próxima ação única: aprovar o plano definitivo revisado; depois criar branch própria e PR Draft de implementação com base no head aprovado da #39. Ativação live continua gate separado.
+
+
+## Homologação integrada em 13/12/2026 — PARTIAL / Windows proprietário BLOCKED
+
+PR [#38](https://github.com/Mayerikson/intelligence-commerce-studio/pull/38), Draft, branch audit/mvp-homologacao-2026-12-13, base #37 `43d62bfdea2467b821eeef23fdcacecf7f96f27c`. Código dos ensaios `1b141c36a02028427f29d4415ccd1d9899200ac7`. #35/#36/#37 reconciliadas, abertas e Draft; main preservada. Linux: 85/85 testes sem skips, fluxo HTTP comercial com duas ofertas, runtime simulado em processo separado, reinício/cache/quota, backup/restauração e Chromium passaram. Nova CI cobre também todos os 22 testes legados no Windows, sem exclusões.
+
+O proprietário confirmou ausência de acesso ao Windows 10; instalação, diretório original, NTFS e fluxo nativo não foram verificados. Homologação nativa 0% executada; percentual global de implementação não aferível sem baseline ponderada. [Relatório, matriz, comandos CMD e evidências](docs/validation/MVP-HOMOLOGATION-2026-12-13.md). Artefatos sanitizados com manifesto SHA-256. Mantidos seis módulos, administrador único, parceiras externas, defaults desativados e R$ 0. Correção P1 isolada reutiliza o writer JSONL privado da #27 cdd5441 para os dois erros os.fchmod reproduzidos no Windows CI, com nove testes de segurança adicionais; Linux 94/94 passou, sem skips. Código corrigido 3bfa08e; ensaios finais 3e50d7c2f572a026432267c89949973de7914462. CI integral 49137544049 SUCCESS: 94/94 Ubuntu e 94/94 Windows hospedado, sem skips/ResourceWarnings, integração em ambos PASS. Inspeção independente de DACL usa .NET Framework para evitar falha de autoload de módulo PowerShell. Nenhuma mudança em PR anterior, conta real, publicação ou merge. Próxima ação única: executar o roteiro no Windows 10 do proprietário e registrar o aceite/bloqueios.
+
+
+## Persistent Cache & Budget Ledger 001 — etapa autorizada em 13/12/2026
+
+Branch preparada `feat/persistent-cache-budget-001`, base da #36 e SHA inicial `29d0b5f34ef75235978861ac077efebb4b1b9360`, conferidos antes de alterações. A nova PR é Draft sobre feat/isolated-llm-runtime-001. Evolui Runtime pelo contrato Provider e usa somente o SQLite indicado por Store.path. As tabelas próprias runtime_migrations/ledger/claims/cache não substituem quota nem usam user_version.
+
+Reserva diária e incremento de quota são atômicos com BEGIN IMMEDIATE. Cache público opt-in usa namespace estável não secreto, versão, TTL e limites. Lease vencida/timeout mantém UNKNOWN sem refund ou reenvio. Geração de conteúdo não usa cache persistente. Não se ativaram OpenRouter, Brave ou contas reais. Não se alteraram regras comerciais ou candidatos históricos.
+
+PR #37 em Draft. Código 030498a, SHA validado 1dfd5d9360cf3f94b321eb223d6193189a8c7d26. A CI 49135690374 passou 85 testes Ubuntu e 63 Windows. Testes locais cobrem 85 casos, incluindo 59 regressões, processo interrompido, concorrência, limites e backup/restauração. Chromium offline passou. [ADR-005](docs/architecture-decisions/ADR-005-persistent-cache-budget-ledger.md) e [validação](docs/validation/PERSISTENT-CACHE-BUDGET-001.md) registram escopo, migração e limites.
+
+Próxima prioridade é revisão humana e homologação da cadeia #35 → #36 → #37 no computador do proprietário. Não fazer merge, apagar pendências ou iniciar outra etapa sem autorização. Rollback preserva quota, histórico e tabelas aditivas, sem exclusão automática.
+
+
+## Runtime LLM isolado — primeira etapa em 13/12/2026
+
+Branch `feat/isolated-llm-runtime-001`, base da #35 `049e2798f23d1bf3c68029e67f765a23fd50fbaf`. Adaptação de contratos, orçamento prévio, cache de execução, JSON e circuit breaker do Biblr `66677c54ec8085adfaf9dbe5ba07b00373162df7`, sem importar vbp ou compartilhar bancos, credenciais e orçamento. [ADR-004](docs/architecture-decisions/ADR-004-isolated-llm-runtime.md) e [validação](docs/validation/LLM-RUNTIME-001.md).
+
+PR #36 aberta em Draft sobre a branch da #35. Código 9614c98, HEAD validado bc08883a8f2f36a08153741dfbf9544ebe37a342. A CI 49133629022 passou Ubuntu com 59 testes e Windows com 37 testes Studio/runtime. 59 testes locais passaram, incluindo as 41 regressões da #35. Catálogo, ofertas, links, campanhas e candidatos permanecem sem alteração. OpenRouter delega ao contrato novo, mantendo padrão desativado, preço zero, uma chamada por execução e quota diária anterior. Cache e deduplicação são somente em memória da execução. CI verifica runtime e Studio no Windows/Linux. Provedores reais e publicação não foram ativados.
+
+Esta etapa é IN REVIEW e não autoriza a próxima. A recomendação posterior é cache e orçamento persistentes por projeto/finalidade, dependente de nova aprovação. Próxima ação única é revisar os resultados e aprovar individualmente esta PR, sem merge automático.
+
+
+## Entrega Market Intelligence & Affiliate Pilot 001 em 13/12/2026
+
+Branch `feat/market-intelligence-pilot-001`, base exata `40f149e0e71c4e31e3a121b1d8a1e91f8721109f`, referências #6–#10/#12/#13. O proprietário autorizou implementação isolada com painel local privado, sem merge, contas reais, publicação ou despesa. Não foram integradas as PRs #25/#27 nem os documentos #33/#34. Preservam-se visão integral, público histórico e candidatos.
+
+Implementados catálogo comercial separado do laboratório, rubrica comercial versionada sobre WeightedSignalProcessor, agente limitado com pesquisa independente, OpenRouter/Brave desativados por padrão, contingência manual, links conferidos pelo proprietário, conteúdo/revisão, campanhas/exportação e resultados reportados. Única extensão do adaptador anterior é porta de transporte _open para preview sem HTTP. Veja [manual Windows CMD](docs/STUDIO-LOCAL.md) e [evidências e bloqueios](docs/validation/STUDIO-2026-12-13.md).
+
+41 testes locais Linux passaram, incluindo 22 anteriores e 19 novos. A run 49116758850 passou Windows hosted com os 19 testes Studio e Ubuntu com os 41 no código 9d3db736a6cda31222590d67ad39085a560ae915. PR #35 em rascunho, sem merge. A falha inicial de handle SQLite Windows foi corrigida com fechamento explícito e regressão, sem remover testes. Fluxo Chromium com rede externa bloqueada passou. CI nova confere Studio em Windows/Linux e baseline completo em Linux. A proteção JSONL Windows legada continua assunto da #27, sem claim de correção nesta entrega. Catálogo operacional começa vazio. Fila de 13 candidatos históricos é opcional e não representa pesquisa atual. Sem ofertas ou links reais homologados.
+
+Próxima ação única é homologar a PR no Windows do proprietário usando dados autorizados e o fluxo manual, antes de ativar qualquer integração ou publicação. Registrar o SHA exato do checkout com `git rev-parse HEAD`. Configuração externa, elegibilidade e fontes atuais permanecem pendentes. Não avançar para operação comercial por inferência de PASS em mocks.
+
+
 **Last updated:** 2026-12-11 — Python automation core implemented locally; review pending
 **Current scope:** ICS MVP 001 — Affiliate Engine  
 **Status:** Python core IN REVIEW; end-to-end MVP NOT DONE.
@@ -140,3 +213,7 @@ Never include secrets, tokens, passwords, personal IDs or private credentials.
 - No raw ICS data to PIA/Biblr. PIA may receive only owner-approved sanitized summaries after its S1 security gate.
 - Read `docs/architecture-decisions/ADR-002-data-intelligence-pilot-001.md`, `experiments/data-intelligence-pilot-001/TECHNICAL-PLAN.md`, `VALIDATION-PLAN.md` and `HANDOFF.md`.
 - Implementation, service repository, API adapter, data import and deployment are NOT STARTED.
+
+## Correção autorizada da #40 após auditoria final — 13/12/2026
+
+Worktree exclusivo confirmado limpo antes de editar: /workspace/ics-research-evidence-001, feat/research-evidence-001, HEAD inicial 375f68ff04d45f6c70052bf3616fcce8129c6d5c. Base #39 4a1b0ef preservada; nenhum outro worktree/main/Biblr foi alterado. Código em correção com 142 testes locais (122 anteriores intactos +20), integração legada/nova e Chromium offline; comprovações em docs/validation/evidence/research-evidence-001/corrections-001. Atualização de aceite em docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md. Não transferir automaticamente o PASS nativo Windows do d663362 para a correção. Revalidar em worktree Windows novo, sem reutilizar o antigo. PR permanece Draft, sem merge, LIVE01 NOT_RUN, revisão independente NOT_RUN.

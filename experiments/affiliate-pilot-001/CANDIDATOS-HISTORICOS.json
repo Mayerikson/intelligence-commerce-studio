@@ -1,0 +1,210 @@
+[
+  {
+    "id": "P01",
+    "name": "Óleo Elseve Extraordinário",
+    "category": "Beleza e cuidados pessoais",
+    "historical_segment": "B",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "P02",
+    "name": "Lola Argan Oil 50 ml",
+    "category": "Beleza e cuidados pessoais",
+    "historical_segment": "A",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "P03",
+    "name": "Máscara Elseve Colágeno Encorpador 300 g",
+    "category": "Beleza e cuidados pessoais",
+    "historical_segment": "B",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "P04",
+    "name": "Kit Phebo Amarelo 720 g",
+    "category": "Beleza e cuidados pessoais",
+    "historical_segment": "A/B",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "P05",
+    "name": "Cicaplast Baume B5+",
+    "category": "Beleza e cuidados pessoais",
+    "historical_segment": "C",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "P06",
+    "name": "Mini rodo de pia",
+    "category": "Limpeza e utilidades",
+    "historical_segment": "A",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "P07",
+    "name": "Processador com tigela de vidro",
+    "category": "Casa e organização",
+    "historical_segment": "C",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "P08",
+    "name": "Organizador modular",
+    "category": "Casa e organização",
+    "historical_segment": "B",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "P09",
+    "name": "Protetor de cabo",
+    "category": "Eletrônicos e complementares",
+    "historical_segment": "A",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "P10",
+    "name": "Microfone de lapela",
+    "category": "Eletrônicos e complementares",
+    "historical_segment": "C",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "X1",
+    "name": "Percarbonato de sódio 1 kg",
+    "category": "Limpeza e utilidades",
+    "historical_segment": "A/B",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "X2",
+    "name": "Refil Acqua Pure Electrolux PE12",
+    "category": "Casa e organização",
+    "historical_segment": "B/C",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  },
+  {
+    "id": "X3",
+    "name": "Moedor de café elétrico",
+    "category": "Casa e organização",
+    "historical_segment": "C",
+    "legacy_status": "provisional_unverified",
+    "status": "candidate",
+    "evidence": [
+      {
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/blob/22cf0d98b1069f7814548b09c8dcd886d1b8af8c/experiments/affiliate-pilot-001/ICS-04-VALIDACAO-COMERCIAL.md",
+        "observed_at": "2026-12-12T00:00:00Z",
+        "fact": "Referência histórica reconstruída. Não é oferta atual validada.",
+        "limitation": "Matriz 003 original ausente; confirmar variante, vendedor, elegibilidade, preço e comissão."
+      }
+    ]
+  }
+]

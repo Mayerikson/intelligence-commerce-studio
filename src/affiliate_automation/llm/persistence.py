@@ -1,0 +1,256 @@
+"""ICS-owned SQLite reservations and opt-in cache. No prompt or credential storage."""
+from __future__ import annotations
+import hashlib
+import json
+import re
+import sqlite3
+import time
+from contextlib import contextmanager, closing
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from uuid import uuid4
+
+from .runtime import Budget, BudgetExceeded, Completion, LLMError, Runtime, canonical
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+def label(value):
+    if not isinstance(value,str) or not re.fullmatch(r'[A-Za-z0-9_.:/-]{1,160}',value):
+        raise ValueError('invalid_scope')
+    return value
+
+
+@dataclass(frozen=True)
+class Limits:
+    daily_calls: int
+    purpose_calls: int | None = None
+    model_calls: int | None = None
+    daily_tokens: int | None = None
+
+    def __post_init__(self):
+        if type(self.daily_calls) is not int:raise ValueError('daily_calls_required')
+        for v in (self.daily_calls,self.purpose_calls,self.model_calls,self.daily_tokens):
+            if v is not None and (type(v) is not int or v<0):
+                raise ValueError('invalid_ledger_limit')
+
+
+class Ledger:
+    def __init__(self,path,*,ttl=3600,max_entries=128,max_bytes=1000000,lease_seconds=60):
+        if any(type(v) is not int or v<1 for v in (ttl,max_entries,max_bytes,lease_seconds)):
+            raise ValueError('invalid_cache_limits')
+        self.path=Path(path)
+        self.ttl,self.max_entries,self.max_bytes,self.lease_seconds=ttl,max_entries,max_bytes,lease_seconds
+        if not self.path.is_file():
+            raise ValueError('studio_database_required')
+        self.migrate()
+        self.recover()
+
+    @contextmanager
+    def connection(self):
+        with closing(sqlite3.connect(self.path,timeout=5,isolation_level=None)) as c:
+            c.row_factory=sqlite3.Row
+            c.execute('PRAGMA busy_timeout=5000')
+            c.execute('PRAGMA foreign_keys=ON')
+            c.execute('BEGIN IMMEDIATE')
+            try:
+                yield c
+                c.execute('COMMIT')
+            except BaseException:
+                c.execute('ROLLBACK')
+                raise
+
+    def migrate(self):
+        # Runtime owns its migration table, never Studio's schema or user_version.
+        statements=[
+          'CREATE TABLE IF NOT EXISTS runtime_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)',
+          '''CREATE TABLE IF NOT EXISTS runtime_ledger(
+          id TEXT PRIMARY KEY,project TEXT NOT NULL,purpose TEXT NOT NULL,provider TEXT NOT NULL,
+          model TEXT NOT NULL,day TEXT NOT NULL,run_id TEXT NOT NULL,operation_id TEXT NOT NULL,
+          request_hash TEXT NOT NULL,calls INTEGER NOT NULL CHECK(calls=1),tokens_est INTEGER NOT NULL,
+          tokens_actual INTEGER,state TEXT NOT NULL CHECK(state IN ('RESERVED','COMPLETED','FAILED','UNKNOWN')),
+          created_at TEXT NOT NULL,finished_at TEXT,
+          UNIQUE(project,purpose,provider,operation_id))''',
+          '''CREATE TABLE IF NOT EXISTS runtime_claims(
+          key TEXT PRIMARY KEY,reservation_id TEXT NOT NULL REFERENCES runtime_ledger(id),
+          lease_until REAL NOT NULL)''',
+          '''CREATE TABLE IF NOT EXISTS runtime_cache(
+          key TEXT PRIMARY KEY,project TEXT NOT NULL,purpose TEXT NOT NULL,namespace TEXT NOT NULL,
+          config_version TEXT NOT NULL,body TEXT NOT NULL,body_hash TEXT NOT NULL,
+          size INTEGER NOT NULL,expires_at REAL NOT NULL,created_at REAL NOT NULL)''',
+          'CREATE INDEX IF NOT EXISTS runtime_daily ON runtime_ledger(project,provider,day)',
+          "CREATE TRIGGER IF NOT EXISTS runtime_ledger_no_delete BEFORE DELETE ON runtime_ledger BEGIN SELECT RAISE(ABORT,'ledger history retained'); END",
+        ]
+        with self.connection() as c:
+            if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='quota'").fetchone():
+                raise ValueError('studio_quota_table_required')
+            for sql in statements:c.execute(sql)
+            versions=[r[0] for r in c.execute('SELECT version FROM runtime_migrations')]
+            if set(versions)-{1}:raise ValueError('unsupported_runtime_schema')
+            c.execute('INSERT OR IGNORE INTO runtime_migrations VALUES(1,?)',(utc(),))
+
+    def _cached(self,c,key):
+        c.execute('DELETE FROM runtime_cache WHERE expires_at<=?',(time.time(),))
+        row=c.execute('SELECT * FROM runtime_cache WHERE key=?',(key,)).fetchone()
+        if not row:return None
+        body=row['body']
+        if hashlib.sha256(body.encode()).hexdigest()!=row['body_hash']:
+            c.execute('DELETE FROM runtime_cache WHERE key=?',(key,));return None
+        try:return json.loads(body)
+        except ValueError:
+            c.execute('DELETE FROM runtime_cache WHERE key=?',(key,));return None
+
+    def check_operation(self,project,purpose,provider,operation_id,request_hash):
+        with self.connection() as c:
+            row=c.execute('SELECT request_hash FROM runtime_ledger WHERE project=? AND purpose=? AND provider=? AND operation_id=?',
+                          (project,purpose,provider,operation_id)).fetchone()
+            if row and row['request_hash']!=request_hash:raise LLMError('operation_conflict')
+
+    def lookup(self,key):
+        with self.connection() as c:return self._cached(c,key)
+
+    def reserve(self,*,project,purpose,provider,model,run_id,operation_id,request_hash,
+                tokens_est,limits,key=None):
+        for v in (project,purpose,provider,model,run_id,operation_id):label(v)
+        if type(tokens_est) is not int or not 0<=tokens_est<=1000000:
+            raise ValueError('invalid_estimate')
+        if not re.fullmatch('[a-f0-9]{64}',request_hash):raise ValueError('invalid_hash')
+        with self.connection() as c:
+            old=c.execute('SELECT * FROM runtime_ledger WHERE project=? AND purpose=? AND provider=? AND operation_id=?',
+                          (project,purpose,provider,operation_id)).fetchone()
+            if old:
+                if old['request_hash']!=request_hash or old['model']!=model:raise LLMError('operation_conflict')
+                return dict(status=old['state'],id=old['id'])
+            if key:
+                cached=self._cached(c,key)
+                if cached is not None:return dict(status='CACHE',result=cached)
+                claim=c.execute('SELECT l.state,l.id,c.lease_until FROM runtime_claims c JOIN runtime_ledger l ON l.id=c.reservation_id WHERE c.key=?',(key,)).fetchone()
+                if claim and claim['state']=='RESERVED':
+                    if claim['lease_until']>time.time():return dict(status='IN_PROGRESS',id=claim['id'])
+                    c.execute("UPDATE runtime_ledger SET state='UNKNOWN',finished_at=? WHERE id=? AND state='RESERVED'",(utc(),claim['id']))
+                    return dict(status='UNKNOWN',id=claim['id'])
+                if claim and claim['state']=='UNKNOWN':return dict(status='UNKNOWN',id=claim['id'])
+            day=utc()[:10]
+            quota_provider=provider if project=='ics' else project+'/'+provider
+            c.execute('INSERT OR IGNORE INTO quota VALUES(?,?,0)',(day,quota_provider))
+            used=c.execute('SELECT used FROM quota WHERE day=? AND provider=?',(day,quota_provider)).fetchone()[0]
+            if used+1>limits.daily_calls:raise LLMError('daily_call_limit')
+            rows=c.execute('SELECT purpose,model,calls,tokens_est FROM runtime_ledger WHERE project=? AND day=?',(project,day)).fetchall()
+            if limits.purpose_calls is not None and sum(r['calls'] for r in rows if r['purpose']==purpose)+1>limits.purpose_calls:
+                raise LLMError('purpose_call_limit')
+            if limits.model_calls is not None and sum(r['calls'] for r in rows if r['model']==model)+1>limits.model_calls:
+                raise LLMError('model_call_limit')
+            if limits.daily_tokens is not None and sum(r['tokens_est'] for r in rows)+tokens_est>limits.daily_tokens:
+                raise LLMError('daily_token_limit')
+            rid=uuid4().hex
+            c.execute('UPDATE quota SET used=used+1 WHERE day=? AND provider=?',(day,quota_provider))
+            c.execute('INSERT INTO runtime_ledger VALUES(?,?,?,?,?,?,?,?,?,1,?,NULL,\'RESERVED\',?,NULL)',
+                      (rid,project,purpose,provider,model,day,run_id,operation_id,request_hash,tokens_est,utc()))
+            if key:c.execute('INSERT OR REPLACE INTO runtime_claims VALUES(?,?,?)',(key,rid,time.time()+self.lease_seconds))
+            return dict(status='NEW',id=rid)
+
+    def finish(self,rid,state,*,tokens_actual=None,result=None,cache=None):
+        if state not in ('COMPLETED','FAILED','UNKNOWN'):raise ValueError('invalid_state')
+        if tokens_actual is not None and (type(tokens_actual) is not int or not 0<=tokens_actual<2**63):raise ValueError('invalid_actual_tokens')
+        with self.connection() as c:
+            row=c.execute('SELECT * FROM runtime_ledger WHERE id=?',(rid,)).fetchone()
+            if not row:raise ValueError('unknown_reservation')
+            if row['state']!='RESERVED':return
+            c.execute('UPDATE runtime_ledger SET state=?,tokens_actual=?,finished_at=? WHERE id=?',
+                      (state,tokens_actual,utc(),rid))
+            if state=='COMPLETED' and result is not None and cache is not None:
+                safe={k:result[k] for k in ('text','model','requested_model','json','run_id') if k in result}
+                safe['usage']={k:v for k,v in result.get('usage',{}).items()
+                               if k in ('total_tokens','prompt_tokens','completion_tokens') and type(v) is int and v>=0}
+                body=canonical(safe);size=len(body.encode())
+                if size>self.max_bytes:return
+                key,namespace,version=cache
+                c.execute('INSERT OR REPLACE INTO runtime_cache VALUES(?,?,?,?,?,?,?,?,?,?)',
+                          (key,row['project'],row['purpose'],namespace,version,body,
+                           hashlib.sha256(body.encode()).hexdigest(),size,time.time()+self.ttl,time.time()))
+                while True:
+                    count,total=c.execute('SELECT COUNT(*),COALESCE(SUM(size),0) FROM runtime_cache').fetchone()
+                    if count<=self.max_entries and total<=self.max_bytes:break
+                    c.execute('DELETE FROM runtime_cache WHERE key=(SELECT key FROM runtime_cache ORDER BY created_at,key LIMIT 1)')
+
+    def recover(self):
+        with self.connection() as c:
+            c.execute("UPDATE runtime_ledger SET state='UNKNOWN',finished_at=? WHERE state='RESERVED' AND id IN (SELECT reservation_id FROM runtime_claims WHERE lease_until<=?)",(utc(),time.time()))
+            # Non-cached operations also retain conservative uncertainty on explicit recovery.
+            c.execute("UPDATE runtime_ledger SET state='UNKNOWN',finished_at=? WHERE state='RESERVED' AND id NOT IN (SELECT reservation_id FROM runtime_claims) AND created_at<?",(utc(),datetime.fromtimestamp(time.time()-self.lease_seconds,timezone.utc).isoformat(timespec='seconds')))
+
+    def invalidate(self,*,project,purpose,namespace):
+        with self.connection() as c:
+            c.execute('DELETE FROM runtime_cache WHERE project=? AND purpose=? AND namespace=?',(project,purpose,namespace))
+
+    def history(self,project='ics'):
+        with self.connection() as c:return [dict(r) for r in c.execute('SELECT * FROM runtime_ledger WHERE project=? ORDER BY created_at,id',(project,))]
+
+
+class PersistentRuntime:
+    """Evolves Runtime through its provider port, with no business-domain coupling."""
+    def __init__(self,provider,ledger,limits,*,project='ics',purpose='inference',namespace='public',
+                 config_version='1',max_tokens=1200,budget=None):
+        for v in (project,purpose,namespace,config_version):label(v)
+        if getattr(provider,'project',project)!=project:raise ValueError('provider_project_mismatch')
+        if provider.zero_cost is not True:raise ValueError('paid_provider_denied')
+        self.provider,self.ledger,self.limits=provider,ledger,limits
+        self.project,self.purpose,self.namespace,self.config_version=project,purpose,namespace,config_version
+        self.max_tokens,self.budget=max_tokens,budget
+
+    def complete(self,messages,*,operation_id,json_mode=False,cache_allowed=False):
+        label(operation_id)
+        if type(cache_allowed) is not bool:raise ValueError('cache_opt_in_required')
+        # Validate the exact same bounded message contract as Runtime, without reserving yet.
+        if not isinstance(messages,list) or len(messages)>20 or any(not isinstance(m,dict) or set(m)!={'role','content'} or m['role'] not in ('system','user','assistant') or not isinstance(m['content'],str) for m in messages):
+            raise LLMError('invalid_messages')
+        serialized=canonical(messages)
+        if len(serialized.encode())>24000:raise LLMError('input_too_large')
+        key=hashlib.sha256(canonical([self.project,self.purpose,self.namespace,self.config_version,
+              self.provider.name,getattr(self.provider,'cache_identity',self.provider.name),self.provider.model,self.max_tokens,json_mode,
+              hashlib.sha256(serialized.encode()).hexdigest()]).encode()).hexdigest()
+        self.ledger.check_operation(self.project,self.purpose,self.provider.name,operation_id,key)
+        if cache_allowed:
+            cached=self.ledger.lookup(key)
+            if cached is not None:return cached
+        provider=self.provider; ledger=self.ledger
+        owner=self;reservation={};received={}
+        class AccountedProvider:
+            name=provider.name;model=provider.model;scope=provider.scope
+            project=owner.project;zero_cost=provider.zero_cost
+            def complete(self,msgs,**kwargs):
+                reservation.update(ledger.reserve(project=owner.project,purpose=owner.purpose,
+                    provider=provider.name,model=provider.model,run_id=runtime.run_id,
+                    operation_id=operation_id,request_hash=key,
+                    tokens_est=len(serialized.encode())+owner.max_tokens,limits=owner.limits,
+                    key=key if cache_allowed else None))
+                if reservation['status']=='CACHE':
+                    r=reservation['result'];return Completion(r['text'],r['model'],r['usage'])
+                if reservation['status']!='NEW':raise LLMError('operation_'+reservation['status'].lower())
+                try:
+                    result=provider.complete(msgs,**kwargs)
+                    received['result']=result
+                    return result
+                except BaseException:
+                    ledger.finish(reservation['id'],'UNKNOWN')
+                    raise
+        runtime=Runtime([AccountedProvider()],project=self.project,purpose=self.purpose,
+                        budget=self.budget,max_tokens=self.max_tokens,max_cache_entries=0)
+        try:
+            result=runtime.complete(messages,json_mode=json_mode)
+        except BaseException as exc:
+            if reservation.get('status')=='NEW' and 'result' in received:
+                usage=getattr(received['result'],'usage',{})
+                self.ledger.finish(reservation['id'],'UNKNOWN' if isinstance(exc,BudgetExceeded) else 'FAILED',
+                                   tokens_actual=usage.get('total_tokens'))
+            raise
+        if reservation.get('status')=='NEW':
+            usage=result.get('usage',{})
+            no_echo=not any(m['content'] and m['content'] in result['text'] for m in messages)
+            self.ledger.finish(reservation['id'],'COMPLETED',tokens_actual=usage.get('total_tokens'),
+                result=result if cache_allowed and no_echo else None,
+                cache=(key,self.namespace,self.config_version) if cache_allowed else None)
+        return result

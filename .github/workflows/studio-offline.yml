@@ -1,0 +1,56 @@
+name: Market Intelligence Pilot offline
+on:
+  pull_request:
+    branches: [main, feat/market-intelligence-pilot-001, feat/isolated-llm-runtime-001]
+permissions:
+  contents: read
+jobs:
+  studio:
+    name: Studio / ${{ matrix.os }} / Python 3.12
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Test new local workflow on both systems and full baseline on Linux
+        shell: python -I -B -X dev -W always {0}
+        run: |
+          import gc
+          import sys
+          import unittest
+          import warnings
+          from pathlib import Path
+          def offline(event, args):
+              if event == 'socket.getaddrinfo' and args[0] == '127.0.0.1':
+                  return
+              if event == 'socket.connect' and args[1][0] == '127.0.0.1':
+                  return
+              if event in ('socket.connect','socket.sendto','socket.getaddrinfo','urllib.Request'):
+                  raise RuntimeError('External network forbidden during tests')
+          sys.addaudithook(offline)
+          sys.path.insert(0,str(Path('src').resolve()))
+          # Existing Windows audit baseline is tracked separately in unmerged #27.
+          patterns=['test_studio.py','test_llm_runtime.py','test_llm_persistence.py'] if sys.platform=='win32' else ['test*.py']
+          with warnings.catch_warnings(record=True) as seen:
+              warnings.simplefilter('always', ResourceWarning)
+              suite=unittest.TestSuite()
+              for pattern in patterns:
+                  suite.addTests(unittest.defaultTestLoader.discover('tests/python',pattern=pattern))
+              result=unittest.TextTestRunner(verbosity=2).run(suite)
+              gc.collect()
+          for test, detail in result.failures + result.errors:
+              safe=detail.replace('%','%25').replace('\r','%0D').replace('\n','%0A')
+              print('::error title='+test.id()+'::'+safe, flush=True)
+          for warning in seen:
+              if issubclass(warning.category, ResourceWarning):
+                  print('::error title=ResourceWarning::'+str(warning.message), flush=True)
+              sys.stderr.write(warnings.formatwarning(warning.message,warning.category,warning.filename,warning.lineno))
+          sys.exit(int(not result.wasSuccessful() or not result.testsRun or bool(result.skipped) or any(issubclass(w.category,ResourceWarning) for w in seen)))

@@ -1,0 +1,252 @@
+[
+  {
+    "id": 49171362613,
+    "head_sha": "d16b3e031b273c66d07b773e5ac7a8d6e4f9c36f",
+    "status": "completed",
+    "conclusion": "failure",
+    "html_url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49171362613",
+    "jobs": [
+      {
+        "name": "Complete baseline and integration / ubuntu-latest",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete suite without platform exclusions",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cross-process commercial runtime restart backup and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Research discovery review promotion restart and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ],
+        "annotations": [
+          {
+            "title": "Research integration",
+            "message": "PASS HTTP discovery to catalog, runtime ledger, restart and separate restore"
+          },
+          {
+            "title": "Integration summary",
+            "message": "PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore"
+          },
+          {
+            "title": "Regression summary",
+            "message": "RESULT tests=142 failures=0 errors=0 skips=0 resource_warnings=0"
+          }
+        ]
+      },
+      {
+        "name": "Complete baseline and integration / windows-latest",
+        "conclusion": "failure",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete suite without platform exclusions",
+            "conclusion": "failure"
+          },
+          {
+            "name": "Cross-process commercial runtime restart backup and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Research discovery review promotion restart and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ],
+        "annotations": [
+          {
+            "title": "Research integration",
+            "message": "PASS HTTP discovery to catalog, runtime ledger, restart and separate restore"
+          },
+          {
+            "title": "Integration summary",
+            "message": "PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore"
+          },
+          {
+            "title": "",
+            "message": "Process completed with exit code 1."
+          },
+          {
+            "title": "Regression summary",
+            "message": "RESULT tests=142 failures=0 errors=1 skips=0 resource_warnings=0"
+          },
+          {
+            "title": "test_research_corrections.ResearchCorrectionsTests.test_actual_d663362_database_and_manifest_remain_readable_without_changes",
+            "message": "Traceback (most recent call last):\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\tests\\python\\test_research_corrections.py\", line 293, in test_actual_d663362_database_and_manifest_remain_readable_without_changes\n    self.assertTrue(validate_manifest(self.store,m))\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\src\\affiliate_automation\\studio\\research\\promotion.py\", line 118, in validate_manifest\n    try:return _validate_manifest(store,manifest)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\src\\affiliate_automation\\studio\\research\\promotion.py\", line 124, in _validate_manifest\n    verify(manifest)\n  File \"D:\\a\\intelligence-commerce-studio\\intelligence-commerce-studio\\src\\affiliate_automation\\studio\\research\\contracts.py\", line 68, in verify\n    if seal(record)['record_hash']!=record.get('record_hash'):raise ValueError('research_hash_mismatch')\n                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: research_hash_mismatch\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 49171454565,
+    "head_sha": "0973cf5c505c4366449d5bf62400514e9a48fefe",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49171454565",
+    "jobs": [
+      {
+        "name": "Complete baseline and integration / ubuntu-latest",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete suite without platform exclusions",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cross-process commercial runtime restart backup and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Research discovery review promotion restart and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ],
+        "annotations": [
+          {
+            "title": "Research integration",
+            "message": "PASS HTTP discovery to catalog, runtime ledger, restart and separate restore"
+          },
+          {
+            "title": "Integration summary",
+            "message": "PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore"
+          },
+          {
+            "title": "Regression summary",
+            "message": "RESULT tests=142 failures=0 errors=0 skips=0 resource_warnings=0"
+          }
+        ]
+      },
+      {
+        "name": "Complete baseline and integration / windows-latest",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete suite without platform exclusions",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cross-process commercial runtime restart backup and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Research discovery review promotion restart and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ],
+        "annotations": [
+          {
+            "title": "Research integration",
+            "message": "PASS HTTP discovery to catalog, runtime ledger, restart and separate restore"
+          },
+          {
+            "title": "Integration summary",
+            "message": "PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore"
+          },
+          {
+            "title": "Regression summary",
+            "message": "RESULT tests=142 failures=0 errors=0 skips=0 resource_warnings=0"
+          }
+        ]
+      }
+    ]
+  }
+]
