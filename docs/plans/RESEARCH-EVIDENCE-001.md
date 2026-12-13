@@ -1,6 +1,6 @@
 # Research & Evidence 001 — plano definitivo proposto
 
-13/12/2026. Estado PROPOSED / AWAITING OWNER APPROVAL. Direção técnica aprovada; implementação e ativação externa NÃO autorizadas. Esta PR é exclusivamente documental. Independent: false — implementação e autorrevisão pelo mesmo agente; revisão independente do código ainda NOT_RUN. A revisão/aprovação humana do plano não é uma revisão independente da implementação.
+13/12/2026. Estado APPROVED pelo proprietário no SHA #39 4a1b0ef. Implementação autorizada na PR #40; ativação externa LIVE01 NÃO autorizada. O original documental da #39 permanece preservado. Independent: false — implementação e autorrevisão pelo mesmo agente; revisão independente do código ainda NOT_RUN. A revisão/aprovação humana do plano não é uma revisão independente da implementação.
 
 ## 1. Resultado e limites da entrega
 

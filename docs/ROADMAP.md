@@ -1,5 +1,14 @@
 # Roadmap do Intelligence Commerce Studio
 
+## Fechamento Research & Evidence 001 — offline PASS / PR #40 IN REVIEW
+
+Código congelado d663362c7c4bc26d7f166504e04737d515c04bb4. CI 49166284989 SUCCESS: 122 testes em Ubuntu/Windows, ensaios anterior/novo PASS. Linux local 122/122, dois ensaios e Chromium novo/legado PASS. Windows 10.0.19045.6466, Python 3.12.15: proprietário executou em novo worktree detached, 122 testes em 31,715 s e ambos ensaios PASS, todos exit 0; Chrome/Playwright 1.62.1 novo PASS, exit 0. Hashes nativos das três capturas registrados como fornecidos pelo operador; arquivos nativos não foram baixados. Novo worktree terminou limpo, main local documental/patch e worktrees anteriores preservados. Servidor de teste 8767 encerrado normalmente. Não confundir esses resultados com pesquisa real: LIVE01 NOT_RUN, providers operacionais desativados.
+
+[Relatório/AC01–17 e limitações](validation/RESEARCH-EVIDENCE-001.md), ADR-006 e manual atualizados. Store/runtime/ledger internos/scoring/testes anteriores não alterados. Implementação usa contratos e padrões documentais Biblr remoto fixado, sem modificar Biblr. Independent false continua significando autorrevisão pelo mesmo agente; não atribuir independência à CI ou à operação assistida. Estimativa de planejamento 46–74 h, 6 h/dia e 18 h em três dias; não se declarou essa estimativa como horas efetivamente trabalhadas.
+
+Próxima ação única: revisão humana da PR #40 e aceite offline. Merge e LIVE01 exigem decisões separadas. Nenhuma conta real, despesa, publicação ou integração definitiva realizada. Os checkpoints anteriores abaixo são históricos e não substituem este fechamento.
+
+
 ## Research & Evidence 001 — implementação autorizada, PR #40 Draft
 
 Base aprovada #39 `4a1b0ef312e9cfdf803ff6f568174cddf6992722`, branch feat/research-evidence-001 em worktree próprio. main e heads #35–#39 preservados. Antes do código, commit 599f1f9 alinhou 18 h nos primeiros três dias (6 h/dia, 46–74 h / 8–13 dias) e explicou Independent false: mesmo agente implementa/autorrevisa; revisão independente de código NOT_RUN. Aprovação humana do plano não foi tratada como revisão independente do código.

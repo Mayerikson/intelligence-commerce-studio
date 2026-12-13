@@ -1,0 +1,8 @@
+{
+  "result": "PASS",
+  "code_sha": "d663362c7c4bc26d7f166504e04737d515c04bb4",
+  "file": "ics_affiliate_automation-0.1.0-py3-none-any.whl",
+  "sha256": "053043b3ff8ec84143d66a644f834b2cb66a630e058300a5c575fb5131848a50",
+  "research_modules_included": true,
+  "test_fixtures_excluded": true
+}
