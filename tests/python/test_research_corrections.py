@@ -287,7 +287,7 @@ class ResearchCorrectionsTests(unittest.TestCase):
         self.assertNotIn('decision',self.store.get('research_candidate',c['id']))
 
     def test_actual_d663362_database_and_manifest_remain_readable_without_changes(self):
-        fixture=json.loads((Path(__file__).parent/'fixtures/research_promotion_v1.json').read_text())
+        fixture=json.loads((Path(__file__).parent/'fixtures/research_promotion_v1.json').read_text(encoding='utf-8'))
         self.store.db.executemany('INSERT INTO revisions VALUES(?,?,?,?,?)',fixture['revisions']);self.store.db.commit()
         before=list(self.store.db.iterdump());m=self.store.get('research_promotion',fixture['manifest_id'])
         self.assertTrue(validate_manifest(self.store,m))

@@ -8,8 +8,8 @@ test_protection_failure_prevents_append (test_audit_portability.AuditPortability
 test_refuses_hard_links_without_changing_contents (test_audit_portability.AuditPortabilityTests.test_refuses_hard_links_without_changing_contents) ... ok
 test_rejects_mismatched_principal_before_repair (test_audit_portability.AuditPortabilityTests.test_rejects_mismatched_principal_before_repair) ... ok
 test_short_writes_and_no_progress (test_audit_portability.AuditPortabilityTests.test_short_writes_and_no_progress) ... ok
-test_cli_imports_authorized_json_and_writes_draft_and_audit (test_automation.TestCLI.test_cli_imports_authorized_json_and_writes_draft_and_audit) ... {"timestamp":"2026-12-13T22:13:17.545+00:00","severity":"info","event":"automation.run.started","run_id":"d715b042d23a450ba3ff48135bc6a2b8","module":"pipeline","status":"ok","duration_ms":null}
-{"timestamp":"2026-12-13T22:13:17.546+00:00","severity":"info","event":"automation.run.completed","run_id":"d715b042d23a450ba3ff48135bc6a2b8","module":"pipeline","status":"ok","duration_ms":0}
+test_cli_imports_authorized_json_and_writes_draft_and_audit (test_automation.TestCLI.test_cli_imports_authorized_json_and_writes_draft_and_audit) ... {"timestamp":"2026-12-13T22:17:19.807+00:00","severity":"info","event":"automation.run.started","run_id":"37cd83398ffa4b44a7f6cd16d2270070","module":"pipeline","status":"ok","duration_ms":null}
+{"timestamp":"2026-12-13T22:17:19.808+00:00","severity":"info","event":"automation.run.completed","run_id":"37cd83398ffa4b44a7f6cd16d2270070","module":"pipeline","status":"ok","duration_ms":0}
 ok
 test_cli_validation_error_does_not_claim_audit_exists (test_automation.TestCLI.test_cli_validation_error_does_not_claim_audit_exists) ... ok
 test_generated_content_is_draft_and_provenance_bound (test_automation.TestImportAndContent.test_generated_content_is_draft_and_provenance_bound) ... ok
@@ -145,6 +145,6 @@ test_two_marketplaces_one_product_history_and_dedup (test_studio.StudioTests.tes
 test_weighted_score_unknowns_and_boundaries (test_studio.StudioTests.test_weighted_score_unknowns_and_boundaries) ... ok
 
 ----------------------------------------------------------------------
-Ran 142 tests in 1.470s
+Ran 142 tests in 1.508s
 
 OK

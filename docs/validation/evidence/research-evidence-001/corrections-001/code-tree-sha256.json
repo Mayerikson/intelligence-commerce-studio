@@ -44,7 +44,7 @@
   "tests/python/test_llm_persistence.py": "e70abe892b95939bddb74c4fec43df936e0ca471598924e2fd56f24c85493f50",
   "tests/python/test_llm_runtime.py": "ead1534c5fe011527484c3628733887774a87b6e8f74ef2b08c45afc5c684122",
   "tests/python/test_research_contracts.py": "67f5d6b481f5f0ced38bda9cee7aaf8b13872c9c76c7c8990d7c49271d45bda2",
-  "tests/python/test_research_corrections.py": "a4b3be036d37838f77d0377e0cb6d2c66fc7260ef50d28332b6e64a0b0b7d36b",
+  "tests/python/test_research_corrections.py": "64bb98cf05987bf4337d18c2070a10e9637d37213456f14a86d9d4f764f8b3eb",
   "tests/python/test_research_promotion.py": "a95ef705144b0eb4a401c6847bdc19ababa1dcfa524afeb29c4e576bad155fd1",
   "tests/python/test_research_workflow.py": "ede111eca707ea2cbf7627107675d0ff64eabb31351c5d94d13eaea0e49e0226",
   "tests/python/test_studio.py": "393021ca9fb6eaa4ecc92aa06d455e4937c261859e13fd01d8a77f5fe8c0d7c6",
