@@ -1,5 +1,7 @@
 # Project Status
 
+**Corte de 13/12/2026.** ICS P0 / ACTIVE, única frente elegível para desenvolvimento. Affiliate Engine MVP 001 aguarda aceite operacional. Piloto real NOT_STARTED. Consulte [HANDOFF.md](HANDOFF.md) e a [decisão institucional](https://github.com/Mayerikson/ai-venture-powerhouse/blob/8282116e9b3d7182804c92dfef70686a88289209/decisions/ADR-0005-PORTFOLIO-PRIORITY-2027.md). Os dados abaixo são o recorte anterior.
+
 - Project: Intelligence Commerce Studio
 - Document version: 0.3.0
 - Status: MVP 001 scope APPROVED; Python automation core IN REVIEW; end-to-end MVP NOT DONE

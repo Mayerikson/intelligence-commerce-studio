@@ -1,5 +1,11 @@
 # HANDOFF — Intelligence Commerce Studio
 
+**Diretriz vigente · 13/12/2026 — P0 / ACTIVE.** O ICS é a única frente elegível para desenvolvimento ativo, conforme a [decisão institucional](https://github.com/Mayerikson/ai-venture-powerhouse/blob/8282116e9b3d7182804c92dfef70686a88289209/decisions/ADR-0005-PORTFOLIO-PRIORITY-2027.md). Esta entrega é documental. O piloto comercial permanece NOT_STARTED e os critérios de aceite do MVP 001 permanecem vigentes.
+
+**Próxima ação única:** obter o parecer consolidado da homologação offline do MVP 001 com os três titulares. Referenciar a [#25](https://github.com/Mayerikson/intelligence-commerce-studio/pull/25) em `610681c` e a correção na [#27](https://github.com/Mayerikson/intelligence-commerce-studio/pull/27) em `cdd5441`. O cenário A está documentalmente aceito: [39/39 no Windows 10 em `461c412`](https://github.com/Mayerikson/intelligence-commerce-studio/pull/27#issuecomment-7661170004) e [41 testes por job em `5943aed`](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49038207375). A árvore de `cdd5441` é idêntica à testada e o CI no SHA do merge segue NOT_RUN. A [#29](https://github.com/Mayerikson/intelligence-commerce-studio/pull/29) está integrada à #27. A [#28](https://github.com/Mayerikson/intelligence-commerce-studio/pull/28) continua aberta com CI histórica reprovada em outra revisão. Proteções do GitHub ainda precisam ser confirmadas. Integrar #27 → #25 e depois #25 → main exige aprovações separadas.
+
+As seções anteriores à decisão de 13/12 ficam como histórico.
+
 **Last updated:** 2026-12-11 — Python automation core implemented locally; review pending
 **Current scope:** ICS MVP 001 — Affiliate Engine  
 **Status:** Python core IN REVIEW; end-to-end MVP NOT DONE.
