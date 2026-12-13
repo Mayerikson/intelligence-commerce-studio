@@ -125,28 +125,20 @@ class OpenRouter:
         self.settings = settings
 
     def complete(self, messages):
-        if (not self.settings.external_enabled or not self.settings.model
-                or not os.getenv('ICS_OPENROUTER_KEY')):
-            raise ProviderBlocked('OpenRouter bloqueado ou não configurado; edição manual disponível')
-        payload = dict(model=self.settings.model, messages=messages,
-                       max_tokens=self.settings.max_tokens, temperature=0,
-                       provider={'max_price': {'prompt': 0, 'completion': 0}})
-        req = request.Request('https://openrouter.ai/api/v1/chat/completions',
-                              data=json.dumps(payload).encode(), method='POST',
-                              headers={'Authorization':'Bearer '+os.environ['ICS_OPENROUTER_KEY'],
-                                       'Content-Type':'application/json'})
-        data = json_request(req)
+        from ..llm import Budget, LLMError, OpenAICompatible, Runtime
+        # Compatibility facade. One invocation is one execution, with no model retry.
+        # Studio's existing daily quota remains authoritative and is not multiplied.
+        provider=OpenAICompatible(model=self.settings.model,
+                                  api_key=os.getenv('ICS_OPENROUTER_KEY',''),
+                                  enabled=self.settings.external_enabled,project='ics')
+        runtime=Runtime([provider],project='ics',purpose='studio',
+                        budget=Budget(max_calls=1,max_tokens_est=26000,max_seconds=15),
+                        max_tokens=self.settings.max_tokens)
         try:
-            content = data['choices'][0]['message']['content']
-            model = data['model']
-            if not isinstance(content, str) or not isinstance(model, str):
-                raise ValueError
-            if len(content) > 12000:
-                raise ValueError
-            return dict(text=content, model=model, requested_model=self.settings.model,
-                        usage=data.get('usage',{}))
-        except (KeyError, IndexError, TypeError, ValueError):
-            raise ProviderBlocked('Contrato OpenRouter inválido; use modo manual') from None
+            result=runtime.complete(messages)
+            return {k:result[k] for k in ('text','model','requested_model','usage')}
+        except LLMError:
+            raise ProviderBlocked('OpenRouter indisponível ou bloqueado; edição manual disponível') from None
 
 
 MARKETPLACES = {
