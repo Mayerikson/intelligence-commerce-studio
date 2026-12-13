@@ -2,6 +2,8 @@
 Only input evidence IDs/quotes may be cited. No tools or arbitrary URLs.
 """
 import json
+from urllib.parse import urlparse
+from ..providers import MARKETPLACES
 from ..store import digest
 from .contracts import observation, text, seal
 from .evidence import reference
@@ -24,7 +26,7 @@ def extract(model,evidences,brief,operation_id):
     reply=model.complete_json(messages,operation_id=operation_id)
     data=reply['json']
     candidates=validate_extraction(data,included,brief)
-    return candidates,dict(model=reply.get('model'),usage=reply.get('usage',{}),
+    return candidates,dict(model=reply.get('model'),usage=reply.get('usage',{}),transport_calls=reply.get('transport_calls',1),
         included_evidence_ids=[e['id'] for e in included],
         excluded_evidence_ids=[e['id'] for e in evidences if e not in included])
 
@@ -41,10 +43,13 @@ def validate_extraction(data,evidences,brief):
         if len(fields)!=len(set(fields)):raise ValueError('research_conflicting_fields_require_separate_review')
         if 'name' not in fields:raise ValueError('research_candidate_requires_supported_name')
         refs=[reference('research_evidence',by_id[eid]) for eid in dict.fromkeys(o['evidence_id'] for o in obs)]
-        source=by_id[obs[0]['evidence_id']]
+        anchor=next((o for o in obs if o['field']=='external_id'),obs[0])
+        source=by_id[anchor['evidence_id']]
+        for o in obs:
+            if o['field'] not in ('name','variant','category','image') and by_id[o['evidence_id']]['url']!=source['url']:
+                raise ValueError('research_cross_offer_observation')
         body=dict(schema_version='ics.candidate.v1',brief_hash=digest(brief),brief_id=brief['request_id'],
             observations=obs,evidence_refs=refs,review={},url=source['url'],
-            marketplace=next(m for m in brief['marketplaces'] if __import__('urllib.parse',fromlist=['urlparse']).urlparse(source['url']).hostname in
-                __import__('affiliate_automation.studio.providers',fromlist=['MARKETPLACES']).MARKETPLACES[m]['hosts']))
+            marketplace=next(m for m in brief['marketplaces'] if urlparse(source['url']).hostname in MARKETPLACES[m]['hosts']))
         result.append(body)
     return result

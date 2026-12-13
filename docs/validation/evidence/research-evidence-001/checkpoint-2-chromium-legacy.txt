@@ -1,0 +1,1 @@
+PASS navegador Chromium: produto, aprovação, oferta, link manual, conteúdo cinco canais, aprovação, campanha, exportação ZIP. Filtros categoria/marketplace/preço/score, evidências, erro de duplicação e ausência de overflow móvel verificados. Zero pageerrors e erros inesperados de console; uma mensagem HTTP 400 esperada na rejeição do cadastro duplicado. Rede externa bloqueada.

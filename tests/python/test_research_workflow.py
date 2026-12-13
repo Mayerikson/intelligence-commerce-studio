@@ -147,3 +147,68 @@ class ResearchWorkflowTests(unittest.TestCase):
         self.assertEqual(self.store.db.execute("SELECT used FROM quota WHERE provider='openrouter'").fetchone()[0],1)
         self.assertEqual(self.store.db.execute('SELECT COUNT(*) FROM runtime_ledger').fetchone()[0],1)
         dump='\n'.join(self.store.db.iterdump());self.assertNotIn('SYNTHETIC_ONLY',dump)
+
+    def test_search_cache_opt_in_restart_and_expiry(self):
+        from datetime import datetime,timezone,timedelta
+        from affiliate_automation.studio.providers import Settings
+        packet=material(count=1)
+        class Search:
+            name='offline_cache_fixture'
+            calls=0
+            def search(self,q):self.calls+=1;return packet['sources']
+        class Model:
+            def complete_json(self,messages,operation_id):return dict(json={'candidates':[]},model='fake')
+        search=Search();settings=Settings(cache_enabled=True,research_search_cache_authorized=True)
+        r=Research(Studio(self.store,settings,search=search,intelligence=Model()))
+        for key in ('ONE','TWO'):
+            r.request(briefing(key)|dict(marketplaces=['Amazon']));state=r.run(dict(request_id=key))
+        self.assertEqual(search.calls,1);self.assertEqual(state['run']['search_cache_hits'],1)
+        cache=self.store.list('research_query_cache')[0]
+        save(self.store,'research_query_cache',cache['id'],cache|dict(expires_at='2000-01-01T00:00:00Z'))
+        r.request(briefing('THREE')|dict(marketplaces=['Amazon']));r.run(dict(request_id='THREE'))
+        self.assertEqual(search.calls,2)
+        self.assertEqual(self.store.db.execute("SELECT used FROM quota WHERE provider='search'").fetchone()[0],2)
+
+    def test_cross_offer_data_and_currency_conflict_rejected(self):
+        self.r.request(briefing());bad=material()
+        obs=next(o for o in bad['extraction']['candidates'][0]['observations'] if o['field']=='price')
+        obs.update(source_index=1,quote='price=50',value=50)
+        with self.assertRaises(ValueError):self.r.material(bad)
+        bad=material()
+        obs=next(o for o in bad['extraction']['candidates'][0]['observations'] if o['field']=='currency')
+        obs.update(value='USD',quote='currency=USD');bad['sources'][0]['excerpt']=bad['sources'][0]['excerpt'].replace('currency=BRL','currency=USD')
+        with self.assertRaises(ValueError):self.r.material(bad)
+        self.assertEqual(self.store.list('research_candidate'),[])
+
+    def test_real_adapter_requires_separate_research_authorization(self):
+        from affiliate_automation.studio.providers import Settings
+        r=Research(Studio(self.store,Settings(search_provider='brave',external_enabled=True)))
+        r.request(briefing())
+        with patch('urllib.request.build_opener',side_effect=AssertionError('No calls')):
+            state=r.run(dict(request_id='REQUEST-TEST'))
+        self.assertEqual(state['run']['status'],'BLOCKED');self.assertEqual(state['run']['search_calls'],0)
+
+    def test_curated_corpus_twelve_independent_expected_outcomes(self):
+        cases=json.loads((Path(__file__).parent/'fixtures/research_evidence_001.json').read_text())['cases']
+        self.assertEqual(len(cases),12)
+        state=self.reviewed();base=state['items'][0]['candidate'];b=state['brief']['brief']
+        for case in cases:
+            with self.subTest(case=case['id']):
+                c=copy.deepcopy(base);c['review'].update(case.get('review',{}))
+                for o in c['observations']:
+                    if o['field']==case.get('field'):o.update(case['change'])
+                result=indicators(c,b)
+                self.assertEqual(result['fit']['state'],case['fit']);self.assertEqual(result['fit']['coverage'],case['fit_coverage'])
+                self.assertEqual(result['economics']['state'],case['economics'])
+                if case['fit']=='INSUFFICIENT_DATA':self.assertIsNone(result['fit']['score']);self.assertIsNone(result['fit']['rank'])
+                if 'gross_cents' in case:self.assertEqual(result['economics']['gross_commission_cents'],case['gross_cents'])
+
+    def test_concurrent_request_creation_never_resets_running_state(self):
+        self.r.request(briefing());run=self.store.get('research_run','REQUEST-TEST')
+        save(self.store,'research_run',run['id'],run|dict(status='RUNNING',started_at=__import__('affiliate_automation.studio.store',fromlist=['now']).now(),search_calls=1))
+        # Reproduce stale initial read in the second request creator.
+        import affiliate_automation.studio.research.workflow as module
+        original=module.get
+        with patch.object(module,'get',side_effect=lambda store,kind,key:None if kind=='research_brief' else original(store,kind,key)):
+            state=self.r.request(briefing())
+        self.assertEqual(state['run']['status'],'RUNNING');self.assertEqual(state['run']['search_calls'],1)

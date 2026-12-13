@@ -1,6 +1,6 @@
 """Independent fit and affiliate economics. Never rewrite historical scoring."""
 from decimal import Decimal, ROUND_HALF_UP
-from .contracts import eligible, WEIGHTS, CRITICAL, finite
+from .contracts import eligible, WEIGHTS, CRITICAL, finite,observation_limitation
 from ..store import digest
 
 
@@ -35,7 +35,7 @@ def indicators(candidate,brief,now=None):
         net_contribution_cents=None,channel=review.get('channel') if econ_ok else None,
         note='Comissão bruta estimada condicional; não é lucro ou previsão de conversão.')
     return dict(fit=fit,economics=economics,coverage_version='evidence-coverage-v1',
-        limitations=[o['field']+': UNKNOWN/unverified/expired/conflict' for o in candidate['observations'] if not eligible(o,now)])
+        limitations=[o['field']+': '+str(observation_limitation(o,now)) for o in candidate['observations'] if not eligible(o,now)])
 
 
 def compare(items,brief):

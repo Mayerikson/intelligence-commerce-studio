@@ -30,8 +30,10 @@ def acquire(store,row,market,provider):
         'Fonte não verificada; requer conferência humana.',1000)))
     source_id='S-'+digest(source)[:24]
     s=get(store,'research_source',source_id) or store.put('research_source',source_id,source)
+    raw_text=row.get('excerpt') or row.get('text')
+    text(raw_text,20000)
     body=seal(dict(schema_version='ics.evidence.v1',source_id=s['id'],source_version=s['version'],
-        source_hash=s['record_hash'],url=url,text=text(row.get('excerpt') or row.get('text'),20000),
+        source_hash=s['record_hash'],url=url,text=raw_text,
         observed_at=observed,method=method,provider=s['provider'],limitation=s['limitation']))
     key='E-'+digest(body)[:24]
     return get(store,'research_evidence',key) or store.put('research_evidence',key,body)

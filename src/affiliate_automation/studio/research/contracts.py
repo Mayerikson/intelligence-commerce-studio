@@ -96,19 +96,25 @@ def observation(item, evidences):
             if field=='image':https(value)
             if field=='currency' and value!='BRL':raise ValueError('research_currency_mismatch')
     return dict(field=field,value=value,evidence_id=evidence['id'],evidence_version=evidence['version'],
-                evidence_hash=evidence['record_hash'],quote=quote,verified=False,
+                evidence_hash=evidence['record_hash'],quote=quote,verified=False,confidence='UNVERIFIED',
                 observed_at=evidence['observed_at'],method=evidence['method'])
 
 
-def eligible(obs, now=None):
-    if not obs or obs.get('value') is None or obs.get('verified') is not True or obs.get('conflict'):
-        return False
+def observation_limitation(obs, now=None):
+    if not obs or obs.get('value') is None:return 'UNKNOWN'
+    if obs.get('verified') is not True:return 'UNVERIFIED'
+    if obs.get('conflict'):return 'CONFLICT'
     if obs['field'] in ('price','commission_percent','available') and obs.get('method')=='search_snippet':
-        return False
+        return 'SNIPPET_NOT_CONFIRMATION'
     current=now or datetime.now(timezone.utc)
     at=stamp(obs['observed_at'])
     age=(current-at).total_seconds()
     ttl=21600 if obs['field']=='available' else 86400
-    if obs.get('valid_until'):
-        if current>stamp(obs['valid_until']):return False
-    return 0<=age<=ttl
+    if obs.get('valid_until') and current>stamp(obs['valid_until']):return 'EXPIRED'
+    if age<0:return 'FUTURE_OBSERVATION'
+    if age>ttl:return 'EXPIRED'
+    return None
+
+
+def eligible(obs, now=None):
+    return observation_limitation(obs,now) is None

@@ -55,6 +55,10 @@ def promote(studio,data):
         raise ValueError('research_historical_segment_conflict')
     try:
         with store.atomic():
+            for c in candidates:
+                current=store.get('research_candidate',c['id'])
+                if current['version']!=c['version'] or current['record_hash']!=c['record_hash']:
+                    raise ValueError('research_stale_approval')
             # Existing unique revisions PK claims the promotion before creating destinations.
             claimed=store.put('research_promotion',key,dict(status='PENDING'),0)
             p=studio.product(dict(id=product_id,name=display,category=b['brief']['category'],
@@ -127,6 +131,11 @@ def validate_manifest(store,manifest):
         dest=next(d for d in manifest['destinations'] if d['kind']==mapping['destination_kind'] and d['id']==mapping['destination_id'])
         body=next(r['body'] for r in store.history(dest['kind'],dest['id']) if r['version']==dest['version'])
         if mapping['projected_value']!=body.get(o['field']):raise ValueError('research_projection_value_mismatch')
+        if dest['kind']=='product':
+            cb=resolve(store,manifest['brief'])['brief'];ob={x['field']:x for x in c['observations']}
+            expected_name=ob['name']['value']+' — '+ob['variant']['value']
+            if body['name']!=expected_name or body['category']!=cb['category'] or body['audience']!=cb['audience'] or body['historical_segment']!=cb['segment']:
+                raise ValueError('research_product_projection_mismatch')
         if mapping['source_value']!=o['value']:raise ValueError('research_mapping_value_mismatch')
         if dest['kind']=='offer' and o['field'] in ('price','commission_percent','rating','review_count','available','seller','delivery','external_id'):
             expected=o['value'] if eligible(o,stamp(manifest['approved_at'])) else None
