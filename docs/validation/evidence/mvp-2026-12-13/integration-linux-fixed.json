@@ -1,0 +1,25 @@
+{
+  "result": "PASS",
+  "platform": "linux",
+  "workflow": "HTTP commercial + subprocess simulated runtime + app restart + separate restore",
+  "products": 1,
+  "offers": 2,
+  "score": 90,
+  "before_restart": {
+    "transport_calls": 1,
+    "quota": 1,
+    "ledger": 1,
+    "cache": 1
+  },
+  "after_restart": {
+    "transport_calls": 0,
+    "quota": 1,
+    "ledger": 1,
+    "cache": 1
+  },
+  "backup_integrity": "ok",
+  "restored_integrity": "ok",
+  "sensitive_markers_absent": true,
+  "external_network": "blocked by audit hook in every process",
+  "zip_sha256": "49f88a828d758d90dcc2c105f5e79088669ef00780a7107e1a9d7d3f3c0d4015"
+}

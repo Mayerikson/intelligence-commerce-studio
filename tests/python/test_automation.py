@@ -417,8 +417,12 @@ class TestSafeAuditLog(unittest.TestCase):
     def test_audit_sink_redacts_token_values_and_omits_secret_fields(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "audit.jsonl"
-            path.write_text("", encoding="utf-8")
-            os.chmod(path, 0o644)
+            if os.name == "nt":
+                # Windows owner-only rights require a real protected DACL.
+                JSONLAuditSink(path).record(run_id="initial", event="test", status="ok")
+            else:
+                path.write_text("", encoding="utf-8")
+                os.chmod(path, 0o644)
             sink = JSONLAuditSink(path)
             sink.record(
                 run_id="run-1", event="integration.test", status="success",
@@ -428,7 +432,11 @@ class TestSafeAuditLog(unittest.TestCase):
             self.assertNotIn("topsecret", text)
             self.assertNotIn("authorization", text)
             self.assertIn("[REDACTED]", text)
-            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+            if os.name == "nt":
+                from test_audit_portability import assert_private
+                assert_private(self, path)
+            else:
+                self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
 
 
 if __name__ == "__main__":
