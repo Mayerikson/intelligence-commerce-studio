@@ -44,6 +44,11 @@ jobs:
               suite=unittest.defaultTestLoader.discover('tests/python',pattern=pattern)
               result=unittest.TextTestRunner(verbosity=2).run(suite)
               gc.collect()
+          for test, detail in result.failures + result.errors:
+              safe=detail.replace('%','%25').replace('\r','%0D').replace('\n','%0A')
+              print('::error title='+test.id()+'::'+safe, flush=True)
           for warning in seen:
+              if issubclass(warning.category, ResourceWarning):
+                  print('::error title=ResourceWarning::'+str(warning.message), flush=True)
               sys.stderr.write(warnings.formatwarning(warning.message,warning.category,warning.filename,warning.lineno))
           sys.exit(int(not result.wasSuccessful() or not result.testsRun or bool(result.skipped) or any(issubclass(w.category,ResourceWarning) for w in seen)))
