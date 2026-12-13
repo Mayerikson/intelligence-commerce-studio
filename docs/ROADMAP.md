@@ -220,3 +220,7 @@ The owner approved the MVP scope in [MVP-001-SCOPE.md](MVP-001-SCOPE.md). The ea
 7. Minimal dashboard showing source, reporting window and unknown values.
 
 The first real test starts with one eligible affiliate program and one eligible social channel. Four-marketplace integrations, SaaS, autonomous publication and paid spend remain deferred.
+
+### Checkpoint corretivo da #40 — 13/12/2026
+
+Aceite anterior reprovado na auditoria adversarial. Correções restritas a Research & Evidence: validade/conflito ponta a ponta, UNKNOWN protegido contra workers obsoletos, contrato BRL, idempotência por conjunto, manifesto completo e rejeição versionada. 122 testes preservados; 20 novos, total local 142, mais integrações e navegador offline. Conferir evidências e estado atual em docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md. Não iniciar LIVE RESEARCH & MARKETPLACE CONNECTORS 001 até revalidação Windows 10 real no novo SHA e revisão independente. Orçamento incremental R$0, LIVE01 NOT_RUN.

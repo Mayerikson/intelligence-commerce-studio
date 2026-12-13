@@ -33,8 +33,24 @@ const path=require('path'),os=require('os'),fs=require('fs');
  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Pesquisa',exact:true}).click();
  await page.screenshot({path:path.join(out,'research-mobile.png'),fullPage:true});
  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Mobile horizontal overflow');
+ // Separate unpromoted research: explicit rejection with reason, history and reload.
+ await page.setViewportSize({width:1440,height:1000});
+ await f.locator('[name=request_id]').fill('BROWSER-REJECT');await f.locator('button').click();
+ await page.waitForFunction(()=>document.querySelector('#researchCurrent').textContent.includes('BROWSER-REJECT')&&document.querySelectorAll('#researchCandidates>.card').length===2);
+ let rejectedCard=page.locator('#researchCandidates>.card').first();
+ await rejectedCard.getByRole('textbox',{name:'Motivo da rejeição'}).fill('Rejeição sintética: evidência inadequada, nenhuma publicação.');
+ await rejectedCard.getByRole('button',{name:'Rejeitar candidato',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#researchCandidates').textContent.includes('REJECTED ·'));
+ await page.reload();await page.waitForSelector('#stats .card');await page.getByRole('button',{name:'Pesquisa',exact:true}).click();
+ await page.locator('#researchHistory').selectOption('BROWSER-REJECT');await page.locator('#researchHistoryForm button').click();
+ await page.waitForFunction(()=>document.querySelector('#researchCandidates').textContent.includes('REJECTED ·'));
+ const rejected=page.locator('#researchCandidates>.card').filter({hasText:'REJECTED ·'});
+ if(!await rejected.locator('[name=research_selection]').isDisabled())throw Error('Rejected candidate selectable');
+ await page.setViewportSize({width:390,height:844});
+ await page.screenshot({path:path.join(out,'research-rejected-mobile.png'),fullPage:true});
+ if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Rejected mobile overflow');
  if(errors.length)throw Error(errors.join('\n'));
  const state=await page.evaluate(()=>fetch('/api/state').then(r=>r.json()));if(state.products.length!==1||state.offers.length!==2||state.research_promotions.length!==1)throw Error('Unexpected promoted catalog');
- console.log('PASS Chromium offline: briefing, fake discovery with runtime, two candidates, INSUFFICIENT_DATA, evidence review, independent indicators, human approval, one product/two offers, provenance manifest, catalog filter and mobile. Zero pageerrors/console errors. External network blocked.');
+ console.log('PASS Chromium offline: briefing, fake discovery with runtime, two candidates, INSUFFICIENT_DATA, evidence review, independent indicators, human approval, one product/two offers, provenance manifest, catalog filter, mobile and persisted rejection after reload. Zero pageerrors/console errors. External network blocked.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -90,3 +90,7 @@ Fonte externa/modelo real, cotas gratuitas, catálogo real, geração/validaçã
 Oferta já existente requer reconciliação separada, sem sobrescrita automática. Edição geral de produto/campanha e calendário não foram acrescentados. Contribuição líquida fica UNKNOWN sem custos. Cache tem teto lógico de escrita/entrada; histórico aumenta o SQLite. Em interrupção/lock ou conflito, bloquear e revisar sem retry automático. Não há scheduler de Retry-After ou nova API direta de marketplaces. Sem dados suficientes, o sistema guarda candidato em revisão e não gera classificação/venda inventada.
 
 Próxima ação única: revisão humana da PR #40 e parecer de aceite offline. Qualquer autorização LIVE01 posterior deve provar fonte gratuita elegível e limites e continuar sem publicação/despesa por inferência. Não fazer merge automaticamente.
+
+## Atualização posterior: aceite reprovado e correção em revalidação
+
+Os resultados históricos acima permanecem como evidência dos cenários executados, mas não constituem aceite integral. A auditoria posterior ao 375f68f encontrou falhas adversariais. O estado atual e as correções estão em `RESEARCH-EVIDENCE-001-CORRECTIONS.md`; Windows nativo deve ser repetido no novo SHA antes de qualquer declaração final. LIVE01 continua NOT_RUN.

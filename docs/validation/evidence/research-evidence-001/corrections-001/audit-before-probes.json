@@ -1,0 +1,60 @@
+[
+  {
+    "probe": "expired_commission_metadata",
+    "result": {
+      "input_valid_until": "2000-01-01T00:00:00Z",
+      "persisted_valid_until": null,
+      "eligible_after_review": true,
+      "economics_state": "COMPARABLE",
+      "estimated_gross_cents": 400
+    }
+  },
+  {
+    "probe": "conflict_metadata",
+    "result": {
+      "input_conflict": true,
+      "persisted_conflict": null,
+      "fit": "COMPARABLE"
+    }
+  },
+  {
+    "probe": "prompt_compliant_extractor",
+    "result": {
+      "currency_in_prompt": false,
+      "currency_in_source": true,
+      "fit": "INSUFFICIENT_DATA",
+      "promotion_error": "research_insufficient_data"
+    }
+  },
+  {
+    "probe": "late_worker_after_unknown",
+    "result": {
+      "final_status": "REVIEW_REQUIRED",
+      "model_calls_after_UNKNOWN": 1,
+      "statuses": [
+        "DRAFT",
+        "RUNNING",
+        "RUNNING",
+        "UNKNOWN",
+        "RUNNING",
+        "RUNNING",
+        "REVIEW_REQUIRED"
+      ]
+    }
+  },
+  {
+    "probe": "semantic_manifest_completeness",
+    "result": {
+      "original_mapped_fields": 20,
+      "validator_accepts_empty_mapping": true
+    }
+  },
+  {
+    "probe": "selection_order_idempotence",
+    "result": {
+      "reordered_repeat_error": "research_existing_product_requires_explicit_version",
+      "products": 1,
+      "offers": 2
+    }
+  }
+]

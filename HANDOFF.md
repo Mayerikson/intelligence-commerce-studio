@@ -213,3 +213,7 @@ Never include secrets, tokens, passwords, personal IDs or private credentials.
 - No raw ICS data to PIA/Biblr. PIA may receive only owner-approved sanitized summaries after its S1 security gate.
 - Read `docs/architecture-decisions/ADR-002-data-intelligence-pilot-001.md`, `experiments/data-intelligence-pilot-001/TECHNICAL-PLAN.md`, `VALIDATION-PLAN.md` and `HANDOFF.md`.
 - Implementation, service repository, API adapter, data import and deployment are NOT STARTED.
+
+## Correção autorizada da #40 após auditoria final — 13/12/2026
+
+Worktree exclusivo confirmado limpo antes de editar: /workspace/ics-research-evidence-001, feat/research-evidence-001, HEAD inicial 375f68ff04d45f6c70052bf3616fcce8129c6d5c. Base #39 4a1b0ef preservada; nenhum outro worktree/main/Biblr foi alterado. Código em correção com 142 testes locais (122 anteriores intactos +20), integração legada/nova e Chromium offline; comprovações em docs/validation/evidence/research-evidence-001/corrections-001. Atualização de aceite em docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md. Não transferir automaticamente o PASS nativo Windows do d663362 para a correção. Revalidar em worktree Windows novo, sem reutilizar o antigo. PR permanece Draft, sem merge, LIVE01 NOT_RUN, revisão independente NOT_RUN.

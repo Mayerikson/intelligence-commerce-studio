@@ -2,6 +2,7 @@
 import json
 import sqlite3
 import time
+from uuid import uuid4
 from ..providers import ProviderBlocked, marketplace_url
 from ..store import digest,now
 from .contracts import brief, identifier, seal, verify, text, finite,stamp
@@ -31,22 +32,36 @@ class Research:
             if existing['brief']!=b:raise ValueError('research_request_id_conflict') from None
         return self.state(key)
 
+    def _owned(self,run):
+        """Fence obsolete workers; a response never grants a new execution lease."""
+        latest=self.store.get('research_run',run['id']);verify(latest)
+        if (latest['status']!='RUNNING' or latest['version']!=run['version'] or
+            latest.get('worker_id')!=run.get('worker_id') or not run.get('worker_id') or
+            (datetime.now(timezone.utc)-stamp(latest['started_at'])).total_seconds()>=60):
+            raise ValueError('research_worker_fenced')
+        return latest
+
+    def _advance(self,run,**changes):
+        with self.store.atomic():
+            self._owned(run)
+            return self.store.put('research_run',run['id'],seal(run|changes),run['version'])
+
     def run(self,data):
         key=identifier(data['request_id']);state=self.state(key);run=state['run']
-        if run['status'] not in ('DRAFT',):return state
-        if self.studio.search.name=='manual' or (self.studio.search.name=='brave' and not self.settings.research_external_authorized):
-            save(self.store,'research_run',key,run|dict(status='BLOCKED',limitation='Fonte externa não configurada; importação autorizada é contingência.'))
-            return self.state(key)
-        b=state['brief']['brief'];start=time.monotonic()
-        # Claim before any transport, including a crash after reservation.
+        if run['status']!='DRAFT':return state
         with self.store.atomic():
             latest=self.store.get('research_run',key)
-            if latest['status']!='DRAFT':return self.state(key)
-            run=save(self.store,'research_run',key,run|dict(status='RUNNING',started_at=now()))
-        evidences=[]
+            if latest['version']!=run['version'] or latest['status']!='DRAFT':return self.state(key)
+            blocked=self.studio.search.name=='manual' or (self.studio.search.name=='brave' and not self.settings.research_external_authorized)
+            changes=(dict(status='BLOCKED',limitation='Fonte externa não configurada; importação autorizada é contingência.')
+                     if blocked else dict(status='RUNNING',started_at=now(),worker_id=uuid4().hex))
+            run=self.store.put('research_run',key,seal(run|changes),run['version'])
+        if blocked:return self.state(key)
+        b=state['brief']['brief'];evidences=[]
         try:
             for market in b['marketplaces']:
-                if run['search_calls']>=2 or time.monotonic()-start>=60:break
+                self._owned(run)
+                if run['search_calls']>=2:break
                 query=f"{b['need']} {b['category']} {b['min_price']}-{b['max_price']} BRL site:"+('amazon.com.br' if market=='Amazon' else 'mercadolivre.com.br')
                 cache_key='Q-'+digest([query,market,self.studio.search.name,self.settings.cache_namespace,self.settings.cache_config_version])[:24]
                 cache_allowed=self.settings.cache_enabled and self.settings.research_search_cache_authorized
@@ -54,53 +69,57 @@ class Research:
                 if cached:verify(cached)
                 if cached and stamp(cached['expires_at'])>datetime.now(timezone.utc):
                     rows=cached['rows']
-                    run=save(self.store,'research_run',key,run|dict(search_cache_hits=run.get('search_cache_hits',0)+1))
+                    run=self._advance(run,search_cache_hits=run.get('search_cache_hits',0)+1)
                 else:
+                    # Commit one dispatch permit with its quota. UNKNOWN revokes all subsequent permits.
                     with self.store.atomic():
+                        self._owned(run)
                         self.store.reserve('search',self.settings.max_requests)
-                        run=save(self.store,'research_run',key,run|dict(search_calls=run['search_calls']+1))
+                        run=self._advance(run,search_calls=run['search_calls']+1)
+                    self._owned(run)
                     rows=self.studio.search.search(query)
+                    self._owned(run)  # Late responses cannot write cache, evidence or candidates.
                     if isinstance(rows,list) and cache_allowed:
                         safe=[]
                         for row in rows[:10]:
                             try:marketplace_url(market,row['url'])
                             except (ValueError,KeyError,TypeError):continue
-                            safe.append({k:row[k] for k in ('url','title','excerpt','observed_at','method','limitation') if k in row}|dict(observed_at=row.get('observed_at') or now()))
+                            safe.append({k:row[k] for k in ('url','title','excerpt','observed_at','method','limitation','valid_until','conflict') if k in row}|dict(observed_at=row.get('observed_at') or now()))
                         entries=self.store.list('research_query_cache')
                         payload=dict(rows=safe,expires_at=(datetime.now(timezone.utc)+timedelta(seconds=self.settings.cache_ttl_seconds)).isoformat())
-                        size=len(json.dumps(payload).encode())
-                        used=sum(len(json.dumps(e).encode()) for e in entries)
+                        size=len(json.dumps(payload).encode());used=sum(len(json.dumps(e).encode()) for e in entries)
                         if size+used<=self.settings.cache_max_bytes and (cached or len(entries)<self.settings.cache_max_entries):
-                            save(self.store,'research_query_cache',cache_key,payload)
+                            with self.store.atomic():
+                                self._owned(run);save(self.store,'research_query_cache',cache_key,payload)
                         rows=safe
                 if not isinstance(rows,list):raise ValueError('research_invalid_search_contract')
                 for row in rows[:10]:
                     try:marketplace_url(market,row['url'])
                     except (ValueError,KeyError,TypeError):continue
-                    e=acquire(self.store,row,market,self.studio.search.name)
-                    if e['id'] not in [x['id'] for x in evidences]:
-                        evidences.append(e)
-                        run=save(self.store,'research_run',key,run|dict(evidence_refs=[reference('research_evidence',v) for v in evidences]))
-            run=save(self.store,'research_run',key,run|dict(evidence_refs=[reference('research_evidence',e) for e in evidences]))
+                    with self.store.atomic():
+                        self._owned(run)
+                        e=acquire(self.store,row,market,self.studio.search.name)
+                        if e['id'] not in [x['id'] for x in evidences]:
+                            evidences.append(e)
+                            run=self._advance(run,evidence_refs=[reference('research_evidence',v) for v in evidences])
             if not evidences:
-                save(self.store,'research_run',key,run|dict(status='COMPLETED',limitation='Nenhuma fonte elegível encontrada.'))
+                self._advance(run,status='COMPLETED',limitation='Nenhuma fonte elegível encontrada.')
                 return self.state(key)
-            if time.monotonic()-start>=60:raise ValueError('research_deadline_exceeded')
+            self._owned(run)
             model=self.studio.intelligence
             if hasattr(model,'for_purpose'):model=model.for_purpose('product_research')
             if not hasattr(model,'complete_json'):raise ProviderBlocked('research_structured_model_unavailable')
-            # Reserve a conservative 6000-token estimate before inference. No retries.
-            run=save(self.store,'research_run',key,run|dict(llm_calls=1,tokens_est=6000))
-            candidates,meta=extract(model,evidences,b,key+'-extract')
-            if time.monotonic()-start>=60:raise ValueError('research_deadline_exceeded')
+            run=self._advance(run,llm_calls=1,tokens_est=6000)
+            candidates,meta=extract(model,evidences,b,key+'-extract',before_call=lambda:self._owned(run))
+            self._owned(run)
             self._candidates(key,run,candidates,dict(extraction=meta,llm_calls=meta['transport_calls'],
                 llm_reserved_calls=1,llm_cache_hits=int(meta['transport_calls']==0)))
-        except (ProviderBlocked,ValueError,KeyError,TypeError,AttributeError,OSError) as exc:
-            # No exception/provider text persisted: it may contain secrets.
-            current=self.store.get('research_run',key)
-            if current['status']=='UNKNOWN':return self.state(key)
-            save(self.store,'research_run',key,current|dict(status='REVIEW_REQUIRED',
-                limitation='Pesquisa/extração bloqueada ou inválida; evidências preservadas para revisão.'))
+        except (ProviderBlocked,ValueError,KeyError,TypeError,AttributeError,OSError):
+            # Only the current worker may close its run. Never revive UNKNOWN or echo provider text.
+            try:
+                self._advance(run,status='REVIEW_REQUIRED',
+                    limitation='Pesquisa/extração bloqueada ou inválida; evidências preservadas para revisão.')
+            except ValueError:pass
         return self.state(key)
 
     def material(self,data):
@@ -131,16 +150,20 @@ class Research:
     def _candidates(self,key,run,candidates,changes):
         ids=[]
         with self.store.atomic():
-            if self.store.get('research_run',key)['status']=='UNKNOWN':raise ValueError('research_uncertain_run')
+            current=self.store.get('research_run',key)
+            if run['status']=='RUNNING':self._owned(run)
+            elif current['version']!=run['version'] or current['status'] not in ('DRAFT','BLOCKED'):
+                raise ValueError('research_run_already_processed')
             for body in candidates:
                 ident='C-'+digest([key,body])[:24]
                 if not get(self.store,'research_candidate',ident):save(self.store,'research_candidate',ident,body)
                 ids.append(ident)
-            save(self.store,'research_run',key,run|changes|dict(status='REVIEW_REQUIRED',candidate_ids=list(dict.fromkeys(ids))))
+            self.store.put('research_run',key,seal(run|changes|dict(status='REVIEW_REQUIRED',candidate_ids=list(dict.fromkeys(ids)))),run['version'])
 
     def review(self,data):
         c=self.store.get('research_candidate',identifier(data['id']));verify(c);chain(self.store,c)
         if data['version']!=c['version']:raise ValueError('research_stale_candidate')
+        if c.get('decision',{}).get('status')=='REJECTED':raise ValueError('research_candidate_rejected')
         note=text(data['note'],1000)
         if data.get('sources_checked') is not True:raise ValueError('research_review_requires_sources')
         selected=data.get('verified_fields',[])
@@ -157,13 +180,26 @@ class Research:
         self.store.put('research_candidate',c['id'],seal(c|dict(observations=obs,review=review)),c['version'])
         return self.state(c['brief_id'])
 
+    def reject(self,data):
+        c=self.store.get('research_candidate',identifier(data['id']));verify(c);chain(self.store,c)
+        if data['version']!=c['version'] or data['hash']!=c['record_hash']:
+            raise ValueError('research_stale_candidate')
+        note=text(data['note'],1000)
+        if c.get('decision',{}).get('status')=='REJECTED':raise ValueError('research_candidate_rejected')
+        self.store.put('research_candidate',c['id'],seal(c|dict(decision=dict(
+            status='REJECTED',by='owner',at=now(),note=note))),c['version'])
+        return self.state(c['brief_id'])
+
     def state(self,key):
         b=self.store.get('research_brief',identifier(key));run=self.store.get('research_run',key)
         verify(b);verify(run)
-        if run['status']=='RUNNING' and (datetime.now(timezone.utc)-stamp(run['started_at'])).total_seconds()>60:
-            run=save(self.store,'research_run',key,run|dict(status='UNKNOWN',limitation='Reserva incerta após interrupção; reenvio automático bloqueado.'))
+        with self.store.atomic():
+            run=self.store.get('research_run',key);verify(run)
+            if run['status']=='RUNNING' and (datetime.now(timezone.utc)-stamp(run['started_at'])).total_seconds()>=60:
+                run=self.store.put('research_run',key,seal(run|dict(status='UNKNOWN',
+                    limitation='Reserva incerta após interrupção; reenvio automático bloqueado.')),run['version'])
         candidates=[self.store.get('research_candidate',i) for i in run['candidate_ids']]
         for c in candidates:chain(self.store,c)
         evidences=[resolve(self.store,r) for r in run['evidence_refs']]
         sources=[resolve(self.store,dict(kind='research_source',id=e['source_id'],version=e['source_version'],hash=e['source_hash'])) for e in evidences]
-        return dict(brief=b,run=run,evidences=evidences,sources=sources,items=compare(candidates,b['brief']))
+        return dict(brief=b,run=run,evidences=evidences,sources=sources,candidate_history={c['id']:self.store.history('research_candidate',c['id']) for c in candidates},items=compare(candidates,b['brief']))

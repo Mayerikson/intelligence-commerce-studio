@@ -184,6 +184,10 @@ class Studio:
         from .research.workflow import Research
         return Research(self).review(d)
 
+    def research_reject(self,d):
+        from .research.workflow import Research
+        return Research(self).reject(d)
+
     def research_detail(self,d):
         from .research.workflow import Research
         return Research(self).state(d['request_id'])

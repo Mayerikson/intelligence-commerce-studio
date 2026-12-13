@@ -90,3 +90,7 @@ The official December 2027 gross monthly revenue target remains pending owner co
 ## Data Intelligence Pilot 001 — status
 
 The bounded pilot is documented in `experiments/data-intelligence-pilot-001/`. It is separate from the approved MVP 001 critical path. No source data has been imported, no service has been implemented, and no commercial result is verified. Start with synthetic fixtures and deterministic analytics; agent analysis remains optional and disabled until isolation and zero-cost gates pass.
+
+### Atualização posterior ao aceite da #40 — 13/12/2026
+
+A auditoria adversarial reprovou o aceite integral; correções autorizadas em andamento na mesma branch Draft. 142 testes locais (122 preservados +20), integrações e Chromium offline PASS. CI e Windows 10 nativo do novo SHA precisam ser registrados no checkpoint corretivo. Consulte docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md. Revisão independente e LIVE01 NOT_RUN; não há lançamento comercial homologado.

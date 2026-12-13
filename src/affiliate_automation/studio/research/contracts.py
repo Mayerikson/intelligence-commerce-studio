@@ -43,6 +43,7 @@ def finite(value, maximum=1000000):
 
 
 def brief(data):
+    if data.get('currency','BRL')!='BRL':raise ValueError('research_currency_mismatch')
     result=dict(schema_version=VERSION,request_id=identifier(data['request_id']),
         need=text(data['need']),category=data['category'],audience=text(data.get('audience','Mulheres'),240),
         segment=data.get('segment','A/B'),min_price=finite(data.get('min_price',0)),
@@ -66,6 +67,19 @@ def seal(body):
 def verify(record):
     if seal(record)['record_hash']!=record.get('record_hash'):raise ValueError('research_hash_mismatch')
     return record
+
+
+def observation_metadata(*records):
+    """Conservative metadata merge: extraction cannot extend or erase source limits."""
+    deadlines=[];conflict=False
+    for record in records:
+        if record.get('valid_until') is not None:
+            deadlines.append(stamp(record['valid_until']))
+        if 'conflict' in record and type(record['conflict']) is not bool:
+            raise ValueError('research_invalid_conflict')
+        conflict=conflict or record.get('conflict',False)
+    return dict(valid_until=min(deadlines).isoformat() if deadlines else None,
+                conflict=conflict,validity_policy='research-validity-v1')
 
 
 def observation(item, evidences):
@@ -95,9 +109,10 @@ def observation(item, evidences):
             if field=='category' and value not in CATEGORIES:raise ValueError('research_invalid_category')
             if field=='image':https(value)
             if field=='currency' and value!='BRL':raise ValueError('research_currency_mismatch')
+    metadata=observation_metadata(evidence,item)
     return dict(field=field,value=value,evidence_id=evidence['id'],evidence_version=evidence['version'],
                 evidence_hash=evidence['record_hash'],quote=quote,verified=False,confidence='UNVERIFIED',
-                observed_at=evidence['observed_at'],method=evidence['method'])
+                observed_at=evidence['observed_at'],method=evidence['method'],**metadata)
 
 
 def observation_limitation(obs, now=None):
@@ -110,7 +125,7 @@ def observation_limitation(obs, now=None):
     at=stamp(obs['observed_at'])
     age=(current-at).total_seconds()
     ttl=21600 if obs['field']=='available' else 86400
-    if obs.get('valid_until') and current>stamp(obs['valid_until']):return 'EXPIRED'
+    if obs.get('valid_until') and current>=stamp(obs['valid_until']):return 'EXPIRED'
     if age<0:return 'FUTURE_OBSERVATION'
     if age>ttl:return 'EXPIRED'
     return None

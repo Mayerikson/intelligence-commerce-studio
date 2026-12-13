@@ -33,3 +33,15 @@ Cache público de busca exige opt-in duplo (cache_enabled + research_search_cach
 Sem downloader genérico, URLs de fonte restritas aos hosts Amazon/ML existentes, transporte sem redirect, UI com textContent e cookie/Host/Origin/nonce preservados. Prompt/modelo não escolhe endpoints nem aprova. Texto público autorizado pode ser retido como evidência; isso não é detector universal de dados pessoais/segredos. Não importar material privado. Trilha local não protege contra administrador que reescreva todo o banco e seus hashes.
 
 Rollback de código preserva banco/quota e todas as revisões novas; versão antiga ignora os kinds adicionais. Backup/restauração existentes incluem as provas. Não apagar dados/claims ou promover reset financeiro. Alterações de main e PRs #35–#39, Biblr, conta comercial e publicação não fazem parte da execução. LIVE01 permanece NOT_RUN.
+
+## Correção após auditoria de aceite — checkpoint em 13/12/2026
+
+A auditoria posterior ao head 375f68f reprovou o aceite global apesar de 122 testes verdes. A correção não muda a base #39 nem reescreve commits. Acrescenta testes pela entrada pública, normalização conservadora de validade/conflito e mapeamento completo v2. Evidências e candidatos retêm os valores históricos; effective_values expõe null para campos inelegíveis. Fonte vencida/conflitante não pode ser reabilitada pela extração nem pela marcação de revisão humana. Ausência de moeda não implica BRL; moeda diferente é recusada.
+
+Cada execução tem worker_id persistido. Toda gravação de run exige versão, identidade, estado RUNNING e prazo vigentes; UNKNOWN é terminal para aquele pedido. Resposta de chamada já despachada pode chegar após recuperação: é descartada, sem novas chamadas, cache/provas/candidatos ou devolução de quota. A verificação imediatamente antes do despacho define o limite de autorização; não é mecanismo de cancelamento de I/O já em voo. Não há retry ou retomada automática de worker antigo. Recuperação usa versão esperada, não save com corpo desatualizado.
+
+Promoção canonicaliza seleção por ID; v1 ordenado continua retornando seus IDs originais. O validador verifica completude/unicidade dos mapas, candidatos aprovados, destinos, vínculo produto/oferta, projeções, referências e snapshot de indicadores na data de aprovação. v2 preserva validade/conflito/política no field_mapping; v1 permanece legível sem migração. Uma fixture sintética gerada pelo código d663362 comprova compatibilidade com dados antigos, sem reescrita.
+
+Rejeição de candidato é revisão explícita, com motivo obrigatório, proprietário, data, versão/hash, histórico e provas preservadas. Candidato rejeitado não recebe ranking, não é selecionável/promovível e não é reaberto por salvar revisão. Novo processo de pesquisa/revisão deve ser explícito. Rejeitar um candidato após promoção não apaga o manifesto histórico nem altera silenciosamente o catálogo já aprovado.
+
+Fonte de verdade deste checkpoint: docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md. Aceite integral e revisão independente continuam pendentes; não executar LIVE01.

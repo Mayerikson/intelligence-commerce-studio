@@ -38,7 +38,9 @@ def indicators(candidate,brief,now=None):
         coverage=sum(econ_fields.values())/4,fields=econ_fields,gross_commission_cents=gross,
         net_contribution_cents=None,channel=review.get('channel') if econ_ok else None,
         note='Comissão bruta estimada condicional; não é lucro ou previsão de conversão.')
-    return dict(fit=fit,economics=economics,coverage_version='evidence-coverage-v1',
+    if candidate.get('decision',{}).get('status')=='REJECTED':
+        fit.update(state='NOT_COMPARABLE',score=None,rank=None,reason='CANDIDATE_REJECTED')
+    return dict(fit=fit,economics=economics,effective_values={o['field']:known.get(o['field']) for o in candidate['observations']},coverage_version='evidence-coverage-v1',
         limitations=[o['field']+': '+str(observation_limitation(o,now)) for o in candidate['observations'] if not eligible(o,now)])
 
 

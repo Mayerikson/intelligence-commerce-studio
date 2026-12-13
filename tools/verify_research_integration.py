@@ -83,9 +83,24 @@ def verify():
             payload=dict(approved=True,candidates=[dict(id=i['candidate']['id'],version=i['candidate']['version'],hash=i['candidate']['record_hash']) for i in state['items']])
             manifest=app.action('research_promote',payload)
             assert app.action('research_promote',payload)==manifest
+            assert app.action('research_promote',payload|dict(candidates=list(reversed(payload['candidates']))))==manifest
             assert len(app.state()['products'])==1 and len(app.state()['offers'])==2
             assert app.action('research_run',dict(request_id='REQUEST-TEST'))==state
+            app.action('research_brief',briefing('REQUEST-REJECT'))
+            rejected=app.action('research_material',material('REQUEST-REJECT',count=1))
+            c=rejected['items'][0]['candidate']
+            rejected=app.action('research_reject',dict(id=c['id'],version=c['version'],hash=c['record_hash'],note='Rejeição sintética documentada'))
+            assert rejected['items'][0]['indicators']['fit']['reason']=='CANDIDATE_REJECTED'
+            for key,field,value in [('REQUEST-EXPIRED','commission_percent','2000-01-01T00:00:00Z'),('REQUEST-CONFLICT','price',True)]:
+                app.action('research_brief',briefing(key));packet=material(key,count=1)
+                obs=next(o for o in packet['extraction']['candidates'][0]['observations'] if o['field']==field)
+                obs['valid_until' if field=='commission_percent' else 'conflict']=value
+                special=app.action('research_material',packet)
+                special=app.action('research_review',review(special['items'][0]['candidate']))
+                if field=='price':assert special['items'][0]['indicators']['fit']['state']=='INSUFFICIENT_DATA'
+                else:assert special['items'][0]['indicators']['economics']['state']=='INSUFFICIENT_DATA'
         with running(path) as app:
+            assert app.action('research_detail',dict(request_id='REQUEST-REJECT'))==rejected
             assert app.action('research_promote',payload)==manifest
             assert len(app.state()['products'])==1 and len(app.state()['offers'])==2
             backup=path.parent/app.action('backup')['backup']
@@ -93,6 +108,7 @@ def verify():
         with running(restored) as app:
             assert app.action('research_promote',payload)==manifest
             assert app.action('research_detail',dict(request_id='REQUEST-TEST'))==state
+            assert app.action('research_detail',dict(request_id='REQUEST-REJECT'))==rejected
         from affiliate_automation.studio.store import Store
         from affiliate_automation.studio.research.promotion import validate_manifest
         with contextlib.closing(Store(restored).db) as db:
@@ -107,6 +123,7 @@ def verify():
         print(json.dumps(dict(result='PASS',platform=sys.platform,products=1,offers=2,
             search_calls=state['run']['search_calls'],llm_calls=1,ledger_rows=1,
             repeat_and_restart_no_new_calls=True,backup_restore='ok',full_provenance=True,
+            order_independent_promotion=True,rejection_persisted_restored=True,expiry_conflict_http=True,
             external_network='blocked',live01='NOT_RUN'),indent=2))
         print('::notice title=Research integration::PASS HTTP discovery to catalog, runtime ledger, restart and separate restore')
 
