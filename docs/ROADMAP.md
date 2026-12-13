@@ -83,3 +83,8 @@ The owner approved the MVP scope in [MVP-001-SCOPE.md](MVP-001-SCOPE.md). The ea
 7. Minimal dashboard showing source, reporting window and unknown values.
 
 The first real test starts with one eligible affiliate program and one eligible social channel. Four-marketplace integrations, SaaS, autonomous publication and paid spend remain deferred.
+
+
+## Reconferência de 13/12/2026
+
+Auditoria em `audit/mvp001-homologacao-2026-12-13`, base exata `cdd5441b5fef6a7ea23603db6cc61dc92ced7af2` da #27. Issue #13. 41 testes Linux passaram e smoke HTTP das três identidades e restauração SQLite passaram. Homologação Windows do proprietário e aceite formal pendentes. MVP 001 IN REVIEW. Próxima ação única é a homologação Windows nesta revisão. Evidências e dependências no [registro de auditoria](audits/MVP-001-HOMOLOGACAO-2026-12-13.md). Este registro atualiza as afirmações históricas anteriores de ausência de painel e PRs. Sem merge ou operação comercial.
