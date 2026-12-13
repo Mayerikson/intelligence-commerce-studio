@@ -1,5 +1,16 @@
 # HANDOFF — Intelligence Commerce Studio
 
+## Research & Evidence 001 — plano proposto em 13/12/2026
+
+Direção técnica aprovada pelo proprietário; implementação e ativação externa ainda aguardam aprovação. [Plano definitivo proposto](docs/plans/RESEARCH-EVIDENCE-001.md), branch docs/research-evidence-001-plan, base #38 `2851b7fbb55637bc789acf122248a5e4ea873314`. Esta entrega é somente documental, em PR Draft própria. #35–#38 e main preservadas.
+
+Escopo proposto integral: briefing → pesquisa → evidências → candidatos → ranking → aprovação → catálogo, com reuso de runtime/ledger/Store ICS e padrões documentais Biblr remoto `66677c54ec8085adfaf9dbe5ba07b00373162df7`. Biblr local informado `a9f2169898f48394db10abbf94319feb1708f8b7` está 264 commits atrás; não foi atualizado. Fontes/contas, preços e cotas gratuitas ainda exigem prova e autorização. Defaults externos desativados, R$0, seis módulos, público feminino/baixa e média renda, A/B/C e contingência manual preservados. K-Means/Market Basket FUTURE.
+
+Atualização de evidência fornecida pelo proprietário após o relatório histórico abaixo: Windows 10, Python 3.12.15, 94/94 testes e integração win32 PASS, exit codes 0 no SHA #38. Painel abriu; configuração desativada, bloqueio da pesquisa, cadastro/histórico/aprovação de produto observados em capturas. Homologação visual foi pausada e não está integralmente aprovada; pesquisa real não foi homologada. Não sobrescrever registros anteriores como se já contivessem essa evidência.
+
+Estimativa proposta 46–74 h; primeiros três dias cobrem somente parte offline. Nenhum código, teste ou configuração foi alterado neste marco. Próxima ação única: aprovar o plano definitivo; depois criar PR Draft de implementação independente. Ativação live continua gate separado.
+
+
 ## Homologação integrada em 13/12/2026 — PARTIAL / Windows proprietário BLOCKED
 
 PR [#38](https://github.com/Mayerikson/intelligence-commerce-studio/pull/38), Draft, branch audit/mvp-homologacao-2026-12-13, base #37 `43d62bfdea2467b821eeef23fdcacecf7f96f27c`. Código dos ensaios `1b141c36a02028427f29d4415ccd1d9899200ac7`. #35/#36/#37 reconciliadas, abertas e Draft; main preservada. Linux: 85/85 testes sem skips, fluxo HTTP comercial com duas ofertas, runtime simulado em processo separado, reinício/cache/quota, backup/restauração e Chromium passaram. Nova CI cobre também todos os 22 testes legados no Windows, sem exclusões.
