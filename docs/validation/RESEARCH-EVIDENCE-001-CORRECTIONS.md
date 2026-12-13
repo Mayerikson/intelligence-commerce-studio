@@ -43,7 +43,7 @@ PASS local descreve conformidade nos ensaios offline, não habilitação comerci
 | AC09 UNKNOWN/quotas | PASS | recuperação em segunda conexão, respostas atrasadas e fencing | homologação nova |
 | AC10 cache/isolamento | PASS | regressões anteriores + resposta tardia não escreve cache | nenhuma |
 | AC11 regressão histórica | PASS | 122 anteriores preservados; integração antiga PASS | homologação nova |
-| AC12 Linux/Windows/browser | PARTIAL | Linux 142 e Chromium PASS | CI + Windows 10/browser novo SHA |
+| AC12 Linux/Windows/browser | PARTIAL | Linux 142 e Chromium PASS | Windows 10/browser novo SHA (CI Linux/Windows já PASS) |
 | AC13 validade/conflito/90% | PASS | importação→revisão→gate e null; testes críticos anteriores | homologação nova |
 | AC14 comparação contextual | PASS | máscaras/contexto preservados; conflito sem rank | nenhuma |
 | AC15 proveniência | PASS | manifesto v2 completo; mutações reseal recusadas; v1 preservado | homologação nova |
@@ -79,3 +79,17 @@ Nenhuma alteração nos módulos anteriores de testes, scoring, Store, runtime/l
 Não atribuir PASS nativo antigo do d663362 ao código novo. Conferir fetch/SHA remoto, destino novo livre e criar worktree detached; venv novo com Python 3.12.15 já disponível; instalar somente o projeto, pip check, três verificadores acima com -I -B -X dev -W always e confirmar ERRORLEVEL após cada execução. Usar somente o servidor descartável --browser-server, Playwright temporário já existente e Chrome do proprietário; coletar logs/hashes/capturas, encerrar fixture, conferir status do novo worktree e diretório principal. Comandos CMD assistidos um por vez, sem PowerShell aberto nem mudanças de política; eventual helper ACL interno permanece o anterior, inalterado.
 
 Conclusão desta etapa depende das evidências reais. Revisão independente posterior e autorização específica LIVE01 continuam obrigatórias; nenhum lançamento comercial é declarado aqui.
+
+## Checkpoint de código e CI
+
+- Correção principal: `d16b3e031b273c66d07b773e5ac7a8d6e4f9c36f`.
+- Código congelado para revalidação nativa: `0973cf5c505c4366449d5bf62400514e9a48fefe` (leitura UTF-8 explícita da fixture histórica).
+- CI do primeiro checkpoint: https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49171362613 — Linux PASS; Windows falhou em um teste novo de manifesto legado porque a codificação padrão alterou os caracteres lidos da fixture. Testes anteriores e integrações passaram. Sem skips para contornar a falha.
+- CI da correção UTF-8: https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49171454565 — Linux e Windows SUCCESS, 142 testes por plataforma, failures=0 errors=0 skips=0 resource_warnings=0; integrações antiga e nova SUCCESS.
+- Detalhes conferidos por API/check annotations e preservados em corrections-001/ci-results.json. Download dos logs completos da Actions foi recusado pelo host results-receiver; as anotações acessíveis e os logs completos locais/execução nativa são evidências distintas, não foram apresentados como um mesmo arquivo bruto.
+
+## Sonda complementar durante a revalidação
+
+No checkpoint 0973cf5, suíte nativa 142/142, integrações e navegador passaram (transcrição fornecida pelo proprietário, resumida em windows-checkpoint-0973cf5.json). Durante o fechamento, uma sonda adicional mostrou que a igualdade Python aceitava `source_value=true` alterado para número `1` em manifesto resselado. A comparação de mapeamentos, aprovação, recomendações e valores passa a usar digest JSON canônico, preservando os tipos JSON, e o subcaso adversarial foi acrescentado ao teste de manifesto existente (total continua 142). Nenhum dado real foi alterado. O checkpoint anterior é mantido como evidência histórica; repetir os verificadores e navegador no novo SHA, sem transferir automaticamente aquele PASS.
+
+O venv criado no CMD ficou na pasta irmã `C:\Users\Mayerikson\ics-pr40-corrections-win.venv`, em vez de .venv interno. O caminho foi diagnosticado e confirmado por sys.executable/venv=True antes da instalação. Esse ambiente novo e exclusivo foi utilizado sem remover/mover pastas e sem alterar os venvs anteriores.

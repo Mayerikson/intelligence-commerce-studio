@@ -130,7 +130,7 @@ def _validate_manifest(store,manifest):
     if not 1<=len(candidates)<=5 or len({c['id'] for c in candidates})!=len(candidates):raise ValueError('research_invalid_candidates')
     selections=sorted(payload[0],key=lambda v:v['id'])
     expected_selections=sorted([dict(id=c['id'],version=c['version'],hash=c['record_hash']) for c in candidates],key=lambda v:v['id'])
-    if selections!=expected_selections:raise ValueError('research_approval_candidate_mismatch')
+    if digest(selections)!=digest(expected_selections):raise ValueError('research_approval_candidate_mismatch')
     b=resolve(store,manifest['brief'])
     if manifest['request_id']!=b['id']:raise ValueError('research_context_mismatch')
     expected_e=set();expected_s=set();evidence_by_id={}
@@ -144,7 +144,7 @@ def _validate_manifest(store,manifest):
     expected_recommendations=[dict(candidate_id=c['id'],indicators=indicators(c,b['brief'],approved_at)) for c in candidates]
     if manifest['schema_version']=='ics.promotion.v1':
         for rec in expected_recommendations:rec['indicators'].pop('effective_values',None)
-    if manifest['recommendations']!=expected_recommendations:raise ValueError('research_recommendation_mismatch')
+    if digest(manifest['recommendations'])!=digest(expected_recommendations):raise ValueError('research_recommendation_mismatch')
     def actual(refs,kind):
         if any(r['kind']!=kind for r in refs):raise ValueError('research_reference_kind_mismatch')
         result={(v['id'],v['version'],v['hash']) for v in refs}
@@ -186,7 +186,7 @@ def _validate_manifest(store,manifest):
             product['historical_segment']!=b['brief']['segment']):raise ValueError('research_product_projection_mismatch')
         for field in ('price','commission_percent','rating','review_count','available','seller','delivery','external_id'):
             expected=obs[field]['value'] if eligible(obs.get(field),approved_at) else None
-            if offer.get(field)!=expected:raise ValueError('research_destination_value_mismatch')
+            if digest(offer.get(field))!=digest(expected):raise ValueError('research_destination_value_mismatch')
     for mapping in mappings:
         c=candidate_by_id[mapping['candidate']['id']]
         if mapping['candidate']!=reference('research_candidate',c):raise ValueError('research_mapping_candidate_mismatch')
@@ -204,7 +204,7 @@ def _validate_manifest(store,manifest):
         if manifest['schema_version']=='ics.promotion.v2':
             expected.update(valid_until=o.get('valid_until'),conflict=o.get('conflict',False),validity_policy=o.get('validity_policy'))
         elif manifest['schema_version']!='ics.promotion.v1':raise ValueError('research_manifest_schema')
-        if mapping!=expected:raise ValueError('research_mapping_mismatch')
+        if digest(mapping)!=digest(expected):raise ValueError('research_mapping_mismatch')
     projections=manifest['projection_map']
     if len(projections)!=len(expected_e) or {digest(p['evidence']) for p in projections}!={digest(reference('research_evidence',e)) for e in evidence_by_id.values()}:
         raise ValueError('research_incomplete_projection_map')

@@ -21,6 +21,6 @@
   "restored_integrity": "ok",
   "sensitive_markers_absent": true,
   "external_network": "blocked by audit hook in every process",
-  "zip_sha256": "b3f681b3604205c7f61b52f7017bccc192185ea36b2542835f2c413732c3a2e0"
+  "zip_sha256": "5e8a14f1fa0e140db458583f447b81f55be80102dc5c6fed273da11f001d11a5"
 }
 ::notice title=Integration summary::PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore

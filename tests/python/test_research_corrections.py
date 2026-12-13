@@ -254,8 +254,10 @@ class ResearchCorrectionsTests(unittest.TestCase):
         def omitted_projection(v):v['projection_map'][0].update(projection_index=None,omitted_from_projection=True)
         def wrong_approval(v):v['approval_payload'][0].pop();v['approval_hash']=digest(v['approval_payload'])
         def wrong_expiry(v):v['field_mapping'][0]['valid_until']='2099-01-01T00:00:00Z'
+        def changed_json_type(v):
+            next(m for m in v['field_mapping'] if m['field']=='available')['source_value']=1
         def duplicate_source(v):v['sources'].append(copy.deepcopy(v['sources'][0]))
-        for mutation in (missing_map,duplicate_map,mapping_ref,wrong_destination,missing_dest,missing_projection,omitted_projection,wrong_approval,wrong_expiry,duplicate_source):
+        for mutation in (missing_map,duplicate_map,mapping_ref,wrong_destination,missing_dest,missing_projection,omitted_projection,wrong_approval,wrong_expiry,changed_json_type,duplicate_source):
             with self.subTest(mutation=mutation.__name__):
                 bad=copy.deepcopy(m);mutation(bad)
                 with self.assertRaises(ValueError):validate_manifest(self.store,seal(bad))
