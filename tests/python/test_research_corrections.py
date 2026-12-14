@@ -19,8 +19,11 @@ from affiliate_automation.studio.research.promotion import promote, validate_man
 from research_fixtures import briefing, material, review
 
 
+from gate_test_support import authorized_settings,synthetic_environment
+
 class ResearchCorrectionsTests(unittest.TestCase):
     def setUp(self):
+        env=synthetic_environment();env.start();self.addCleanup(env.stop)
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.path=Path(self.tmp.name)/'audit.sqlite3'
         self.store=Store(self.path);self.addCleanup(self.store.db.close)
@@ -120,7 +123,7 @@ class ResearchCorrectionsTests(unittest.TestCase):
                     c['observations']=[o for o in c['observations'] if o['field'] in allowed]
                     for o in c['observations']:o.pop('source_index');o['evidence_id']=es[0]['evidence_id']
                 return dict(json=raw,model='fake',usage={})
-        r=Research(Studio(self.store,search=Search(),intelligence=Model()))
+        r=Research(Studio(self.store,settings=authorized_settings(),search=Search(),intelligence=Model()))
         r.request(briefing()|dict(marketplaces=['Amazon']));state=r.run(dict(request_id='REQUEST-TEST'))
         state=r.review(review(state['items'][0]['candidate']))
         self.assertEqual(state['items'][0]['indicators']['fit']['state'],'COMPARABLE')
@@ -144,7 +147,7 @@ class ResearchCorrectionsTests(unittest.TestCase):
                 return packet['sources']
         class Model:
             def complete_json(self,*a,**k):raise AssertionError('Model called after UNKNOWN')
-        r=Research(Studio(store,Settings(cache_enabled=True,research_search_cache_authorized=True),search=Search(),intelligence=Model()))
+        r=Research(Studio(store,authorized_settings(cache_enabled=True,research_search_cache_authorized=True),search=Search(),intelligence=Model()))
         r.request(briefing());state=r.run(dict(request_id='REQUEST-TEST'))
         self.assertEqual(state['run']['status'],'UNKNOWN');self.assertEqual(state['run']['search_calls'],1)
         for kind in ('research_source','research_evidence','research_candidate','research_query_cache'):self.assertEqual(store.list(kind),[])
@@ -163,7 +166,7 @@ class ResearchCorrectionsTests(unittest.TestCase):
         self.r.request(briefing())
         def worker():
             store=Store(path)
-            try:return Research(Studio(store,search=Search(),intelligence=Model())).run(dict(request_id='REQUEST-TEST'))
+            try:return Research(Studio(store,settings=authorized_settings(),search=Search(),intelligence=Model())).run(dict(request_id='REQUEST-TEST'))
             finally:store.db.close()
         with ThreadPoolExecutor(max_workers=1) as pool:
             future=pool.submit(worker)
@@ -190,7 +193,7 @@ class ResearchCorrectionsTests(unittest.TestCase):
                 self.calls+=1
                 run=store.get('research_run','REQUEST-TEST');save(store,'research_run',run['id'],run|dict(status='UNKNOWN'))
                 return dict(json={'candidates':[]},model='fake')
-        model=Model();r=Research(Studio(store,search=Search(),intelligence=model))
+        model=Model();r=Research(Studio(store,settings=authorized_settings(),search=Search(),intelligence=model))
         r.request(briefing()|dict(marketplaces=['Amazon']));state=r.run(dict(request_id='REQUEST-TEST'))
         self.assertEqual(state['run']['status'],'UNKNOWN');self.assertEqual(model.calls,1)
         self.assertEqual(store.list('research_candidate'),[])
@@ -207,7 +210,7 @@ class ResearchCorrectionsTests(unittest.TestCase):
                 run=store.get('research_run','REQUEST-TEST');save(store,'research_run',run['id'],run|dict(status='UNKNOWN'))
                 return self
             def complete_json(self,*a,**k):raise AssertionError('Called after UNKNOWN')
-        r=Research(Studio(store,search=Search(),intelligence=Model()))
+        r=Research(Studio(store,settings=authorized_settings(),search=Search(),intelligence=Model()))
         r.request(briefing()|dict(marketplaces=['Amazon']))
         self.assertEqual(r.run(dict(request_id='REQUEST-TEST'))['run']['status'],'UNKNOWN')
 

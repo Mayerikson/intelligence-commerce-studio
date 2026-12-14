@@ -26,8 +26,11 @@ def product_data():
                 evidence=EVIDENCE,status='approved')
 
 
+from gate_test_support import authorized_settings,synthetic_environment
+
 class StudioTests(unittest.TestCase):
     def setUp(self):
+        env=synthetic_environment();env.start();self.addCleanup(env.stop)
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.path=Path(self.temp.name)/'studio.sqlite3'
@@ -164,7 +167,7 @@ class StudioTests(unittest.TestCase):
         with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':'PRIVATE'}),patch('urllib.request.build_opener') as build:
             build.return_value.open.side_effect=exc
             with self.assertRaises(ProviderBlocked) as raised:
-                OpenRouter(Settings(model='vendor/model:free',external_enabled=True)).complete([])
+                OpenRouter(authorized_settings(model='vendor/model:free')).complete([])
             self.assertNotIn('SENSITIVE',str(raised.exception))
             self.assertTrue(exc.closed)
 
@@ -176,7 +179,7 @@ class StudioTests(unittest.TestCase):
         response.status=200
         with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':'PRIVATE'}),patch('urllib.request.build_opener') as build:
             build.return_value.open.return_value=response
-            result=OpenRouter(Settings(model='vendor/model:free',external_enabled=True)).complete([])
+            result=OpenRouter(authorized_settings(model='vendor/model:free')).complete([])
             sent=json.loads(build.return_value.open.call_args.args[0].data)
             self.assertEqual(sent['provider']['max_price'],{'prompt':0,'completion':0})
             self.assertEqual(result['model'],'vendor/model:free')
@@ -194,7 +197,7 @@ class StudioTests(unittest.TestCase):
         class Model:
             def complete(self,m):
                 return dict(model='mock-only',text='Síntese com lacunas')
-        s=Studio(self.store,search=Search(),intelligence=Model())
+        s=Studio(self.store,settings=authorized_settings(),search=Search(),intelligence=Model())
         r=s.research(dict(query='Pergunta',synthesize=True))
         self.assertEqual(r['provider'],'test-search')
         self.assertEqual(r['model'],'mock-only')
@@ -252,7 +255,7 @@ class StudioTests(unittest.TestCase):
             def complete(self,m):
                 return dict(model='mock',text=json.dumps(dict(queries=['consulta 2','consulta 3','consulta 4'])))
         search=Search()
-        r=Studio(self.store,search=search,intelligence=Model()).research(dict(query='consulta 1',synthesize=True))
+        r=Studio(self.store,settings=authorized_settings(),search=search,intelligence=Model()).research(dict(query='consulta 1',synthesize=True))
         self.assertEqual(search.calls,['consulta 1','consulta 2'])
         self.assertEqual(len(r['results']),1)
         self.assertEqual(len(r['model_runs']),2)

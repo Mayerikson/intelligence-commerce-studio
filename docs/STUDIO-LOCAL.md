@@ -45,7 +45,7 @@ As chaves são lidas somente das variáveis administrativas `ICS_OPENROUTER_KEY`
 
 A ativação futura exige autorização e configuração administrativa explícita. OpenRouter usa o contrato de chat completions, modelo configurável terminado em `:free`, limite de preço de prompt/completion igual a zero, sem fallback pago, até 2.000 tokens por chamada e quota persistente de até 20 requisições por provedor/dia. O padrão é 6 e 1.200 tokens. Falhas consomem reserva para não provocar tentativas ilimitadas. Não há retry automático. A compatibilidade e disponibilidade do modelo gratuito precisam ser verificadas antes de uso. A restrição de preço é uma defesa de requisição, não uma certificação de faturamento de uma conta externa.
 
-A pesquisa usa porta SearchProvider independente. Esta entrega inclui modo manual e adaptador Brave. Brave exige `search_provider` igual a `brave`, `external_enabled` verdadeiro, chave local e `ICS_SEARCH_ZERO_COST_CONFIRMED=1` para afirmar que a conta dispõe de quota gratuita. Sem isso permanece bloqueado. Não se contratou nenhum plano. Os contratos externos foram testados com mocks, sem homologação ao vivo.
+A pesquisa usa porta SearchProvider independente. Esta entrega inclui modo manual e adaptador Brave. Brave exige `search_provider` igual a `brave`, `external_enabled` verdadeiro, `research_external_authorized` verdadeiro, chave local e `ICS_SEARCH_ZERO_COST_CONFIRMED=1` para afirmar que a conta dispõe de quota gratuita. Sem isso permanece bloqueado. Não se contratou nenhum plano. Os contratos externos foram testados com mocks, sem homologação ao vivo.
 
 O MarketIntelligenceAgent pode pedir ao modelo até duas consultas de pesquisa, limitadas e executadas somente pelo provedor configurado, deduplicar URLs e sintetizar resultados com histórico de modelos. Não permite que texto de modelo escolha endpoints, credenciais, publicação ou outras ferramentas. Resultados de busca são evidências não verificadas. A extração e confirmação de produto, vendedor, preço e comissão são manuais nesta versão. Não há coletor automático completo de marketplaces. A IA não atribui notas comerciais sem revisão humana.
 
@@ -133,3 +133,10 @@ Contingência Importar material autorizado aceita JSON público/licenciado com s
 Na tabela do catálogo, pontuação comercial histórica não equivale à adequação/monetização calculada em Pesquisa. Oferta recém-promovida sem critérios commercial-v1 pode exibir dados insuficientes mesmo com adequação de pesquisa revisada. Isso preserva as rubricas e não transfere nota automaticamente. Link/conteúdo/campanha mantêm suas revisões independentes.
 
 [ADR-006](architecture-decisions/ADR-006-research-evidence-001.md) e [validação reproduzível](validation/RESEARCH-EVIDENCE-001.md) documentam limites e evidências Windows/Linux.
+
+
+## GATE-HARDENING-001 — permissões separadas e fechadas
+
+A política central do Studio protege agente legado, pesquisa estruturada, geração de conteúdo e chamadas diretas aos adaptadores. `inference_external_authorized=false` e `inference_cache_authorized=false` são novos defaults. `external_enabled=true` isolado não autoriza IA. Inferência também exige chave, modelo vendor/ID:free, finalidade/limites válidos e preço máximo zero sem fallback pago. Não ativar esses campos sem autorização LIVE01 separada e verificação de custo/termos.
+
+Cache público de inferência requer cache_enabled E inference_cache_authorized, somente em pesquisa/análise pública; conteúdo não usa cache público. Busca conserva cache_enabled E research_search_cache_authorized. Permissão de cache não habilita transporte. Operações com configuração incompleta são bloqueadas antes de quota/Ledger; rascunho/importação manual continuam disponíveis. Nenhuma configuração operacional é migrada automaticamente. Veja [matriz e rollback](validation/GATE-HARDENING-001.md).

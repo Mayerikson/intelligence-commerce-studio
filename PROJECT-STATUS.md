@@ -1,5 +1,10 @@
 # Project Status
 
+## GATE-HARDENING-001 — checkpoint em 14/12/2026
+
+Branch própria fix/gate-hardening-001 sobre main ad230e6, em worktree exclusivo. Gates centralizados para busca/inferência/cache/manual, 142 testes preservados +19 novos (161), ensaios integrados/browsers offline locais PASS. CI/PR Draft em preparação; sem aceite antecipado, merge, credenciais ou ativação real. Estado atual: [relatório](docs/validation/GATE-HARDENING-001.md). LIVE01 e revisão independente NOT_RUN. Os registros anteriores abaixo são históricos.
+
+
 ## Research & Evidence 001 — PR #40 Draft, IN REVIEW
 
 Implementação autorizada sobre #39 4a1b0ef; código validado d663362. Fluxo offline estruturado até aprovação/catálogo, indicadores independentes, evidências/manifestações e regressões preservados. 122/122 testes (94 anteriores +28 novos) em Linux, Windows CI e Windows 10 real; ensaios HTTP novo/anterior, restart/restore e browser novo passaram, com evidências do operador separadas da CI. Ver [matriz](docs/validation/RESEARCH-EVIDENCE-001.md). LIVE01 NÃO EXECUTADO, fontes/contas reais fechadas. Parecer técnico offline PASS, aceite/merge humanos pendentes; sem resultado comercial verificado.

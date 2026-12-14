@@ -14,6 +14,7 @@ from .providers import (Settings, MARKETPLACES, ManualSearch, BraveSearch,
                         OpenRouter, marketplace_url, https, ProviderBlocked)
 from .scoring import commercial_score, segment
 from .store import Store, now, digest
+from .policy import AuthorizationPolicy
 
 CHANNELS=('Instagram','Facebook','TikTok','YouTube','WhatsApp')
 PARTNERS=('parceira-1','parceira-2')
@@ -225,6 +226,7 @@ class Studio:
         ai_limitation=None
         if d.get('use_ai') is True:
             try:
+                AuthorizationPolicy(self.settings).require_inference('content_generation')
                 intelligence=self.intelligence.for_purpose('content_generation') if hasattr(self.intelligence,'for_purpose') else self.intelligence
                 if not getattr(intelligence,'manages_quota',False):
                     self.store.reserve('openrouter',self.settings.max_requests)

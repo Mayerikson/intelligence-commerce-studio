@@ -1,5 +1,10 @@
 # HANDOFF — Intelligence Commerce Studio
 
+## GATE-HARDENING-001 — checkpoint em 14/12/2026
+
+Branch própria fix/gate-hardening-001 sobre main ad230e6, em worktree exclusivo. Gates centralizados para busca/inferência/cache/manual, 142 testes preservados +19 novos (161), ensaios integrados/browsers offline locais PASS. CI/PR Draft em preparação; sem aceite antecipado, merge, credenciais ou ativação real. Estado atual: [relatório](docs/validation/GATE-HARDENING-001.md). LIVE01 e revisão independente NOT_RUN. Os registros anteriores abaixo são históricos.
+
+
 ## Fechamento Research & Evidence 001 — offline PASS / PR #40 IN REVIEW
 
 Código congelado d663362c7c4bc26d7f166504e04737d515c04bb4. CI 49166284989 SUCCESS: 122 testes em Ubuntu/Windows, ensaios anterior/novo PASS. Linux local 122/122, dois ensaios e Chromium novo/legado PASS. Windows 10.0.19045.6466, Python 3.12.15: proprietário executou em novo worktree detached, 122 testes em 31,715 s e ambos ensaios PASS, todos exit 0; Chrome/Playwright 1.62.1 novo PASS, exit 0. Hashes nativos das três capturas registrados como fornecidos pelo operador; arquivos nativos não foram baixados. Novo worktree terminou limpo, main local documental/patch e worktrees anteriores preservados. Servidor de teste 8767 encerrado normalmente. Não confundir esses resultados com pesquisa real: LIVE01 NOT_RUN, providers operacionais desativados.

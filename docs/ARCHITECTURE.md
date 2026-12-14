@@ -84,3 +84,8 @@ Stack/runtime; banco e armazenamento de mídia; workflow/filas; provedores de IA
 - `OpenPostDraftPublisher` usa a API documentada para criar `Publication` em rascunho; não implementa schedule/publish. O registro humano de aprovação precisa corresponder ao SHA-256 do conteúdo e ao destino exato.
 - Logs estruturados e auditoria JSONL são separados e redigem credenciais. `Dockerfile` executa uma tarefa CLI finita e não cria serviço/daemon/microserviço; não há deploy nesta mudança.
 - Análise de sentimento, experimentação A/B, armazenamento persistente, API/UI ICS e clientes oficiais adicionais são pontos de extensão futuros, não capacidades implementadas.
+
+
+## GATE-HARDENING-001 — autorização antes de orçamento/transporte
+
+studio.policy.AuthorizationPolicy unifica os gates nos ingressos e adaptadores. Pesquisa, inferência, cache de busca, cache de inferência e material manual são permissões distintas. Defaults permanecem false; novas autorizações de inferência/cache não são inferidas de external_enabled. Configuração bloqueada não abre Ledger nem reserva quota; incerteza depois do despacho conserva reservas/UNKNOWN. Sem mudança no schema, scoring ou história comercial. A biblioteca LLM permanece independente do domínio; o Studio usa sua fachada protegida. ADR-007 e docs/validation/GATE-HARDENING-001.md registram contratos, limites e regressões.

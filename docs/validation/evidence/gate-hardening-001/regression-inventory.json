@@ -1,0 +1,28 @@
+{
+  "existing_tests": 142,
+  "new_tests": 19,
+  "total_tests": 161,
+  "removed_tests": [],
+  "original_assertion_changes": [],
+  "new_test_ids": [
+    "test_gate_hardening.GateHardeningTests.test_authorized_positive_adapters_keep_zero_price_contract_without_real_network",
+    "test_gate_hardening.GateHardeningTests.test_blocked_facade_does_not_recover_or_mutate_existing_ledger_quota_or_history",
+    "test_gate_hardening.GateHardeningTests.test_brave_direct_and_legacy_agent_require_every_gate_before_quota",
+    "test_gate_hardening.GateHardeningTests.test_disabled_cache_is_not_even_read_for_existing_search_entries",
+    "test_gate_hardening.GateHardeningTests.test_generation_blocks_inference_before_quota_and_preserves_manual_draft",
+    "test_gate_hardening.GateHardeningTests.test_http_routes_cannot_override_settings_with_request_data",
+    "test_gate_hardening.GateHardeningTests.test_inference_public_cache_requires_both_opt_ins_for_reads_and_writes",
+    "test_gate_hardening.GateHardeningTests.test_injected_ports_names_and_manages_quota_do_not_bypass_gates",
+    "test_gate_hardening.GateHardeningTests.test_manual_import_remains_available_without_any_external_authorization",
+    "test_gate_hardening.GateHardeningTests.test_new_permissions_are_strict_false_and_old_json_remains_fail_closed",
+    "test_gate_hardening.GateHardeningTests.test_openrouter_all_facades_block_before_ledger_for_each_missing_gate",
+    "test_gate_hardening.GateHardeningTests.test_policy_distinguishes_permissions_and_cache_never_grants_transport",
+    "test_gate_hardening.GateHardeningTests.test_preexisting_inference_cache_not_read_or_modified_without_double_opt_in",
+    "test_gate_hardening.GateHardeningTests.test_provider_purpose_factory_is_not_invoked_before_authorization",
+    "test_gate_hardening.GateHardeningTests.test_search_cache_requires_both_opt_ins_without_cache_granting_transport",
+    "test_gate_hardening.GateHardeningTests.test_search_can_be_authorized_while_inference_is_blocked",
+    "test_gate_hardening.GateHardeningTests.test_structured_run_preflights_all_configuration_before_search_quota",
+    "test_gate_hardening.GateHardeningTests.test_unauthorized_purpose_cannot_bypass_openrouter",
+    "test_gate_hardening.GateHardeningTests.test_unknown_after_authorized_dispatch_is_preserved_and_not_refunded"
+  ]
+}
