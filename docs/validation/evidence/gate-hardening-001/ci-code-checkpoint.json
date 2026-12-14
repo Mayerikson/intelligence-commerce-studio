@@ -1,0 +1,204 @@
+[
+  {
+    "id": 49199857856,
+    "name": "MVP complete offline homologation",
+    "head_sha": "be9d8c7bfdee40cd0b73543a04a920099ffe323b",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49199857856",
+    "jobs": [
+      {
+        "name": "Complete baseline and integration / ubuntu-latest",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete suite without platform exclusions",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cross-process commercial runtime restart backup and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Research discovery review promotion restart and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ],
+        "annotations": [
+          {
+            "title": "Research integration",
+            "message": "PASS HTTP discovery to catalog, runtime ledger, restart and separate restore"
+          },
+          {
+            "title": "Integration summary",
+            "message": "PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore"
+          },
+          {
+            "title": "Regression summary",
+            "message": "RESULT tests=161 failures=0 errors=0 skips=0 resource_warnings=0"
+          }
+        ]
+      },
+      {
+        "name": "Complete baseline and integration / windows-latest",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete suite without platform exclusions",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cross-process commercial runtime restart backup and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Research discovery review promotion restart and restore",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ],
+        "annotations": [
+          {
+            "title": "Research integration",
+            "message": "PASS HTTP discovery to catalog, runtime ledger, restart and separate restore"
+          },
+          {
+            "title": "Integration summary",
+            "message": "PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore"
+          },
+          {
+            "title": "Regression summary",
+            "message": "RESULT tests=161 failures=0 errors=0 skips=0 resource_warnings=0"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 49199857905,
+    "name": "Market Intelligence Pilot offline",
+    "head_sha": "be9d8c7bfdee40cd0b73543a04a920099ffe323b",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49199857905",
+    "jobs": [
+      {
+        "name": "Studio / windows-latest / Python 3.12",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Test new local workflow on both systems and full baseline on Linux",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ],
+        "annotations": []
+      },
+      {
+        "name": "Studio / ubuntu-latest / Python 3.12",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Test new local workflow on both systems and full baseline on Linux",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ],
+        "annotations": []
+      }
+    ]
+  }
+]

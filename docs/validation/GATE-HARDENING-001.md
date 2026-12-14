@@ -1,6 +1,6 @@
 # GATE-HARDENING-001 — autorização externa centralizada
 
-Data: 14/12/2026. **Checkpoint local validado; CI e PR Draft em preparação.** Revisão independente e LIVE01: NOT_RUN. Não se homologa integração comercial ou gratuidade de contas/modelos reais nesta entrega.
+Data: 14/12/2026. **PASS técnico offline dos gates; PR #44 permanece Draft, sem merge.** Auditoria e implementação realizadas pelo mesmo agente. Revisão independente e LIVE01: NOT_RUN. Não se homologa integração comercial ou gratuidade de contas/modelos reais nesta entrega.
 
 ## Base, isolamento e achados
 
@@ -46,16 +46,16 @@ Limite de escopo: esta política protege todos os caminhos de produto identifica
 
 ## Matriz AC01–AC08
 
-| Critério | Estado | Evidência | Pendência |
+| Critério | Estado | Evidência | Pendência/limitação |
 |---|---|---|---|
-| AC01 política central | PASS local | policy.py; operações/cache separados; bools estritos e defaults false | CI |
-| AC02 agente/Brave | PASS local | casos de cada gate, porta injetada e factory | CI |
-| AC03 OpenRouter | PASS local | texto/JSON/finalidades/com e sem Store; preço zero sem fallback | CI |
-| AC04 bloqueio antecipado | PASS local | dump idêntico, Ledger não aberto e quotas zero; UNKNOWN pós-despacho conservado | CI |
-| AC05 adversariais | PASS local | 19 novos testes, matrizes por subcaso e sondas antes/depois | CI |
-| AC06 regressão | PARTIAL | 142 anteriores +19 =161 PASS, duas integrações e dois browsers Linux | Windows CI |
-| AC07 integridade | PASS local | sem migração/reset/alteração de dados; testes de dump, história e quota consumida | revisão do diff |
-| AC08 entrega | PARTIAL | relatório, rollback, manifestos e branch independente | PR Draft/CI |
+| AC01 política central | PASS | policy.py; operações/cache separados; bools estritos e defaults false | nenhuma no escopo offline |
+| AC02 agente/Brave | PASS | casos de cada gate, porta injetada e factory | nenhuma no escopo offline |
+| AC03 OpenRouter | PASS | texto/JSON/finalidades/com e sem Store; preço zero sem fallback | nenhuma no escopo offline |
+| AC04 bloqueio antecipado | PASS | dump idêntico, Ledger não aberto e quotas zero; UNKNOWN pós-despacho conservado | nenhuma no escopo offline |
+| AC05 adversariais | PASS | 19 novos testes, matrizes por subcaso e sondas antes/depois | nenhuma no escopo offline |
+| AC06 regressão | PASS | 142 anteriores +19 =161 PASS em Linux e Windows CI; duas integrações nas duas plataformas e dois browsers Linux | Windows 10 real NOT_RUN; não exigido como execução nativa nos AC desta etapa |
+| AC07 integridade | PASS | sem migração/reset/alteração de dados; testes de dump, história e quota consumida | revisão independente separada |
+| AC08 entrega | PASS | relatório, rollback, manifestos e branch independente | revisão independente separada |
 
 ## Regressões e configuração de testes
 
@@ -73,7 +73,7 @@ python -I -B -X dev -W always tools/verify_research_integration.py
 
 Ensaios Chromium headless: verify_studio_browser.cjs e verify_research_browser.cjs, em bancos/servidores/TMPDIR novos. Fluxo antigo inclui catálogo, oferta, conteúdo, campanha e ZIP; uma resposta HTTP 400 esperada no teste de duplicação, zero pageerrors/erros inesperados. Fluxo novo inclui promoção, indicadores, rejeição/reload e móvel 390×844; zero pageerrors/console errors. Nenhum perfil pessoal ou conta real usado. Servidores descartáveis encerrados.
 
-Windows 10 real nesta PR: NOT_RUN (sem acesso conectado). Windows CI hospedado será registrado separadamente; não transferir automaticamente a homologação nativa anterior da main para este código. Isso não é prova de acesso/gratuidade de provedores reais. Revisão independente continua NOT_RUN.
+Windows 10 real nesta PR: NOT_RUN (sem acesso conectado). Windows CI hospedado passou em Python 3.12, registrado separadamente; não transferir automaticamente a homologação nativa anterior da main para este código. Isso não é prova de acesso/gratuidade de provedores reais. Revisão independente continua NOT_RUN.
 
 ## Arquivos e integridade
 
@@ -94,4 +94,16 @@ Evidências em `docs/validation/evidence/gate-hardening-001/`, com SHA256SUMS e 
 4. Usar --db apontando para cópia de backup em arquivo novo, nunca restaurar por cima do banco existente. Conferir integrity_check/foreign_key_check e histórico antes de qualquer decisão operacional. Não zerar quotas nem excluir cache/claims/ledger para obter sucesso.
 5. Alternativa preferível: manter o código corrigido com configuração fechada até revisão; a volta à versão anterior reintroduz lacunas e não constitui solução de autorização. Qualquer revert na branch deve ser explícito/revisado e preservar os registros; nenhum merge em main é autorizado aqui.
 
-Conclusão técnica final depende da CI do SHA de código e do registro da PR. Não autoriza LIVE01 nem integrações reais.
+Conclusão técnica: AC01–AC08 PASS no escopo offline verificado. Nenhum bloqueio conhecido nos caminhos de produto inventariados. Isso não é revisão independente, aceite comercial ou autorização LIVE01.
+
+## Checkpoint publicado e CI
+
+- PR Draft independente: https://github.com/Mayerikson/intelligence-commerce-studio/pull/44, base main ad230e630cbe7acea7b59cdeb36fec0b3ed2c8dd.
+- Commit de código: `be9d8c7bfdee40cd0b73543a04a920099ffe323b`.
+- Homologação completa: https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49199857856 — SUCCESS; Ubuntu e Windows, cada um com 161 testes, failures=0 errors=0 skips=0 resource_warnings=0; integração antiga e nova SUCCESS.
+- Workflow Studio: https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49199857905 — SUCCESS em Ubuntu/Windows Python 3.12. Quatro checks verdes no SHA de código.
+- Resultados consultados por API e check annotations, preservados em ci-code-checkpoint.json. Logs completos locais e capturas pertencem ao código desse checkpoint; head documental posterior não modifica src/tests/tools/workflows.
+- Git status do worktree de código estava limpo após o commit; fechamento documental adiciona somente relatório/evidências. O estado final deve ser conferido novamente no head publicado.
+- Comparação dos outros quatro worktrees com preservation-snapshot.json: mesmos heads, status e SHA-256 do diff; main remota permaneceu ad230e6. Alterações já existentes no worktree anterior foram preservadas.
+
+Pendências fora da implementação deste gate: revisão independente, eventual execução nativa Windows 10 do proprietário (NOT_RUN nesta PR), autorização LIVE01 específica e elegibilidade/termos/gratuidade reais. Não se executarão integrações ou publicação a partir deste parecer.

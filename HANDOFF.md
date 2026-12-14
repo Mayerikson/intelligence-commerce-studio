@@ -2,7 +2,7 @@
 
 ## GATE-HARDENING-001 — checkpoint em 14/12/2026
 
-Branch própria fix/gate-hardening-001 sobre main ad230e6, em worktree exclusivo. Gates centralizados para busca/inferência/cache/manual, 142 testes preservados +19 novos (161), ensaios integrados/browsers offline locais PASS. CI/PR Draft em preparação; sem aceite antecipado, merge, credenciais ou ativação real. Estado atual: [relatório](docs/validation/GATE-HARDENING-001.md). LIVE01 e revisão independente NOT_RUN. Os registros anteriores abaixo são históricos.
+Branch própria fix/gate-hardening-001 sobre main ad230e6, em worktree exclusivo. Gates centralizados para busca/inferência/cache/manual, 142 testes preservados +19 novos (161), ensaios integrados/browsers offline locais PASS. PR #44 Draft; código be9d8c7. CI Ubuntu/Windows Python 3.12 SUCCESS (homologação completa 49199857856:161/161 em cada plataforma; Studio 49199857905). Sem merge, credenciais ou ativação real; revisão independente pendente. Estado atual: [relatório](docs/validation/GATE-HARDENING-001.md). LIVE01 e revisão independente NOT_RUN. Os registros anteriores abaixo são históricos.
 
 
 ## Fechamento Research & Evidence 001 — offline PASS / PR #40 IN REVIEW

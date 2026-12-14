@@ -26,5 +26,9 @@
   "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
   "native_windows_10": "NOT_RUN",
   "independent_review": "NOT_RUN",
-  "live01": "NOT_RUN"
+  "live01": "NOT_RUN",
+  "code_sha": "be9d8c7bfdee40cd0b73543a04a920099ffe323b",
+  "ci_full_run": 49199857856,
+  "ci_studio_run": 49199857905,
+  "ci": "SUCCESS"
 }
