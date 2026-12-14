@@ -1,0 +1,110 @@
+[
+  {
+    "id": "streamlit-cloud",
+    "url": "https://docs.streamlit.io/deploy/streamlit-community-cloud",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "streamlit-auth",
+    "url": "https://docs.streamlit.io/develop/concepts/connections/authentication",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "streamlit-sharing",
+    "url": "https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app/share-your-app",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "streamlit-secrets",
+    "url": "https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "postgres-isolation",
+    "url": "https://www.postgresql.org/docs/current/transaction-iso.html",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "neon-pricing",
+    "url": "https://neon.com/pricing",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "supabase-pricing",
+    "url": "https://supabase.com/pricing",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "amazon-creators",
+    "url": "https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "amazon-br-terms",
+    "url": "https://associados.amazon.com.br/help/operating/agreement",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "ml-auth",
+    "url": "https://developers.mercadolivre.com.br/pt_br/autenticacao-e-autorizacao",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "ml-items",
+    "url": "https://developers.mercadolivre.com.br/pt_br/itens-e-buscas",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "brave-pricing",
+    "url": "https://brave.com/search/api/",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "openrouter-free",
+    "url": "https://openrouter.ai/docs/guides/routing/model-variants/free",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "openrouter-limits",
+    "url": "https://openrouter.ai/docs/api-reference/limits",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "github-actions-limits",
+    "url": "https://docs.github.com/en/actions/reference/limits",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "github-actions-schedule",
+    "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "github-actions-secrets",
+    "url": "https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  },
+  {
+    "id": "telegram-faq",
+    "url": "https://core.telegram.org/bots/faq",
+    "status": "UNAVAILABLE",
+    "error": "URLError"
+  }
+]

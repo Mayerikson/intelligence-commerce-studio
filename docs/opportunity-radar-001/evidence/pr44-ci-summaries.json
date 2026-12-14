@@ -1,0 +1,38 @@
+[
+  {
+    "check": "Complete baseline and integration / ubuntu-latest",
+    "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+    "title": "Research integration",
+    "message": "PASS HTTP discovery to catalog, runtime ledger, restart and separate restore"
+  },
+  {
+    "check": "Complete baseline and integration / ubuntu-latest",
+    "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+    "title": "Integration summary",
+    "message": "PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore"
+  },
+  {
+    "check": "Complete baseline and integration / ubuntu-latest",
+    "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+    "title": "Regression summary",
+    "message": "RESULT tests=161 failures=0 errors=0 skips=0 resource_warnings=0"
+  },
+  {
+    "check": "Complete baseline and integration / windows-latest",
+    "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+    "title": "Research integration",
+    "message": "PASS HTTP discovery to catalog, runtime ledger, restart and separate restore"
+  },
+  {
+    "check": "Complete baseline and integration / windows-latest",
+    "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+    "title": "Integration summary",
+    "message": "PASS HTTP commercial, simulated runtime, restart, quota/cache, backup and separate restore"
+  },
+  {
+    "check": "Complete baseline and integration / windows-latest",
+    "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+    "title": "Regression summary",
+    "message": "RESULT tests=161 failures=0 errors=0 skips=0 resource_warnings=0"
+  }
+]

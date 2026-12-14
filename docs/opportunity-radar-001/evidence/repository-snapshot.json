@@ -1,0 +1,53 @@
+{
+  "observed_at": "2026-12-14T03:16:22.225841+00:00",
+  "main_sha": "ad230e630cbe7acea7b59cdeb36fec0b3ed2c8dd",
+  "documentation_base_sha": "ad230e630cbe7acea7b59cdeb36fec0b3ed2c8dd",
+  "issue": {
+    "number": 45,
+    "title": "ICS-OPPORTUNITY-RADAR-001: internal multicategory launch MVP",
+    "state": "open",
+    "body": "## Objetivo\n\nPlanejar e entregar o MVP econômico do Intelligence Commerce Studio (ICS) como ferramenta de uso interno, preservando o backend Python homologado e o trabalho existente de Research & Evidence e GATE-HARDENING-001.\n\nEsta issue registra escopo e coordenação. NÃO autoriza implementação, ativação de provedores, publicação, despesas ou merge. A implementação deverá ocorrer em PR própria, após a decisão de governança da PR #44 e aprovação explícita do proprietário do prompt de execução.\n\n## Decisões confirmadas\n\n- Público: uso interno, operador único (single-operator).\n- Interface: Streamlit Community Cloud.\n- Radar: multicategoria, beleza como prioridade inicial.\n- Alertas: ambos — central no dashboard e Telegram.\n- Persistência cloud pretendida: PostgreSQL.\n- Persistência local/testes: preservar SQLite e o Store atual.\n- Backend Python homologado: preservar; a UI consome serviços existentes, sem duplicar regras de negócio.\n- Orçamento incremental obrigatório: R$ 0. Não contratar serviços, planos ou APIs pagos. Fontes externas exigem acesso autorizado, termos compatíveis e custo zero comprovado.\n- Evolução futura: permitir operação local e eventual mudança de hospedagem sem reescrever o domínio.\n\n## Escopo funcional do MVP\n\n1. Dashboard Streamlit com visão geral operacional, navegação simples e indicadores derivados apenas de dados persistidos. Dados ausentes devem aparecer como desconhecidos, nunca inventados.\n2. Opportunity Radar para candidatos multicategoria, com beleza priorizada, filtros por categoria, marketplace, preço, comissão, estado da oferta e atualização. Reutilizar rubricas existentes; não criar pontuação comercial paralela sem decisão documentada.\n3. Produtos, ofertas e evidências: reutilizar catálogo, Research & Evidence, proveniência, revisão e aprovação humana. Distinguir busca não verificada, evidência revisada e oferta aprovada. Manter importação manual CSV/JSON autorizada como contingência.\n4. Fontes de dados: inventariar primeiro integrações e contratos existentes. Priorizar APIs oficiais de marketplaces/programas de afiliados e fontes públicas autorizadas. Documentar autorização, termos, campos, limites, custo, atualização e evidências por fonte. Não presumir API gratuita ou acesso comercial disponível. Proibidos scraping que viole termos, bypass de proteção e dados inventados. IA organiza evidências, mas não é fonte de verdade para preço, estoque, comissão ou vendas.\n5. Alertas: dashboard e Telegram, idempotentes após reinício. Regras auditáveis; não alertar como fato quando houver dados incompletos. Telegram permanece desativado até configuração administrativa explícita, secrets e teste autorizado.\n6. Histórico: preservar revisões, proveniência, decisões humanas, rejeições e eventos existentes; garantir durabilidade após reinício.\n\n## Arquitetura e persistência\n\n- Streamlit é camada de apresentação; regras de domínio permanecem no backend.\n- Reutilizar serviços/fachadas Python existentes.\n- Mapear Store/SQLite, transações, backups, quotas, ledger e histórico antes de propor abstrações.\n- PostgreSQL é o destino cloud pretendido, mas exige adapter/migrations e testes de contrato. Não substituir SQLite nem executar migração destrutiva.\n- Confirmar compatibilidade com Streamlit Community Cloud e disponibilidade/custo zero do PostgreSQL antes de escolher fornecedor. Streamlit não deve ser tratado como banco persistente.\n- Segredos fora do Git; nunca versionar .env, tokens ou dados operacionais.\n- Execução programada não pode depender de sessão Streamlit aberta. Avaliar agendador gratuito e limites reais antes de prometer periodicidade.\n- Preservar os gates do ADR-007/GATE-HARDENING-001. Nenhum caminho novo de pesquisa, inferência, cache, importação ou alerta pode contorná-los.\n\n## Fora do escopo\n\n- SaaS, multiusuário, billing e gestão de clientes.\n- Publicação automática de campanhas/conteúdo, compras ou transações.\n- Scraping indiscriminado ou APIs pagas.\n- Microserviços e reescrita do backend.\n- Integração com Biblr ou alteração de seus arquivos.\n- Garantia de cobertura de todos os marketplaces/categorias no primeiro lançamento.\n\n## Sequência e dependências\n\n1. Resolver governança da PR #44: revisão independente real ou registrar explicitamente a limitação/decisão do proprietário. Não declarar revisão independente fictícia.\n2. Inspecionar a main atualizada e os módulos existentes; produzir matriz de preservação e ADR-008 — Opportunity Radar Launch Architecture.\n3. Aprovar o plano e o prompt do Codex antes de qualquer implementação.\n4. Implementar em branch/worktree isolado e PR própria, sem alterar PR #44.\n5. Validar regressões, contratos SQLite/PostgreSQL, transação, concorrência, rollback, restauração, UI e alertas.\n6. Homologar ao menos uma fonte real autorizada em LIVE01 separadamente. Mocks/offline não contam como validação comercial.\n7. Implantar somente após verificar secrets, persistência, restrição de acesso e custo zero.\n\n## Critérios de aceite\n\n- [ ] Streamlit inicia e navega sem duplicar lógica de negócio.\n- [ ] Aplicação restrita ao operador; dados internos não ficam publicamente expostos.\n- [ ] Catálogo, ofertas, pesquisa, evidências, revisão e histórico reutilizam o backend.\n- [ ] Beleza tem prioridade e outras categorias continuam suportadas.\n- [ ] Dados sem evidência suficiente permanecem UNKNOWN/insuficientes.\n- [ ] SQLite continua funcional localmente; testes existentes são preservados.\n- [ ] PostgreSQL adapter/migrations passam testes de contrato, transação, concorrência, rollback e restauração antes do uso cloud.\n- [ ] Nenhuma credencial é commitada.\n- [ ] Alertas dashboard + Telegram são idempotentes e fechados até configuração autorizada.\n- [ ] Fontes reais têm autorização, termos, limites e custo documentados; ao menos uma passa LIVE01 antes de declarar o Radar real operacional.\n- [ ] CI e regressões passam; evidências e SHA-256 são preservados.\n- [ ] Nenhuma despesa, ativação externa ou publicação ocorre sem autorização explícita.\n- [ ] Relatório final separa PASS offline, CI, homologação nativa e LIVE01.\n\n## Meta de execução\n\nReferência inicial: 18 horas (3 dias de 6 horas) para escopo estrito. É estimativa, não garantia. PostgreSQL gratuito, limites do Streamlit Community Cloud e disponibilidade de fontes reais podem exigir reduzir escopo ou estender prazo. Se LIVE01 não puder ser concluído sem custo, entregar fluxo manual e manter integração real explicitamente pendente.\n\n## Entregáveis\n\n- ADR-008 — Opportunity Radar Launch Architecture.\n- Matriz de preservação do backend e mapa dos serviços existentes.\n- Dashboard Streamlit integrado.\n- Radar multicategoria com beleza prioritária.\n- Persistência local SQLite e PostgreSQL cloud testado.\n- Alertas no dashboard e Telegram.\n- Testes, relatório de homologação, rollback e evidências.\n- PR de implementação separada, sem merge automático.\n\n## Governança e segurança\n\nPR #44 permanece separada. Não reescrever branches, alterar dados operacionais, quotas, ledger ou credenciais, desativar gates do ADR-007, declarar LIVE01 com mocks ou fazer merge sem autorização do proprietário.",
+    "html_url": "https://github.com/Mayerikson/intelligence-commerce-studio/issues/45"
+  },
+  "pr44": {
+    "number": 44,
+    "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+    "base_sha": "ad230e630cbe7acea7b59cdeb36fec0b3ed2c8dd",
+    "draft": true,
+    "state": "open",
+    "body_sha256": "78f0f943ce700bdaa5ce27e41f4c56f06d42a0f4ce9f445ce934d331d60c744b",
+    "review_count": 0,
+    "reviews": [],
+    "checks": [
+      {
+        "name": "Studio / ubuntu-latest / Python 3.12",
+        "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+        "conclusion": "success",
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49200324540/job/151356149304"
+      },
+      {
+        "name": "Complete baseline and integration / ubuntu-latest",
+        "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+        "conclusion": "success",
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49200324511/job/151356149271"
+      },
+      {
+        "name": "Studio / windows-latest / Python 3.12",
+        "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+        "conclusion": "success",
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49200324540/job/151356149097"
+      },
+      {
+        "name": "Complete baseline and integration / windows-latest",
+        "head_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+        "conclusion": "success",
+        "url": "https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49200324511/job/151356148960"
+      }
+    ]
+  },
+  "implementation": "NOT_STARTED",
+  "live01": "NOT_RUN",
+  "telegram": "NOT_ACTIVATED",
+  "postgres_provider": "NOT_SELECTED",
+  "postgres_migration": "NOT_STARTED"
+}

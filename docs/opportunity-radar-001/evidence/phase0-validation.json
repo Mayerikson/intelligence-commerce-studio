@@ -1,0 +1,34 @@
+{
+  "observed_at": "2026-12-14T03:19:29.595547+00:00",
+  "phase": "DOCUMENTATION_ONLY",
+  "main_sha": "ad230e630cbe7acea7b59cdeb36fec0b3ed2c8dd",
+  "pr44_sha": "336fe2636bc3d5404c9a94abb45923f8083af5c6",
+  "required_documents": [
+    "docs/architecture-decisions/ADR-008-opportunity-radar-launch-architecture.md",
+    "docs/opportunity-radar-001/BACKEND-PRESERVATION-MATRIX.md",
+    "docs/opportunity-radar-001/DATA-SOURCE-MATRIX.md",
+    "docs/opportunity-radar-001/IMPLEMENTATION-PLAN.md",
+    "docs/opportunity-radar-001/ACCEPTANCE-CRITERIA.md",
+    "docs/opportunity-radar-001/RISK-REGISTER.md"
+  ],
+  "local_link_errors": [],
+  "implementation_hours": {
+    "day1": 6,
+    "day2": 6,
+    "day3": 6,
+    "total": 18,
+    "additional_min": 34,
+    "additional_max": 58,
+    "full_min": 52,
+    "full_max": 76
+  },
+  "protected_main_files_verified": true,
+  "other_worktrees_preserved": true,
+  "runtime_tests_locally": "NOT_RUN_DOC_ONLY",
+  "postgres_provider": "NOT_SELECTED",
+  "postgres_migration": "NOT_STARTED",
+  "streamlit_dashboard": "NOT_IMPLEMENTED",
+  "telegram": "NOT_ACTIVATED",
+  "live01": "NOT_RUN",
+  "owner_approval": "PENDING"
+}
