@@ -85,6 +85,82 @@ class AuthorizedCsvImportTests(unittest.TestCase):
                 self.assertEqual(stored['evidence'][0]['fact'], original['evidence_fact'])
                 self.assertEqual(len(self.store.history('product', 'CSV-P1')), 1)
 
+    def test_partial_reimport_preserves_omitted_optional_fields_and_history(self):
+        original_evidence = [{
+            'url': 'https://www.amazon.com.br/dp/CSV-P1',
+            'observed_at': '2026-12-12T10:00:00Z',
+            'fact': 'Fato original',
+            'limitation': 'Limitação original',
+        }]
+        self.studio.product({
+            'id': 'CSV-P1',
+            'name': 'Produto importado',
+            'category': 'Beleza e cuidados pessoais',
+            'audience': 'Público persistido',
+            'historical_segment': 'A',
+            'legacy_status': 'legacy-reviewed',
+            'evidence': original_evidence,
+            'image': 'https://images.example.com/product.png',
+            'status': 'candidate',
+        })
+        before = self.store.get('product', 'CSV-P1')
+        history_before = self.store.history('product', 'CSV-P1')
+
+        # Required identity fields and the historical segment match; optional
+        # fields are deliberately absent and must not be reset to defaults.
+        partial = {
+            'id': 'CSV-P1',
+            'name': 'Produto importado',
+            'category': 'Beleza e cuidados pessoais',
+            'historical_segment': 'A',
+        }
+        result = self.studio.import_products({'rows': [partial]})
+        after = self.store.get('product', 'CSV-P1')
+
+        self.assertEqual(result['imported'], 1)
+        self.assertEqual(after, before)
+        self.assertEqual(self.store.history('product', 'CSV-P1'), history_before)
+
+    def test_explicit_empty_optional_values_still_conflict_instead_of_clearing_history(self):
+        original_evidence = [{
+            'url': 'https://www.amazon.com.br/dp/CSV-P1',
+            'observed_at': '2026-12-12T10:00:00Z',
+            'fact': 'Fato original',
+            'limitation': 'Limitação original',
+        }]
+        self.studio.product({
+            'id': 'CSV-P1',
+            'name': 'Produto importado',
+            'category': 'Beleza e cuidados pessoais',
+            'audience': 'Público persistido',
+            'historical_segment': 'A',
+            'legacy_status': 'legacy-reviewed',
+            'evidence': original_evidence,
+            'image': 'https://images.example.com/product.png',
+            'status': 'candidate',
+        })
+        before = self.store.get('product', 'CSV-P1')
+        history_before = self.store.history('product', 'CSV-P1')
+        variants = (
+            {'audience': 'Público divergente'},
+            {'evidence': []},
+            {'legacy_status': None},
+            {'image': None},
+        )
+        for optional in variants:
+            with self.subTest(optional=optional):
+                row_data = {
+                    'id': 'CSV-P1',
+                    'name': 'Produto importado',
+                    'category': 'Beleza e cuidados pessoais',
+                    'historical_segment': 'A',
+                }
+                row_data.update(optional)
+                with self.assertRaisesRegex(ValueError, 'diverge do histórico'):
+                    self.studio.import_products({'rows': [row_data]})
+                self.assertEqual(self.store.get('product', 'CSV-P1'), before)
+                self.assertEqual(self.store.history('product', 'CSV-P1'), history_before)
+
     def test_wrong_version_duplicate_ids_formulas_and_invalid_header_are_rejected(self):
         with self.assertRaises(ValueError):
             parse_products_csv(csv_bytes([row(template_version='future-v2')]))
