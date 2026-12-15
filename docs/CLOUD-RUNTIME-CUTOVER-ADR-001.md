@@ -102,3 +102,8 @@ No write endpoint was added. Existing mutations remain 405. No provider configur
 Added `POST /api/products` as the first write operation in the cloud API. It requires a valid OIDC bearer token, the dedicated `ics:products:write` scope, and an exact match to `ICS_CLOUD_OWNER_SUBJECT`. It accepts only `application/json`, limits request bodies to 32 KiB, requires a JSON object, and delegates domain validation to `Studio.product`. Responses are no-store and generic errors avoid leaking internal details. Other mutation paths remain unavailable.
 
 Added HTTP tests for content-type enforcement, successful owner-scoped product creation, rejection of a different authenticated subject, and continued blocking of unimplemented mutations. This remains single-owner and is not tenant-safe for multiple users. No production identity provider configured, no deployment, no ingress, no database migration, no paid resources. CI for latest branch head still requires hosted verification.
+
+
+## Offer API increment (15/12/2026)
+
+Added `POST /api/offers` guarded by `ics:offers:write` and the configured owner subject, delegating validation to `Studio.offer`. Added `PUT /api/offers/{offer_id}/link` guarded by the same dedicated scope; offer ID is taken from the path and passed to `Studio.link`, which enforces current version, approved manual destination checks, marketplace restrictions and allowed channels. Both operations require JSON and enforce a 32 KiB body limit. Other mutation routes remain unavailable. HTTP tests cover offer creation and affiliate-link validation. Still single-owner only; not multi-tenant. CI on the latest commit has not yet been checked. No merge, deployment, ingress, migration or paid resource activation.
