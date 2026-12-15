@@ -21,7 +21,7 @@ A autenticação falha fechada sem `ICS_LOCAL_OPERATOR_TOKEN` válido. O acesso 
 
 Os logs e seus hashes estão em [`evidence/`](evidence/) e no [manifesto SHA-256](evidence/LOCAL-OFFLINE-SHA256SUMS). AppTest cobriu as oito páginas, login válido/inválido, UNKNOWN, filtros não finitos, movimento reduzido, preservação de evidências e gravação manual do link.
 
-Os workflows foram configurados para Ubuntu e Windows, mas suas execuções no GitHub ainda não foram observadas nesta entrega. Não foi feito smoke visual em navegador real ou viewport móvel.
+Na [PR Draft #49](https://github.com/Mayerikson/intelligence-commerce-studio/pull/49), os quatro checks da CI passaram no head `f1c8a5b6b0bc86cff8b34c7904683687a791e2d6`: 0 falhas, 0 skips e 0 pendências. A execução cobriu os workflows de homologação do MVP e de testes offline. Não foi feito smoke visual em navegador real ou viewport móvel.
 
 ## Arquivos da implementação
 
@@ -34,7 +34,7 @@ Os workflows foram configurados para Ubuntu e Windows, mas suas execuções no G
 
 ## Estado de governança
 
-A revisão consultada manteve a PR #44 aberta como Draft, sem reviews; ela não foi alterada. `main` avançou para `a4a61a61d43ce66f7a0e659ca9b1568398d13b5c` por commits documentais das PRs #47 e #48. A base autorizada continua ancestral de `main`. A branch deste MVP não foi rebased nem sincronizada com `main`; a PR solicitada é separada e permanecerá Draft, sem merge.
+A PR [#44](https://github.com/Mayerikson/intelligence-commerce-studio/pull/44) permanece aberta como Draft, sem reviews e sem alterações. `main` avançou para `a4a61a61d43ce66f7a0e659ca9b1568398d13b5c` por commits documentais das PRs #47 e #48. A base autorizada continua ancestral de `main`. A branch deste MVP não foi rebased nem sincronizada com `main`; a PR [#49](https://github.com/Mayerikson/intelligence-commerce-studio/pull/49) está separada, aberta como Draft e sem merge.
 
 ## Limitações
 
@@ -42,4 +42,4 @@ O produto é manual, local e single-operator. O token não equivale a OIDC, allo
 
 ## Rollback
 
-O rollback não exige migração de dados, pois nenhum schema cloud ou serviço externo foi alterado. Na branch do MVP, use `git log --oneline --max-count=2` para identificar os commits da implementação e das evidências. Reverta primeiro o commit mais recente de validação/documentação e depois `c300256764486532d83057494daba53b6349114a` com `git revert`; não use reset, não altere `main` e não faça merge.
+O rollback não exige migração de dados, pois nenhum schema cloud ou serviço externo foi alterado. Na branch do MVP, use `git log --oneline` para identificar os commits de implementação e documentação. Reverta os commits posteriores de relatório/evidências, depois `f1c8a5b6b0bc86cff8b34c7904683687a791e2d6` e, por último, `c300256764486532d83057494daba53b6349114a`, sempre com `git revert`; não use reset, não altere `main` e não faça merge.
