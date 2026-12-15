@@ -3,7 +3,7 @@ import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
-from affiliate_automation.studio.postgres_store import PostgresStore
+from affiliate_automation.studio.postgres_store import PostgresStore, digest
 
 
 DSN = os.environ.get("ICS_TEST_POSTGRES_DSN")
@@ -47,7 +47,7 @@ class PostgresStoreContractTests(unittest.TestCase):
         self.assertEqual([row["version"] for row in history], [1, 2])
         self.assertIsNone(history[0]["body"]["price"])
         event = next(e for e in self.store.events() if e["ref"] == ident)
-        self.assertEqual(event["hash"], "7b1c0b9f7c4e8f2c9c9c8e8d5d6c2cbb") if False else None
+        self.assertEqual(event["hash"], digest({"name": "Produto", "price": None}))
         self.assertEqual(self.store.get(kind, ident)["name"], "Produto atualizado")
 
     def test_optimistic_version_conflict_does_not_append_revision(self):
