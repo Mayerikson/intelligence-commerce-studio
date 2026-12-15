@@ -1,3 +1,13 @@
+## First scoped cloud write endpoint — 15/12/2026
+
+Added `POST /api/products` to `studio/cloud_server.py`. Authorization requires (1) verified OIDC bearer token, (2) `ics:products:write` scope, and (3) subject equal to configured `ICS_CLOUD_OWNER_SUBJECT`. Requires `application/json`, caps body at 32 KiB, accepts JSON object only, delegates validation to `Studio.product`, returns 201 on success and sanitized errors. Other mutation paths remain unavailable.
+
+Expanded `tests/python/test_cloud_server.py`: content-type guard, successful owner product creation, authenticated non-owner denied, and unimplemented mutation route remains unavailable. Single-owner only; not multi-tenant safe. Latest CI not verified. No identity provider configured, deployment, public ingress, data migration or paid resources.
+
+Next: hosted CI verification, then add further domain endpoints one by one with dedicated scopes and audit records. Backup/restore and UI integration remain production gates.
+
+---
+
 ## Cloud owner authorization gate — 15/12/2026
 
 `cloud_server.py` now requires `ICS_CLOUD_OWNER_SUBJECT` at startup and compares it with the verified OIDC `sub` for `/api/state`. Access requires both `ics:read` and the exact configured owner subject. A different authenticated subject gets 403. Added HTTP regression test. This is single-owner access control only, not multi-tenant isolation. Do not grant partner/customer access until tenant-scoped data partitioning and authorization exist.
