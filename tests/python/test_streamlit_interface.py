@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
-from affiliate_automation.studio.local_access import SESSION_KEY
+from affiliate_automation.studio.local_access import SESSION_KEY, open_private_store
 from affiliate_automation.studio.csv_import import MAX_BYTES
 from affiliate_automation.studio.providers import Settings
 from affiliate_automation.studio.service import Studio
@@ -101,8 +101,10 @@ class StreamlitInterfaceTests(unittest.TestCase):
 
     def test_login_and_all_eight_pages_render_without_external_calls(self):
         with tempfile.TemporaryDirectory() as folder:
-            database = Path(folder) / 'local.sqlite3'
+            local_app_data = Path(folder)
+            database = local_app_data / 'ICS-Studio' / 'local.sqlite3'
             env = {
+                'LOCALAPPDATA': str(local_app_data),
                 'ICS_LOCAL_OPERATOR_TOKEN': TEST_TOKEN,
                 'ICS_STUDIO_DB': str(database),
                 # These values must not open providers: Streamlit always constructs Settings().
@@ -129,7 +131,11 @@ class StreamlitInterfaceTests(unittest.TestCase):
 
     def test_offer_page_records_manual_link_through_existing_service(self):
         with tempfile.TemporaryDirectory() as folder:
-            database = Path(folder) / 'offers.sqlite3'
+            local_app_data = Path(folder)
+            database = local_app_data / 'ICS-Studio' / 'offers.sqlite3'
+            with patch.dict(os.environ, {'LOCALAPPDATA': str(local_app_data)}):
+                secure_store = open_private_store(database)
+                secure_store.db.close()
             store = Store(database)
             studio = Studio(store, settings=Settings())
             product = studio.product({'id': 'UI-LINK-P1', 'name': 'Produto de teste',
@@ -144,7 +150,7 @@ class StreamlitInterfaceTests(unittest.TestCase):
                 'evidence': evidence, 'criteria': {}})
             store.db.close()
 
-            env = {'ICS_LOCAL_OPERATOR_TOKEN': TEST_TOKEN, 'ICS_STUDIO_DB': str(database)}
+            env = {'LOCALAPPDATA': str(local_app_data), 'ICS_LOCAL_OPERATOR_TOKEN': TEST_TOKEN, 'ICS_STUDIO_DB': str(database)}
             with patch.dict(os.environ, env, clear=False):
                 app = AppTest.from_file(str(APP), default_timeout=20).run()
                 app.text_input(key='ics_login_token').set_value(TEST_TOKEN)
