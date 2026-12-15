@@ -46,6 +46,9 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "unauthorized"})
         if "ics:read" not in principal.scopes:
             return self._send(403, {"error": "insufficient_scope"})
+        owner_subject = self.server.owner_subject
+        if not owner_subject or principal.subject != owner_subject:
+            return self._send(403, {"error": "owner_access_required"})
         try:
             state = self.server.runtime.studio.state()
             return self._send(200, {"principal": principal.subject, "state": state})
@@ -68,6 +71,7 @@ def create_server(runtime, verifier, host: str, port: int):
     http = ThreadingHTTPServer((host, port), CloudHandler)
     http.runtime = runtime
     http.verifier = verifier
+    http.owner_subject = os.environ.get("ICS_CLOUD_OWNER_SUBJECT", "").strip()
     http.daemon_threads = True
     return http
 
@@ -82,6 +86,8 @@ def main(argv=None):
     if not args.host:
         parser.error("ICS_CLOUD_BIND must be explicitly set by the hosting environment")
     verifier = OIDCVerifier.from_environment()
+    if not os.environ.get("ICS_CLOUD_OWNER_SUBJECT", "").strip():
+        parser.error("ICS_CLOUD_OWNER_SUBJECT must be configured; multi-user mode is not enabled")
     runtime = build_studio_runtime(oidc_verifier=verifier)
     http = create_server(runtime, verifier, args.host, args.port)
     try:
