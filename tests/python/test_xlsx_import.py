@@ -1,7 +1,12 @@
+import io
+import tempfile
 import unittest
+from pathlib import Path
 
 from affiliate_automation.studio.csv_import import CSV_FIELDS, TEMPLATE_VERSION
 from affiliate_automation.studio.xlsx_import import parse_products_xlsx, template_xlsx
+from affiliate_automation.studio.service import Studio
+from affiliate_automation.studio.store import Store
 
 
 class XlsxImportTests(unittest.TestCase):
@@ -65,6 +70,31 @@ class XlsxImportTests(unittest.TestCase):
         book.save(output)
         with self.assertRaises(ValueError):
             parse_products_xlsx(output.getvalue())
+
+    def test_formula_like_text_with_leading_whitespace_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'prefixo de fórmula'):
+            parse_products_xlsx(self.workbook([self.row(name='  =1+1')]))
+
+    def test_non_text_cells_and_corrupt_archives_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'todos os campos devem ser texto'):
+            parse_products_xlsx(self.workbook([self.row(evidence_observed_at=20261215)]))
+        with self.assertRaisesRegex(ValueError, 'inválido ou corrompido'):
+            parse_products_xlsx(b'not-an-xlsx-archive')
+
+    def test_xlsx_import_uses_existing_service_and_remains_candidate(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(Path(folder) / 'xlsx.sqlite3')
+            try:
+                studio = Studio(store)
+                parsed = parse_products_xlsx(self.workbook([self.row()]))
+                result = studio.import_products({'rows': parsed})
+                saved = store.get('product', 'XLS-P1')
+                self.assertEqual(result['imported'], 1)
+                self.assertEqual(saved['status'], 'candidate')
+                self.assertEqual(saved['evidence'], [])
+                self.assertEqual(len(store.history('product', 'XLS-P1')), 1)
+            finally:
+                store.db.close()
 
     def test_partial_evidence_and_wrong_headers_are_rejected(self):
         with self.assertRaises(ValueError):
