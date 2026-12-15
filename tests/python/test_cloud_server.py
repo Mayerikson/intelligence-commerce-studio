@@ -1,4 +1,4 @@
-"""HTTP boundary tests for the authenticated read-only cloud API."""
+"""HTTP boundary tests for the authenticated owner-scoped cloud API."""
 import base64
 import hashlib
 import json
@@ -355,6 +355,14 @@ class CloudServerTests(unittest.TestCase):
                 {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
             self.assertEqual(status, 400)
             self.assertEqual(body["error"], "invalid_campaign_workbook")
+
+    def test_campaign_sources_endpoint_returns_source_only_records(self):
+        status, body = self.request("GET", "/api/campaign-sources",
+            {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["catalog_promotions"], 0)
+        self.assertEqual(body["identity_unresolved"], 0)
+        self.assertEqual(body["source_of_truth"], "imported_workbook_records")
 
     def test_campaign_sources_endpoint_requires_dedicated_scope(self):
         class LimitedVerifier:
