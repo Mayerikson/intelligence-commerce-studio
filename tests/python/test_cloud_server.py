@@ -14,7 +14,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify"}))
 
 
 class FakeStore:
@@ -77,6 +77,16 @@ class FakeStudio:
         return {"campaign_id": "CAMP-test", "idempotent": False,
                 "products": 6, "schedule_rows": 17, "catalog_promotions": 0,
                 "reconciliation": {"product_identity_resolved": 0}}
+
+    def verify_campaign_product_source(self, payload):
+        return {"source_record_id": payload["source_record_id"],
+                "identity_status": "VERIFIED", "catalog_product_created": False,
+                "promotion_blocked": True}
+
+    def create_candidate_from_campaign_source(self, payload):
+        return {"source_record_id": payload["source_record_id"],
+                "product_id": "CAMP-P-test", "product_status": "candidate",
+                "approved": False, "offer_created": False}
 
 
 
@@ -355,6 +365,37 @@ class CloudServerTests(unittest.TestCase):
                 {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
             self.assertEqual(status, 400)
             self.assertEqual(body["error"], "invalid_campaign_workbook")
+
+    def test_campaign_source_verification_is_owner_scoped_and_never_creates_catalog_product(self):
+        payload = {"version": 1, "product_name": "Produto confirmado",
+                   "category": "Beleza e cuidados pessoais",
+                   "destination_url": "https://www.amazon.com.br/dp/B012345678",
+                   "observed_at": "2026-12-15T12:00:00Z",
+                   "fact": "Anúncio direto conferido", "limitation": "Preço não conferido"}
+        status, body = self.request("POST", "/api/campaign-sources/CAMP-test-ML01/verify",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["campaign_source"]["identity_status"], "VERIFIED")
+        self.assertFalse(body["catalog_product_created"])
+
+    def test_campaign_source_verification_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:write"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/campaign-sources/CAMP-test-ML01/verify",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            {"version": 1})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_campaign_source_candidate_creation_is_not_approval_or_publication(self):
+        status, body = self.request("POST", "/api/campaign-sources/CAMP-test-ML01/candidate",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            {"version": 2, "audience": "Público interessado"})
+        self.assertEqual(status, 201)
+        self.assertFalse(body["candidate"]["approved"])
+        self.assertFalse(body["candidate"]["offer_created"])
 
     def test_campaign_sources_endpoint_returns_source_only_records(self):
         status, body = self.request("GET", "/api/campaign-sources",
