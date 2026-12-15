@@ -1,3 +1,18 @@
+## Owner-approved autonomous operating principle — 2026-12-15
+
+ICS is an agent-operated affiliate-commerce business, not a manual operator console. The owner builds/evolves the software, sets objectives and global policies, reviews outcomes and handles exceptional/high-impact approvals. Agents own routine research, product evaluation, calculations, content preparation, campaign coordination, performance analysis, reporting and permitted optimization. Do not route routine analysis or ordinary in-policy decisions back to the owner.
+
+Autonomy is risk-based, not unlimited. Current Issue #51 constraints remain binding: R$ 0 incremental budget; no paid services/spending without new approval; no unauthorized scraping or fabricated claims; no autonomous publication, DMs, purchases, financial transactions or account changes. Use least privilege, explicit action scopes, deterministic decision rules, evidence/provenance, idempotency, audit trails, budgets/rate limits, stop conditions and exception escalation. Missing or unverifiable data remains UNKNOWN. Owner approval is reserved for actions outside policy or high-impact/irreversible decisions.
+
+Target operating loop: authorized discovery → normalized product/offer data → evidence-backed scoring → content package → factuality/rights/disclosure checks → permitted draft/distribution workflow → authorized performance import → commerce reconciliation → agent analysis/optimization → learning loop. Agents must share durable versioned state and execute tools/workflows; chat-only coordination is insufficient.
+
+Canonical details:
+- [Autonomous Operating Model](docs/governance/ICS-AUTONOMOUS-OPERATING-MODEL.md)
+- [Agentic Delivery Plan](docs/planning/ICS-AFFILIATE-001-AGENTIC-DELIVERY-PLAN.md)
+- [Canonical execution Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51)
+
+The existing selected products, affiliate links, checks, campaign artifacts and 15-day WhatsApp experiment are preserved inputs; do not restart selection or the experiment. Reuse the existing catalog, SQLite store, scoring, research/provenance and Opportunity Radar. Avoid duplicate modules and parallel catalogs. AVP remains the portfolio source of truth; this repository's plan is the detailed ICS execution record.
+
 # ICS-AFFILIATE-001 — 15-day delivery decision (2026-12-15)
 
 **Owner-approved priority:** P0 / sole principal ICS delivery  
