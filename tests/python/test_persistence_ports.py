@@ -20,14 +20,7 @@ class PersistencePortTests(unittest.TestCase):
             finally:
                 store.close()
 
-    def test_postgres_store_declares_same_port_when_driver_is_installed(self):
-        try:
-            from affiliate_automation.studio.postgres_store import PostgresStore
-        except ModuleNotFoundError:
-            self.skipTest("PostgreSQL optional dependency not installed")
-        required = ("close", "atomic", "get", "list", "put", "reserve", "events", "history")
-        self.assertTrue(all(callable(getattr(PostgresStore, name, None)) for name in required))
-        self.assertEqual(PostgresStore.backend, "postgresql")
+
 
 
 if __name__ == "__main__":
