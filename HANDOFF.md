@@ -1,3 +1,11 @@
+## Authenticated cloud campaign ZIP export — 15/12/2026
+
+Added `GET /api/campaigns/{id}/export` with OIDC + configured owner subject + dedicated `ics:campaigns:export` scope. Delegates to `Studio.export`, which checks current campaign/content approval state and records an export ledger entry including SHA-256. Returns base64 ZIP, suggested filename, `application/zip`, SHA-256 and `publication: NOT_PUBLISHED`. No publisher/network publishing call. Tests cover payload integrity, metadata and missing-scope denial.
+
+Current feature head: `dfea02285f9e409b12d887877b1183c489c41fad`. CI needs hosted verification before merge.
+
+---
+
 ## Cloud content/campaign approval workflow — 15/12/2026
 
 Added `POST /api/campaigns` (`ics:campaigns:write`), `POST /api/campaigns/{id}/approve` (`ics:campaigns:approve`), and `POST /api/content/{id}/approve` (`ics:content:approve`). Each requires OIDC + configured owner subject + dedicated scope + JSON body limit. Domain service retains optimistic version checks, approved content/evidence checks, human review flags and explicit destination confirmation. API response remains `publication: DISABLED`; approval only prepares manual export, never auto-publishes. HTTP tests cover campaign create/approve and scope denial. CI latest head not yet confirmed.
