@@ -182,20 +182,38 @@ def _build_acl(advapi32, operator_sid, system_sid, *, directory: bool):
     return buffer, acl
 
 
+def _owner_is_operator(path: Path, advapi32, operator_sid, kernel32, wintypes) -> bool:
+    owner = wintypes.LPVOID()
+    descriptor = wintypes.LPVOID()
+    result = advapi32.GetNamedSecurityInfoW(
+        str(path), _SE_FILE_OBJECT, _OWNER_SECURITY_INFORMATION,
+        ctypes.byref(owner), None, None, None, ctypes.byref(descriptor),
+    )
+    if result:
+        raise _win_error(f"Não foi possível conferir o proprietário de {path}", result)
+    try:
+        return bool(owner.value and advapi32.EqualSid(owner, operator_sid))
+    finally:
+        if descriptor.value:
+            kernel32.LocalFree(descriptor)
+
+
 def _set_exact_acl(path: Path, *, directory: bool) -> None:
     kernel32, advapi32, wintypes = _api()
     operator_buffer, operator_sid = _operator_sid(kernel32, wintypes)
     system_sid = _system_sid(advapi32, kernel32, wintypes)
     acl_buffer, acl = _build_acl(advapi32, operator_sid, system_sid, directory=directory)
     try:
-        security_info = (
-            _OWNER_SECURITY_INFORMATION
-            | _DACL_SECURITY_INFORMATION
-            | _PROTECTED_DACL_SECURITY_INFORMATION
-        )
+        if not _owner_is_operator(path, advapi32, operator_sid, kernel32, wintypes):
+            raise PermissionError(
+                f"O proprietário de {path} não é o operador atual; a ACL não será alterada."
+            )
+        # Keep the existing verified owner. Reassigning OWNER would require
+        # WRITE_OWNER/SeTakeOwnership and is unnecessary for an owned object.
+        security_info = _DACL_SECURITY_INFORMATION | _PROTECTED_DACL_SECURITY_INFORMATION
         result = advapi32.SetNamedSecurityInfoW(
             str(path), _SE_FILE_OBJECT, security_info,
-            operator_sid, None, acl, None,
+            None, None, acl, None,
         )
         if result:
             raise _win_error(f"Não foi possível aplicar a ACL em {path}", result)
