@@ -464,8 +464,17 @@ def _products(studio: Studio, state: dict) -> None:
                 st.markdown(f"[Abrir link afiliado original]({source['original_affiliate_url']})")
                 st.write(f"Nome verificado: **{source.get('verified_product_name') or source.get('product_name') or 'UNKNOWN'}** · Categoria original: **{source.get('category_raw') or 'UNKNOWN'}** · Categoria verificada: **{source.get('verified_category') or 'UNKNOWN'}** · Preço: **{source.get('price_brl') or 'UNKNOWN'}** · Comissão: **{source.get('commission_percent') or 'UNKNOWN'}**")
                 if source.get('identity_status') == 'VERIFIED':
-                    st.success('Identidade verificada. Promoção ao catálogo continua bloqueada até ação separada.')
+                    st.success('Identidade verificada com evidência. A criação do candidato é uma ação separada; aprovação e oferta continuam bloqueadas.')
                     st.json(source.get('identity_verification') or {})
+                    if source.get('promotion_blocked', True):
+                        with st.form(f"create_campaign_candidate_{source['id']}"):
+                            audience = st.text_input('Público do candidato (informação explícita)', key=f"candidate_audience_{source['id']}")
+                            create_candidate = st.form_submit_button('Criar produto como candidato — não aprovado')
+                        if create_candidate:
+                            _safe_call('Produto criado como candidato; sem aprovação ou oferta', lambda item=source, audience_text=audience: studio.create_candidate_from_campaign_source({
+                                'source_record_id': item['id'], 'version': item['version'],
+                                'audience': audience_text,
+                            }))
                 else:
                     with st.form(f"verify_campaign_source_{source['id']}"):
                         verified_name = st.text_input('Nome exato do produto e variante', key=f"verify_name_{source['id']}")
