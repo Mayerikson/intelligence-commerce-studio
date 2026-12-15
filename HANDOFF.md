@@ -1,3 +1,11 @@
+# Canonical continuity pointer — 2026-12-15
+
+Use [the main technical inventory](docs/validation/MAIN-INVENTORY-2026-12-15.md) and [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51) as the sole continuity baseline for ICS-AFFILIATE-001. Inventory baseline main SHA: `bf3683aa346667d4b292d2722e0343d509daab84`.
+
+GitHub now confirms PR #44/#49/#56/#60/#61/#63/#64/#67/#68/#69 merged; PR #70 closed without merge; #52 and #54 remain Draft. Older handoff entries below are chronological history, not current status. In particular, do not treat an old “awaiting merge” note as current, do not merge stale branches, and do not recreate Product Intelligence or Content Engine foundations.
+
+Current gaps: operator-local workbook import is unconfirmed; PR #68 Product Intelligence is not wired to Store/Radar; PR #69 UI still uses legacy template generation rather than the separate evidence-first ContentEngine; live cloud/OpenPost publication and real affiliate outcome verification are not established.
+
 
 ## Affiliate Profitability Intelligence — 15/12/2026
 
