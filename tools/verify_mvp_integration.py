@@ -41,7 +41,8 @@ def child_probe(path):
     from affiliate_automation.studio.providers import OpenRouter, Settings
     store = Store(path)
     try:
-        settings = Settings(model='fixture/model:free', external_enabled=True,
+        settings = Settings(model='fixture/model:free', external_enabled=True, inference_external_authorized=True,
+                            inference_cache_authorized=True,
                             cache_enabled=True, max_requests=1)
         response = io.BytesIO(json.dumps(dict(model=settings.model,
             choices=[dict(message=dict(content='Synthetic public summary'))],

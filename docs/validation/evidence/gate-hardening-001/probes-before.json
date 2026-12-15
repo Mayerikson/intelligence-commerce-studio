@@ -1,0 +1,23 @@
+[
+  {
+    "case": "Brave without research authorization",
+    "blocked": false,
+    "http_calls": 1
+  },
+  {
+    "case": "OpenRouter without inference authorization",
+    "blocked": false,
+    "http_calls": 1,
+    "quota_rows": 1
+  },
+  {
+    "case": "Injected port with external_enabled=False",
+    "port_calls": 1,
+    "quota_rows": 1
+  },
+  {
+    "case": "Inference cache with only global opt-in",
+    "http_calls": 1,
+    "cache_rows": 1
+  }
+]

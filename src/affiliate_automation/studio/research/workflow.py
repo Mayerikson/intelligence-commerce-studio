@@ -10,6 +10,7 @@ from datetime import datetime,timezone,timedelta
 from .evidence import get,save,acquire,chain,reference,resolve
 from .extraction import extract,validate_extraction
 from .ranking import compare
+from ..policy import AuthorizationPolicy
 
 
 class Research:
@@ -49,11 +50,16 @@ class Research:
     def run(self,data):
         key=identifier(data['request_id']);state=self.state(key);run=state['run']
         if run['status']!='DRAFT':return state
+        policy=AuthorizationPolicy(self.settings)
+        try:
+            policy.require_search()
+            policy.require_inference('product_research')
+            blocked=self.studio.search.name=='manual'
+        except ProviderBlocked:blocked=True
         with self.store.atomic():
             latest=self.store.get('research_run',key)
             if latest['version']!=run['version'] or latest['status']!='DRAFT':return self.state(key)
-            blocked=self.studio.search.name=='manual' or (self.studio.search.name=='brave' and not self.settings.research_external_authorized)
-            changes=(dict(status='BLOCKED',limitation='Fonte externa não configurada; importação autorizada é contingência.')
+            changes=(dict(status='BLOCKED',limitation='Pesquisa estruturada bloqueada por configuração/autorização; use material manual autorizado.')
                      if blocked else dict(status='RUNNING',started_at=now(),worker_id=uuid4().hex))
             run=self.store.put('research_run',key,seal(run|changes),run['version'])
         if blocked:return self.state(key)
@@ -64,7 +70,7 @@ class Research:
                 if run['search_calls']>=2:break
                 query=f"{b['need']} {b['category']} {b['min_price']}-{b['max_price']} BRL site:"+('amazon.com.br' if market=='Amazon' else 'mercadolivre.com.br')
                 cache_key='Q-'+digest([query,market,self.studio.search.name,self.settings.cache_namespace,self.settings.cache_config_version])[:24]
-                cache_allowed=self.settings.cache_enabled and self.settings.research_search_cache_authorized
+                cache_allowed=policy.cache_allowed('search')
                 cached=get(self.store,'research_query_cache',cache_key) if cache_allowed else None
                 if cached:verify(cached)
                 if cached and stamp(cached['expires_at'])>datetime.now(timezone.utc):
@@ -74,9 +80,11 @@ class Research:
                     # Commit one dispatch permit with its quota. UNKNOWN revokes all subsequent permits.
                     with self.store.atomic():
                         self._owned(run)
+                        policy.require_search()
                         self.store.reserve('search',self.settings.max_requests)
                         run=self._advance(run,search_calls=run['search_calls']+1)
                     self._owned(run)
+                    policy.require_search()
                     rows=self.studio.search.search(query)
                     self._owned(run)  # Late responses cannot write cache, evidence or candidates.
                     if isinstance(rows,list) and cache_allowed:
@@ -109,8 +117,9 @@ class Research:
             model=self.studio.intelligence
             if hasattr(model,'for_purpose'):model=model.for_purpose('product_research')
             if not hasattr(model,'complete_json'):raise ProviderBlocked('research_structured_model_unavailable')
+            policy.require_inference('product_research')
             run=self._advance(run,llm_calls=1,tokens_est=6000)
-            candidates,meta=extract(model,evidences,b,key+'-extract',before_call=lambda:self._owned(run))
+            candidates,meta=extract(model,evidences,b,key+'-extract',before_call=lambda:(self._owned(run),policy.require_inference('product_research')))
             self._owned(run)
             self._candidates(key,run,candidates,dict(extraction=meta,llm_calls=meta['transport_calls'],
                 llm_reserved_calls=1,llm_cache_hits=int(meta['transport_calls']==0)))
@@ -126,7 +135,7 @@ class Research:
         """Explicit authorized-document contingency, never reported as online search."""
         key=identifier(data['request_id']);state=self.state(key)
         if state['run']['status'] not in ('DRAFT','BLOCKED'):raise ValueError('research_run_already_processed')
-        if data.get('authorized') is not True:raise ValueError('research_material_authorization_required')
+        AuthorizationPolicy.require_manual_import(data.get('authorized'))
         rows=data['sources']
         if not isinstance(rows,list) or not 1<=len(rows)<=20:raise ValueError('research_material_limit')
         with self.store.atomic():

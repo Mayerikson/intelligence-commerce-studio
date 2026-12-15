@@ -48,9 +48,11 @@ def fake_server(path,port=0):
                 self.send_header('X-ICS-Test-Fixture','research-offline')
                 super().end_headers()
         http.RequestHandlerClass=FixtureHandler
+        http.studio.settings=Settings(model='fixture/model:free',external_enabled=True,search_provider='brave',
+                                      research_external_authorized=True,inference_external_authorized=True)
         http.studio.search=Search()
-        http.studio.intelligence=OpenRouter(Settings(model='fixture/model:free',external_enabled=True),http.studio.store)
-        with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':'SYNTHETIC_RESEARCH_KEY'}),patch('urllib.request.build_opener') as build:
+        http.studio.intelligence=OpenRouter(http.studio.settings,http.studio.store)
+        with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':'SYNTHETIC_RESEARCH_KEY','ICS_SEARCH_KEY':'SYNTHETIC_SEARCH_ONLY','ICS_SEARCH_ZERO_COST_CONFIRMED':'1'}),patch('urllib.request.build_opener') as build:
             build.return_value.open.side_effect=response
             print(http.authority,flush=True)
             try:http.serve_forever()

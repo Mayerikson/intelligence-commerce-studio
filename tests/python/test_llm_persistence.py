@@ -190,7 +190,7 @@ class PersistenceTests(unittest.TestCase):
         finally:restored.db.close()
 
     def test_studio_facade_counts_once_and_uses_store_path(self):
-        settings=Settings(model='test/model:free',external_enabled=True,cache_enabled=True)
+        settings=Settings(model='test/model:free',external_enabled=True,inference_external_authorized=True,cache_enabled=True,inference_cache_authorized=True)
         client=OpenRouter(settings,store=self.store)
         def response():
             r=io.BytesIO(json.dumps(dict(model='test/model:free',choices=[{'message':{'content':'public result'}}])).encode());r.status=200;return r

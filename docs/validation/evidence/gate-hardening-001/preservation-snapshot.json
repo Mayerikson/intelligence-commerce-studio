@@ -1,0 +1,32 @@
+{
+  "other_worktrees": [
+    {
+      "path": "/workspace/intelligence-commerce-studio",
+      "head": "43d62bfdea2467b821eeef23fdcacecf7f96f27c",
+      "status": "",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/workspace/ics-homologacao-2026-12-13",
+      "head": "2851b7fbb55637bc789acf122248a5e4ea873314",
+      "status": "",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/workspace/ics-research-evidence-001",
+      "head": "e70b0042115a2133cfe303032ac9df7c7759f0bf",
+      "status": " M docs/validation/evidence/research-evidence-001/corrections-001/ci-results.json\n?? docs/validation/evidence/research-evidence-001/corrections-001/audit-after-probes.json\n?? docs/validation/evidence/research-evidence-001/corrections-001/local-environment.json\n",
+      "tracked_diff_sha256": "e4e625af730a0924e886ea0167165f73dc0b4daf088d9bac153421fb59f73ecd"
+    },
+    {
+      "path": "/workspace/ics-research-evidence-plan",
+      "head": "4a1b0ef312e9cfdf803ff6f568174cddf6992722",
+      "status": "",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "main": "ad230e630cbe7acea7b59cdeb36fec0b3ed2c8dd",
+  "production_databases": "NOT_OPENED",
+  "production_settings": "NOT_MODIFIED",
+  "biblr": "NOT_MODIFIED"
+}

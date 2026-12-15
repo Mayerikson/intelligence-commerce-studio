@@ -8,9 +8,7 @@ from typing import Protocol
 from urllib import request, error
 from urllib.parse import urlencode, urlparse
 
-
-class ProviderBlocked(ValueError):
-    pass
+from .policy import ProviderBlocked, AuthorizationPolicy
 
 
 class SearchProvider(Protocol):
@@ -64,6 +62,8 @@ class Settings:
     value: float = 200
     research_external_authorized: bool = False
     research_search_cache_authorized: bool = False
+    inference_external_authorized: bool = False
+    inference_cache_authorized: bool = False
     cache_enabled: bool = False
     cache_namespace: str = 'ics-public'
     cache_config_version: str = '1'
@@ -76,7 +76,9 @@ class Settings:
 
     def __post_init__(self):
         from ..llm.persistence import label
-        if type(self.research_external_authorized) is not bool or type(self.research_search_cache_authorized) is not bool:raise ValueError('invalid_research_authorization')
+        for flag in (self.research_external_authorized,self.research_search_cache_authorized,
+                     self.inference_external_authorized,self.inference_cache_authorized):
+            if type(flag) is not bool:raise ValueError('invalid_external_authorization')
         if type(self.cache_enabled) is not bool:
             raise ValueError('invalid_cache_opt_in')
         for value in (self.cache_namespace,self.cache_config_version):label(value)
@@ -89,12 +91,13 @@ class Settings:
             raise ValueError('external_enabled deve ser booleano')
         if self.search_provider not in ('manual', 'brave'):
             raise ValueError('Provedor de pesquisa não suportado')
-        if not 1 <= self.max_requests <= 20 or not 100 <= self.max_tokens <= 2000:
+        if (type(self.max_requests) is not int or type(self.max_tokens) is not int
+                or not 1 <= self.max_requests <= 20 or not 100 <= self.max_tokens <= 2000):
             raise ValueError('Limites de consumo inválidos')
         if not 0 <= self.trial < self.priority <= 100 or not 0 < self.economic < self.value:
             raise ValueError('Limites de classificação inválidos')
         # This release never permits a paid model or a paid search request.
-        if self.model and (not self.model.endswith(':free') or len(self.model) > 120):
+        if not isinstance(self.model,str) or (self.model and (not self.model.endswith(':free') or len(self.model) > 120)):
             raise ValueError('Somente modelo explicitamente :free nesta entrega de orçamento zero')
 
     @classmethod
@@ -106,7 +109,10 @@ class Settings:
 
     def status(self):
         return dict(model=self.model or None, research=self.search_provider,
-                    external_enabled=self.external_enabled,research_external_authorized=self.research_external_authorized, cash_budget_brl=0,
+                    external_enabled=self.external_enabled,research_external_authorized=self.research_external_authorized,
+                    inference_external_authorized=self.inference_external_authorized,
+                    research_search_cache_authorized=self.research_search_cache_authorized,
+                    inference_cache_authorized=self.inference_cache_authorized,cache_enabled=self.cache_enabled,cash_budget_brl=0,
                     openrouter_key_present=bool(os.getenv('ICS_OPENROUTER_KEY')),
                     search_key_present=bool(os.getenv('ICS_SEARCH_KEY')),
                     note='Configuração não equivale a integração homologada')
@@ -124,9 +130,7 @@ class BraveSearch:
         self.settings = settings
 
     def search(self, query):
-        if (not self.settings.external_enabled or not os.getenv('ICS_SEARCH_KEY')
-                or os.getenv('ICS_SEARCH_ZERO_COST_CONFIRMED') != '1'):
-            raise ProviderBlocked('Pesquisa externa bloqueada; falta autorização/configuração de quota gratuita')
+        AuthorizationPolicy(self.settings).require_search()
         req = request.Request('https://api.search.brave.com/res/v1/web/search?'+
                               urlencode(dict(q=query, count=10)),
                               headers={'X-Subscription-Token': os.environ['ICS_SEARCH_KEY'],
@@ -159,6 +163,8 @@ class OpenRouter:
 
     def _complete(self, messages, *, operation_id=None,json_mode=False):
         from ..llm import Budget, LLMError, OpenAICompatible, Runtime
+        policy=AuthorizationPolicy(self.settings)
+        policy.require_inference(self.purpose)  # Before constructing/opening a Ledger or reserving quota.
         # Compatibility facade. One invocation is one execution, with no model retry.
         # Studio's existing daily quota remains authoritative and is not multiplied.
         provider=OpenAICompatible(model=self.settings.model,
@@ -166,13 +172,12 @@ class OpenRouter:
                                   enabled=self.settings.external_enabled,project='ics')
         runtime=Runtime([provider],project='ics',purpose='studio',
                         budget=Budget(max_calls=1,max_tokens_est=26000,max_seconds=15),
-                        max_tokens=self.settings.max_tokens)
+                        max_tokens=self.settings.max_tokens,max_cache_entries=0)
         try:
             if self.store is not None:
                 from ..llm.persistence import Ledger, Limits, PersistentRuntime
                 from uuid import uuid4
-                if not self.settings.external_enabled or not self.settings.model or not os.getenv('ICS_OPENROUTER_KEY'):
-                    raise LLMError('provider_disabled')
+                policy.require_inference(self.purpose)
                 ledger=Ledger(self.store.path,ttl=self.settings.cache_ttl_seconds,
                               max_entries=self.settings.cache_max_entries,max_bytes=self.settings.cache_max_bytes)
                 persistent=PersistentRuntime(provider,ledger,
@@ -183,9 +188,11 @@ class OpenRouter:
                     budget=Budget(max_calls=1,max_tokens_est=26000,max_seconds=15))
                 op=operation_id or uuid4().hex
                 before={r['id'] for r in ledger.history() if r['purpose']==self.purpose and r['operation_id']==op}
+                policy.require_inference(self.purpose)
                 result=persistent.complete(messages,operation_id=op,json_mode=json_mode,
-                       cache_allowed=self.settings.cache_enabled and self.purpose in ('product_research','market_analysis'))
+                       cache_allowed=policy.cache_allowed('inference',self.purpose))
             else:
+                policy.require_inference(self.purpose)
                 result=runtime.complete(messages,json_mode=json_mode)
             transport_calls=(len({r['id'] for r in ledger.history() if r['purpose']==self.purpose and r['operation_id']==op}-before) if self.store is not None else runtime.budget.calls)
             keys=('text','model','requested_model','usage')+( ('json',) if json_mode else () )

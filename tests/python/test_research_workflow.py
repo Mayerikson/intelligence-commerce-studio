@@ -11,8 +11,11 @@ from affiliate_automation.studio.research.evidence import save
 from affiliate_automation.studio.research.ranking import indicators,compare
 from research_fixtures import briefing,material,review
 
+from gate_test_support import authorized_settings,synthetic_environment
+
 class ResearchWorkflowTests(unittest.TestCase):
     def setUp(self):
+        env=synthetic_environment();env.start();self.addCleanup(env.stop)
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.store=Store(Path(self.tmp.name)/'test.sqlite3');self.addCleanup(self.store.db.close)
         self.s=Studio(self.store);self.r=Research(self.s)
@@ -94,7 +97,7 @@ class ResearchWorkflowTests(unittest.TestCase):
                 for c in data['candidates']:
                     for o in c['observations']:o.pop('source_index');o['evidence_id']=e['evidence_id']
                 return dict(json=data,model='fake:free',usage={})
-        search=Search();r=Research(Studio(self.store,search=search,intelligence=Model()))
+        search=Search();r=Research(Studio(self.store,settings=authorized_settings(),search=search,intelligence=Model()))
         r.request(briefing()|dict(marketplaces=['Amazon']))
         state=r.run(dict(request_id='REQUEST-TEST'));self.assertEqual(len(state['items']),1)
         self.assertEqual(state['run']['llm_calls'],1);self.assertEqual(search.calls,1)
@@ -104,7 +107,7 @@ class ResearchWorkflowTests(unittest.TestCase):
         class Search:
             name='fake'
             def search(self,q):raise TimeoutError('PRIVATE_TOKEN')
-        r=Research(Studio(self.store,search=Search()));r.request(briefing())
+        r=Research(Studio(self.store,settings=authorized_settings(),search=Search()));r.request(briefing())
         state=r.run(dict(request_id='REQUEST-TEST'))
         self.assertNotIn('PRIVATE_TOKEN',json.dumps(state))
         self.assertEqual(state['run']['search_calls'],1)
@@ -136,7 +139,7 @@ class ResearchWorkflowTests(unittest.TestCase):
             res=io.BytesIO(json.dumps(dict(model='fixture/model:free',usage=dict(total_tokens=30),
                 choices=[dict(message=dict(content=json.dumps(dict(candidates=cs))))])).encode());res.status=200
             return res
-        studio=Studio(self.store,settings=Settings(model='fixture/model:free',external_enabled=True,cache_enabled=True),search=Search())
+        studio=Studio(self.store,settings=authorized_settings(cache_enabled=True,inference_cache_authorized=True),search=Search())
         r=Research(studio);r.request(briefing())
         with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':'SYNTHETIC_ONLY'}),patch('urllib.request.build_opener') as build:
             build.return_value.open.side_effect=respond
@@ -158,7 +161,7 @@ class ResearchWorkflowTests(unittest.TestCase):
             def search(self,q):self.calls+=1;return packet['sources']
         class Model:
             def complete_json(self,messages,operation_id):return dict(json={'candidates':[]},model='fake')
-        search=Search();settings=Settings(cache_enabled=True,research_search_cache_authorized=True)
+        search=Search();settings=authorized_settings(cache_enabled=True,research_search_cache_authorized=True)
         r=Research(Studio(self.store,settings,search=search,intelligence=Model()))
         for key in ('ONE','TWO'):
             r.request(briefing(key)|dict(marketplaces=['Amazon']));state=r.run(dict(request_id=key))
