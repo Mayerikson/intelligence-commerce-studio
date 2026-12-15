@@ -57,19 +57,26 @@ class CloudHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content", "/api/campaigns")
-        if self.path not in allowed_paths:
+        campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
+        content_approval = self.path.startswith("/api/content/") and self.path.endswith("/approve")
+        if self.path not in allowed_paths and not campaign_approval and not content_approval:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
         except Exception:
             return self._send(401, {"error": "unauthorized"})
-        required_scope = {
-            "/api/products": "ics:products:write",
-            "/api/offers": "ics:offers:write",
-            "/api/research": "ics:research:run",
-            "/api/content": "ics:content:generate",
-            "/api/campaigns": "ics:campaigns:write",
-        }[self.path]
+        if campaign_approval:
+            required_scope = "ics:campaigns:approve"
+        elif content_approval:
+            required_scope = "ics:content:approve"
+        else:
+            required_scope = {
+                "/api/products": "ics:products:write",
+                "/api/offers": "ics:offers:write",
+                "/api/research": "ics:research:run",
+                "/api/content": "ics:content:generate",
+                "/api/campaigns": "ics:campaigns:write",
+            }[self.path]
         if required_scope not in principal.scopes:
             return self._send(403, {"error": "insufficient_scope"})
         if not self.server.owner_subject or principal.subject != self.server.owner_subject:
@@ -98,6 +105,20 @@ class CloudHandler(BaseHTTPRequestHandler):
             if self.path == "/api/content":
                 result = self.server.runtime.studio.generate(payload)
                 return self._send(201, {"content": result, "publication": "DISABLED"})
+            if campaign_approval:
+                campaign_id = self.path[len("/api/campaigns/"):-len("/approve")]
+                if not campaign_id or "/" in campaign_id or len(campaign_id) > 80:
+                    return self._send(404, {"error": "not_found"})
+                payload["id"] = campaign_id
+                result = self.server.runtime.studio.approve_campaign(payload)
+                return self._send(200, {"campaign": result, "publication": "DISABLED"})
+            if content_approval:
+                content_id = self.path[len("/api/content/"):-len("/approve")]
+                if not content_id or "/" in content_id or len(content_id) > 80:
+                    return self._send(404, {"error": "not_found"})
+                payload["id"] = content_id
+                result = self.server.runtime.studio.approve_content(payload)
+                return self._send(200, {"content": result, "publication": "DISABLED"})
             result = self.server.runtime.studio.campaign(payload)
             return self._send(201, {"campaign": result, "publication": "DISABLED"})
         except (ValueError, KeyError, TypeError):
