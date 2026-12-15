@@ -1,7 +1,7 @@
 name: MVP complete offline homologation
 on:
   pull_request:
-    branches: [main, feat/persistent-cache-budget-001, docs/research-evidence-001-plan]
+    branches: [main, feat/persistent-cache-budget-001, docs/research-evidence-001-plan, feat/opportunity-radar-001-local-mvp]
 permissions:
   contents: read
 jobs:
