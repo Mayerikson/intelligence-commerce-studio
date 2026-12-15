@@ -250,3 +250,23 @@ class CampaignIdentityVerificationTests(CampaignSourceIntakeTests):
         self.studio.verify_campaign_product_source(payload)
         with self.assertRaisesRegex(ValueError, "Registro mudou"):
             self.studio.verify_campaign_product_source(payload)
+
+
+    def test_idempotent_source_reimport_preserves_verified_identity_revision(self):
+        imported = self.studio.import_campaign_workbook(self.campaign_workbook())
+        source_id = imported["campaign_id"] + "-ML01"
+        current = self.store.get("campaign_product_source", source_id)
+        self.studio.verify_campaign_product_source({
+            "source_record_id": source_id, "version": current["version"],
+            "product_name": "Produto confirmado", "category": "Beleza e cuidados pessoais",
+            "destination_url": "https://produto.mercadolivre.com.br/MLB-1234567890-produto",
+            "observed_at": "2026-12-15T12:00:00Z",
+            "fact": "Título conferido no anúncio.", "limitation": "Preço não conferido.",
+        })
+        verified = self.store.get("campaign_product_source", source_id)
+        repeated = self.studio.import_campaign_workbook(self.campaign_workbook())
+        after = self.store.get("campaign_product_source", source_id)
+        self.assertTrue(repeated["idempotent"])
+        self.assertEqual(after, verified)
+        self.assertEqual(after["identity_status"], "VERIFIED")
+        self.assertEqual(len(self.store.history("campaign_product_source", source_id)), 2)
