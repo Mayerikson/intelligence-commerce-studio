@@ -1,3 +1,11 @@
+## Cloud offers and affiliate-link endpoints — 15/12/2026
+
+Added `POST /api/offers` with `ics:offers:write` and owner-subject authorization, delegating domain validation to `Studio.offer`. Added `PUT /api/offers/{offer_id}/link`, taking the offer ID from the path and delegating to `Studio.link`, preserving optimistic version checks and existing marketplace/channel restrictions. Both require JSON and cap request bodies at 32 KiB. Added HTTP tests for create and link validation. Remaining write routes stay unavailable. This remains single-owner mode and is not multi-tenant safe. No merge, deploy, ingress, migration or paid resources.
+
+Current branch commit: `5ce6890b5d6567f32ace87ea1e20cc8702aa12db`. Validate hosted CI before considering PR readiness.
+
+---
+
 ## First scoped cloud write endpoint — 15/12/2026
 
 Added `POST /api/products` to `studio/cloud_server.py`. Authorization requires (1) verified OIDC bearer token, (2) `ics:products:write` scope, and (3) subject equal to configured `ICS_CLOUD_OWNER_SUBJECT`. Requires `application/json`, caps body at 32 KiB, accepts JSON object only, delegates validation to `Studio.product`, returns 201 on success and sanitized errors. Other mutation paths remain unavailable.
