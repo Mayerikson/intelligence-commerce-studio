@@ -1,7 +1,7 @@
 # Cloud-First Runtime Migration 001
 
 **Status:** owner-confirmed cloud-only target; Phase 0 complete; Phase 1 implementation in progress  
-**Branch:** architecture/cloud-first-runtime-001  
+**Branch:** feat/cloud-native-runtime-001  
 **Decision:** the owner's Windows computer is a development client only, never the production host, database, scheduler, worker or availability dependency.
 
 ## Verified current boundary
@@ -117,4 +117,6 @@ PostgreSQL is the intended authoritative production database. SQLite remains a d
 - Branch: `feat/cloud-native-runtime-001`, created from main `e54019f039544208a90a7b6884b351d37c18cdc8`.
 - Agent guidance now explicitly prohibits treating the owner's PC or local SQLite as production dependencies.
 
-**Next action:** implement Phase 1 repository/transaction contracts and PostgreSQL adapters, with disposable PostgreSQL service containers in GitHub Actions. Do not deploy or provision cloud resources until the provider comparison and explicit authorization gates are satisfied.
+**Implementation checkpoint:** Added `studio/postgres_store.py` with versioned additive schema, append-only revisions/events, advisory-lock optimistic writes, atomic quota reservations and nested transaction support. Added an optional `psycopg` extra, PostgreSQL contract tests and a disposable PostgreSQL 16 GitHub Actions workflow. The adapter is not yet wired into the web app or LLM ledger. SQLite remains the active app backend. Hosted CI evidence is pending.
+
+**Next action:** complete PostgreSQL LLM ledger parity and run both adapter contract suites against disposable CI services; do not claim cloud readiness or deploy. Do not deploy or provision cloud resources until the provider comparison and explicit authorization gates are satisfied.
