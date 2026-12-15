@@ -1,7 +1,7 @@
 # Cloud Persistence Dependency Map 001
 
 **Baseline:** `main` at `e54019f039544208a90a7b6884b351d37c18cdc8` (2026-12-15).
-**Status:** PHASE 0 source inventory complete; PHASE 1 implementation not yet certified.
+**Status:** PHASE 0 source inventory complete; Phase 1 partial implementation exists on `feat/cloud-native-runtime-001`.
 **Production rule:** cloud-only. The owner's PC is never a production host, database, worker, scheduler or availability dependency.
 
 ## Confirmed local-only boundaries
@@ -35,6 +35,12 @@
 - `tests/python/test_local_access.py` verifies local OS ACLs and SQLite backup. Preserve these as development/legacy tests, and add cloud identity/DB backup tests rather than treating ACL tests as production acceptance.
 - `studio/streamlit_app.py` directly assumes local filesystem for database and backup. Workbook/media/exports require durable object storage or a bounded, ephemeral upload path followed by durable object persistence.
 - `studio/web.py` is loopback-only and process-session-based; it is not safe to expose via reverse proxy.
+
+## Phase 1 implementation checkpoint
+
+A first PostgreSQL `PostgresStore` adapter now exists at `src/affiliate_automation/studio/postgres_store.py`. It implements versioned additive migrations, append-only revisions/events, optimistic version checks, per-record advisory locks, atomic quota reservations and transaction contexts. Contract tests and a disposable PostgreSQL 16 CI workflow have been added. The optional driver is `.[postgres]`.
+
+**Limitations:** the current Streamlit/HTTP application still instantiates SQLite; `studio/providers.py` still creates the LLM ledger from `store.path`; the LLM ledger itself remains SQLite-specific. Therefore this is a persistence prototype only, not production cloud persistence. The new hosted CI job must pass before adapter correctness is claimed. Backup/restore is intentionally delegated to managed PostgreSQL snapshots and is not yet implemented/tested.
 
 ## Phase 1 implementation order
 
