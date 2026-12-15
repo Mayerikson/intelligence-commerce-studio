@@ -56,13 +56,14 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        if self.path != "/api/products":
+        if self.path not in ("/api/products", "/api/offers"):
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
         except Exception:
             return self._send(401, {"error": "unauthorized"})
-        if "ics:products:write" not in principal.scopes:
+        required_scope = "ics:products:write" if self.path == "/api/products" else "ics:offers:write"
+        if required_scope not in principal.scopes:
             return self._send(403, {"error": "insufficient_scope"})
         if not self.server.owner_subject or principal.subject != self.server.owner_subject:
             return self._send(403, {"error": "owner_access_required"})
@@ -78,15 +79,50 @@ class CloudHandler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 return self._send(400, {"error": "json_object_required"})
-            result = self.server.runtime.studio.product(payload)
-            return self._send(201, {"product": result})
+            if self.path == "/api/products":
+                result = self.server.runtime.studio.product(payload)
+                return self._send(201, {"product": result})
+            result = self.server.runtime.studio.offer(payload)
+            return self._send(201, {"offer": result})
         except (ValueError, KeyError, TypeError):
             return self._send(400, {"error": "invalid_product"})
         except Exception:
             return self._send(500, {"error": "internal_error"})
 
     def do_PUT(self):
-        return self._send(405, {"error": "method_not_allowed"})
+        prefix = "/api/offers/"
+        if not self.path.startswith(prefix) or not self.path.endswith("/link"):
+            return self._send(404, {"error": "not_found"})
+        offer_id = self.path[len(prefix):-len("/link")]
+        if not offer_id or "/" in offer_id or len(offer_id) > 80:
+            return self._send(404, {"error": "not_found"})
+        try:
+            principal = self.server.verifier.verify(self.headers.get("Authorization"))
+        except Exception:
+            return self._send(401, {"error": "unauthorized"})
+        if "ics:offers:write" not in principal.scopes:
+            return self._send(403, {"error": "insufficient_scope"})
+        if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+            return self._send(403, {"error": "owner_access_required"})
+        if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+            return self._send(415, {"error": "application_json_required"})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            return self._send(400, {"error": "invalid_content_length"})
+        if length < 2 or length > 32768:
+            return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+        try:
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict):
+                return self._send(400, {"error": "json_object_required"})
+            payload["offer_id"] = offer_id
+            result = self.server.runtime.studio.link(payload)
+            return self._send(200, {"offer": result})
+        except (ValueError, KeyError, TypeError):
+            return self._send(400, {"error": "invalid_offer_link"})
+        except Exception:
+            return self._send(500, {"error": "internal_error"})
 
     def do_DELETE(self):
         return self._send(405, {"error": "method_not_allowed"})
