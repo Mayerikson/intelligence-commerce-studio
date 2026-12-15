@@ -20,3 +20,6 @@ ics-cloud-api = "affiliate_automation.studio.cloud_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"affiliate_automation.studio" = ["web/*.html", "web/*.css", "web/*.js"]
