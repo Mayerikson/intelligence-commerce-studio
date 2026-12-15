@@ -212,6 +212,20 @@ class CloudHandler(BaseHTTPRequestHandler):
                 })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/profitability" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:profitability:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                rows = self.server.runtime.studio.store.list("profitability_analysis")
+                return self._send(200, {"items": rows, "count": len(rows), "basis": "owner_scenario_estimates"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
         if parsed.path in ("/api/products", "/api/offers") and not parsed.query:
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -246,7 +260,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import")
+        allowed_paths = ("/api/products", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import")
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         content_approval = self.path.startswith("/api/content/") and self.path.endswith("/approve")
         source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
@@ -269,6 +283,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             required_scope = {
                 "/api/products": "ics:products:write",
                 "/api/offers": "ics:offers:write",
+                "/api/profitability": "ics:profitability:write",
                 "/api/research": "ics:research:run",
                 "/api/content": "ics:content:generate",
                 "/api/campaigns": "ics:campaigns:write",
@@ -327,6 +342,9 @@ class CloudHandler(BaseHTTPRequestHandler):
             if self.path == "/api/offers":
                 result = self.server.runtime.studio.offer(payload)
                 return self._send(201, {"offer": result})
+            if self.path == "/api/profitability":
+                result = self.server.runtime.studio.profitability(payload)
+                return self._send(201, {"analysis": result, "basis": "owner_scenario_estimates"})
             if self.path == "/api/research":
                 result = self.server.runtime.studio.research(payload)
                 return self._send(201, {"research": result})
