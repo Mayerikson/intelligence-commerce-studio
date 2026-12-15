@@ -47,3 +47,35 @@ def build_store(environ: Mapping[str, str] | None = None) -> StorePort:
         return Store(Path(path))
 
     raise RuntimeConfigurationError("unsupported_runtime_mode")
+
+def build_ledger(store: StorePort, environ: Mapping[str, str] | None = None,
+                 *, ttl: int = 3600, max_entries: int = 128,
+                 max_bytes: int = 1_000_000):
+    """Build the matching durable ledger; never derive cloud storage from a file path."""
+    env = os.environ if environ is None else environ
+    mode = env.get("ICS_RUNTIME_MODE", "local").strip().lower()
+    if mode == "cloud":
+        if getattr(store, "backend", None) != "postgresql":
+            raise RuntimeConfigurationError("cloud_store_required_for_cloud_ledger")
+        dsn = env.get("DATABASE_URL", "")
+        if not dsn.startswith(("postgresql://", "postgres://")):
+            raise RuntimeConfigurationError("cloud_database_url_required")
+        try:
+            from ..llm.postgres_persistence import PostgresLedger
+            return PostgresLedger(dsn, ttl=ttl, max_entries=max_entries,
+                                  max_bytes=max_bytes)
+        except ImportError:
+            raise RuntimeConfigurationError("postgres_driver_unavailable") from None
+        except Exception:
+            raise RuntimeConfigurationError("cloud_ledger_unavailable") from None
+
+    if mode == "local":
+        if getattr(store, "backend", None) != "sqlite":
+            raise RuntimeConfigurationError("local_store_required_for_local_ledger")
+        path = getattr(store, "path", None)
+        if path is None:
+            raise RuntimeConfigurationError("local_store_path_required")
+        from ..llm.persistence import Ledger
+        return Ledger(path, ttl=ttl, max_entries=max_entries, max_bytes=max_bytes)
+
+    raise RuntimeConfigurationError("unsupported_runtime_mode")
