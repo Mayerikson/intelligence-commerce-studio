@@ -24,7 +24,7 @@ _OBJECT_INHERIT_ACE = 0x01
 _CONTAINER_INHERIT_ACE = 0x02
 _INHERITED_ACE = 0x10
 _TOKEN_QUERY = 0x0008
-_TOKEN_USER = 1
+_TOKEN_USER_CLASS = 1
 _ACL_SIZE_INFORMATION_CLASS = 2
 _SECURITY_DESCRIPTOR_REVISION = 1
 _ERROR_ALREADY_EXISTS = 183
@@ -111,7 +111,7 @@ class _SID_AND_ATTRIBUTES(ctypes.Structure):
     _fields_ = [("Sid", ctypes.c_void_p), ("Attributes", ctypes.c_uint32)]
 
 
-class _TOKEN_USER(ctypes.Structure):
+class _TOKEN_USER_STRUCT(ctypes.Structure):
     _fields_ = [("User", _SID_AND_ATTRIBUTES)]
 
 
@@ -151,13 +151,13 @@ def _operator_sid(advapi32, kernel32, wintypes):
         raise _win_error("Não foi possível consultar o token do operador")
     try:
         needed = wintypes.DWORD()
-        advapi32.GetTokenInformation(token, _TOKEN_USER, None, 0, ctypes.byref(needed))
+        advapi32.GetTokenInformation(token, _TOKEN_USER_CLASS, None, 0, ctypes.byref(needed))
         if not needed.value:
             raise _win_error("Não foi possível dimensionar o SID do operador")
         buffer = ctypes.create_string_buffer(needed.value)
-        if not advapi32.GetTokenInformation(token, _TOKEN_USER, buffer, needed.value, ctypes.byref(needed)):
+        if not advapi32.GetTokenInformation(token, _TOKEN_USER_CLASS, buffer, needed.value, ctypes.byref(needed)):
             raise _win_error("Não foi possível ler o SID do operador")
-        user = ctypes.cast(buffer, ctypes.POINTER(_TOKEN_USER)).contents
+        user = ctypes.cast(buffer, ctypes.POINTER(_TOKEN_USER_STRUCT)).contents
         return buffer, user.User.Sid
     finally:
         kernel32.CloseHandle(token)
