@@ -454,7 +454,178 @@ class Studio:
             raise ValueError('Registro conflitante')
         return self.store.put('publication',key,body,len(history))
 
+    def import_campaign_workbook(self, payload):
+        """Import the original campaign workbook as immutable source records.
+
+        Campaign links are not products: unresolved identities remain separate
+        from the approved catalog until an operator verifies each destination.
+        """
+        from .campaign_import import parse_campaign_workbook
+
+        parsed = parse_campaign_workbook(payload)
+        campaign_id = "CAMP-" + parsed["source_sha256"][:20]
+        manifest = {
+            "source_filename": parsed["source_filename"],
+            "source_sha256": parsed["source_sha256"],
+            "source_size_bytes": parsed["source_size_bytes"],
+            "source_schema": parsed["source_schema"],
+            "intro": parsed["intro"],
+            "references": parsed["references"],
+            "scripts": parsed["scripts"],
+            "partner_messages": parsed["partner_messages"],
+            "result_template": parsed["result_template"],
+            "reconciliation": parsed["reconciliation"],
+            "products_count": len(parsed["products"]),
+            "schedule_count": len(parsed["schedule"]),
+            "catalog_promotions": 0,
+            "promotion_policy": "BLOCK_UNTIL_DESTINATION_IDENTITY_VERIFIED",
+        }
+        manifest_history = self.store.history("campaign_import", campaign_id)
+        if manifest_history:
+            if manifest_history[-1]["body"] != manifest:
+                raise ValueError("Importação de campanha conflitante; preserve a revisão original.")
+            for row in parsed["products"]:
+                key = campaign_id + "-" + row["source_id"]
+                history = self.store.history("campaign_product_source", key)
+                body = row | {"campaign_id": campaign_id,
+                              "source_sha256": parsed["source_sha256"]}
+                immutable_source = {field: value for field, value in body.items() if field not in ("identity_status", "catalog_product_id", "promotion_blocked")}
+                if not history or any(history[-1]["body"].get(field) != value for field, value in immutable_source.items()):
+                    raise ValueError("Registro de link de campanha conflitante; reconciliação necessária.")
+            for index, row in enumerate(parsed["schedule"], start=1):
+                key = campaign_id + "-S" + str(index).zfill(3)
+                history = self.store.history("campaign_schedule_source", key)
+                body = row | {"campaign_id": campaign_id, "source_sha256": parsed["source_sha256"],
+                              "source_row": index + 1}
+                if not history or any(history[-1]["body"].get(field) != value for field, value in body.items()):
+                    raise ValueError("Registro de calendário conflitante; reconciliação necessária.")
+            return dict(campaign_id=campaign_id, idempotent=True,
+                        products=len(parsed["products"]), schedule_rows=len(parsed["schedule"]),
+                        catalog_promotions=0, reconciliation=parsed["reconciliation"])
+
+        with self.store.atomic():
+            self.store.put("campaign_import", campaign_id, manifest, 0)
+            for row in parsed["products"]:
+                key = campaign_id + "-" + row["source_id"]
+                body = row | {"campaign_id": campaign_id,
+                              "source_sha256": parsed["source_sha256"]}
+                if self.store.history("campaign_product_source", key):
+                    raise ValueError("Registro de campanha preexistente; reconciliação necessária.")
+                self.store.put("campaign_product_source", key, body, 0)
+            for index, row in enumerate(parsed["schedule"], start=1):
+                key = campaign_id + "-S" + str(index).zfill(3)
+                body = row | {"campaign_id": campaign_id, "source_sha256": parsed["source_sha256"],
+                              "source_row": index + 1}
+                if self.store.history("campaign_schedule_source", key):
+                    raise ValueError("Calendário de campanha preexistente; reconciliação necessária.")
+                self.store.put("campaign_schedule_source", key, body, 0)
+        return dict(campaign_id=campaign_id, idempotent=False,
+                    products=len(parsed["products"]), schedule_rows=len(parsed["schedule"]),
+                    catalog_promotions=0, reconciliation=parsed["reconciliation"])
+
+    def verify_campaign_product_source(self, d):
+        """Record an evidence-backed identity check without creating a catalog product."""
+        from urllib.parse import urlparse
+        from ..models import validate_timestamp
+
+        source_id = ident(d["source_record_id"])
+        current = self.store.get("campaign_product_source", source_id)
+        if type(d.get("version")) is not int or d["version"] != current["version"]:
+            raise ValueError("Registro mudou; atualize antes de verificar.")
+        if current.get("identity_status") == "VERIFIED":
+            raise ValueError("Identidade já verificada; use uma revisão explícita para corrigir.")
+        name = text(d["product_name"], 240)
+        category = text(d["category"], 120)
+        if category not in CATEGORIES:
+            raise ValueError("Categoria não reconhecida pelo catálogo ICS.")
+        destination = https(d["destination_url"])
+        parsed = urlparse(destination)
+        host = (parsed.hostname or "").lower()
+        path = parsed.path.lower()
+        market = current["marketplace"]
+        if market == "Mercado Livre":
+            host_ok = host == "mercadolivre.com.br" or host.endswith(".mercadolivre.com.br")
+            listing_ok = "/p/" in path or bool(re.search(r"mlb-?\d+", path, re.I))
+        elif market == "Amazon":
+            host_ok = host == "amazon.com.br" or host.endswith(".amazon.com.br")
+            listing_ok = "/dp/" in path or "/gp/product/" in path or "/gp/aw/d/" in path
+        else:
+            raise ValueError("Marketplace não suportado para verificação.")
+        if not host_ok or not listing_ok:
+            raise ValueError("Use a URL direta do anúncio no domínio oficial do marketplace.")
+        observed_at = text(d["observed_at"], 80)
+        validate_timestamp(observed_at, "observed_at")
+        fact = text(d["fact"], 2000)
+        limitation = text(d["limitation"], 1000)
+        body = {k: v for k, v in current.items() if k not in ("id", "version")}
+        body.update(
+            verified_product_name=name,
+            verified_category=category,
+            destination_url=destination,
+            identity_status="VERIFIED",
+            identity_verification=dict(
+                method="human_manual",
+                product_name=name,
+                category=category,
+                destination_url=destination,
+                observed_at=observed_at,
+                fact=fact,
+                limitation=limitation,
+                actor="owner",
+            ),
+            catalog_product_id=None,
+            promotion_blocked=True,
+        )
+        saved = self.store.put("campaign_product_source", source_id, body, current["version"])
+        return dict(source_record_id=source_id, version=saved["version"],
+                    identity_status=saved["identity_status"],
+                    catalog_product_created=False, promotion_blocked=True)
+
+    def create_candidate_from_campaign_source(self, d):
+        """Create a catalog candidate only after verified identity and explicit input."""
+        source_id = ident(d["source_record_id"])
+        current = self.store.get("campaign_product_source", source_id)
+        if type(d.get("version")) is not int or d["version"] != current["version"]:
+            raise ValueError("Registro mudou; atualize antes de criar candidato.")
+        if current.get("identity_status") != "VERIFIED" or not current.get("identity_verification"):
+            raise ValueError("Verifique a identidade e a evidência do anúncio antes de criar candidato.")
+        if not current.get("promotion_blocked", True) or current.get("catalog_product_id"):
+            raise ValueError("Registro já reconciliado com o catálogo; não duplique o candidato.")
+        audience = text(d["audience"], 240)
+        product_id = "CAMP-" + digest([current["campaign_id"], source_id])[:16]
+        verification = current["identity_verification"]
+        evidence_items = [dict(
+            url=current["destination_url"],
+            observed_at=verification["observed_at"],
+            fact=verification["fact"],
+            limitation=verification["limitation"],
+        )]
+        with self.store.atomic():
+            product = self.product({
+                "id": product_id,
+                "name": current["verified_product_name"],
+                "category": current["verified_category"],
+                "audience": audience,
+                "historical_segment": None,
+                "status": "candidate",
+                "evidence": evidence_items,
+            })
+            body = {k: v for k, v in current.items() if k not in ("id", "version")}
+            body.update(catalog_product_id=product_id, promotion_blocked=False,
+                        catalog_candidate_created=True)
+            self.store.put("campaign_product_source", source_id, body, current["version"])
+        return dict(source_record_id=source_id, product_id=product_id,
+                    product_status=product["status"], approved=False, offer_created=False)
+
     def state(self):
+        return dict(products=self.store.list('product'),offers=self.store.list('offer'),
+                    contents=self.store.list('content'),campaigns=self.store.list('campaign'),
+                    research=self.store.list('research'),research_briefs=self.store.list('research_brief'),
+                    research_promotions=self.store.list('research_promotion'),results=self.store.list('result'),
+                    publications=self.store.list('publication'),
+                    audit=self.store.events(),providers=self.settings.status(),
+                    marketplaces=MARKETPLACES,categories=CATEGORIES,channels=CHANNELS,
+                    partners=PARTNERS,publication='DISABLED')    def state(self):
         return dict(products=self.store.list('product'),offers=self.store.list('offer'),
                     contents=self.store.list('content'),campaigns=self.store.list('campaign'),
                     research=self.store.list('research'),research_briefs=self.store.list('research_brief'),
