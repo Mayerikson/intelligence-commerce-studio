@@ -520,6 +520,62 @@ class Studio:
                     products=len(parsed["products"]), schedule_rows=len(parsed["schedule"]),
                     catalog_promotions=0, reconciliation=parsed["reconciliation"])
 
+    def verify_campaign_product_source(self, d):
+        """Record an evidence-backed identity check without creating a catalog product."""
+        from urllib.parse import urlparse
+        from ..models import validate_timestamp
+
+        source_id = ident(d["source_record_id"])
+        current = self.store.get("campaign_product_source", source_id)
+        if type(d.get("version")) is not int or d["version"] != current["version"]:
+            raise ValueError("Registro mudou; atualize antes de verificar.")
+        if current.get("identity_status") == "VERIFIED":
+            raise ValueError("Identidade já verificada; use uma revisão explícita para corrigir.")
+        name = text(d["product_name"], 240)
+        category = text(d["category"], 120)
+        if category not in CATEGORIES:
+            raise ValueError("Categoria não reconhecida pelo catálogo ICS.")
+        destination = https(d["destination_url"])
+        parsed = urlparse(destination)
+        host = (parsed.hostname or "").lower()
+        path = parsed.path.lower()
+        market = current["marketplace"]
+        if market == "Mercado Livre":
+            host_ok = host == "mercadolivre.com.br" or host.endswith(".mercadolivre.com.br")
+            listing_ok = "/p/" in path or bool(re.search(r"mlb-?\d+", path, re.I))
+        elif market == "Amazon":
+            host_ok = host == "amazon.com.br" or host.endswith(".amazon.com.br")
+            listing_ok = "/dp/" in path or "/gp/product/" in path or "/gp/aw/d/" in path
+        else:
+            raise ValueError("Marketplace não suportado para verificação.")
+        if not host_ok or not listing_ok:
+            raise ValueError("Use a URL direta do anúncio no domínio oficial do marketplace.")
+        observed_at = text(d["observed_at"], 80)
+        validate_timestamp(observed_at, "observed_at")
+        fact = text(d["fact"], 2000)
+        limitation = text(d["limitation"], 1000)
+        body = {k: v for k, v in current.items() if k not in ("id", "version")}
+        body.update(
+            product_name=name,
+            category_raw=category,
+            destination_url=destination,
+            identity_status="VERIFIED",
+            identity_verification=dict(
+                method="human_manual",
+                destination_url=destination,
+                observed_at=observed_at,
+                fact=fact,
+                limitation=limitation,
+                actor="owner",
+            ),
+            catalog_product_id=None,
+            promotion_blocked=True,
+        )
+        saved = self.store.put("campaign_product_source", source_id, body, current["version"])
+        return dict(source_record_id=source_id, version=saved["version"],
+                    identity_status=saved["identity_status"],
+                    catalog_product_created=False, promotion_blocked=True)
+
     def state(self):
         return dict(products=self.store.list('product'),offers=self.store.list('offer'),
                     contents=self.store.list('content'),campaigns=self.store.list('campaign'),
