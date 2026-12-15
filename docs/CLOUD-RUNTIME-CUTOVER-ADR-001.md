@@ -1,0 +1,49 @@
+# Cloud Runtime Cutover ADR 001 — PostgreSQL-backed hosted ICS
+
+Date: 2026-12-15
+Status: Architecture gate; implementation not authorized for production cutover
+Scope: PR #57 / ICS-AFFILIATE-001 only
+
+## Decision
+
+Keep PostgreSQL adapters opt-in and keep the current application offline/local until the hosted runtime boundary is redesigned and tested. The next implementation increment must create an explicit persistence port and cloud runtime composition root. It must not merely replace the SQLite filename or expose the current local application to the internet.
+
+## Verified baseline
+
+- GitHub Actions PostgreSQL 16 contract run `49656399713` passed: Store 6/6 and LLM Ledger 5/5.
+- PostgreSQL Store and LLM Ledger are separate adapters and are not currently selected by the application.
+- The existing Streamlit entrypoint opens the private local Store and authenticates with `ICS_LOCAL_OPERATOR_TOKEN`; its UI explicitly states it has no OIDC or multi-user/cloud access.
+- The HTTP server binds to `127.0.0.1`, checks the loopback Host/Origin and uses a same-process session token. It is intentionally not a public cloud server.
+- `Studio` is typed around the concrete SQLite Store module; the OpenRouter provider constructs the SQLite Ledger from `store.path`.
+- PostgreSQL Store currently exposes `db`/connection-oriented methods, while consumers and backup/export paths expect SQLite-specific attributes and local-file backup behavior. The PostgreSQL ledger does not yet implement the complete existing Ledger interface (including all retention/history semantics).
+- The existing cloud migration documents describe adapters as prototypes, not production persistence.
+
+## Required design before cutover
+
+1. Define narrow persistence ports for Studio records, transactions, quotas, audit history, backup/restore and LLM ledger. Remove application dependence on `.path`, `.db`, raw SQL and local filesystem paths.
+2. Add a single runtime composition root that chooses PostgreSQL only when an explicit cloud DATABASE_URL is present. Missing/invalid cloud configuration must fail closed; no silent SQLite fallback.
+3. Split local owner authentication from hosted authentication. Hosted mode requires OIDC/session validation, CSRF/origin controls, secure cookies, role/tenant authorization and secret-manager injection. The local token/loopback trust model must never be reused as cloud authentication.
+4. Replace local-file backup calls with managed PostgreSQL snapshots plus documented restore verification and retention. Verify export/import semantics separately.
+5. Add hosted integration tests covering Studio service workflows, concurrent writes, quota/ledger atomicity, session isolation, authorization, migrations, backup/restore and process restart.
+6. Only after those gates pass, select the lowest-cost suitable hosting plan and deployment topology. No paid resource, domain, DNS, payment method or production data migration is part of this ADR.
+
+## Cost and operational guardrails
+
+- No paid model or paid search API; preserve explicit zero-BRL inference budget.
+- No always-on paid application server until revenue supports it. Evaluate a free-tier/sleeping app runtime and managed/free PostgreSQL allowances, verifying current quotas and inactivity behavior before selection.
+- Set hard provider-side spending limits/alerts where available. If a provider cannot guarantee a zero-cost ceiling, do not activate it.
+- Cloud availability is not guaranteed by a free tier. State cold-start, sleep, quota and backup limitations honestly.
+- Never claim that the user's computer is required for hosted execution. GitHub-hosted CI is already executing independently in the cloud; production runtime is a separate pending deliverable.
+
+## Acceptance criteria
+
+- All existing service contract tests pass against both SQLite and PostgreSQL ports.
+- No production code path accesses SQLite-only `.path` or `.db` attributes.
+- Cloud mode refuses to start without valid PostgreSQL and hosted identity configuration.
+- Hosted auth, tenant isolation, CSRF protections, migrations and restore drill pass CI/staging.
+- No user/production data is migrated before a verified backup and rollback plan exists.
+- Production deployment remains disabled until cost ceiling, provider limits and operational ownership are explicit.
+
+## Next task
+
+Implement the persistence ports and cloud composition root in a separate incremental commit on this PR, beginning with static dependency analysis and contract tests. Do not wire public ingress, weaken local security, deploy, migrate data, or activate paid resources in that increment.
