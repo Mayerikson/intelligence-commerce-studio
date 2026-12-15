@@ -462,7 +462,7 @@ def _products(studio: Studio, state: dict) -> None:
         for source in source_records:
             with st.expander(f"{source['source_id']} · {source['marketplace']} · {source['identity_status']}"):
                 st.markdown(f"[Abrir link afiliado original]({source['original_affiliate_url']})")
-                st.write(f"Nome registrado: **{source.get('product_name') or 'UNKNOWN'}** · Preço: **{source.get('price_brl') or 'UNKNOWN'}** · Comissão: **{source.get('commission_percent') or 'UNKNOWN'}**")
+                st.write(f"Nome verificado: **{source.get('verified_product_name') or source.get('product_name') or 'UNKNOWN'}** · Categoria original: **{source.get('category_raw') or 'UNKNOWN'}** · Categoria verificada: **{source.get('verified_category') or 'UNKNOWN'}** · Preço: **{source.get('price_brl') or 'UNKNOWN'}** · Comissão: **{source.get('commission_percent') or 'UNKNOWN'}**")
                 if source.get('identity_status') == 'VERIFIED':
                     st.success('Identidade verificada. Promoção ao catálogo continua bloqueada até ação separada.')
                     st.json(source.get('identity_verification') or {})
