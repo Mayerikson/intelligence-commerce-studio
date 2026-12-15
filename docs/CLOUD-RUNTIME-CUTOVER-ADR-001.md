@@ -137,3 +137,8 @@ Added `GET /api/dashboard`, requiring OIDC, configured owner subject and dedicat
 ## Scoped audit events endpoint (15/12/2026)
 
 Added `GET /api/audit`, requiring OIDC, configured owner subject and dedicated `ics:audit:read` scope. It exposes the existing append-only event records separately from the full commercial state and returns count plus a completeness indicator for the current 100-event window. This endpoint does not mutate records. Added HTTP tests for successful retrieval and missing-scope denial. Pagination and export of full audit history remain future work; the current store contract returns only its latest 100 events.
+
+
+## Cursor-paginated audit history (15/12/2026)
+
+Extended both SQLite and PostgreSQL Store adapters with `events(limit=50, before_seq=None)`, validating page sizes (1–100) and positive sequence cursors. The cloud `GET /api/audit` endpoint now accepts `limit` and `before_seq`, returns `has_more` and `next_before_seq`, and rejects unknown or malformed pagination parameters. Ordering is descending by immutable event sequence and subsequent pages use strict `seq < cursor` to avoid overlap. Added cloud HTTP tests for multiple pages, final-page behavior and invalid limits, plus PostgreSQL Store contract coverage. This removes the former hard 100-event API ceiling while retaining bounded responses.
