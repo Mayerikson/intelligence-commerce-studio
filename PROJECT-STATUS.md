@@ -1,3 +1,19 @@
+# ICS-AFFILIATE-001 — 15-day delivery decision (2026-12-15)
+
+**Owner-approved priority:** P0 / sole principal ICS delivery  
+**Execution window:** 2026-12-16 to 2026-12-30  
+**Operational readiness target:** 2027-01-02  
+**Canonical execution issue:** [#51 — Commercial vertical slice & Jan 2 readiness](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51)  
+**Status:** APPROVED / NOT STARTED (window begins Dec 16)
+
+The Founder approved replacing the prior three-day emergency preparation as the software-development priority. That emergency preparation is treated as a bounded manual commercial experiment already launched. The owner reports that products were selected and checked and that a 15-day WhatsApp experiment is running. Preserve that product selection and experiment; do not restart selection or interrupt the run. Its outcomes are not yet independently verified and must be recorded from actual results.
+
+The delivery reuses the existing ICS backend and Opportunity Radar; it is not a rewrite or a separate application. Sequence: (1) Dec 16–18 reconcile PR #49/#44, verify four authorized Manus corrections in #49, preserve #44 and validate native Windows ACL; (2) Dec 19–21 import the existing selected products with provenance and non-destructive duplicate review; (3) Dec 22–24 deliver sourced, versioned content packages; (4) Dec 25–27 deliver hash/version-bound human approval and OpenPost draft workflow if license/security/provider/zero-cost gates pass, otherwise manual fallback; (5) Dec 28–30 deliver affiliate result reconciliation, dashboard, backup/restore, end-to-end evidence and readiness report. Dec 31 and Jan 1 are contingency days.
+
+**Guardrails:** incremental budget R$ 0; no paid services or spending without new approval; no unauthorized scraping or fabricated claims; no autonomous publication, DMs, purchases or account changes; preserve SQLite and modular monolith; PostgreSQL only after contract and recovery validation. PR #44 and #49 remain Draft and cannot be merged without separate explicit approval. PR #44 must not be modified as part of #49 remediation. PR #25 is stale and must not be merged blindly.
+
+---
+
 # Project Status
 
 ## Research & Evidence 001 — PR #40 Draft, IN REVIEW
