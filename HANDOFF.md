@@ -1,3 +1,14 @@
+## Reconciliação do portfólio — 15/12/2026
+
+A fonte central AVP foi consultada e reconciliada com o estado remoto observado. As PRs [#49 Opportunity Radar](https://github.com/Mayerikson/intelligence-commerce-studio/pull/49) e [#44 Gate Hardening](https://github.com/Mayerikson/intelligence-commerce-studio/pull/44) aparecem CLOSED/MERGED em 15/12/2026, embora registros anteriores as descrevessem como Draft e sem merge. Essa é a situação atual do GitHub; não equivale a aceite do proprietário. A PR [#56 Campaign Source Intake](https://github.com/Mayerikson/intelligence-commerce-studio/pull/56) também está integrada. Não foi realizado merge nesta etapa de reconciliação.
+
+A evidência Windows 10 registra 175/175 testes, integrações, smoke e verificadores ACL como PASS/TRUE em um snapshot local 0297fe90...; o relatório identifica que esse snapshot era distinto do head remoto então reportado. O commit documental e7994eaf... publicou a evidência na branch. A correspondência exata entre o SHA testado e o código efetivamente integrado ainda precisa ser reconciliada. Windows 11 permanece NOT_RUN. O relatório de Gate Hardening declara AC01–AC08 PASS técnico offline, mas revisão independente e LIVE01 NOT_RUN. O workbook original de Campaign Source Intake ainda não foi importado no banco operacional.
+
+O registro central portfolio/active-delivery.yml permanece com WIP=1 e ICS-OR-001-HOMOLOGATION ACTIVE. Foram atualizados os estados das PRs, evidências, gates, limitações e próxima ação; o quadro portfolio/EXECUTION_BOARD.md foi regenerado a partir do estado canônico. Gates pendentes: vincular o artefato Manus e mapear individualmente as quatro correções; reconciliar o SHA de Windows 10; registrar demonstração autenticada de ponta a ponta/importação do workbook; obter aceite explícito do Founder. A infraestrutura híbrida não foi iniciada nem autorizada por esta reconciliação. Sem cloud, provedores externos, LIVE01, Telegram, publicação ou custos.
+
+**Próxima ação única:** concluir a rastreabilidade das quatro correções Manus e a correspondência SHA Windows 10 ↔ código integrado, depois registrar demonstração autenticada e solicitar aceite do Founder. Não abrir nova entrega antes da transição formal do WIP.
+
+---
 ## Campaign Source Intake 001 — PR #56 integrada em 15/12/2026
 
 PR [#56](https://github.com/Mayerikson/intelligence-commerce-studio/pull/56) integrada à `main` por Squash Merge. Commit de integração: `4908378a347f7778622c69b9c5209f5821277274`. Branch `feat/campaign-source-intake-mainline-001` estava baseada exatamente no HEAD da main antes do merge (0 commits atrás; 2 à frente). Escopo: parser estrito do workbook, persistência de seis registros de origem e 17 linhas de agenda, verificação de identidade por evidência, criação separada de candidatos e auditoria na UI. Cinco arquivos alterados (578 adições, 1 remoção).
