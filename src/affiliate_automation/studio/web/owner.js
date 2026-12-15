@@ -5,7 +5,7 @@
   let accessToken = null;
   let tokenExpiresAt = 0;
   let selectedSource = null;
-  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write"];
+  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write","ics:products:read","ics:offers:read"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
@@ -19,7 +19,29 @@
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const data=await api("/api/campaign-sources");
+    const [data,products,offers]=await Promise.all([
+      api("/api/campaign-sources"),api("/api/products"),api("/api/offers")
+    ]);
+    const productNames=new Map(products.items.map(item=>[item.id,item.name]));
+    const ranking=$("ranking");ranking.replaceChildren();
+    const ranked=offers.items.map(item=>({offer:item,score:item.score||{}}))
+      .sort((a,b)=>(b.score.points??-1)-(a.score.points??-1));
+    if(!ranked.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Nenhuma oferta cadastrada para avaliação.";tr.append(td);ranking.append(tr);
+    }else{
+      for(const row of ranked){
+        const tr=document.createElement("tr"),score=row.score;
+        const values=[
+          productNames.get(row.offer.product_id)||row.offer.product_id||"Produto sem identificação",
+          row.offer.marketplace||"—",
+          score.points===null||score.points===undefined?"Dados insuficientes":Number(score.points).toFixed(1)+"/100",
+          Number.isFinite(score.coverage)?Math.round(score.coverage*100)+"%":"—",
+          score.classification||"Sem classificação"
+        ];
+        values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+        ranking.append(tr);
+      }
+    }
     $("source-count").textContent=data.product_sources.length;
     $("unresolved-count").textContent=data.identity_unresolved;
     $("catalog-count").textContent=data.catalog_promotions;
