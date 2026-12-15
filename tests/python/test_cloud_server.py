@@ -24,8 +24,9 @@ class FakeStore:
     def list(self, kind):
         return list(self.rows) if kind == "result" else []
 
-    def events(self):
-        return [{"seq": 1, "action": "product.saved", "hash": "abc"}]
+    def events(self, limit=50, before_seq=None):
+        rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
+        return rows[:limit + 1]
 
 
 class FakeStudio:
@@ -264,11 +265,25 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(response.status, 403)
         self.assertEqual(body["error"], "insufficient_scope")
 
-    def test_audit_endpoint_returns_events_with_dedicated_scope(self):
-        status, body = self.request("GET", "/api/audit", {"Authorization": "Bearer valid"})
+    def test_audit_endpoint_returns_cursor_paginated_events(self):
+        status, body = self.request("GET", "/api/audit?limit=2", {"Authorization": "Bearer valid"})
         self.assertEqual(status, 200)
-        self.assertEqual(body["count"], 1)
-        self.assertEqual(body["events"][0]["action"], "product.saved")
+        self.assertEqual(body["count"], 2)
+        self.assertTrue(body["has_more"])
+        self.assertEqual(body["next_before_seq"], 4)
+        status, next_body = self.request("GET", "/api/audit?limit=2&before_seq=4", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual([e["seq"] for e in next_body["events"]], [3, 2])
+        self.assertTrue(next_body["has_more"])
+        status, last_body = self.request("GET", "/api/audit?limit=2&before_seq=2", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual([e["seq"] for e in last_body["events"]], [1])
+        self.assertFalse(last_body["has_more"])
+
+    def test_audit_endpoint_rejects_invalid_pagination(self):
+        status, body = self.request("GET", "/api/audit?limit=1000", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "invalid_audit_query")
 
     def test_audit_endpoint_requires_dedicated_scope(self):
         class LimitedVerifier:
