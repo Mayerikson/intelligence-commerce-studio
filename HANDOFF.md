@@ -1,3 +1,20 @@
+## Cloud-only PostgreSQL persistence — 15/12/2026
+
+Founder reconfirmed cloud-only production and approved continuing Phase 1 PostgreSQL adapter work. This is a supporting technical dependency under the sole active delivery ICS-AFFILIATE-001 / Issue #51, not a new principal WIP. No cloud account, paid service, deployment, DNS, payment method or production data migration was provisioned.
+
+- Branch: `feat/cloud-native-runtime-001`, based on main `e54019f039544208a90a7b6884b351d37c18cdc8`.
+- Added `src/affiliate_automation/studio/postgres_store.py`: additive schema migration, append-only revisions/events, optimistic version control, per-record advisory locking, quota reservation and transaction contexts.
+- Added optional `psycopg[binary]` dependency extra.
+- Added `tests/python/test_postgres_store.py` and `.github/workflows/postgres-contract.yml` using a disposable PostgreSQL 16 service.
+- Updated AGENTS.md to prohibit PC-hosted production, local SQLite production use and manual Windows execution.
+- Added persistence dependency map and updated cloud migration decision record.
+
+**Validation:** code and workflow committed to the branch; hosted PostgreSQL CI has not yet been observed. No claim of PASS. The existing application and LLM persistent ledger still use SQLite; PostgreSQL adapter is not wired into runtime. Backup/restore is not implemented in this adapter and must use managed provider snapshots with restore verification. This branch is not deployed and is not production-ready.
+
+**Exactly one next action:** complete and test PostgreSQL LLM ledger parity, then run the Store and ledger contract suites in disposable PostgreSQL CI before wiring cloud runtime configuration. Keep the owner out of local setup and preserve R$ 0 recurring-spend policy.
+
+---
+
 ## Product Intelligence — workbook original recuperado — 15/12/2026
 
 Arquivo `ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx` recuperado do Library e estruturalmente inspecionado. SHA-256 `d7eaf58ca04f943a868ca55a5b795620e0b310d30bd9af9ec48658cc93a7ac31`, 18.547 bytes, seis abas. Contém seis links de afiliado: ML01 Mercado Livre `https://meli.la/2Fdj1dD`; ML02 `https://meli.la/1PTD8JD`; ML03 `https://meli.la/1ASrpVG`; ML04 `https://meli.la/1LedRtv`; AMZ01 Amazon `https://link.amazon/B0eb33ksD`; AMZ02 `https://link.amazon/B09YHpGoX`. Contém 17 linhas de calendário e uma referência de ranking Amazon Beauty, não um produto.
