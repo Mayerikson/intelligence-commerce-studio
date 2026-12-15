@@ -28,7 +28,12 @@ _TOKEN_USER_CLASS = 1
 _ACL_SIZE_INFORMATION_CLASS = 2
 _SECURITY_DESCRIPTOR_REVISION = 1
 _ERROR_ALREADY_EXISTS = 183
+_ERROR_FILE_EXISTS = 80
 _DRIVE_FIXED = 3
+_GENERIC_READ_WRITE = 0xC0000000
+_FILE_SHARE_ALL = 0x00000007
+_CREATE_NEW = 1
+_FILE_ATTRIBUTE_NORMAL = 0x00000080
 _FILE_ATTRIBUTE_DIRECTORY = 0x10
 _FILE_ATTRIBUTE_REPARSE_POINT = 0x400
 _SYSTEM_SID = "S-1-5-18"
@@ -53,6 +58,11 @@ def _api():
     kernel32.LocalFree.restype = wintypes.HLOCAL
     kernel32.CreateDirectoryW.argtypes = [wintypes.LPCWSTR, wintypes.LPVOID]
     kernel32.CreateDirectoryW.restype = wintypes.BOOL
+    kernel32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+        wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE,
+    ]
+    kernel32.CreateFileW.restype = wintypes.HANDLE
     kernel32.GetDriveTypeW.argtypes = [wintypes.LPCWSTR]
     kernel32.GetDriveTypeW.restype = wintypes.UINT
     kernel32.GetVolumeInformationW.argtypes = [
@@ -330,7 +340,7 @@ def _assert_no_reparse_components(path: Path) -> None:
             raise PermissionError(f"Links simbólicos/junctions não são aceitos no caminho do SQLite: {candidate}")
 
 
-def _directory_security_descriptor(advapi32, operator_sid, acl):
+def _object_security_descriptor(advapi32, operator_sid, acl):
     descriptor_buffer = ctypes.create_string_buffer(1024)
     descriptor = ctypes.cast(descriptor_buffer, ctypes.c_void_p)
     if not advapi32.InitializeSecurityDescriptor(descriptor, _SECURITY_DESCRIPTOR_REVISION):
@@ -358,7 +368,7 @@ def ensure_private_directory(path, *, create: bool, repair: bool) -> None:
         operator_buffer, operator_sid = _operator_sid(advapi32, kernel32, wintypes)
         system_sid = _system_sid(advapi32, kernel32, wintypes)
         acl_buffer, acl = _build_acl(advapi32, operator_sid, system_sid, directory=True)
-        descriptor_buffer, descriptor = _directory_security_descriptor(advapi32, operator_sid, acl)
+        descriptor_buffer, descriptor = _object_security_descriptor(advapi32, operator_sid, acl)
         attributes = _SECURITY_ATTRIBUTES(
             ctypes.sizeof(_SECURITY_ATTRIBUTES), descriptor, False,
         )
@@ -381,6 +391,50 @@ def ensure_private_directory(path, *, create: bool, repair: bool) -> None:
             "ACL customizada inválida: exige DACL protegida, proprietário operador e somente "
             f"operador + SYSTEM com controle total. Diagnóstico: {reason}."
         )
+
+
+
+
+def create_private_database_file(path) -> bool:
+    """Create a new SQLite/backup file with operator-owned protected DACL.
+
+    Returns False when another actor created the path first; callers must then
+    validate the existing object's owner and ACL instead of replacing it.
+    """
+    target = Path(os.path.abspath(path))
+    _assert_local_ntfs(target)
+    _assert_no_reparse_components(target)
+    if not target.parent.is_dir():
+        raise PermissionError("O diretório pai do SQLite precisa existir antes da criação segura.")
+    if target.exists():
+        return False
+
+    kernel32, advapi32, wintypes = _api()
+    operator_buffer, operator_sid = _operator_sid(advapi32, kernel32, wintypes)
+    system_sid = _system_sid(advapi32, kernel32, wintypes)
+    acl_buffer, acl = _build_acl(advapi32, operator_sid, system_sid, directory=False)
+    descriptor_buffer, descriptor = _object_security_descriptor(advapi32, operator_sid, acl)
+    attributes = _SECURITY_ATTRIBUTES(
+        ctypes.sizeof(_SECURITY_ATTRIBUTES), descriptor, False,
+    )
+    try:
+        handle = kernel32.CreateFileW(
+            str(target), _GENERIC_READ_WRITE, _FILE_SHARE_ALL,
+            ctypes.byref(attributes), _CREATE_NEW, _FILE_ATTRIBUTE_NORMAL, None,
+        )
+        invalid_handle = ctypes.c_void_p(-1).value
+        if handle == invalid_handle:
+            error = ctypes.get_last_error()
+            if error in (_ERROR_FILE_EXISTS, _ERROR_ALREADY_EXISTS):
+                return False
+            raise _win_error(f"Não foi possível criar o arquivo SQLite privado {target}", error)
+        kernel32.CloseHandle(handle)
+    finally:
+        kernel32.LocalFree(system_sid)
+        _ = operator_buffer, acl_buffer, descriptor_buffer
+    if not verify_private_acl(target, directory=False):
+        raise PermissionError("O arquivo SQLite recém-criado não recebeu a DACL protegida aprovada.")
+    return True
 
 
 def protect_database_file(path, *, repair: bool) -> None:
