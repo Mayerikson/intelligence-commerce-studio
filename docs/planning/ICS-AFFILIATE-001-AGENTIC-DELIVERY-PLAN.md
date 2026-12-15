@@ -1,3 +1,4 @@
+> **Checkpoint 2026-12-15:** This approved plan remains the sole principal ICS delivery. PR #49 and PR #44 currently appear CLOSED/MERGED in GitHub, which conflicts with Issue #51's explicit no-merge-without-separate-approval instruction. This status discrepancy is not treated as owner acceptance; no merge/revert was performed in this checkpoint. PR #56 is merged and its hosted CI passed; the original workbook is still not imported into the operational runtime. Windows 10 native results exist for a divergent snapshot (0297fe90...), Windows 11 remains NOT_RUN. See the canonical AVP board and ICS HANDOFF for the reconciled evidence matrix.
 # ICS-AFFILIATE-001 — Agentic Delivery Plan
 
 Date: 2026-12-15
