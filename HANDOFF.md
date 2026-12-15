@@ -1,3 +1,18 @@
+## OIDC-protected cloud API foundation — 15/12/2026
+
+Implemented on PR #57:
+- `studio/cloud_auth.py`: OIDC bearer JWT validation via PyJWT JWKS client; RS256 only, HTTPS JWKS URL, exact issuer/audience, required exp/iat/iss/aud/sub, short clock leeway, bounded token length, sanitized auth failures and scope extraction.
+- `studio/cloud_server.py`: separate ThreadingHTTPServer API; public `/health` only; `/api/state` requires valid bearer and `ics:read`; POST/PUT/DELETE return 405; security/no-store headers; no sensitive request logging.
+- `composition.build_studio_runtime` requires a verifier object in cloud mode; a flag cannot simulate authentication.
+- `pyproject.toml` adds optional `cloud` extra (`PyJWT[crypto]`, psycopg) and `ics-cloud-api` entrypoint.
+- CI workflow includes HTTP boundary tests.
+
+Important limitations: this is read-only API foundation, not the full Studio UI or write API. TLS must terminate at managed ingress; the process itself is HTTP. Configure issuer, audience, JWKS URL, DATABASE_URL, runtime mode and bind address via cloud secret/config management. No provider configured or deployed. Existing local Streamlit and loopback server untouched. Latest CI not yet verified. No public ingress, data migration or paid resources.
+
+Next: verify hosted CI; add authorization/tenant mapping and audit identity, then implement carefully scoped write endpoints and managed backup/restore before production deployment.
+
+---
+
 ## Shared Studio composition checkpoint — 15/12/2026
 
 Added `studio/composition.py` with `build_studio_runtime()` to construct Store + Ledger + Studio as one dependency graph, and close partial resources if construction fails. Local composition is tested and asserts that Studio/OpenRouter receive the exact SQLite Store/Ledger instances.
