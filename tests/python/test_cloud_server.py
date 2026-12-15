@@ -293,6 +293,23 @@ class CloudServerTests(unittest.TestCase):
         status, body = self.request("GET", "/api/audit", {"Authorization": "Bearer valid"})
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "insufficient_scope")
+    def test_reconciliation_endpoint_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:results:import"}))
+        self.server.verifier = LimitedVerifier()
+        payload = {"marketplace": "Amazon", "report_id": "r1", "row_id": "x1", "status": "PAID", "amount_cents": 1250, "observed_at": "2026-12-15T12:00:00Z", "evidence_url": "https://amazon.com.br/report/1", "external_reference": "payment-1"}
+        status, body = self.request("POST", "/api/reconciliation", {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_reconciliation_endpoint_returns_operator_evidence_only(self):
+        payload = {"marketplace": "Amazon", "report_id": "r1", "row_id": "x1", "status": "PAID", "amount_cents": 1250, "observed_at": "2026-12-15T12:00:00Z", "evidence_url": "https://amazon.com.br/report/1", "external_reference": "payment-1"}
+        status, body = self.request("POST", "/api/reconciliation", {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["reconciliation"]["status"], "PAID")
+        self.assertEqual(body["verification"], "operator_evidence_only")
+
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
         self.assertEqual(status, 404)
