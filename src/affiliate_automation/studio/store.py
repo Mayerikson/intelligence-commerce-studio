@@ -23,6 +23,11 @@ def digest(value):
 
 
 class Store:
+    backend = 'sqlite'
+
+    def close(self):
+        self.db.close()
+
     def __init__(self, path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
