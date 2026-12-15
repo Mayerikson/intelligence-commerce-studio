@@ -1,3 +1,19 @@
+## Persistence port extraction — 15/12/2026
+
+Implemented first interface slice on PR #57:
+- `src/affiliate_automation/studio/ports.py`: StorePort, LedgerPort, BackupPort contracts.
+- `Studio.__init__` now accepts StorePort rather than concrete SQLite Store.
+- SQLite Store has `backend='sqlite'` and `close()` lifecycle method.
+- `tests/python/test_persistence_ports.py`: SQLite behavioral conformance plus PostgreSQL adapter method-surface check.
+
+Current head: `417e8612da6423035d25163847d5b46d5217be1e`. No workflow run for this exact head was visible at handoff. Do not call CI pass yet.
+
+Still coupled: Streamlit/local access and HTTP server instantiate SQLite; local backup/export paths assume SQLite; OpenRouter builds SQLite LLM Ledger from `store.path`; no cloud composition root or hosted identity. PostgreSQL snapshot/restore not implemented. No deployment, paid resources or data migration.
+
+Next: complete static dependency inventory and contract tests for all Studio workflows, then introduce a fail-closed runtime factory and inject LedgerPort into provider composition. Keep local mode unchanged and production cutover disabled.
+
+---
+
 ## PostgreSQL CI failure triage — 15/12/2026
 
 Inspected failed hosted run `49655472748` (job `152939516417`). PostgreSQL 16 service started and the package installed successfully. Five of six Store contract tests passed: migrations, nested rollback, optimistic version conflict, concurrent quota reservation, and fail-closed invalid DSN. One test failed because it selected the latest event (revision 2) while asserting the hash of revision 1. Corrected the assertion to verify that the original revision hash remains in the append-only event history. Expanded workflow path filters to include `llm/postgres_persistence.py` and `test_postgres_ledger.py`.
