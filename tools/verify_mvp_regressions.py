@@ -1,4 +1,4 @@
-"""Complete offline regression suite. No platform exclusions or skips accepted."""
+"""Complete offline regression suite; PostgreSQL contracts run in the dedicated service workflow."""
 import gc
 from pathlib import Path
 import sys
@@ -21,7 +21,19 @@ def offline(event, args):
 sys.addaudithook(offline)
 with warnings.catch_warnings(record=True) as seen:
     warnings.simplefilter('always', ResourceWarning)
-    suite = unittest.defaultTestLoader.discover(str(ROOT / 'tests/python'), pattern='test*.py')
+    discovered = unittest.defaultTestLoader.discover(str(ROOT / 'tests/python'), pattern='test*.py')
+    postgres_modules = {'test_postgres_store', 'test_postgres_ledger', 'test_postgres_port_contract'}
+
+    def offline_only(suite):
+        filtered = unittest.TestSuite()
+        for item in suite:
+            if isinstance(item, unittest.TestSuite):
+                filtered.addTests(offline_only(item))
+            elif item.id().split('.')[0] not in postgres_modules:
+                filtered.addTest(item)
+        return filtered
+
+    suite = offline_only(discovered)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     gc.collect()
 for test, detail in result.failures + result.errors:
