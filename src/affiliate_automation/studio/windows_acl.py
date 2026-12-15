@@ -124,10 +124,11 @@ class _SECURITY_ATTRIBUTES(ctypes.Structure):
 
 
 class _ACL_SIZE_INFORMATION(ctypes.Structure):
+    # Win32 ACL_SIZE_INFORMATION order is AceCount, AclBytesInUse, AclBytesFree.
     _fields_ = [
+        ("AceCount", ctypes.c_uint32),
         ("AclBytesInUse", ctypes.c_uint32),
         ("AclBytesFree", ctypes.c_uint32),
-        ("AceCount", ctypes.c_uint32),
     ]
 
 
