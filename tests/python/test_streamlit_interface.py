@@ -121,9 +121,9 @@ class StreamlitInterfaceTests(unittest.TestCase):
                 self.assertTrue(database.exists())
                 self.assertEqual(app.session_state['ics_login_token'], '')
                 self.assertEqual(tuple(app.radio(key='ics_page').options), (
-                    'Visão Geral', 'Opportunity Radar', 'Produtos', 'Ofertas', 'Conteúdo',
+                    'Visão Geral', 'Opportunity Radar', 'Produtos', 'Ofertas', 'Inteligência de Produto', 'Conteúdo',
                     'Pesquisa', 'Alertas', 'Histórico', 'Configurações'))
-                for page in ('Opportunity Radar', 'Produtos', 'Ofertas', 'Conteúdo', 'Pesquisa',
+                for page in ('Opportunity Radar', 'Produtos', 'Ofertas', 'Inteligência de Produto', 'Conteúdo', 'Pesquisa',
                              'Alertas', 'Histórico', 'Configurações', 'Visão Geral'):
                     app.radio(key='ics_page').set_value(page).run()
                     self.assertFalse(app.exception, f'Erro ao renderizar página {page}: {app.exception}')
@@ -246,6 +246,56 @@ class StreamlitInterfaceTests(unittest.TestCase):
             finally:
                 persisted.db.close()
 
+
+    def test_product_intelligence_page_shows_unknowns_and_conditional_commission(self):
+        with tempfile.TemporaryDirectory() as folder:
+            local_app_data = Path(folder)
+            database = local_app_data / 'ICS-Studio' / 'product-intelligence.sqlite3'
+            with patch.dict(os.environ, {'LOCALAPPDATA': str(local_app_data)}):
+                secure_store = open_private_store(database)
+                secure_store.db.close()
+
+            store = Store(database)
+            try:
+                studio = Studio(store, settings=Settings())
+                product = studio.product({
+                    'id': 'UI-PI-P1',
+                    'name': 'Organizador de teste',
+                    'category': 'Casa e organização',
+                    'audience': 'Pessoas que organizam espaços pequenos',
+                    'status': 'candidate',
+                    'evidence': [],
+                })
+                offer = studio.offer({
+                    'product_id': product['id'],
+                    'marketplace': 'Amazon',
+                    'external_id': 'UI-PI-ASIN',
+                    'url': 'https://www.amazon.com.br/dp/B0TEST1234',
+                    'price': 49.90,
+                    'commission_percent': 8.5,
+                    'available': None,
+                    'evidence': [],
+                    'criteria': {},
+                })
+            finally:
+                store.db.close()
+
+            env = {
+                'LOCALAPPDATA': str(local_app_data),
+                'ICS_LOCAL_OPERATOR_TOKEN': TEST_TOKEN,
+                'ICS_STUDIO_DB': str(database),
+            }
+            with patch.dict(os.environ, env, clear=False):
+                app = AppTest.from_file(str(APP), default_timeout=20).run()
+                app.text_input(key='ics_login_token').set_value(TEST_TOKEN)
+                app.button[0].click().run()
+                app.radio(key='ics_page').set_value('Inteligência de Produto').run()
+                self.assertFalse(app.exception)
+                self.assertTrue(any('49,90' in str(item.value) for item in app.metric))
+                self.assertTrue(any('4,24' in str(item.value) for item in app.metric))
+                self.assertTrue(any('Elegibilidade no programa' in item.value for item in app.dataframe))
+                self.assertTrue(any('UNKNOWN' in str(item.value) for item in app.dataframe))
+                self.assertTrue(any('não cria uma segunda pontuação' in item.value for item in app.caption))
 
 if __name__ == '__main__':
     unittest.main()
