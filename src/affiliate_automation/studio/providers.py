@@ -146,14 +146,15 @@ class BraveSearch:
 
 class OpenRouter:
     name = 'openrouter'
-    def __init__(self, settings: Settings, store=None, purpose='market_analysis'):
+    def __init__(self, settings: Settings, store=None, purpose='market_analysis', ledger=None):
         self.settings = settings
         self.store = store
+        self.ledger = ledger
         self.purpose = purpose
         self.manages_quota = store is not None
 
     def for_purpose(self,purpose):
-        return OpenRouter(self.settings,self.store,purpose)
+        return OpenRouter(self.settings,self.store,purpose,ledger=self.ledger)
 
     def complete(self, messages, *, operation_id=None):
         return self._complete(messages,operation_id=operation_id)
@@ -175,11 +176,12 @@ class OpenRouter:
                         max_tokens=self.settings.max_tokens,max_cache_entries=0)
         try:
             if self.store is not None:
-                from ..llm.persistence import Ledger, Limits, PersistentRuntime
+                from ..llm.persistence import Limits, PersistentRuntime
                 from uuid import uuid4
                 policy.require_inference(self.purpose)
-                ledger=Ledger(self.store.path,ttl=self.settings.cache_ttl_seconds,
-                              max_entries=self.settings.cache_max_entries,max_bytes=self.settings.cache_max_bytes)
+                if self.ledger is None:
+                    raise ProviderBlocked('Ledger persistente não configurado; execução bloqueada')
+                ledger = self.ledger
                 persistent=PersistentRuntime(provider,ledger,
                     Limits(self.settings.max_requests,self.settings.purpose_daily_calls.get(self.purpose),
                            self.settings.model_daily_calls.get(self.settings.model),self.settings.daily_tokens_est),
@@ -191,6 +193,8 @@ class OpenRouter:
                 policy.require_inference(self.purpose)
                 result=persistent.complete(messages,operation_id=op,json_mode=json_mode,
                        cache_allowed=policy.cache_allowed('inference',self.purpose))
+            elif self.ledger is not None:
+                raise ProviderBlocked('Ledger exige Store persistente configurado')
             else:
                 policy.require_inference(self.purpose)
                 result=runtime.complete(messages,json_mode=json_mode)
