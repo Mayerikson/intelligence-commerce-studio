@@ -11,6 +11,7 @@ import base64
 import hashlib
 import json
 import os
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -39,7 +40,48 @@ class CloudHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _send_static(self, status: int, content: bytes, content_type: str):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https:")
+        self.send_header("X-Frame-Options", "DENY")
+        self.end_headers()
+        self.wfile.write(content)
+
     def do_GET(self):
+        parsed = urlsplit(self.path)
+        if parsed.path == "/app" and parsed.query == "":
+            try:
+                content = (Path(__file__).with_name("web") / "owner.html").read_bytes()
+                return self._send_static(200, content, "text/html; charset=utf-8")
+            except OSError:
+                return self._send(404, {"error": "owner_workspace_unavailable"})
+        assets = {"/assets/owner.css": ("owner.css", "text/css; charset=utf-8"),
+                  "/assets/owner.js": ("owner.js", "application/javascript; charset=utf-8")}
+        if parsed.path in assets and not parsed.query:
+            filename, content_type = assets[parsed.path]
+            try:
+                content = (Path(__file__).with_name("web") / filename).read_bytes()
+                return self._send_static(200, content, content_type)
+            except OSError:
+                return self._send(404, {"error": "asset_not_found"})
+        if parsed.path == "/app-config" and not parsed.query:
+            client_id = os.environ.get("ICS_OIDC_CLIENT_ID", "").strip()
+            issuer = os.environ.get("ICS_OIDC_ISSUER", "").strip().rstrip("/")
+            redirect_uri = os.environ.get("ICS_OIDC_REDIRECT_URI", "").strip()
+            redirect = urlsplit(redirect_uri)
+            issuer_url = urlsplit(issuer)
+            if (not client_id or issuer_url.scheme != "https" or not issuer_url.netloc
+                    or redirect.scheme != "https" or not redirect.netloc
+                    or redirect.path != "/app" or redirect.query or redirect.fragment
+                    or redirect.username or redirect.password):
+                return self._send(503, {"error": "owner_oidc_client_not_configured"})
+            return self._send(200, {"client_id": client_id, "issuer": issuer,
+                                    "redirect_uri": redirect_uri})
         if self.path == "/health":
             return self._send(200, {"status": "ok"})
         export_prefix = "/api/campaigns/"

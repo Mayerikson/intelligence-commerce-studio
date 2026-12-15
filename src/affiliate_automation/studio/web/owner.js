@@ -1,0 +1,137 @@
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  let config = null;
+  let accessToken = null;
+  let tokenExpiresAt = 0;
+  let selectedSource = null;
+  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write"];
+  const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+  const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
+  const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
+  const showError = (message) => { $("error").hidden=false; $("error").textContent=message; };
+  const api = async (path) => {
+    if(!accessToken || Date.now() >= tokenExpiresAt) throw new Error("Sessão expirada. Entre novamente.");
+    const response=await fetch(path,{headers:{Authorization:"Bearer "+accessToken,Accept:"application/json"},cache:"no-store"});
+    if(!response.ok) throw new Error(response.status===401?"Sessão inválida. Entre novamente.":response.status===403?"Acesso não autorizado para este recurso.":"Falha ao consultar o ICS ("+response.status+").");
+    return response.json();
+  };
+  const render = async () => {
+    $("error").hidden=true;
+    $("connection").textContent="Conectado";
+    const data=await api("/api/campaign-sources");
+    $("source-count").textContent=data.product_sources.length;
+    $("unresolved-count").textContent=data.identity_unresolved;
+    $("catalog-count").textContent=data.catalog_promotions;
+    $("schedule-count").textContent=data.schedule_sources.length;
+    const body=$("sources"); body.replaceChildren();
+    if(!data.product_sources.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma fonte importada ainda.";tr.append(td);body.append(tr);return;}
+    for(const item of data.product_sources){
+      const tr=document.createElement("tr");
+      const sourceId=item.id||item.source_record_id||"";
+      const values=[sourceId||"—",item.marketplace||"—",item.verified_product_name||item.product_name||item.title||"Identidade não confirmada",item.identity_status||"UNRESOLVED",item.source_url||item.destination_url||item.affiliate_url||"Planilha original"];
+      values.forEach((value,index)=>{const td=document.createElement("td");td.textContent=String(value);if(index===3){const tag=document.createElement("span");tag.className="tag"+(value==="VERIFIED"?" verified":"");tag.textContent=value;td.replaceChildren(tag);}tr.append(td);});
+      const action=document.createElement("td");
+      if(sourceId && item.identity_status!=="VERIFIED"){
+        const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Conferir anúncio";
+        button.addEventListener("click",()=>openVerification(item));action.append(button);
+      }else if(item.identity_status==="VERIFIED" && !item.catalog_candidate_created){
+        const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Criar candidato";
+        button.addEventListener("click",()=>openCandidate(item));action.append(button);
+      }else if(item.catalog_candidate_created){action.textContent="Candidato criado · não aprovado";}
+      else{action.textContent="ID indisponível";}
+      tr.append(action);body.append(tr);
+    }
+  };
+  const openVerification = (item) => {
+    selectedSource=item;
+    $("selected-source").textContent="Registro: "+(item.id||item.source_record_id)+" · "+(item.marketplace||"Marketplace não identificado");
+    const form=$("verify-form");
+    form.elements.product_name.value=item.verified_product_name||item.product_name||item.title||"";
+    form.elements.destination_url.value=item.destination_url||item.source_url||"";
+    form.elements.observed_at.value=new Date().toISOString().slice(0,19)+"Z";
+    form.elements.fact.value="";
+    form.elements.limitation.value="";
+    $("source-dialog").showModal();
+  };
+  const openCandidate = (item) => {
+    selectedSource=item;
+    $("candidate-source").textContent="Produto verificado: "+(item.verified_product_name||item.product_name||item.id);
+    $("candidate-form").elements.audience.value="";
+    $("candidate-dialog").showModal();
+  };
+  $("close-candidate").addEventListener("click",()=>$("candidate-dialog").close());
+  $("candidate-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    if(!selectedSource)return;
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    button.disabled=true;
+    try{
+      const payload=Object.fromEntries(new FormData(form).entries());
+      payload.version=selectedSource.version;
+      const sourceId=selectedSource.id||selectedSource.source_record_id;
+      const response=await fetch("/api/campaign-sources/"+encodeURIComponent(sourceId)+"/candidate",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+      if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(response.status===409?"O registro foi alterado. Atualize a lista antes de tentar novamente.":result.error||"Não foi possível criar o candidato ("+response.status+").");}
+      $("candidate-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("close-dialog").addEventListener("click",()=>$("source-dialog").close());
+  $("verify-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    if(!selectedSource)return;
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    button.disabled=true;
+    try{
+      const payload=Object.fromEntries(new FormData(form).entries());
+      payload.version=selectedSource.version;
+      const sourceId=selectedSource.id||selectedSource.source_record_id;
+      const response=await fetch("/api/campaign-sources/"+encodeURIComponent(sourceId)+"/verify",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+      if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(response.status===409?"O registro foi alterado. Atualize a lista antes de tentar novamente.":result.error||"Não foi possível registrar a verificação ("+response.status+").");}
+      $("source-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  const login = async () => {
+    const discovery=await fetch((config.issuer.endsWith("/")?config.issuer.slice(0,-1):config.issuer)+"/.well-known/openid-configuration",{cache:"no-store"});
+    if(!discovery.ok) throw new Error("Não foi possível obter a configuração do provedor de identidade.");
+    const oidc=await discovery.json();
+    if(oidc.issuer.replace(/\\/$/,"")!==config.issuer.replace(/\\/$/,"") || !oidc.authorization_endpoint || !oidc.token_endpoint) throw new Error("Metadados OIDC inválidos.");
+    const verifier=random(48),state=random(24);
+    sessionStorage.setItem("ics.pkce.verifier",verifier);
+    sessionStorage.setItem("ics.pkce.state",state);
+    sessionStorage.setItem("ics.pkce.token_endpoint",oidc.token_endpoint);
+    sessionStorage.setItem("ics.pkce.issuer",config.issuer);
+    const url=new URL(oidc.authorization_endpoint);
+    url.search=new URLSearchParams({response_type:"code",client_id:config.client_id,redirect_uri:config.redirect_uri,scope:scopes.join(" "),state,code_challenge:await digest(verifier),code_challenge_method:"S256"}).toString();
+    location.assign(url.toString());
+  };
+  const callback = async () => {
+    const params=new URLSearchParams(location.search),code=params.get("code"),state=params.get("state");
+    if(!code) return false;
+    const expected=sessionStorage.getItem("ics.pkce.state"),verifier=sessionStorage.getItem("ics.pkce.verifier"),endpoint=sessionStorage.getItem("ics.pkce.token_endpoint");
+    if(!expected || state!==expected || !verifier || !endpoint) throw new Error("Resposta de autenticação inválida. Tente entrar novamente.");
+    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",client_id:config.client_id,code,redirect_uri:config.redirect_uri,code_verifier:verifier})});
+    if(!response.ok) throw new Error("O provedor recusou a autenticação. Verifique a configuração do aplicativo OIDC.");
+    const token=await response.json();
+    if(typeof token.access_token!=="string" || !Number.isFinite(token.expires_in)) throw new Error("Resposta de token inválida.");
+    accessToken=token.access_token; tokenExpiresAt=Date.now()+Math.max(0,token.expires_in-30)*1000;
+    ["ics.pkce.verifier","ics.pkce.state","ics.pkce.token_endpoint","ics.pkce.issuer"].forEach(k=>sessionStorage.removeItem(k));
+    history.replaceState(null,"",config.redirect_uri);
+    return true;
+  };
+  const start = async () => {
+    const response=await fetch("/app-config",{cache:"no-store"});
+    if(!response.ok) throw new Error("Aplicativo não configurado para autenticação OIDC.");
+    config=await response.json();
+    if(!config.issuer || !config.client_id || !config.redirect_uri) throw new Error("Configuração OIDC incompleta. O administrador precisa configurar o cliente público.");
+    $("signin").disabled=false; $("signin").textContent="Entrar com acesso seguro";
+    $("login-status").textContent="Identidade configurada. Acesso restrito ao proprietário.";
+    if(await callback()){
+      $("login").hidden=true; $("workspace").hidden=false; $("signout").hidden=false;
+      await render();
+    }
+  };
+  $("signin").addEventListener("click",()=>login().catch(e=>$("login-status").textContent=e.message));
+  $("refresh").addEventListener("click",()=>render().catch(e=>showError(e.message)));
+  $("signout").addEventListener("click",()=>{accessToken=null;tokenExpiresAt=0;location.replace("/app");});
+  start().catch(e=>{$("signin").disabled=true;$("login-status").textContent=e.message;});
+})();
