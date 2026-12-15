@@ -27,7 +27,7 @@ class PersistencePortTests(unittest.TestCase):
             self.skipTest("PostgreSQL optional dependency not installed")
         required = ("close", "atomic", "get", "list", "put", "reserve", "events", "history")
         self.assertTrue(all(callable(getattr(PostgresStore, name, None)) for name in required))
-        self.assertEqual(PostgresStore.backend, "postgresql"))
+        self.assertEqual(PostgresStore.backend, "postgresql")
 
 
 if __name__ == "__main__":
