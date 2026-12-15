@@ -1,3 +1,11 @@
+## Cloud research and content draft endpoints — 15/12/2026
+
+Added `POST /api/research` requiring `ics:research:run` and `POST /api/content` requiring `ics:content:generate`, both OIDC + owner-subject guarded. They delegate to `Studio.research` and `Studio.generate`. Content is draft-only; response includes `publication: DISABLED`. No automatic publication or campaign API added. Tests cover scope isolation and non-publishing behavior. All request bodies retain JSON and 32 KiB bounds.
+
+Latest feature commit before documentation: `0e6a1542658f84a71d93ec5f9045e374e1bf7e77`. Hosted CI still needs confirmation.
+
+---
+
 ## Cloud offers and affiliate-link endpoints — 15/12/2026
 
 Added `POST /api/offers` with `ics:offers:write` and owner-subject authorization, delegating domain validation to `Studio.offer`. Added `PUT /api/offers/{offer_id}/link`, taking the offer ID from the path and delegating to `Studio.link`, preserving optimistic version checks and existing marketplace/channel restrictions. Both require JSON and cap request bodies at 32 KiB. Added HTTP tests for create and link validation. Remaining write routes stay unavailable. This remains single-owner mode and is not multi-tenant safe. No merge, deploy, ingress, migration or paid resources.
