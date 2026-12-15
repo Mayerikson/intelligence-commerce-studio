@@ -434,6 +434,47 @@ class Studio:
                 self.store.put('result',key,body,version)
         return dict(imported=len(cleaned),attribution='reported_only')
 
+    def reconcile_commission(self, d):
+        """Append an evidence-backed commission settlement observation."""
+        from ..models import validate_timestamp
+
+        marketplace = d["marketplace"]
+        if marketplace not in MARKETPLACES:
+            raise ValueError("Programa inválido")
+        report_id = text(d["report_id"], 120)
+        row_id = text(d["row_id"], 120)
+        source_key = "M-" + digest([marketplace, report_id, row_id])[:24]
+        source = self.store.get("result", source_key)
+        status = d["status"]
+        allowed = {"PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED"}
+        if status not in allowed:
+            raise ValueError("Status de conciliação inválido")
+        amount = numeric(d["amount_cents"], 1000000000, True)
+        if type(amount) is not int:
+            raise ValueError("Valor deve ser informado em centavos inteiros")
+        observed_at = text(d["observed_at"], 80)
+        validate_timestamp(observed_at, "observed_at")
+        evidence_url = https(d["evidence_url"])
+        evidence_note = text(d.get("evidence_note", ""), 1000)
+        external_reference = text(d["external_reference"], 120)
+        settlement_id = "SET-" + digest([source_key, external_reference])[:24]
+        body = dict(
+            result_id=source_key, marketplace=marketplace, report_id=report_id,
+            row_id=row_id, external_reference=external_reference,
+            status=status, amount_cents=amount, currency="BRL",
+            observed_at=observed_at, evidence_url=evidence_url,
+            evidence_note=evidence_note, source_attribution="reported_by_operator",
+        )
+        history = self.store.history("commission_settlement", settlement_id)
+        if history:
+            if history[-1]["body"] != body:
+                raise ValueError("Referência de conciliação já existe com dados diferentes")
+            return dict(settlement_id=settlement_id, idempotent=True,
+                        status=status, amount_cents=amount)
+        self.store.put("commission_settlement", settlement_id, body, 0)
+        return dict(settlement_id=settlement_id, idempotent=False,
+                    status=status, amount_cents=amount)
+
     def publication(self,d):
         campaign=self.checked_campaign(d['campaign_id'])
         if not campaign['approval']:
