@@ -1,0 +1,45 @@
+name: PostgreSQL Store contract
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/affiliate_automation/studio/postgres_store.py"
+      - "tests/python/test_postgres_store.py"
+      - "pyproject.toml"
+      - ".github/workflows/postgres-contract.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ics_test
+          POSTGRES_USER: ics_test
+          POSTGRES_PASSWORD: ics_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ics_test -d ics_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ICS_TEST_POSTGRES_DSN: postgresql://ics_test:ics_test_only@localhost:5432/ics_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL adapter
+        run: python -m pip install -e ".[postgres]"
+      - name: Run PostgreSQL contract and concurrency tests
+        env:
+          PYTHONPATH: src
+        run: python -I -B -m unittest discover -s tests/python -p "test_postgres_store.py" -v
