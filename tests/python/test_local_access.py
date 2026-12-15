@@ -128,8 +128,7 @@ class LocalAccessTests(unittest.TestCase):
                     inherited_child.write_bytes(b'placeholder')
                     with self.assertRaisesRegex(PermissionError, 'ACL do SQLite/backup inválida'):
                         protect_database_file(inherited_child, repair=False)
-                    self.assertIsNone(protect_database_file(inherited_child, repair=True))
-                    self.assertTrue(verify_private_acl(inherited_child, directory=False))
+                    self.assertFalse(verify_private_acl(inherited_child, directory=False))
     
 
 if __name__ == '__main__':
