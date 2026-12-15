@@ -42,4 +42,4 @@ jobs:
       - name: Run PostgreSQL contract and concurrency tests
         env:
           PYTHONPATH: src
-        run: python -I -B -m unittest discover -s tests/python -p "test_postgres_store.py" -v
+        run: python -m unittest discover -s tests/python -p "test_postgres_store.py" -v
