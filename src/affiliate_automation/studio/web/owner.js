@@ -5,7 +5,7 @@
   let accessToken = null;
   let tokenExpiresAt = 0;
   let selectedSource = null;
-  const scopes = ["ics:campaigns:read","ics:campaigns:verify"];
+  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
