@@ -1,4 +1,9 @@
 
+## Market Intelligence offline matrix correction — 15/12/2026
+
+Updated the actual embedded test discovery in `.github/workflows/studio-offline.yml`; the previous runner-script change did not affect this workflow. Linux full baseline filters PostgreSQL-only modules and failed-import placeholders. Windows keeps its explicit offline list. PostgreSQL contract remains mandatory in the dedicated service workflow. New hosted CI pending.
+
+
 ## CI suite separation — 15/12/2026
 
 Separated PostgreSQL-only contract tests from offline regression discovery. The offline runner excludes only the dedicated PostgreSQL modules; no test is skipped or deleted. Moved the PostgreSQL Store structural port check into test_postgres_port_contract.py and added it to the service-backed PostgreSQL workflow. The offline no-skips rule remains strict; PostgreSQL tests remain mandatory in the dedicated service workflow. Await fresh GitHub Actions results before merge.
