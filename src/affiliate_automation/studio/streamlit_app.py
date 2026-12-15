@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import math
 import os
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,7 @@ from .local_access import (authorized, configured_token, login, logout,
                            open_private_store, private_backup)
 from .providers import Settings
 from .radar import RadarFilters, filter_radar, radar_rows
+from .opportunity_selection import select_opportunities
 from .radar_alerts import acknowledge_alert, sync_review_alerts
 from .scoring import WEIGHTS
 from .service import CATEGORIES, CHANNELS, Studio
@@ -195,6 +196,43 @@ def _radar(studio: Studio) -> None:
     _header('Opportunity Radar', 'Beleza tem prioridade visual; categorias e rubricas históricas permanecem independentes.', radar=True)
     st.caption('As notas e estados vêm do backend persistido. A prioridade de beleza é apenas ordenação de apresentação, nunca bônus de score.')
     state = studio.state()
+    selection_rows = radar_rows(studio)
+    with st.container(border=True):
+        st.subheader('Seleção automática de oportunidades')
+        st.caption('A classificação usa apenas notas comerciais registradas e evidências persistidas. Não é previsão de vendas nem aprovação automática.')
+        freshness_days = st.number_input(
+            'Atualidade máxima das evidências (dias)', min_value=1, max_value=365,
+            value=30, step=1, key='radar_freshness_days')
+        selection = select_opportunities(
+            selection_rows, as_of=datetime.now(timezone.utc),
+            freshness_window_days=int(freshness_days), limit=10)
+        a, b, c = st.columns(3)
+        a.metric('Candidatas avaliadas', selection['candidate_count'])
+        b.metric('Elegíveis para revisão', selection['eligible_count'])
+        c.metric('Excluídas por critérios', selection['excluded_count'])
+        if selection['ranked']:
+            st.dataframe([{
+                'Posição': item['rank'],
+                'Produto': item['product_name'],
+                'Marketplace': item['marketplace'],
+                'Classificação': item['classification'],
+                'Score': item['commercial_score'],
+                'Preço (R$)': item['price'],
+                'Comissão bruta estimada/venda aprovada (R$)': item['estimated_gross_commission_per_approved_sale'],
+                'Evidência mais antiga': item['oldest_evidence_at'],
+                'Aprovação': 'Pendente do proprietário',
+            } for item in selection['ranked']], width='stretch', hide_index=True)
+        else:
+            st.info('Nenhuma oportunidade atende a todos os critérios de seleção. Complete evidências, rubrica e dados da oferta; UNKNOWN não é convertido em zero.')
+        with st.expander('Ver motivos de exclusão'):
+            if selection['excluded']:
+                st.dataframe([{
+                    'Produto': item['product_name'],
+                    'Oferta': item['offer_id'],
+                    'Bloqueios': ', '.join(item['blockers']),
+                } for item in selection['excluded']], width='stretch', hide_index=True)
+            else:
+                st.write('Nenhuma oferta foi excluída.')
     categories = ['Todas'] + list(state['categories'])
     marketplaces = ['Todos'] + list(state['marketplaces'])
     with st.container(border=True):
