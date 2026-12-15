@@ -122,3 +122,8 @@ Added owner-scoped `POST /api/campaigns` requiring `ics:campaigns:write`; added 
 ## Authenticated campaign ZIP export (15/12/2026)
 
 Added `GET /api/campaigns/{id}/export`, requiring a verified OIDC token, exact configured owner subject and dedicated `ics:campaigns:export` scope. The endpoint delegates to `Studio.export`, which verifies current campaign/content approvals and writes an export ledger record with the archive SHA-256. The API returns a base64-encoded ZIP payload, filename, media type, SHA-256 and `publication: NOT_PUBLISHED`; it does not call any publisher. Added HTTP tests for byte integrity, response metadata and rejection without the export scope. Latest hosted CI has not yet been verified.
+
+
+## Affiliate results import API (15/12/2026)
+
+Added `POST /api/results`, requiring OIDC, configured owner subject and dedicated `ics:results:import` scope. The endpoint delegates to `Studio.results`, which validates marketplace, report and row identifiers, bounded metrics, source URL and native-origin evidence, then imports the batch atomically with conflict detection and immutable history. The API labels attribution `reported_only`; imported reports are not represented as independently verified sales or commissions. HTTP tests cover scope denial and successful delegation. Hosted CI on the latest branch head still needs verification.
