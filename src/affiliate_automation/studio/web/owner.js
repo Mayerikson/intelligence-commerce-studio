@@ -37,14 +37,13 @@
     if(!discovery.ok) throw new Error("Não foi possível obter a configuração do provedor de identidade.");
     const oidc=await discovery.json();
     if(oidc.issuer.replace(/\\/$/,"")!==config.issuer.replace(/\\/$/,"") || !oidc.authorization_endpoint || !oidc.token_endpoint) throw new Error("Metadados OIDC inválidos.");
-    const verifier=random(48),state=random(24),nonce=random(24);
+    const verifier=random(48),state=random(24);
     sessionStorage.setItem("ics.pkce.verifier",verifier);
     sessionStorage.setItem("ics.pkce.state",state);
-    sessionStorage.setItem("ics.pkce.nonce",nonce);
     sessionStorage.setItem("ics.pkce.token_endpoint",oidc.token_endpoint);
     sessionStorage.setItem("ics.pkce.issuer",config.issuer);
     const url=new URL(oidc.authorization_endpoint);
-    url.search=new URLSearchParams({response_type:"code",client_id:config.client_id,redirect_uri:config.redirect_uri,scope:"openid profile "+scopes.join(" "),state,nonce,code_challenge:await digest(verifier),code_challenge_method:"S256"}).toString();
+    url.search=new URLSearchParams({response_type:"code",client_id:config.client_id,redirect_uri:config.redirect_uri,scope:scopes.join(" "),state,nonce,code_challenge:await digest(verifier),code_challenge_method:"S256"}).toString();
     location.assign(url.toString());
   };
   const callback = async () => {
@@ -57,7 +56,7 @@
     const token=await response.json();
     if(typeof token.access_token!=="string" || !Number.isFinite(token.expires_in)) throw new Error("Resposta de token inválida.");
     accessToken=token.access_token; tokenExpiresAt=Date.now()+Math.max(0,token.expires_in-30)*1000;
-    ["ics.pkce.verifier","ics.pkce.state","ics.pkce.nonce","ics.pkce.token_endpoint","ics.pkce.issuer"].forEach(k=>sessionStorage.removeItem(k));
+    ["ics.pkce.verifier","ics.pkce.state","ics.pkce.token_endpoint","ics.pkce.issuer"].forEach(k=>sessionStorage.removeItem(k));
     history.replaceState(null,"",config.redirect_uri);
     return true;
   };
