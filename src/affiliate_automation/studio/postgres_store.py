@@ -176,11 +176,23 @@ class PostgresStore:
                     "Limite diário de requisições atingido. Sem nova tentativa automática."
                 )
 
-    def events(self) -> list[dict]:
-        rows = self.db.execute(
-            "SELECT seq,at,actor,action,ref,hash FROM events "
-            "ORDER BY seq DESC LIMIT 100"
-        ).fetchall()
+    def events(self, limit: int = 50, before_seq: int | None = None) -> list[dict]:
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("invalid_event_page_size")
+        if before_seq is not None and (type(before_seq) is not int or before_seq < 1):
+            raise ValueError("invalid_event_cursor")
+        if before_seq is None:
+            rows = self.db.execute(
+                "SELECT seq,at,actor,action,ref,hash FROM events "
+                "ORDER BY seq DESC LIMIT %s",
+                (limit + 1,),
+            ).fetchall()
+        else:
+            rows = self.db.execute(
+                "SELECT seq,at,actor,action,ref,hash FROM events "
+                "WHERE seq < %s ORDER BY seq DESC LIMIT %s",
+                (before_seq, limit + 1),
+            ).fetchall()
         return [dict(row) for row in rows]
 
     def history(self, kind: str, ident: str) -> list[dict]:
