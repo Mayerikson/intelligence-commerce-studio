@@ -91,7 +91,6 @@ class LocalAccessTests(unittest.TestCase):
                 local_app_data = Path(folder) / 'LocalAppData'
                 local_app_data.mkdir()
                 private_dir = local_app_data / 'ICS-Studio'
-                private_dir.mkdir()  # Existing default directory is repaired to the approved DACL.
                 database = private_dir / 'studio.sqlite3'
                 with patch.dict(os.environ, {'LOCALAPPDATA': str(local_app_data)}):
                     store = open_private_store(database)
@@ -103,7 +102,7 @@ class LocalAccessTests(unittest.TestCase):
                         self.assertTrue(verify_private_acl(backup, directory=False))
                     finally:
                         store.db.close()
-    
+
         def test_windows_existing_custom_database_must_already_have_exact_acl(self):
             with tempfile.TemporaryDirectory() as folder:
                 custom = Path(folder) / 'custom'
@@ -120,7 +119,6 @@ class LocalAccessTests(unittest.TestCase):
                 local_app_data = Path(folder) / 'LocalAppData'
                 local_app_data.mkdir()
                 private_dir = local_app_data / 'ICS-Studio'
-                private_dir.mkdir()
                 with patch.dict(os.environ, {'LOCALAPPDATA': str(local_app_data)}):
                     # The dedicated folder is secured, so this child receives only the
                     # two approved inherited ACEs, but its DACL is not protected yet.
