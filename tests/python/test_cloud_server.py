@@ -68,6 +68,9 @@ class FakeStudio:
     def results(self, payload):
         return {"imported": len(payload["rows"]), "attribution": "reported_only"}
 
+    def reconcile_commission(self, payload):
+        return {"settlement_id": "SET-test", "status": payload["status"], "amount_cents": payload["amount_cents"]}
+
 
 class CloudServerTests(unittest.TestCase):
     def setUp(self):
@@ -84,8 +87,9 @@ class CloudServerTests(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=2)
 
-    def request(self, method, path, headers=None):
-        self.connection.request(method, path, headers=headers or {})
+    def request(self, method, path, headers=None, payload=None):
+        body = json.dumps(payload) if payload is not None else None
+        self.connection.request(method, path, body=body, headers=headers or {})
         response = self.connection.getresponse()
         body = response.read()
         return response.status, json.loads(body) if body else {}
