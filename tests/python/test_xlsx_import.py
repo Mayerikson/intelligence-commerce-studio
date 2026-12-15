@@ -286,3 +286,38 @@ class CampaignIdentityVerificationTests(CampaignSourceIntakeTests):
         self.assertEqual(after["category_raw"], "Beleza (confirmar)")
         self.assertEqual(after["verified_product_name"], "Produto confirmado")
         self.assertEqual(len(self.store.history("campaign_product_source", source_id)), 2)
+
+
+    def test_candidate_creation_requires_verified_identity_and_stays_unapproved(self):
+        imported = self.studio.import_campaign_workbook(self.campaign_workbook())
+        source_id = imported["campaign_id"] + "-ML01"
+        current = self.store.get("campaign_product_source", source_id)
+        with self.assertRaisesRegex(ValueError, "Verifique a identidade"):
+            self.studio.create_candidate_from_campaign_source({
+                "source_record_id": source_id, "version": current["version"],
+                "audience": "Público confirmado",
+            })
+        self.studio.verify_campaign_product_source({
+            "source_record_id": source_id, "version": current["version"],
+            "product_name": "Produto confirmado", "category": "Beleza e cuidados pessoais",
+            "destination_url": "https://produto.mercadolivre.com.br/MLB-1234567890-produto",
+            "observed_at": "2026-12-15T12:00:00Z",
+            "fact": "Título conferido na página do anúncio.",
+            "limitation": "Preço, vendedor e comissão não foram confirmados.",
+        })
+        verified = self.store.get("campaign_product_source", source_id)
+        result = self.studio.create_candidate_from_campaign_source({
+            "source_record_id": source_id, "version": verified["version"],
+            "audience": "Mulheres — público definido para o piloto",
+        })
+        product = self.store.get("product", result["product_id"])
+        saved_source = self.store.get("campaign_product_source", source_id)
+        self.assertEqual(result["product_status"], "candidate")
+        self.assertFalse(result["approved"])
+        self.assertFalse(result["offer_created"])
+        self.assertEqual(product["status"], "candidate")
+        self.assertEqual(product["name"], "Produto confirmado")
+        self.assertEqual(product["evidence"][0]["url"], verified["destination_url"])
+        self.assertEqual(saved_source["catalog_product_id"], product["id"])
+        self.assertFalse(saved_source["promotion_blocked"])
+        self.assertEqual(self.store.list("offer"), [])
