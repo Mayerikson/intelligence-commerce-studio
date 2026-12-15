@@ -16,6 +16,7 @@ on:
       - "tests/python/test_runtime_factory.py"
       - "tests/python/test_studio_composition.py"
       - "tests/python/test_persistence_ports.py"
+      - "tests/python/test_postgres_port_contract.py"
       - "src/affiliate_automation/llm/postgres_persistence.py"
       - "tests/python/test_postgres_store.py"
       - "tests/python/test_postgres_ledger.py"
@@ -60,6 +61,7 @@ jobs:
           python -m unittest discover -s tests/python -p "test_postgres_store.py" -v
           python -m unittest discover -s tests/python -p "test_postgres_ledger.py" -v
           python -m unittest discover -s tests/python -p "test_persistence_ports.py" -v
+          python -m unittest discover -s tests/python -p "test_postgres_port_contract.py" -v
           python -m unittest discover -s tests/python -p "test_runtime_factory.py" -v
           python -m unittest discover -s tests/python -p "test_studio_composition.py" -v
           python -m unittest discover -s tests/python -p "test_cloud_server.py" -v
