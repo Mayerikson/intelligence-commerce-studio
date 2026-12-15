@@ -54,3 +54,12 @@ Implement the persistence ports and cloud composition root in a separate increme
 Added `studio/ports.py` defining runtime-checkable StorePort plus independent LedgerPort and provider-managed BackupPort contracts. `Studio` now types its persistence dependency against StorePort instead of the concrete SQLite Store. The SQLite adapter now exposes an explicit `backend='sqlite'` identity and `close()` lifecycle method. Added `tests/python/test_persistence_ports.py` to verify SQLite runtime conformance and the PostgreSQL adapter's required method surface without provisioning a database.
 
 **Boundary:** this is the first interface extraction, not full decoupling. Existing Streamlit/HTTP composition still creates SQLite; UI/local access and export/backup code still rely on SQLite-specific paths/connection behavior. OpenRouter still constructs the SQLite LLM Ledger from `store.path`. PostgreSQL adapter does not yet implement provider snapshot/restore. No cloud composition root, hosted authentication, deployment, public ingress, data migration, or paid resource activation has occurred. GitHub Actions for the current head has not yet been observed; this increment is not CI-certified.
+
+
+## Persistence port and fail-closed factory checkpoint (15/12/2026)
+
+Added `studio/runtime_factory.py` with explicit `ICS_RUNTIME_MODE=local|cloud` selection. Local mode continues to use SQLite. Cloud mode requires `DATABASE_URL` with a PostgreSQL scheme, imports only `PostgresStore`, sanitizes connection failures and never falls back to SQLite. Unsupported modes fail closed. Added tests for local compatibility, missing/invalid cloud DSN, unknown mode and sanitized database connection failure.
+
+Completed first port slice: `StorePort`, `LedgerPort`, `BackupPort`; `Studio` accepts `StorePort`; SQLite Store exposes backend identity and close lifecycle. Structural and factory tests were added, and the PostgreSQL workflow path filters now include all new port/factory files and tests.
+
+**Not yet integrated:** current Streamlit/HTTP entrypoints do not call `build_store`; provider construction still creates SQLite LLM `Ledger` via `store.path`; cloud identity/authentication, managed backup/restore, app-level service tests and deployment are still pending. Current head CI has not yet appeared in GitHub Actions. No deployment, ingress, data migration, or paid resource activation.
