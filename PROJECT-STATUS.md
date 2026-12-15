@@ -3,6 +3,49 @@
 **Delivery:** ICS-AFFILIATE-001 / Issue #51  
 **PR:** [#54 — preserve original affiliate campaign source workbook](https://github.com/Mayerikson/intelligence-commerce-studio/pull/54)  
 **Branch:** `feat/campaign-source-intake-001`, stacked on PR #49 feature head `01f02c3c1c190d408a7294b155374f2f427fb2f7`  
+**PR #54 head:** `72cfd526021d2caf651f765c0c3e8b59db3680cc`  
+**Status:** source intake, identity verification and gated candidate creation implemented; hosted Studio tests PASS on Linux and Windows. Full baseline/integration Ubuntu PASS; Windows full baseline still running at checkpoint. PR #54 remains Draft. No merge.
+
+### Implemented
+
+- Strict parser for the original six-tab campaign workbook; rejects malformed sheets, formulas, duplicate IDs, unsupported link hosts and product/calendar ID mismatches.
+- Preserves six affiliate source records, the non-product ranking reference, all 17 workbook schedule rows, eight scripts, three partner messages, 17 result-template rows, instructions and source SHA-256.
+- Idempotent persistence into the existing SQLite revision/event store; detects tampered/conflicting immutable source data and preserves later verification revisions on re-import.
+- Product identities remain `UNRESOLVED` until a manually confirmed direct listing URL, product name/variant, category, observation timestamp and evidence are recorded.
+- Original source fields remain immutable; verified identity fields are stored separately. A verified source still does not create a product automatically.
+- Separate explicit candidate-creation action exists only after identity verification. It creates a catalog product with status `candidate`, evidence and a required audience; it does not approve the product or create an offer.
+- Streamlit Products page supports source workbook validation preview, separate persistence confirmation, per-link identity verification and gated candidate creation. Campaign records appear in audit history.
+- Regression coverage includes source parsing, six-link and 17-row preservation, idempotency, tamper checks, identity verification, marketplace URL checks, immutable source fields and candidate approval/offer gates.
+
+### Source reconciliation
+
+Original Library workbook: `ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx`, SHA-256 `d7eaf58ca04f943a868ca55a5b795620e0b310d30bd9af9ec48658cc93a7ac31`. Actual workbook inspection confirmed six tabs, six affiliate links (four Mercado Livre, two Amazon), one non-product reference, 17 schedule rows, eight scripts, three partner messages and 17 blank result-template rows. All six product names, prices and commission fields are blank; category is provisional (“Beleza (confirmar)”).
+
+All six short URLs were attempted through the available web access path and were inaccessible. No redirect destination or product identity was established. The original PDF simplified schedule is a separate source and conflicts with the 17-day workbook schedule; both remain preserved separately.
+
+The source workbook has not yet been imported into an ICS database. CI uses synthetic workbook fixtures. No marketplace API, scraping, external provider, account access or network automation was performed.
+
+### Verification
+
+- Current code head Studio offline workflow: PASS on Ubuntu and Windows hosted (run [49641683703](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49641683703)).
+- Current code head full baseline/integration workflow: Ubuntu PASS; Windows was still running at checkpoint (run [49641683785](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49641683785)).
+- Earlier transient CI failure in idempotent re-import was fixed by comparing immutable source fields separately from mutable verification state; the corrected current code head passed the Studio suite on both hosted OSes.
+- Actual source workbook schema/row-count/host/ID checks were independently run against the original Library file; CI tests use synthetic fixtures, not the private source workbook.
+- PR #49 remains Draft; PR #44 remains unchanged and independent.
+
+### Guardrails
+
+No PR merge, no modification of PR #44, no paid services/spending (R$ 0 incremental), no marketplace account access, live providers, cloud deployment, publication, DMs, purchases or account changes. Existing WhatsApp experiment is not interrupted.
+
+**Next action:** validate the original workbook import in the actual ICS runtime through preview/confirmation, then verify each destination only from direct listing evidence; create catalog candidates separately and leave approval/offers untouched.
+
+---
+
+# Campaign Source Intake 001 — execution checkpoint (2026-12-15)
+
+**Delivery:** ICS-AFFILIATE-001 / Issue #51  
+**PR:** [#54 — preserve original affiliate campaign source workbook](https://github.com/Mayerikson/intelligence-commerce-studio/pull/54)  
+**Branch:** `feat/campaign-source-intake-001`, stacked on PR #49 feature head `01f02c3c1c190d408a7294b155374f2f427fb2f7`  
 **PR #54 head:** `f20ff32b7aec2d8265efa218d4ef70ad32a404cc`  
 **Code snapshot tested:** `d888cc4bc7b81d852b99b1d0e5a564ffc8720920`  
 **Status:** implementation and code snapshot CI PASS on Linux/Windows hosted; latest docs-only commit has Linux PASS and Windows job still running. PR #54 remains Draft. No merge.
