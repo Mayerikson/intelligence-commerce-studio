@@ -1,3 +1,15 @@
+## Shared Studio composition checkpoint — 15/12/2026
+
+Added `studio/composition.py` with `build_studio_runtime()` to construct Store + Ledger + Studio as one dependency graph, and close partial resources if construction fails. Local composition is tested and asserts that Studio/OpenRouter receive the exact SQLite Store/Ledger instances.
+
+Cloud composition intentionally refuses to start. It requires `ICS_CLOUD_IDENTITY_MODE=oidc`, then fails with `cloud_oidc_verifier_not_implemented`; an environment variable is not an OIDC implementation. This prevents accidentally exposing the local token-based Streamlit app as a cloud service.
+
+Kept `streamlit_app.py` local-only and unchanged. The local UI still uses local token, private SQLite opener and local backup; it must not be exposed publicly. Expanded PostgreSQL workflow to run persistence-port, runtime-factory and composition tests in addition to PostgreSQL adapter suites.
+
+Next: CI verify latest head; implement actual OIDC middleware/session validation and protected server entrypoint, then provider-managed backup/restore. No deployment, public ingress, migration or paid resources.
+
+---
+
 ## Durable LLM ledger injection — 15/12/2026
 
 Changes on PR #57:
