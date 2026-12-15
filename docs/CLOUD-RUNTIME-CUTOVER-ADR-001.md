@@ -79,3 +79,12 @@ Added `studio/composition.py` to construct a coherent Store + Ledger + Studio ru
 The existing Streamlit UI remains local-only and unchanged. Its local token, loopback assumptions, private-store opener and local backup UI must not be exposed in cloud mode. The composition module is a server-side building block, not a deployed public entrypoint. Added composition tests and expanded the hosted PostgreSQL workflow to execute the new port, factory and composition tests.
 
 CI for the latest branch head is not yet confirmed. No OIDC provider, public ingress, deployment, production data migration or paid resources were configured.
+
+
+## OIDC cloud API boundary checkpoint (15/12/2026)
+
+Added `studio/cloud_auth.py` implementing OIDC JWT access-token verification with pinned RS256 algorithm, HTTPS JWKS endpoint, issuer/audience validation, required exp/iat/iss/aud/sub claims, 30-second clock leeway, bounded token length, and scope extraction. Signing keys are resolved via PyJWT's JWKS client; failures are sanitized. Added optional `cloud` dependency extra containing PyJWT crypto and psycopg.
+
+Added `studio/cloud_server.py`, a separate authenticated read-only API entrypoint. `/health` exposes only liveness; `/api/state` requires a verified Bearer token and `ics:read`; mutation methods return 405. Security headers and no-store are set; request logging is suppressed. Registered `ics-cloud-api` script. Cloud composition now requires an actual verifier object, not an environment flag. Existing Streamlit and loopback owner server remain local-only and untouched.
+
+Tests added for HTTP authentication boundary, public health isolation, read-only methods and composition verifier requirement. PostgreSQL workflow includes these tests. CI for latest head remains unconfirmed. Cloud API is a read-only foundation, not full product UI or write-capable operations. It must run behind a managed TLS ingress; no TLS is terminated by this process. No provider configured, no deploy, no public ingress, no data migration or paid resource activated.
