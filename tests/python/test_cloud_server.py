@@ -12,12 +12,17 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write"}))
 
 
 class FakeStudio:
     def state(self):
         return {"products": [], "offers": []}
+
+    def product(self, payload):
+        if not isinstance(payload.get("name"), str) or not payload["name"].strip():
+            raise ValueError("invalid")
+        return {"id": "P-test", "name": payload["name"]}
 
 
 class CloudServerTests(unittest.TestCase):
@@ -65,10 +70,37 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "owner_access_required")
 
-    def test_mutations_are_not_exposed(self):
+    def test_product_creation_requires_json_and_owner_scope(self):
+        status, body = self.request("POST", "/api/products", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 415)
+        self.assertEqual(body["error"], "application_json_required")
+
+    def test_product_creation_is_scoped_and_owner_only(self):
+        self.connection.request("POST", "/api/products", body=json.dumps({"name": "Produto"}), headers={
+            "Authorization": "Bearer valid", "Content-Type": "application/json"
+        })
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 201)
+        self.assertEqual(body["product"]["name"], "Produto")
+
+    def test_non_owner_cannot_create_product(self):
+        class OtherVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-user", scopes=frozenset({"ics:products:write"}))
+        self.server.verifier = OtherVerifier()
+        self.connection.request("POST", "/api/products", body=json.dumps({"name": "Produto"}), headers={
+            "Authorization": "Bearer valid", "Content-Type": "application/json"
+        })
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+
+    def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
-        self.assertEqual(status, 405)
-        self.assertEqual(body["error"], "method_not_allowed")
+        self.assertEqual(status, 404)
+        self.assertEqual(body["error"], "not_found")
 
 
 if __name__ == "__main__":
