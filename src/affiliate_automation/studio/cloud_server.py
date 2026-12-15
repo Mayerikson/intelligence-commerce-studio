@@ -101,6 +101,20 @@ class CloudHandler(BaseHTTPRequestHandler):
                 })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if self.path == "/api/audit":
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:audit:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                events = self.server.runtime.studio.store.events()
+                return self._send(200, {"events": events, "count": len(events), "complete": len(events) < 100})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
         if self.path != "/api/state":
             return self._send(404, {"error": "not_found"})
         try:
