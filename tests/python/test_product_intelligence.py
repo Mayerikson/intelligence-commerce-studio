@@ -73,6 +73,12 @@ class ProductIntelligenceTests(unittest.TestCase):
         self.assertIn("AFFILIATE_ELIGIBILITY_UNKNOWN", result.blocking_gates)
         self.assertIn("COMMISSION_UNKNOWN", result.blocking_gates)
 
+    def test_ineligible_candidate_is_rejected(self):
+        product = candidate(eligibility=Eligibility.INELIGIBLE)
+        result = self.scorer.assess(product, ())
+        self.assertEqual(result.decision, Decision.REJECT)
+        self.assertIn("AFFILIATE_PROGRAM_INELIGIBLE", result.blocking_gates)
+
     def test_score_requires_existing_evidence(self):
         with self.assertRaises(ValueError):
             CriterionObservation("utility", Decimal("5"))
