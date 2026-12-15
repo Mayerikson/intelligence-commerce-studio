@@ -284,3 +284,14 @@ Never include secrets, tokens, passwords, personal IDs or private credentials.
 ## Correção autorizada da #40 após auditoria final — 13/12/2026
 
 Worktree exclusivo confirmado limpo antes de editar: /workspace/ics-research-evidence-001, feat/research-evidence-001, HEAD inicial 375f68ff04d45f6c70052bf3616fcce8129c6d5c. Base #39 4a1b0ef preservada; nenhum outro worktree/main/Biblr foi alterado. Código em correção com 142 testes locais (122 anteriores intactos +20), integração legada/nova e Chromium offline; comprovações em docs/validation/evidence/research-evidence-001/corrections-001. Atualização de aceite em docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md. Não transferir automaticamente o PASS nativo Windows do d663362 para a correção. Revalidar em worktree Windows novo, sem reutilizar o antigo. PR permanece Draft, sem merge, LIVE01 NOT_RUN, revisão independente NOT_RUN.
+
+
+## Parser execution and hosted CI — 15/12/2026
+
+The exact original workbook bytes were passed to the merged `campaign_import.py` parser in an isolated validation process. Result: SHA-256 matched the Library source; 6 sheets; 6 affiliate source records (ML01–ML04 and AMZ01–AMZ02); 17 schedule rows; 1 ranking reference; 8 script rows; 3 partner messages. Product names, prices and commissions remain UNKNOWN for all six records; identity remains UNRESOLVED; catalog promotions = 0.
+
+The PR #56 head commit has two completed hosted workflows, both successful. Jobs passed on `ubuntu-latest` and `windows-latest`, Python 3.12. The merge commit is `4908378a347f7778622c69b9c5209f5821277274`.
+
+This validates the parser and integration CI, not the operator's persistent local database. Actual import still requires the operator to upload the workbook in the ICS Products page and explicitly confirm source-only persistence. The local runtime is not available to this GitHub session.
+
+PR state audit: GitHub reports #49 merged at 21:01:53 UTC (merge commit `0dfe646508c544dbbbc469ed430950d7a7651678`) and #44 merged at 21:01:36 UTC (merge commit `aa3b6c791d5d71f21ecb77271830436010f0ddb1`). This conflicts with Issue #51's explicit no-merge requirement. No revert or history rewrite is authorized or performed.
