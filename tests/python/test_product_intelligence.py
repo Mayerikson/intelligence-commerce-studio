@@ -104,6 +104,18 @@ class ProductIntelligenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             candidate(price_observed_at="2026-12-15T12:00:00")
 
+    def test_zero_price_and_non_integer_review_count_are_blocked(self):
+        product = candidate(price_brl=Decimal("0"))
+        result = self.scorer.assess(product, (
+            CriterionObservation("utility", Decimal("5"), ("EV-price",)),
+            CriterionObservation("demonstrability", Decimal("5"), ("EV-price",)),
+            CriterionObservation("price", Decimal("5"), ("EV-price",)),
+        ))
+        self.assertEqual(result.decision, Decision.HOLD)
+        self.assertIn("PRICE_NOT_POSITIVE", result.blocking_gates)
+        with self.assertRaises(ValueError):
+            candidate(review_count=True)
+
     def test_zero_commission_blocks_shortlist(self):
         product = candidate(commission_percent=Decimal("0"))
         result = self.scorer.assess(product, (
