@@ -487,7 +487,8 @@ class Studio:
                 history = self.store.history("campaign_product_source", key)
                 body = row | {"campaign_id": campaign_id,
                               "source_sha256": parsed["source_sha256"]}
-                if not history or any(history[-1]["body"].get(field) != value for field, value in body.items()):
+                immutable_source = {field: value for field, value in body.items() if field not in ("identity_status", "catalog_product_id", "promotion_blocked")}
+                if not history or any(history[-1]["body"].get(field) != value for field, value in immutable_source.items()):
                     raise ValueError("Registro de link de campanha conflitante; reconciliação necessária.")
             for index, row in enumerate(parsed["schedule"], start=1):
                 key = campaign_id + "-S" + str(index).zfill(3)
