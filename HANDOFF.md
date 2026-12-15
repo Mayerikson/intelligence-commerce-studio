@@ -1,3 +1,16 @@
+## ICS-AFFILIATE-001 — canonical active delivery confirmed
+
+Issue [#51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51) is the Founder-approved P0 delivery for 16–30/12/2026, with operational readiness target 02/01/2027. This supersedes the earlier standalone OR homologation as the principal WIP; Opportunity Radar and Gate Hardening are dependencies within the affiliate vertical slice. The AVP main active-delivery YAML/board now records ICS-AFFILIATE-001 as the sole WIP=1 delivery.
+
+The approved agent-operated model and 15-day plan are now in main: [Operating Model](docs/governance/ICS-AUTONOMOUS-OPERATING-MODEL.md) and [Delivery Plan](docs/planning/ICS-AFFILIATE-001-AGENTIC-DELIVERY-PLAN.md). Preserve already selected products, checked affiliate links, campaign artifacts and the running WhatsApp experiment; do not reselect/restart. Incremental budget remains R$0. No paid services, cloud, live providers, LIVE01, Telegram, autonomous publication, DMs, purchases or account/security changes are authorized.
+
+**PR state discrepancy:** GitHub reports #49 and #44 CLOSED/MERGED, although Issue #51 explicitly required both to remain Draft/unmerged absent separate approval. This reconciliation did not merge or revert either PR. Treat the state as a governance discrepancy and do not infer approval from the current GitHub state. PR #56 is merged and hosted CI passed; PR #54 remains Draft/superseded; PR #52 remains Draft.
+
+**Foundation evidence:** Manus P2 authorization documentation PASS; P2 partial re-import PASS; P2 Windows ACL PARTIAL; P3 HTTP smoke PARTIAL. Windows 10 test report shows 175/175 tests, integrations/smoke PASS and ACL verifier TRUE, but its tested SHA 0297fe90... compares DIVERGED from main snapshot 0dfe646... (3 commits ahead, 39 behind, 54 changed paths); therefore it does not certify the integrated tree. Windows 11 NOT_RUN. Original campaign workbook import into the actual ICS runtime remains NOT_RUN/BLOCKED_RUNTIME_ACCESS.
+
+**Next action:** reconcile the unexpected #49/#44 merged states against Issue #51, then continue Product Intelligence using the owner's already selected products and preserve the WhatsApp experiment. No product reselection, no new infrastructure workstream and no cost expansion.
+
+---
 ## Disposição dos quatro achados Manus — complemento de 15/12/2026
 
 O relatório original da auditoria foi recuperado na Library. Disposição revisada contra a evidência remota atual:
