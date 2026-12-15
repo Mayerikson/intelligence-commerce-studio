@@ -25,7 +25,7 @@ The implementation verifies the owner SID, the protected-DACL control bit, the e
 
 ## Path policy
 
-- The default app directory may be created securely or have its DACL repaired to this policy.
+- The default app directory may be created securely or have its DACL repaired to this policy only when its existing owner is already the current operator. If the owner is another SID, the operation fails closed; it does not take ownership.
 - A custom directory is never modified; it must already have the exact protected DACL and operator ownership.
 - An existing custom database/backup must already have the exact protected DACL. Newly created database and backup files inside an approved directory are protected before being returned to application code.
 - UNC paths, mapped/network drives, removable drives, non-NTFS/ReFS volumes, symbolic links, junctions, non-regular files, and multiply-linked database files are rejected.
