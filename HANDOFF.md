@@ -1,3 +1,13 @@
+## PostgreSQL CI failure triage — 15/12/2026
+
+Inspected failed hosted run `49655472748` (job `152939516417`). PostgreSQL 16 service started and the package installed successfully. Five of six Store contract tests passed: migrations, nested rollback, optimistic version conflict, concurrent quota reservation, and fail-closed invalid DSN. One test failed because it selected the latest event (revision 2) while asserting the hash of revision 1. Corrected the assertion to verify that the original revision hash remains in the append-only event history. Expanded workflow path filters to include `llm/postgres_persistence.py` and `test_postgres_ledger.py`.
+
+The corrected commit is on `feat/cloud-native-runtime-001` (`929600d045b24f03f11c4f3d4122eaedb04431ab`). A new hosted workflow run for that exact head has not appeared in the GitHub connector yet. The initial run stopped on the Store suite, so no result exists yet for the LLM ledger contract suite. Do not claim CI PASS or enable runtime cutover.
+
+**Next action:** obtain a passing hosted run for the corrected head; investigate/fix any ledger suite failures before designing the runtime backend factory.
+
+---
+
 ## PostgreSQL LLM ledger adapter — 15/12/2026
 
 Added `src/affiliate_automation/llm/postgres_persistence.py`, a PostgreSQL implementation of the existing `Ledger` port for `PersistentRuntime`: versioned schema, idempotent reservations, serialized daily quota checks, operation/cache advisory locks, lease-based UNKNOWN recovery, opt-in cache integrity/eviction and append-only execution history. Added `tests/python/test_postgres_ledger.py` and extended the disposable PostgreSQL 16 CI workflow to execute both Store and ledger suites.
