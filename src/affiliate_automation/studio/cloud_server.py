@@ -6,6 +6,8 @@ Every data route requires a verified OIDC bearer token and the ics:read scope.
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -38,6 +40,34 @@ class CloudHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             return self._send(200, {"status": "ok"})
+        export_prefix = "/api/campaigns/"
+        export_suffix = "/export"
+        if self.path.startswith(export_prefix) and self.path.endswith(export_suffix):
+            campaign_id = self.path[len(export_prefix):-len(export_suffix)]
+            if not campaign_id or "/" in campaign_id or len(campaign_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:campaigns:export" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                archive = self.server.runtime.studio.export(campaign_id)
+                return self._send(200, {
+                    "campaign_id": campaign_id,
+                    "filename": campaign_id + "-approved-package.zip",
+                    "content_type": "application/zip",
+                    "sha256": hashlib.sha256(archive).hexdigest(),
+                    "content_base64": base64.b64encode(archive).decode("ascii"),
+                    "publication": "NOT_PUBLISHED",
+                })
+            except (ValueError, KeyError):
+                return self._send(409, {"error": "campaign_not_exportable"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
         if self.path != "/api/state":
             return self._send(404, {"error": "not_found"})
         try:
