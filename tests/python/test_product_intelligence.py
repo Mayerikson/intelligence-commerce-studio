@@ -95,7 +95,7 @@ class ProductIntelligenceTests(unittest.TestCase):
 
     def test_naive_timestamps_are_rejected(self):
         with self.assertRaises(ValueError):
-            evidence(). __class__(
+            ProductEvidence(
                 evidence_id="EV-NAIVE", field_name="price", source="Listing",
                 source_url="https://seller.example.org/item/123",
                 observed_at="2026-12-15T12:00:00",
