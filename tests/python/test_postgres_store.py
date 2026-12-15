@@ -88,6 +88,16 @@ class PostgresStoreContractTests(unittest.TestCase):
         self.assertEqual(results.count("RESERVED"), 1)
         self.assertEqual(results.count("BLOCKED"), 5)
 
+    def test_events_support_cursor_pagination(self):
+        for index in range(5):
+            self.store.put("contract-test-audit", f"event-{index}", {"index": index}, expected=0)
+        first = self.store.events(limit=2)
+        self.assertEqual(len(first), 3)
+        visible = first[:2]
+        second = self.store.events(limit=2, before_seq=visible[-1]["seq"])
+        self.assertTrue(all(row["seq"] < visible[-1]["seq"] for row in second))
+        self.assertEqual(len(second), 3)
+
     def test_invalid_or_missing_database_configuration_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "database_url_required"):
             PostgresStore("")
