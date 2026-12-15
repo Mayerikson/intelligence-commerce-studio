@@ -1,3 +1,8 @@
+
+## CI regression repair — OpenRouter durable Ledger (15/12/2026)
+
+Fixed `OpenRouter(store=...)` to resolve the matching durable Ledger through `build_ledger(store)` after authorization checks. Local mode uses the SQLite Store path; cloud mode uses PostgreSQL + `DATABASE_URL`, fail-closed. Updated runtime factory test to mock lazy PostgreSQL module import correctly. Awaiting hosted CI confirmation on the new head; do not merge until Linux, Windows and PostgreSQL checks pass.
+
 ## Commission reconciliation API — 15/12/2026
 
 Added `POST /api/reconciliation` with OIDC + owner subject + `ics:reconciliation:write`. Requires an existing imported result row, external settlement reference, status, integer BRL cents, timestamp and evidence URL. Idempotent by deterministic settlement key; conflicting reuse is rejected. Dashboard aggregates settlement observations separately by status and labels them operator-evidence-only, not independently verified. Hosted CI for the current PR head is not yet available.
