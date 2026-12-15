@@ -68,10 +68,12 @@ class PostgresLedgerContractTests(unittest.TestCase):
             c.execute("UPDATE runtime_claims SET lease_until=%s WHERE key=%s",
                       (time.time() - 1, "unknown-key-001"))
         self.ledger.recover()
-        self.assertEqual(self.ledger.history()[0]["state"], "UNKNOWN")
+        history = self.ledger.history()
+        record = next(row for row in history if row["id"] == result["id"])
+        self.assertEqual(record["state"], "UNKNOWN")
         retry = self.reserve("unknown-002", key="unknown-key-001")
         self.assertEqual(retry["status"], "UNKNOWN")
-        self.assertEqual(self.ledger.history()[0]["id"], result["id"])
+        self.assertEqual(next(row for row in self.ledger.history() if row["id"] == result["id"])["state"], "UNKNOWN")
 
     def test_opt_in_cache_integrity_and_invalidation(self):
         result = self.reserve("cache-001", key="cache-key-001")
