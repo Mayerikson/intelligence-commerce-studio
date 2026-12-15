@@ -189,3 +189,64 @@ class CampaignSourceIntakeTests(unittest.TestCase):
                 self.assertEqual(first["catalog_promotions"], 0)
             finally:
                 store.db.close()
+
+
+class CampaignIdentityVerificationTests(CampaignSourceIntakeTests):
+    def test_verified_destination_is_evidence_backed_and_does_not_promote_catalog(self):
+        from affiliate_automation.studio.campaign_import import parse_campaign_workbook
+        payload = self.campaign_workbook()
+        imported = self.studio.import_campaign_workbook(payload)
+        source_id = imported["campaign_id"] + "-ML01"
+        current = self.store.get("campaign_product_source", source_id)
+        result = self.studio.verify_campaign_product_source({
+            "source_record_id": source_id,
+            "version": current["version"],
+            "product_name": "Produto confirmado no anúncio",
+            "category": "Beleza e cuidados pessoais",
+            "destination_url": "https://produto.mercadolivre.com.br/MLB-1234567890-produto-confirmado",
+            "observed_at": "2026-12-15T12:00:00Z",
+            "fact": "Nome e variante conferidos na página direta do anúncio.",
+            "limitation": "Preço, estoque, vendedor e comissão não foram confirmados.",
+        })
+        saved = self.store.get("campaign_product_source", source_id)
+        self.assertEqual(result["identity_status"], "VERIFIED")
+        self.assertTrue(result["promotion_blocked"])
+        self.assertEqual(saved["identity_status"], "VERIFIED")
+        self.assertIsNone(saved["catalog_product_id"])
+        self.assertTrue(saved["promotion_blocked"])
+        self.assertEqual(saved["original_affiliate_url"], "https://meli.la/a1")
+        self.assertEqual(saved["destination_url"], "https://produto.mercadolivre.com.br/MLB-1234567890-produto-confirmado")
+        self.assertEqual(saved["price_brl"], None)
+        self.assertEqual(saved["commission_percent"], None)
+        self.assertEqual(self.store.list("product"), [])
+
+    def test_destination_marketplace_host_and_listing_path_are_enforced(self):
+        imported = self.studio.import_campaign_workbook(self.campaign_workbook())
+        source_id = imported["campaign_id"] + "-ML01"
+        current = self.store.get("campaign_product_source", source_id)
+        invalid = {
+            "source_record_id": source_id, "version": current["version"],
+            "product_name": "Produto", "category": "Beleza e cuidados pessoais",
+            "destination_url": "https://example.com/MLB-1234",
+            "observed_at": "2026-12-15T12:00:00Z",
+            "fact": "Conferido", "limitation": "Limitação",
+        }
+        with self.assertRaisesRegex(ValueError, "domínio oficial"):
+            self.studio.verify_campaign_product_source(invalid)
+        self.assertEqual(self.store.get("campaign_product_source", source_id)["identity_status"], "UNRESOLVED")
+
+    def test_stale_version_and_duplicate_verification_are_rejected(self):
+        imported = self.studio.import_campaign_workbook(self.campaign_workbook())
+        source_id = imported["campaign_id"] + "-AMZ01"
+        current = self.store.get("campaign_product_source", source_id)
+        payload = {
+            "source_record_id": source_id, "version": current["version"],
+            "product_name": "Produto Amazon confirmado", "category": "Beleza e cuidados pessoais",
+            "destination_url": "https://www.amazon.com.br/dp/B0EB33KSD",
+            "observed_at": "2026-12-15T12:00:00Z",
+            "fact": "Título e ASIN conferidos no anúncio.",
+            "limitation": "Preço e comissão permanecem UNKNOWN.",
+        }
+        self.studio.verify_campaign_product_source(payload)
+        with self.assertRaisesRegex(ValueError, "Registro mudou"):
+            self.studio.verify_campaign_product_source(payload)
