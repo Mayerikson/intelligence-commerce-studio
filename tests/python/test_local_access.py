@@ -71,55 +71,53 @@ class LocalAccessTests(unittest.TestCase):
                     open_private_store(database)
                 self.assertFalse(database.exists())
 
-    @unittest.skipUnless(os.name == 'nt', 'Windows DACL validation runs on Windows CI.')
-    def test_windows_default_directory_database_and_backup_have_exact_acl(self):
-        with tempfile.TemporaryDirectory() as folder:
-            local_app_data = Path(folder) / 'LocalAppData'
-            local_app_data.mkdir()
-            private_dir = local_app_data / 'ICS-Studio'
-            private_dir.mkdir()  # Existing default directory is repaired to the approved DACL.
-            database = private_dir / 'studio.sqlite3'
-            with patch.dict(os.environ, {'LOCALAPPDATA': str(local_app_data)}):
-                store = open_private_store(database)
-                try:
-                    self.assertTrue(verify_private_acl(private_dir, directory=True))
-                    self.assertTrue(verify_private_acl(database, directory=False))
-                    backup = Path(private_backup(store))
-                    self.assertTrue(backup.is_file())
-                    self.assertTrue(verify_private_acl(backup, directory=False))
-                finally:
-                    store.db.close()
-
-    @unittest.skipUnless(os.name == 'nt', 'Windows DACL validation runs on Windows CI.')
-    def test_windows_existing_custom_database_must_already_have_exact_acl(self):
-        with tempfile.TemporaryDirectory() as folder:
-            custom = Path(folder) / 'custom'
-            custom.mkdir()
-            database = custom / 'studio.sqlite3'
-            database.write_bytes(b'not a database')
-            with self.assertRaisesRegex(PermissionError, 'ACL customizada inválida'):
-                open_private_store(database)
-            self.assertEqual(database.read_bytes(), b'not a database')
-
-    @unittest.skipUnless(os.name == 'nt', 'Windows DACL validation runs on Windows CI.')
-    def test_windows_inherited_child_acl_is_not_accepted_as_protected_database_acl(self):
-        with tempfile.TemporaryDirectory() as folder:
-            local_app_data = Path(folder) / 'LocalAppData'
-            local_app_data.mkdir()
-            private_dir = local_app_data / 'ICS-Studio'
-            private_dir.mkdir()
-            with patch.dict(os.environ, {'LOCALAPPDATA': str(local_app_data)}):
-                # The dedicated folder is secured, so this child receives only the
-                # two approved inherited ACEs, but its DACL is not protected yet.
-                from affiliate_automation.studio.windows_acl import ensure_private_directory
-                ensure_private_directory(private_dir, create=True, repair=True)
-                inherited_child = private_dir / 'inherited.sqlite3'
-                inherited_child.write_bytes(b'placeholder')
-                with self.assertRaisesRegex(PermissionError, 'ACL do SQLite/backup inválida'):
-                    protect_database_file(inherited_child, repair=False)
-                self.assertIsNone(protect_database_file(inherited_child, repair=True))
-                self.assertTrue(verify_private_acl(inherited_child, directory=False))
-
+    if os.name == 'nt':
+        def test_windows_default_directory_database_and_backup_have_exact_acl(self):
+            with tempfile.TemporaryDirectory() as folder:
+                local_app_data = Path(folder) / 'LocalAppData'
+                local_app_data.mkdir()
+                private_dir = local_app_data / 'ICS-Studio'
+                private_dir.mkdir()  # Existing default directory is repaired to the approved DACL.
+                database = private_dir / 'studio.sqlite3'
+                with patch.dict(os.environ, {'LOCALAPPDATA': str(local_app_data)}):
+                    store = open_private_store(database)
+                    try:
+                        self.assertTrue(verify_private_acl(private_dir, directory=True))
+                        self.assertTrue(verify_private_acl(database, directory=False))
+                        backup = Path(private_backup(store))
+                        self.assertTrue(backup.is_file())
+                        self.assertTrue(verify_private_acl(backup, directory=False))
+                    finally:
+                        store.db.close()
+    
+        def test_windows_existing_custom_database_must_already_have_exact_acl(self):
+            with tempfile.TemporaryDirectory() as folder:
+                custom = Path(folder) / 'custom'
+                custom.mkdir()
+                database = custom / 'studio.sqlite3'
+                database.write_bytes(b'not a database')
+                with self.assertRaisesRegex(PermissionError, 'ACL customizada inválida'):
+                    open_private_store(database)
+                self.assertEqual(database.read_bytes(), b'not a database')
+    
+        def test_windows_inherited_child_acl_is_not_accepted_as_protected_database_acl(self):
+            with tempfile.TemporaryDirectory() as folder:
+                local_app_data = Path(folder) / 'LocalAppData'
+                local_app_data.mkdir()
+                private_dir = local_app_data / 'ICS-Studio'
+                private_dir.mkdir()
+                with patch.dict(os.environ, {'LOCALAPPDATA': str(local_app_data)}):
+                    # The dedicated folder is secured, so this child receives only the
+                    # two approved inherited ACEs, but its DACL is not protected yet.
+                    from affiliate_automation.studio.windows_acl import ensure_private_directory
+                    ensure_private_directory(private_dir, create=True, repair=True)
+                    inherited_child = private_dir / 'inherited.sqlite3'
+                    inherited_child.write_bytes(b'placeholder')
+                    with self.assertRaisesRegex(PermissionError, 'ACL do SQLite/backup inválida'):
+                        protect_database_file(inherited_child, repair=False)
+                    self.assertIsNone(protect_database_file(inherited_child, repair=True))
+                    self.assertTrue(verify_private_acl(inherited_child, directory=False))
+    
 
 if __name__ == '__main__':
     unittest.main()
