@@ -1,4 +1,14 @@
 
+## Affiliate Profitability Intelligence — 15/12/2026
+
+- PR #63 merged into main as `dc09a15` after hosted Linux, Windows and PostgreSQL checks passed. Windows initially hit a transient `WinError 10053`; rerunning the failed Windows job completed the full baseline successfully.
+- Added deterministic affiliate contribution estimator using integer BRL cents and Decimal half-up rounding. Requires explicit production, promotion and other operating cost inputs; uses offer price and commission rate from the selected offer revision.
+- Persists owner scenario records linked to offer ID/version; stale offer versions are rejected. New owner-only `GET/POST /api/profitability` endpoints require dedicated `ics:profitability:read/write` scopes.
+- Added private owner UI form and scenario history. All outputs are labeled estimates, not realized payouts; refunds, cancellations, chargebacks, unentered taxes, platform adjustments and settlement timing remain excluded.
+- No marketplace publishing, external account mutation, deployment, migration or paid service activation.
+- PR #64 is the current hosted validation unit; merge only after all required Linux/Windows/PostgreSQL checks pass.
+
+
 ## Owner commercial opportunity ranking — 15/12/2026
 
 Stacked follow-up PR #62, based on the owner workspace branch for PR #61:

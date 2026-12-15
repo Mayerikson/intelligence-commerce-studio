@@ -14,7 +14,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write"}))
 
 
 class FakeStore:
@@ -45,6 +45,11 @@ class FakeStudio:
 
     def offer(self, payload):
         return {"id": "O-test", "product_id": payload["product_id"]}
+
+    def profitability(self, payload):
+        return {"id": "PA-test", "offer_id": payload["offer_id"],
+                "estimate": {"estimated_net_contribution_cents": 1899},
+                "actual_payout": False}
 
     def link(self, payload):
         return {"id": payload["offer_id"], "link_validation": {"method": "human_manual"}}
@@ -193,6 +198,55 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn("score.coverage", js)
         self.assertIn("ics:offers:read", js)
 
+    def test_profitability_scenario_requires_dedicated_write_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:offers:write"}))
+        self.server.verifier = LimitedVerifier()
+        self.connection.request("POST", "/api/profitability", body=json.dumps({"offer_id": "O-test"}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_profitability_scenario_is_owner_scoped_and_not_a_payout(self):
+        payload = {"offer_id": "O-test", "offer_version": 1, "production_cost_cents": 100, "promotion_cost_cents": 200, "other_operating_cost_cents": 50}
+        self.connection.request("POST", "/api/profitability", body=json.dumps(payload), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 201)
+        self.assertEqual(body["analysis"]["id"], "PA-test")
+        self.assertEqual(body["basis"], "owner_scenario_estimates")
+        self.assertFalse(body["analysis"]["actual_payout"])
+
+    def test_profitability_history_requires_dedicated_read_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:profitability:write"}))
+        self.server.verifier = LimitedVerifier()
+        self.connection.request("GET", "/api/profitability", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+    def test_profitability_history_returns_owner_scenario_records(self):
+        self.connection.request("GET", "/api/profitability", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["basis"], "owner_scenario_estimates")
+        self.assertEqual(body["items"], [])
+
+    def test_owner_workspace_exposes_profitability_scenario_controls(self):
+        from pathlib import Path
+        web = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "web"
+        html = (web / "owner.html").read_text(encoding="utf-8")
+        js = (web / "owner.js").read_text(encoding="utf-8")
+        self.assertIn('id="profitability-form"', html)
+        self.assertIn('api("/api/profitability")', js)
+        self.assertIn("ics:profitability:write", js)
+        self.assertIn("ics:profitability:read", js)
+        self.assertIn("estimated_net_contribution_cents", js)
     def test_health_is_public_and_contains_no_application_data(self):
         status, body = self.request("GET", "/health")
         self.assertEqual(status, 200)
