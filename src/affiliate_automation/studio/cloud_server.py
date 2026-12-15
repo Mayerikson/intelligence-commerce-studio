@@ -1,0 +1,318 @@
+"""Authenticated, read-only cloud API. TLS must terminate at the managed ingress.
+
+This first cloud server slice intentionally exposes no mutation endpoints.
+Every data route requires a verified OIDC bearer token and the ics:read scope.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+from urllib.parse import parse_qs, urlsplit
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from .cloud_auth import OIDCVerifier
+from .composition import build_studio_runtime
+
+
+class CloudHandler(BaseHTTPRequestHandler):
+    server_version = "ICSCloud/1"
+
+    def log_message(self, fmt, *args):
+        # Avoid logging tokens, query strings, identities or request payloads.
+        return
+
+    def _send(self, status: int, payload: dict):
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Vary", "Authorization")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/health":
+            return self._send(200, {"status": "ok"})
+        export_prefix = "/api/campaigns/"
+        export_suffix = "/export"
+        if self.path.startswith(export_prefix) and self.path.endswith(export_suffix):
+            campaign_id = self.path[len(export_prefix):-len(export_suffix)]
+            if not campaign_id or "/" in campaign_id or len(campaign_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:campaigns:export" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                archive = self.server.runtime.studio.export(campaign_id)
+                return self._send(200, {
+                    "campaign_id": campaign_id,
+                    "filename": campaign_id + "-approved-package.zip",
+                    "content_type": "application/zip",
+                    "sha256": hashlib.sha256(archive).hexdigest(),
+                    "content_base64": base64.b64encode(archive).decode("ascii"),
+                    "publication": "NOT_PUBLISHED",
+                })
+            except (ValueError, KeyError):
+                return self._send(409, {"error": "campaign_not_exportable"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+        if self.path == "/api/dashboard":
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:dashboard:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                rows = self.server.runtime.studio.store.list("result")
+                totals = {key: 0 for key in ("clicks", "orders_attributed", "orders_approved", "cancelled", "commission_pending_cents", "commission_approved_cents", "commission_paid_cents")}
+                by_marketplace = {}
+                for row in rows:
+                    market = row["marketplace"]
+                    metrics = row["metrics"]
+                    bucket = by_marketplace.setdefault(market, {key: 0 for key in totals})
+                    for key in totals:
+                        value = metrics.get(key) or 0
+                        totals[key] += value
+                        bucket[key] += value
+                settlements = self.server.runtime.studio.store.list("commission_settlement")
+                reconciled = {key: 0 for key in ("PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED")}
+                for settlement in settlements:
+                    reconciled[settlement["status"]] += settlement["amount_cents"]
+                return self._send(200, {
+                    "period": "all_imported_reports",
+                    "attribution": "reported_only",
+                    "reconciliation": {
+                        "source": "operator_evidence",
+                        "independently_verified": False,
+                        "currency": "BRL",
+                        "amounts_cents_by_status": reconciled,
+                        "records": len(settlements),
+                    },
+                    "independently_verified": False,
+                    "totals": totals,
+                    "by_marketplace": by_marketplace,
+                    "rows": len(rows),
+                    "financial_unit": "BRL_cents",
+                    "publication": "DISABLED",
+                })
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+        parsed = urlsplit(self.path)
+        if parsed.path == "/api/audit":
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:audit:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                query = parse_qs(parsed.query, strict_parsing=True)
+                if set(query) - {"limit", "before_seq"} or any(len(v) != 1 for v in query.values()):
+                    return self._send(400, {"error": "invalid_audit_query"})
+                try:
+                    limit = int(query.get("limit", ["50"])[0])
+                    before_seq = int(query["before_seq"][0]) if "before_seq" in query else None
+                except ValueError:
+                    return self._send(400, {"error": "invalid_audit_query"})
+                if not 1 <= limit <= 100 or (before_seq is not None and before_seq < 1):
+                    return self._send(400, {"error": "invalid_audit_query"})
+                page = self.server.runtime.studio.store.events(limit=limit, before_seq=before_seq)
+                has_more = len(page) > limit
+                events = page[:limit]
+                return self._send(200, {
+                    "events": events,
+                    "count": len(events),
+                    "has_more": has_more,
+                    "next_before_seq": events[-1]["seq"] if has_more and events else None,
+                })
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+        if self.path != "/api/state":
+            return self._send(404, {"error": "not_found"})
+        try:
+            principal = self.server.verifier.verify(self.headers.get("Authorization"))
+        except Exception:
+            return self._send(401, {"error": "unauthorized"})
+        if "ics:read" not in principal.scopes:
+            return self._send(403, {"error": "insufficient_scope"})
+        owner_subject = self.server.owner_subject
+        if not owner_subject or principal.subject != owner_subject:
+            return self._send(403, {"error": "owner_access_required"})
+        try:
+            state = self.server.runtime.studio.state()
+            return self._send(200, {"principal": principal.subject, "state": state})
+        except Exception:
+            return self._send(500, {"error": "internal_error"})
+
+    def do_POST(self):
+        allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation")
+        campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
+        content_approval = self.path.startswith("/api/content/") and self.path.endswith("/approve")
+        if self.path not in allowed_paths and not campaign_approval and not content_approval:
+            return self._send(404, {"error": "not_found"})
+        try:
+            principal = self.server.verifier.verify(self.headers.get("Authorization"))
+        except Exception:
+            return self._send(401, {"error": "unauthorized"})
+        if campaign_approval:
+            required_scope = "ics:campaigns:approve"
+        elif content_approval:
+            required_scope = "ics:content:approve"
+        else:
+            required_scope = {
+                "/api/products": "ics:products:write",
+                "/api/offers": "ics:offers:write",
+                "/api/research": "ics:research:run",
+                "/api/content": "ics:content:generate",
+                "/api/campaigns": "ics:campaigns:write",
+                "/api/results": "ics:results:import",
+                "/api/reconciliation": "ics:reconciliation:write",
+            }[self.path]
+        if required_scope not in principal.scopes:
+            return self._send(403, {"error": "insufficient_scope"})
+        if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+            return self._send(403, {"error": "owner_access_required"})
+        if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+            return self._send(415, {"error": "application_json_required"})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            return self._send(400, {"error": "invalid_content_length"})
+        if length < 2 or length > 32768:
+            return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+        try:
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict):
+                return self._send(400, {"error": "json_object_required"})
+            if self.path == "/api/products":
+                result = self.server.runtime.studio.product(payload)
+                return self._send(201, {"product": result})
+            if self.path == "/api/offers":
+                result = self.server.runtime.studio.offer(payload)
+                return self._send(201, {"offer": result})
+            if self.path == "/api/research":
+                result = self.server.runtime.studio.research(payload)
+                return self._send(201, {"research": result})
+            if self.path == "/api/content":
+                result = self.server.runtime.studio.generate(payload)
+                return self._send(201, {"content": result, "publication": "DISABLED"})
+            if self.path == "/api/results":
+                result = self.server.runtime.studio.results(payload)
+                return self._send(200, {"results": result, "attribution": "reported_only"})
+            if self.path == "/api/reconciliation":
+                result = self.server.runtime.studio.reconcile_commission(payload)
+                return self._send(201, {"reconciliation": result, "verification": "operator_evidence_only"})
+            if campaign_approval:
+                campaign_id = self.path[len("/api/campaigns/"):-len("/approve")]
+                if not campaign_id or "/" in campaign_id or len(campaign_id) > 80:
+                    return self._send(404, {"error": "not_found"})
+                payload["id"] = campaign_id
+                result = self.server.runtime.studio.approve_campaign(payload)
+                return self._send(200, {"campaign": result, "publication": "DISABLED"})
+            if content_approval:
+                content_id = self.path[len("/api/content/"):-len("/approve")]
+                if not content_id or "/" in content_id or len(content_id) > 80:
+                    return self._send(404, {"error": "not_found"})
+                payload["id"] = content_id
+                result = self.server.runtime.studio.approve_content(payload)
+                return self._send(200, {"content": result, "publication": "DISABLED"})
+            result = self.server.runtime.studio.campaign(payload)
+            return self._send(201, {"campaign": result, "publication": "DISABLED"})
+        except (ValueError, KeyError, TypeError):
+            return self._send(400, {"error": "invalid_product"})
+        except Exception:
+            return self._send(500, {"error": "internal_error"})
+
+    def do_PUT(self):
+        prefix = "/api/offers/"
+        if not self.path.startswith(prefix) or not self.path.endswith("/link"):
+            return self._send(404, {"error": "not_found"})
+        offer_id = self.path[len(prefix):-len("/link")]
+        if not offer_id or "/" in offer_id or len(offer_id) > 80:
+            return self._send(404, {"error": "not_found"})
+        try:
+            principal = self.server.verifier.verify(self.headers.get("Authorization"))
+        except Exception:
+            return self._send(401, {"error": "unauthorized"})
+        if "ics:offers:write" not in principal.scopes:
+            return self._send(403, {"error": "insufficient_scope"})
+        if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+            return self._send(403, {"error": "owner_access_required"})
+        if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+            return self._send(415, {"error": "application_json_required"})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            return self._send(400, {"error": "invalid_content_length"})
+        if length < 2 or length > 32768:
+            return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+        try:
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict):
+                return self._send(400, {"error": "json_object_required"})
+            payload["offer_id"] = offer_id
+            result = self.server.runtime.studio.link(payload)
+            return self._send(200, {"offer": result})
+        except (ValueError, KeyError, TypeError):
+            return self._send(400, {"error": "invalid_offer_link"})
+        except Exception:
+            return self._send(500, {"error": "internal_error"})
+
+    def do_DELETE(self):
+        return self._send(405, {"error": "method_not_allowed"})
+
+
+def create_server(runtime, verifier, host: str, port: int):
+    if host not in ("127.0.0.1", "0.0.0.0"):
+        raise ValueError("unsupported_cloud_bind_address")
+    http = ThreadingHTTPServer((host, port), CloudHandler)
+    http.runtime = runtime
+    http.verifier = verifier
+    http.owner_subject = os.environ.get("ICS_CLOUD_OWNER_SUBJECT", "").strip()
+    http.daemon_threads = True
+    return http
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="ICS authenticated cloud read API")
+    parser.add_argument("--host", default=os.environ.get("ICS_CLOUD_BIND", ""))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
+    args = parser.parse_args(argv)
+    if os.environ.get("ICS_RUNTIME_MODE", "").strip().lower() != "cloud":
+        parser.error("ICS_RUNTIME_MODE=cloud is required")
+    if not args.host:
+        parser.error("ICS_CLOUD_BIND must be explicitly set by the hosting environment")
+    verifier = OIDCVerifier.from_environment()
+    if not os.environ.get("ICS_CLOUD_OWNER_SUBJECT", "").strip():
+        parser.error("ICS_CLOUD_OWNER_SUBJECT must be configured; multi-user mode is not enabled")
+    runtime = build_studio_runtime(oidc_verifier=verifier)
+    http = create_server(runtime, verifier, args.host, args.port)
+    try:
+        http.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        http.server_close()
+        runtime.close()
+
+
+if __name__ == "__main__":
+    main()

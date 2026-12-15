@@ -1,3 +1,208 @@
+
+## Market Intelligence offline matrix correction — 15/12/2026
+
+Updated the actual embedded test discovery in `.github/workflows/studio-offline.yml`; the previous runner-script change did not affect this workflow. Linux full baseline filters PostgreSQL-only modules and failed-import placeholders. Windows keeps its explicit offline list. PostgreSQL contract remains mandatory in the dedicated service workflow. New hosted CI pending.
+
+
+## CI suite separation — 15/12/2026
+
+Separated PostgreSQL-only contract tests from offline regression discovery. The offline runner excludes only the dedicated PostgreSQL modules; no test is skipped or deleted. Moved the PostgreSQL Store structural port check into test_postgres_port_contract.py and added it to the service-backed PostgreSQL workflow. The offline no-skips rule remains strict; PostgreSQL tests remain mandatory in the dedicated service workflow. Await fresh GitHub Actions results before merge.
+
+
+## CI regression repair — OpenRouter durable Ledger (15/12/2026)
+
+Fixed `OpenRouter(store=...)` to resolve the matching durable Ledger through `build_ledger(store)` after authorization checks. Local mode uses the SQLite Store path; cloud mode uses PostgreSQL + `DATABASE_URL`, fail-closed. Updated runtime factory test to mock lazy PostgreSQL module import correctly. Awaiting hosted CI confirmation on the new head; do not merge until Linux, Windows and PostgreSQL checks pass.
+
+## Commission reconciliation API — 15/12/2026
+
+Added `POST /api/reconciliation` with OIDC + owner subject + `ics:reconciliation:write`. Requires an existing imported result row, external settlement reference, status, integer BRL cents, timestamp and evidence URL. Idempotent by deterministic settlement key; conflicting reuse is rejected. Dashboard aggregates settlement observations separately by status and labels them operator-evidence-only, not independently verified. Hosted CI for the current PR head is not yet available.
+
+## Audit history pagination — 15/12/2026
+
+Added cursor pagination to SQLite and PostgreSQL Store event queries and `GET /api/audit?limit=50&before_seq=...`. Page size is bounded to 1–100; ordering uses descending event sequence and exclusive cursor semantics. Responses include `has_more` and `next_before_seq`. Tests cover page boundaries, final page, invalid limits and PostgreSQL adapter query contract. Hosted CI for the latest head must pass before merge.
+
+## Scoped audit events API — 15/12/2026
+
+Added `GET /api/audit` with OIDC + owner subject + `ics:audit:read`. Returns the latest event window, count and completeness indicator without exposing full commercial state or allowing mutation. The current Store contract is capped at 100 events; pagination/full-history export remain pending. Tests cover success and insufficient scope.
+
+## Reported performance dashboard API — 15/12/2026
+
+Added `GET /api/dashboard` with OIDC + owner subject + `ics:dashboard:read`. Aggregates imported result rows by marketplace and overall totals for clicks, attributed/approved/cancelled orders and pending/approved/paid commissions in BRL cents. Response explicitly flags `reported_only` and `independently_verified: false`. Added tests for totals, grouping and missing-scope rejection. This is an API data contract; the visual dashboard UI is still pending. No deploy or paid resources.
+
+## Affiliate results import API — 15/12/2026
+
+Added `POST /api/results` with `ics:results:import`, OIDC and owner-subject authorization. Delegates to `Studio.results`; domain service validates marketplace/report/row IDs, numeric metrics, source URL and evidence for non-UNKNOWN origin, then imports atomically with conflict detection and history preservation. API explicitly reports `attribution: reported_only` and does not claim independent sales verification. HTTP tests cover scope isolation and successful import.
+
+Latest feature commit: `4bfdc7f69001e98e1e0949ee9170355c2501ba96`. Hosted CI needs verification before merge.
+
+---
+
+## Authenticated cloud campaign ZIP export — 15/12/2026
+
+Added `GET /api/campaigns/{id}/export` with OIDC + configured owner subject + dedicated `ics:campaigns:export` scope. Delegates to `Studio.export`, which checks current campaign/content approval state and records an export ledger entry including SHA-256. Returns base64 ZIP, suggested filename, `application/zip`, SHA-256 and `publication: NOT_PUBLISHED`. No publisher/network publishing call. Tests cover payload integrity, metadata and missing-scope denial.
+
+Current feature head: `dfea02285f9e409b12d887877b1183c489c41fad`. CI needs hosted verification before merge.
+
+---
+
+## Cloud content/campaign approval workflow — 15/12/2026
+
+Added `POST /api/campaigns` (`ics:campaigns:write`), `POST /api/campaigns/{id}/approve` (`ics:campaigns:approve`), and `POST /api/content/{id}/approve` (`ics:content:approve`). Each requires OIDC + configured owner subject + dedicated scope + JSON body limit. Domain service retains optimistic version checks, approved content/evidence checks, human review flags and explicit destination confirmation. API response remains `publication: DISABLED`; approval only prepares manual export, never auto-publishes. HTTP tests cover campaign create/approve and scope denial. CI latest head not yet confirmed.
+
+Current feature commit: `c5c6b7cbd17dae5b9af03479eb78864db8264e86`.
+
+---
+
+## Cloud research and content draft endpoints — 15/12/2026
+
+Added `POST /api/research` requiring `ics:research:run` and `POST /api/content` requiring `ics:content:generate`, both OIDC + owner-subject guarded. They delegate to `Studio.research` and `Studio.generate`. Content is draft-only; response includes `publication: DISABLED`. No automatic publication or campaign API added. Tests cover scope isolation and non-publishing behavior. All request bodies retain JSON and 32 KiB bounds.
+
+Latest feature commit before documentation: `0e6a1542658f84a71d93ec5f9045e374e1bf7e77`. Hosted CI still needs confirmation.
+
+---
+
+## Cloud offers and affiliate-link endpoints — 15/12/2026
+
+Added `POST /api/offers` with `ics:offers:write` and owner-subject authorization, delegating domain validation to `Studio.offer`. Added `PUT /api/offers/{offer_id}/link`, taking the offer ID from the path and delegating to `Studio.link`, preserving optimistic version checks and existing marketplace/channel restrictions. Both require JSON and cap request bodies at 32 KiB. Added HTTP tests for create and link validation. Remaining write routes stay unavailable. This remains single-owner mode and is not multi-tenant safe. No merge, deploy, ingress, migration or paid resources.
+
+Current branch commit: `5ce6890b5d6567f32ace87ea1e20cc8702aa12db`. Validate hosted CI before considering PR readiness.
+
+---
+
+## First scoped cloud write endpoint — 15/12/2026
+
+Added `POST /api/products` to `studio/cloud_server.py`. Authorization requires (1) verified OIDC bearer token, (2) `ics:products:write` scope, and (3) subject equal to configured `ICS_CLOUD_OWNER_SUBJECT`. Requires `application/json`, caps body at 32 KiB, accepts JSON object only, delegates validation to `Studio.product`, returns 201 on success and sanitized errors. Other mutation paths remain unavailable.
+
+Expanded `tests/python/test_cloud_server.py`: content-type guard, successful owner product creation, authenticated non-owner denied, and unimplemented mutation route remains unavailable. Single-owner only; not multi-tenant safe. Latest CI not verified. No identity provider configured, deployment, public ingress, data migration or paid resources.
+
+Next: hosted CI verification, then add further domain endpoints one by one with dedicated scopes and audit records. Backup/restore and UI integration remain production gates.
+
+---
+
+## Cloud owner authorization gate — 15/12/2026
+
+`cloud_server.py` now requires `ICS_CLOUD_OWNER_SUBJECT` at startup and compares it with the verified OIDC `sub` for `/api/state`. Access requires both `ics:read` and the exact configured owner subject. A different authenticated subject gets 403. Added HTTP regression test. This is single-owner access control only, not multi-tenant isolation. Do not grant partner/customer access until tenant-scoped data partitioning and authorization exist.
+
+Write methods remain blocked (405). Current head `f57778e45864fbfe196c3e79d537ac0e1fa6aa37`; CI not yet confirmed. No cloud provider, public ingress, deployment, data migration or paid resources configured.
+
+Next: validate hosted CI, then design tenant-scoped data ownership/audit model before write endpoints. Backup/restore remains a separate production gate.
+
+---
+
+## OIDC-protected cloud API foundation — 15/12/2026
+
+Implemented on PR #57:
+- `studio/cloud_auth.py`: OIDC bearer JWT validation via PyJWT JWKS client; RS256 only, HTTPS JWKS URL, exact issuer/audience, required exp/iat/iss/aud/sub, short clock leeway, bounded token length, sanitized auth failures and scope extraction.
+- `studio/cloud_server.py`: separate ThreadingHTTPServer API; public `/health` only; `/api/state` requires valid bearer and `ics:read`; POST/PUT/DELETE return 405; security/no-store headers; no sensitive request logging.
+- `composition.build_studio_runtime` requires a verifier object in cloud mode; a flag cannot simulate authentication.
+- `pyproject.toml` adds optional `cloud` extra (`PyJWT[crypto]`, psycopg) and `ics-cloud-api` entrypoint.
+- CI workflow includes HTTP boundary tests.
+
+Important limitations: this is read-only API foundation, not the full Studio UI or write API. TLS must terminate at managed ingress; the process itself is HTTP. Configure issuer, audience, JWKS URL, DATABASE_URL, runtime mode and bind address via cloud secret/config management. No provider configured or deployed. Existing local Streamlit and loopback server untouched. Latest CI not yet verified. No public ingress, data migration or paid resources.
+
+Next: verify hosted CI; add authorization/tenant mapping and audit identity, then implement carefully scoped write endpoints and managed backup/restore before production deployment.
+
+---
+
+## Shared Studio composition checkpoint — 15/12/2026
+
+Added `studio/composition.py` with `build_studio_runtime()` to construct Store + Ledger + Studio as one dependency graph, and close partial resources if construction fails. Local composition is tested and asserts that Studio/OpenRouter receive the exact SQLite Store/Ledger instances.
+
+Cloud composition intentionally refuses to start. It requires `ICS_CLOUD_IDENTITY_MODE=oidc`, then fails with `cloud_oidc_verifier_not_implemented`; an environment variable is not an OIDC implementation. This prevents accidentally exposing the local token-based Streamlit app as a cloud service.
+
+Kept `streamlit_app.py` local-only and unchanged. The local UI still uses local token, private SQLite opener and local backup; it must not be exposed publicly. Expanded PostgreSQL workflow to run persistence-port, runtime-factory and composition tests in addition to PostgreSQL adapter suites.
+
+Next: CI verify latest head; implement actual OIDC middleware/session validation and protected server entrypoint, then provider-managed backup/restore. No deployment, public ingress, migration or paid resources.
+
+---
+
+## Durable LLM ledger injection — 15/12/2026
+
+Changes on PR #57:
+- `OpenRouter` accepts injected `ledger`; no longer constructs SQLite `Ledger(self.store.path)` directly.
+- Store-backed inference fails closed if no durable ledger is injected.
+- `Studio` accepts and forwards `ledger` to its default OpenRouter provider.
+- `runtime_factory.build_ledger()` chooses SQLite ledger only with a SQLite Store in local mode, or PostgreSQL ledger only with PostgreSQL Store + PostgreSQL `DATABASE_URL` in cloud mode.
+- Mismatched backend and absent configuration fail closed; local file path is isolated to local mode.
+- Added local ledger factory test and workflow path filter for provider changes.
+
+Still pending: wire actual Streamlit/HTTP entrypoints through `build_store` and `build_ledger`, hosted identity, provider backup/restore, and cloud application contract tests. No deployment, public ingress, data migration or paid resource activation.
+
+Next: validate hosted CI for the full current head, then wire the app composition root without enabling public access.
+
+---
+
+## Runtime factory and fail-closed cloud selection — 15/12/2026
+
+Added `studio/runtime_factory.py`:
+- `ICS_RUNTIME_MODE=local` retains SQLite behavior and accepts `ICS_DATABASE_PATH`.
+- `ICS_RUNTIME_MODE=cloud` requires PostgreSQL `DATABASE_URL`; no SQLite fallback.
+- Unsupported mode, missing/invalid DSN, missing driver, or DB connection failure fail closed with sanitized errors.
+- Cloud mode currently returns the PostgreSQL Store adapter only; this is not yet wired into Streamlit/HTTP entrypoints.
+
+Added `tests/python/test_runtime_factory.py` for local compatibility, fail-closed configuration, unknown mode and sanitized connection failure. Fixed syntax in `test_persistence_ports.py`. Expanded PostgreSQL workflow path filters to run port and factory tests when changed.
+
+Current head `68df4f01d5d24ab6bcb1b96d3de0c95839eb0e8e`; no hosted workflow run was visible at handoff. CI is pending, not certified.
+
+Still outstanding: connect runtime entrypoints to factory; inject PostgreSQL LLM Ledger instead of SQLite `Ledger(store.path)`; hosted authentication and authorization; provider-managed snapshot/restore drill; application-level hosted integration tests. No deploy, public ingress, data migration or paid resources.
+
+Next: validate this head in hosted CI, then implement provider/ledger dependency injection and application composition without opening public ingress.
+
+---
+
+## Persistence port extraction — 15/12/2026
+
+Implemented first interface slice on PR #57:
+- `src/affiliate_automation/studio/ports.py`: StorePort, LedgerPort, BackupPort contracts.
+- `Studio.__init__` now accepts StorePort rather than concrete SQLite Store.
+- SQLite Store has `backend='sqlite'` and `close()` lifecycle method.
+- `tests/python/test_persistence_ports.py`: SQLite behavioral conformance plus PostgreSQL adapter method-surface check.
+
+Current head: `417e8612da6423035d25163847d5b46d5217be1e`. No workflow run for this exact head was visible at handoff. Do not call CI pass yet.
+
+Still coupled: Streamlit/local access and HTTP server instantiate SQLite; local backup/export paths assume SQLite; OpenRouter builds SQLite LLM Ledger from `store.path`; no cloud composition root or hosted identity. PostgreSQL snapshot/restore not implemented. No deployment, paid resources or data migration.
+
+Next: complete static dependency inventory and contract tests for all Studio workflows, then introduce a fail-closed runtime factory and inject LedgerPort into provider composition. Keep local mode unchanged and production cutover disabled.
+
+---
+
+## PostgreSQL CI failure triage — 15/12/2026
+
+Inspected failed hosted run `49655472748` (job `152939516417`). PostgreSQL 16 service started and the package installed successfully. Five of six Store contract tests passed: migrations, nested rollback, optimistic version conflict, concurrent quota reservation, and fail-closed invalid DSN. One test failed because it selected the latest event (revision 2) while asserting the hash of revision 1. Corrected the assertion to verify that the original revision hash remains in the append-only event history. Expanded workflow path filters to include `llm/postgres_persistence.py` and `test_postgres_ledger.py`.
+
+The corrected commit is on `feat/cloud-native-runtime-001` (`929600d045b24f03f11c4f3d4122eaedb04431ab`). A new hosted workflow run for that exact head has not appeared in the GitHub connector yet. The initial run stopped on the Store suite, so no result exists yet for the LLM ledger contract suite. Do not claim CI PASS or enable runtime cutover.
+
+**Next action:** obtain a passing hosted run for the corrected head; investigate/fix any ledger suite failures before designing the runtime backend factory.
+
+---
+
+## PostgreSQL LLM ledger adapter — 15/12/2026
+
+Added `src/affiliate_automation/llm/postgres_persistence.py`, a PostgreSQL implementation of the existing `Ledger` port for `PersistentRuntime`: versioned schema, idempotent reservations, serialized daily quota checks, operation/cache advisory locks, lease-based UNKNOWN recovery, opt-in cache integrity/eviction and append-only execution history. Added `tests/python/test_postgres_ledger.py` and extended the disposable PostgreSQL 16 CI workflow to execute both Store and ledger suites.
+
+**Not yet validated:** GitHub-hosted PostgreSQL CI result has not been observed. Runtime integration is not done: `studio/providers.py` still constructs the SQLite ledger from `store.path`, and the web app still opens SQLite. Backup/restore, full application contract parity and cloud identity/runtime remain pending. No deployment, account provisioning or paid resource use.
+
+**Exactly one next action:** run and fix the PostgreSQL CI suites, then design the runtime backend factory without enabling production cutover.
+
+---
+
+## Cloud-only PostgreSQL persistence — 15/12/2026
+
+Founder reconfirmed cloud-only production and approved continuing Phase 1 PostgreSQL adapter work. This is a supporting technical dependency under the sole active delivery ICS-AFFILIATE-001 / Issue #51, not a new principal WIP. No cloud account, paid service, deployment, DNS, payment method or production data migration was provisioned.
+
+- Branch: `feat/cloud-native-runtime-001`, based on main `e54019f039544208a90a7b6884b351d37c18cdc8`.
+- Added `src/affiliate_automation/studio/postgres_store.py`: additive schema migration, append-only revisions/events, optimistic version control, per-record advisory locking, quota reservation and transaction contexts.
+- Added optional `psycopg[binary]` dependency extra.
+- Added `tests/python/test_postgres_store.py` and `.github/workflows/postgres-contract.yml` using a disposable PostgreSQL 16 service.
+- Updated AGENTS.md to prohibit PC-hosted production, local SQLite production use and manual Windows execution.
+- Added persistence dependency map and updated cloud migration decision record.
+
+**Validation:** code and workflow committed to the branch; hosted PostgreSQL CI has not yet been observed. No claim of PASS. The existing application and LLM persistent ledger still use SQLite; PostgreSQL adapter is not wired into runtime. Backup/restore is not implemented in this adapter and must use managed provider snapshots with restore verification. This branch is not deployed and is not production-ready.
+
+**Exactly one next action:** complete and test PostgreSQL LLM ledger parity, then run the Store and ledger contract suites in disposable PostgreSQL CI before wiring cloud runtime configuration. Keep the owner out of local setup and preserve R$ 0 recurring-spend policy.
+
+---
+
 ## Product Intelligence — workbook original recuperado — 15/12/2026
 
 Arquivo `ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx` recuperado do Library e estruturalmente inspecionado. SHA-256 `d7eaf58ca04f943a868ca55a5b795620e0b310d30bd9af9ec48658cc93a7ac31`, 18.547 bytes, seis abas. Contém seis links de afiliado: ML01 Mercado Livre `https://meli.la/2Fdj1dD`; ML02 `https://meli.la/1PTD8JD`; ML03 `https://meli.la/1ASrpVG`; ML04 `https://meli.la/1LedRtv`; AMZ01 Amazon `https://link.amazon/B0eb33ksD`; AMZ02 `https://link.amazon/B09YHpGoX`. Contém 17 linhas de calendário e uma referência de ranking Amazon Beauty, não um produto.

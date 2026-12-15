@@ -19,8 +19,10 @@ The owner-approved operating model is agent-operated affiliate commerce. The own
 ## Binding constraints
 
 - Preserve the owner's already selected products, affiliate links, completed checks, campaign artifacts and running 15-day WhatsApp experiment. Do not reselect or restart them.
-- Reuse existing ICS backend, catalog, SQLite store, scoring, Research Evidence/provenance and Opportunity Radar; do not create duplicate business logic.
-- Incremental cash budget remains R$ 0. No paid services or spending without new approval.
+- Reuse existing ICS backend, catalog, scoring, Research Evidence/provenance and Opportunity Radar; do not create duplicate business logic. PostgreSQL is the authoritative production/cloud database. SQLite is restricted to development fixtures, tests and controlled import/export; never use SQLite or the owner's computer as a production runtime, database, worker, scheduler or availability dependency.
+- Incremental cash budget remains R$ 0 recurring. Apply the approved Zero Cost First + Paid Contingency policy: normal operation stays free; temporary paid cloud execution is OFF unless the owner explicitly approves a hard total BRL cap, duration, providers, per-run limits and expiry. Continuous paid infrastructure requires verified realized net revenue and separate approval. No auto-renewal, top-up, overage or paid fallback.
+- Production is cloud-only and accessed through HTTPS in a browser. Never ask the owner to run commands, install dependencies, host services, open ports, expose localhost, manage SQLite or perform imports on their PC. Execute code changes and tests through GitHub-hosted CI and authorized cloud tooling.
+- No production deployment, cloud account registration, resource provisioning, DNS/domain changes, payment-method attachment or paid spend until the free-tier comparison and required authorization gates are met.
 - No unauthorized scraping, fabricated claims, unlicensed media or credentials in GitHub.
 - No autonomous publication, DMs, purchases, financial transactions or account/security changes under current Issue #51 authorization.
 - PR #49 and PR #44 currently appear CLOSED/MERGED in GitHub, despite Issue #51's explicit requirement that they remain unmerged without separate approval. Treat this as a governance discrepancy; do not perform further merges, reverts or modifications without an explicit Founder decision. Preserve #44 as a distinct dependency.

@@ -1,7 +1,7 @@
 # Cloud-First Runtime Migration 001
 
-**Status:** approved direction; implementation plan  
-**Branch:** architecture/cloud-first-runtime-001  
+**Status:** owner-confirmed cloud-only target; Phase 0 complete; Phase 1 implementation in progress  
+**Branch:** feat/cloud-native-runtime-001  
 **Decision:** the owner's Windows computer is a development client only, never the production host, database, scheduler, worker or availability dependency.
 
 ## Verified current boundary
@@ -93,3 +93,33 @@ No merge of PR #49 or #54 in this architecture change; no changes to PR #44; no 
 9. Add tests for quota exhaustion, provider outage, alert delivery failure, stale approval, revoked authorization, budget boundary, duration expiry, restart/replay and zero-cost default.
 
 **Completion definition:** cloud-first means HTTPS browser access, durable remote database/object storage, workers and schedules independent of the owner's device, tested backups/restores, and transparent zero-cost limits. A Dockerfile alone is not deployment.
+
+
+## Owner confirmation — 2026-12-15
+
+The owner reconfirmed that production must be cloud-only. Do not ask the owner to run commands, install dependencies, host the service, import data from the PC or keep the PC powered on. All development checks should run through GitHub-hosted CI and authorized cloud tooling.
+
+The exact cost policy is **Option D / Zero Cost First + Paid Contingency**:
+
+- Normal operation: R$ 0 recurring spend.
+- Contingency: temporary cloud execution only, OFF by default; alert the owner when necessary.
+- Before a paid contingency run, obtain a separate explicit approval specifying a hard total BRL cap, duration/window, permitted provider/services, per-run/task limits and expiry. The numeric cap is not yet set; never invent one.
+- Continuous paid infrastructure is permitted for consideration only after sufficient realized net revenue, and requires separate approval and a new budget. Projected revenue is not sufficient.
+- No auto-renewal, auto top-up, overage or silent paid fallback.
+
+PostgreSQL is the intended authoritative production database. SQLite remains a development/test/controlled import-export adapter only. Streamlit Community Cloud was previously selected as a candidate web destination, but persistence, background workers, scheduler, secrets and backup capabilities must be verified before it can be accepted as a complete target. Oracle Always Free remains a conditional candidate, not a provisioned resource or approved paid fallback. No provider account registration, payment method, resource provisioning, DNS or production deployment is authorized by this confirmation.
+
+## Implementation checkpoint — 2026-12-15
+
+- Phase 0 source inventory: COMPLETE. See [Cloud Persistence Dependency Map 001](CLOUD-PERSISTENCE-DEPENDENCY-MAP-001.md).
+- Phase 1 PostgreSQL adapter/migrations/contracts: NOT STARTED; this branch begins the implementation work.
+- Current main is not cloud production-ready. Streamlit and the HTTP server are local-only; both use local token/session assumptions and SQLite filesystem paths. The existing Dockerfile is a finite CLI image, not the cloud web/worker deployment.
+- Branch: `feat/cloud-native-runtime-001`, created from main `e54019f039544208a90a7b6884b351d37c18cdc8`.
+- Agent guidance now explicitly prohibits treating the owner's PC or local SQLite as production dependencies.
+
+**Implementation checkpoint:** Added `studio/postgres_store.py` with versioned additive schema, append-only revisions/events, advisory-lock optimistic writes, atomic quota reservations and nested transaction support. Added an optional `psycopg` extra, PostgreSQL contract tests and a disposable PostgreSQL 16 GitHub Actions workflow. The adapter is not yet wired into the web app or LLM ledger. SQLite remains the active app backend. Hosted CI evidence is pending.
+
+**Next action:** complete PostgreSQL LLM ledger parity and run both adapter contract suites against disposable CI services; do not claim cloud readiness or deploy. Do not deploy or provision cloud resources until the provider comparison and explicit authorization gates are satisfied.
+
+
+**CI finding (15/12/2026):** The first hosted PostgreSQL Store run reached PostgreSQL 16 and passed migration, rollback, optimistic concurrency, quota concurrency and invalid-DSN checks. One assertion failed because the test selected the newest revision event but compared it to the first revision hash. The assertion now checks that the first revision hash exists in the append-only event history. The workflow path filter now includes the PostgreSQL LLM adapter and its contract test. The corrected commit is pushed; a hosted run for the corrected head is not yet visible, so the fix is not certified. The first run stopped at the Store suite; the LLM ledger suite did not execute.

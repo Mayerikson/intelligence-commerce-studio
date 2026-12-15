@@ -1,0 +1,324 @@
+"""HTTP boundary tests for the authenticated read-only cloud API."""
+import base64
+import hashlib
+import json
+import threading
+import unittest
+from http.client import HTTPConnection
+from types import SimpleNamespace
+
+from affiliate_automation.studio.cloud_server import create_server
+
+
+class FakeVerifier:
+    def verify(self, authorization):
+        if authorization != "Bearer valid":
+            raise ValueError("invalid")
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write"}))
+
+
+class FakeStore:
+    def __init__(self):
+        self.rows = []
+
+    def list(self, kind):
+        return list(self.rows) if kind == "result" else []
+
+    def events(self, limit=50, before_seq=None):
+        rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
+        return rows[:limit + 1]
+
+
+class FakeStudio:
+    def __init__(self):
+        self.store = FakeStore()
+
+    def state(self):
+        return {"products": [], "offers": []}
+
+    def product(self, payload):
+        if not isinstance(payload.get("name"), str) or not payload["name"].strip():
+            raise ValueError("invalid")
+        return {"id": "P-test", "name": payload["name"]}
+
+    def offer(self, payload):
+        return {"id": "O-test", "product_id": payload["product_id"]}
+
+    def link(self, payload):
+        return {"id": payload["offer_id"], "link_validation": {"method": "human_manual"}}
+
+    def research(self, payload):
+        return {"id": "R-test", "query": payload["query"]}
+
+    def generate(self, payload):
+        return {"id": "C-test", "status": "draft"}
+
+    def campaign(self, payload):
+        return {"id": "K-test", "status": "preparing"}
+
+    def approve_campaign(self, payload):
+        return {"id": payload["id"], "status": "approved_for_manual_export"}
+
+    def approve_content(self, payload):
+        return {"id": payload["id"], "approval": {"decision": "approved"}}
+
+    def export(self, campaign_id):
+        return b"PK-test-package"
+
+    def results(self, payload):
+        return {"imported": len(payload["rows"]), "attribution": "reported_only"}
+
+    def reconcile_commission(self, payload):
+        return {"settlement_id": "SET-test", "status": payload["status"], "amount_cents": payload["amount_cents"]}
+
+
+class CloudServerTests(unittest.TestCase):
+    def setUp(self):
+        runtime = SimpleNamespace(studio=FakeStudio())
+        self.server = create_server(runtime, FakeVerifier(), "127.0.0.1", 0)
+        self.server.owner_subject = "test-owner"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.connection = HTTPConnection("127.0.0.1", self.server.server_port, timeout=2)
+
+    def tearDown(self):
+        self.connection.close()
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+
+    def request(self, method, path, headers=None, payload=None):
+        body = json.dumps(payload) if payload is not None else None
+        self.connection.request(method, path, body=body, headers=headers or {})
+        response = self.connection.getresponse()
+        body = response.read()
+        return response.status, json.loads(body) if body else {}
+
+    def test_health_is_public_and_contains_no_application_data(self):
+        status, body = self.request("GET", "/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"status": "ok"})
+
+    def test_state_requires_bearer_token(self):
+        status, _ = self.request("GET", "/api/state")
+        self.assertEqual(status, 401)
+
+    def test_state_returns_only_after_verifier_accepts_token(self):
+        status, body = self.request("GET", "/api/state", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["principal"], "test-owner")
+        self.assertEqual(body["state"]["products"], [])
+
+    def test_authenticated_non_owner_is_denied(self):
+        class OtherVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-user", scopes=frozenset({"ics:read"}))
+        self.server.verifier = OtherVerifier()
+        status, body = self.request("GET", "/api/state", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+
+    def test_product_creation_requires_json_and_owner_scope(self):
+        status, body = self.request("POST", "/api/products", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 415)
+        self.assertEqual(body["error"], "application_json_required")
+
+    def test_product_creation_is_scoped_and_owner_only(self):
+        self.connection.request("POST", "/api/products", body=json.dumps({"name": "Produto"}), headers={
+            "Authorization": "Bearer valid", "Content-Type": "application/json"
+        })
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 201)
+        self.assertEqual(body["product"]["name"], "Produto")
+
+    def test_non_owner_cannot_create_product(self):
+        class OtherVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-user", scopes=frozenset({"ics:products:write"}))
+        self.server.verifier = OtherVerifier()
+        self.connection.request("POST", "/api/products", body=json.dumps({"name": "Produto"}), headers={
+            "Authorization": "Bearer valid", "Content-Type": "application/json"
+        })
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+
+    def test_offer_creation_and_link_validation(self):
+        self.connection.request("POST", "/api/offers", body=json.dumps({"product_id": "P-test", "marketplace": "Amazon"}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 201)
+        self.assertEqual(body["offer"]["id"], "O-test")
+        self.connection.request("PUT", "/api/offers/O-test/link", body=json.dumps({"version": 1}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["offer"]["id"], "O-test")
+
+    def test_research_endpoint_requires_its_own_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = LimitedVerifier()
+        self.connection.request("POST", "/api/research", body=json.dumps({"query": "tendências"}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_research_and_content_generation_are_non_publishing(self):
+        self.connection.request("POST", "/api/research", body=json.dumps({"query": "tendências"}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 201)
+        self.assertEqual(body["research"]["id"], "R-test")
+        self.connection.request("POST", "/api/content", body=json.dumps({"product_id": "P-test"}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 201)
+        self.assertEqual(body["publication"], "DISABLED")
+
+    def test_campaign_creation_and_approval_are_owner_scoped(self):
+        self.connection.request("POST", "/api/campaigns", body=json.dumps({"name": "Campanha", "content_ids": ["C-test"]}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 201)
+        self.assertEqual(body["campaign"]["status"], "preparing")
+        self.connection.request("POST", "/api/campaigns/K-test/approve", body=json.dumps({"version": 1, "destinations_checked": True}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["campaign"]["status"], "approved_for_manual_export")
+        self.assertEqual(body["publication"], "DISABLED")
+
+    def test_campaign_approval_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:campaigns:write"}))
+        self.server.verifier = LimitedVerifier()
+        self.connection.request("POST", "/api/campaigns/K-test/approve", body=json.dumps({"version": 1, "destinations_checked": True}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_campaign_export_requires_dedicated_scope_and_returns_zip_bytes(self):
+        self.connection.request("GET", "/api/campaigns/K-test/export", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        archive = base64.b64decode(body["content_base64"])
+        self.assertEqual(archive, b"PK-test-package")
+        self.assertEqual(body["content_type"], "application/zip")
+        self.assertEqual(body["publication"], "NOT_PUBLISHED")
+        self.assertEqual(body["sha256"], hashlib.sha256(archive).hexdigest())
+
+    def test_campaign_export_denies_missing_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:campaigns:approve"}))
+        self.server.verifier = LimitedVerifier()
+        self.connection.request("GET", "/api/campaigns/K-test/export", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+    def test_results_import_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = LimitedVerifier()
+        self.connection.request("POST", "/api/results", body=json.dumps({"rows": []}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_results_import_is_reported_only(self):
+        self.connection.request("POST", "/api/results", body=json.dumps({"rows": [{"row_id": "1"}]}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["results"]["imported"], 1)
+        self.assertEqual(body["attribution"], "reported_only")
+    def test_dashboard_aggregates_reported_metrics_only(self):
+        self.server.runtime.studio.store.rows = [
+            {"marketplace": "Amazon", "metrics": {"clicks": 12, "orders_attributed": 3, "orders_approved": 2, "cancelled": 1, "commission_pending_cents": 100, "commission_approved_cents": 200, "commission_paid_cents": 300}},
+            {"marketplace": "Amazon", "metrics": {"clicks": 8, "orders_attributed": 2, "orders_approved": 1, "cancelled": 0, "commission_pending_cents": 50, "commission_approved_cents": 100, "commission_paid_cents": 150}},
+        ]
+        self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["totals"]["clicks"], 20)
+        self.assertEqual(body["totals"]["commission_paid_cents"], 450)
+        self.assertEqual(body["by_marketplace"]["Amazon"]["orders_approved"], 3)
+        self.assertEqual(body["attribution"], "reported_only")
+        self.assertFalse(body["independently_verified"])
+
+    def test_dashboard_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = LimitedVerifier()
+        self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_audit_endpoint_returns_cursor_paginated_events(self):
+        status, body = self.request("GET", "/api/audit?limit=2", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["count"], 2)
+        self.assertTrue(body["has_more"])
+        self.assertEqual(body["next_before_seq"], 4)
+        status, next_body = self.request("GET", "/api/audit?limit=2&before_seq=4", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual([e["seq"] for e in next_body["events"]], [3, 2])
+        self.assertTrue(next_body["has_more"])
+        status, last_body = self.request("GET", "/api/audit?limit=2&before_seq=2", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual([e["seq"] for e in last_body["events"]], [1])
+        self.assertFalse(last_body["has_more"])
+
+    def test_audit_endpoint_rejects_invalid_pagination(self):
+        status, body = self.request("GET", "/api/audit?limit=1000", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "invalid_audit_query")
+
+    def test_audit_endpoint_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/audit", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+    def test_reconciliation_endpoint_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:results:import"}))
+        self.server.verifier = LimitedVerifier()
+        payload = {"marketplace": "Amazon", "report_id": "r1", "row_id": "x1", "status": "PAID", "amount_cents": 1250, "observed_at": "2026-12-15T12:00:00Z", "evidence_url": "https://amazon.com.br/report/1", "external_reference": "payment-1"}
+        status, body = self.request("POST", "/api/reconciliation", {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_reconciliation_endpoint_returns_operator_evidence_only(self):
+        payload = {"marketplace": "Amazon", "report_id": "r1", "row_id": "x1", "status": "PAID", "amount_cents": 1250, "observed_at": "2026-12-15T12:00:00Z", "evidence_url": "https://amazon.com.br/report/1", "external_reference": "payment-1"}
+        status, body = self.request("POST", "/api/reconciliation", {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["reconciliation"]["status"], "PAID")
+        self.assertEqual(body["verification"], "operator_evidence_only")
+
+    def test_unimplemented_mutations_remain_blocked(self):
+        status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 404)
+        self.assertEqual(body["error"], "not_found")
+
+
+if __name__ == "__main__":
+    unittest.main()
