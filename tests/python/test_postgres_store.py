@@ -3,13 +3,17 @@ import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
-from affiliate_automation.studio.postgres_store import PostgresStore, digest
+try:
+    from affiliate_automation.studio.postgres_store import PostgresStore, digest
+except ModuleNotFoundError:
+    PostgresStore = None
+    digest = None
 
 
 DSN = os.environ.get("ICS_TEST_POSTGRES_DSN")
 
 
-@unittest.skipUnless(DSN, "ICS_TEST_POSTGRES_DSN not configured")
+@unittest.skipUnless(DSN and PostgresStore is not None, "PostgreSQL DSN/driver not configured")
 class PostgresStoreContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
