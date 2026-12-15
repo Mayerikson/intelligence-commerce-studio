@@ -32,6 +32,19 @@
         <p class="footnote">Registros sem identidade e evidência verificadas permanecem fora do catálogo. Este painel não publica conteúdo nem altera contas externas.</p>
       </section>
     </section>
+    <dialog id="source-dialog" class="source-dialog">
+      <form id="verify-form" class="dialog-card">
+        <div class="section-head"><div><p class="eyebrow">CONFERÊNCIA HUMANA</p><h2>Verificar anúncio</h2></div><button type="button" id="close-dialog" class="button quiet">Fechar</button></div>
+        <p id="selected-source" class="muted"></p>
+        <label>Nome confirmado do produto<input name="product_name" maxlength="240" required></label>
+        <label>Categoria<select name="category" required><option value="">Selecione</option><option>Beleza e cuidados pessoais</option><option>Casa e organização</option><option>Limpeza e utilidades</option><option>Moda e acessórios</option><option>Eletrônicos e complementares</option></select></label>
+        <label>URL direta do anúncio oficial<input name="destination_url" type="url" required placeholder="https://www.amazon.com.br/dp/..."></label>
+        <label>Data/hora da conferência (UTC)<input name="observed_at" required placeholder="2026-12-15T22:00:00Z"></label>
+        <label>Fato observado no anúncio<textarea name="fact" maxlength="2000" required></textarea></label>
+        <label>Limitações ou informações não verificadas<textarea name="limitation" maxlength="1000" required></textarea></label>
+        <div class="dialog-actions"><button type="submit" class="button primary">Registrar verificação</button></div>
+      </form>
+    </dialog>
   </main>
   <footer>ICS · Acesso privado · Publicação automática desativada</footer>
 </body>
