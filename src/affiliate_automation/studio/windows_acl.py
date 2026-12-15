@@ -432,8 +432,12 @@ def create_private_database_file(path) -> bool:
     finally:
         kernel32.LocalFree(system_sid)
         _ = operator_buffer, acl_buffer, descriptor_buffer
-    if not verify_private_acl(target, directory=False):
-        raise PermissionError("O arquivo SQLite recém-criado não recebeu a DACL protegida aprovada.")
+    reason = verify_private_acl(target, directory=False, return_reason=True)
+    if reason is not True:
+        raise PermissionError(
+            "O arquivo SQLite recém-criado não recebeu a DACL protegida aprovada. "
+            f"Diagnóstico: {reason}."
+        )
     return True
 
 
