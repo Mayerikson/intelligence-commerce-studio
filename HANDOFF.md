@@ -1,3 +1,7 @@
+## Scoped audit events API — 15/12/2026
+
+Added `GET /api/audit` with OIDC + owner subject + `ics:audit:read`. Returns the latest event window, count and completeness indicator without exposing full commercial state or allowing mutation. The current Store contract is capped at 100 events; pagination/full-history export remain pending. Tests cover success and insufficient scope.
+
 ## Reported performance dashboard API — 15/12/2026
 
 Added `GET /api/dashboard` with OIDC + owner subject + `ics:dashboard:read`. Aggregates imported result rows by marketplace and overall totals for clicks, attributed/approved/cancelled orders and pending/approved/paid commissions in BRL cents. Response explicitly flags `reported_only` and `independently_verified: false`. Added tests for totals, grouping and missing-scope rejection. This is an API data contract; the visual dashboard UI is still pending. No deploy or paid resources.
