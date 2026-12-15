@@ -86,7 +86,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content", "/api/campaigns")
+        allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content", "/api/campaigns", "/api/results")
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         content_approval = self.path.startswith("/api/content/") and self.path.endswith("/approve")
         if self.path not in allowed_paths and not campaign_approval and not content_approval:
@@ -106,6 +106,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                 "/api/research": "ics:research:run",
                 "/api/content": "ics:content:generate",
                 "/api/campaigns": "ics:campaigns:write",
+                "/api/results": "ics:results:import",
             }[self.path]
         if required_scope not in principal.scopes:
             return self._send(403, {"error": "insufficient_scope"})
@@ -135,6 +136,9 @@ class CloudHandler(BaseHTTPRequestHandler):
             if self.path == "/api/content":
                 result = self.server.runtime.studio.generate(payload)
                 return self._send(201, {"content": result, "publication": "DISABLED"})
+            if self.path == "/api/results":
+                result = self.server.runtime.studio.results(payload)
+                return self._send(200, {"results": result, "attribution": "reported_only"})
             if campaign_approval:
                 campaign_id = self.path[len("/api/campaigns/"):-len("/approve")]
                 if not campaign_id or "/" in campaign_id or len(campaign_id) > 80:
