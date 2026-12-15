@@ -1,7 +1,8 @@
-"""Authenticated, read-only cloud API. TLS must terminate at the managed ingress.
+"""Authenticated, owner-scoped cloud API. TLS must terminate at managed ingress.
 
-This first cloud server slice intentionally exposes no mutation endpoints.
-Every data route requires a verified OIDC bearer token and the ics:read scope.
+Every data route requires a verified OIDC bearer token, a dedicated scope,
+and the configured single-owner subject. Campaign intake preserves source
+records and never promotes unresolved affiliate links into the product catalog.
 """
 from __future__ import annotations
 
