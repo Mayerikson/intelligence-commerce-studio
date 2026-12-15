@@ -27,6 +27,7 @@ PAGE_NAMES = (
 )
 _LOGIN_RESULT_KEY = '_ics_login_result'
 _PRODUCT_IMPORT_PREVIEW_KEY = '_ics_product_import_preview'
+_PRODUCT_IMPORT_RESULT_KEY = '_ics_product_import_result'
 
 _STYLE = r"""
 <style>
@@ -262,6 +263,9 @@ def _radar(studio: Studio) -> None:
 
 def _products(studio: Studio, state: dict) -> None:
     _header('Produtos', 'Catálogo persistido com revisões e aprovações humanas; produtos importados entram como candidatos.')
+    import_result = st.session_state.pop(_PRODUCT_IMPORT_RESULT_KEY, None)
+    if import_result:
+        st.success("Importação concluída: " + str(import_result['count']) + " candidato(s) processado(s) de " + import_result['filename'] + ".")
     products = state['products']
     if products:
         st.dataframe([{
@@ -369,7 +373,10 @@ def _products(studio: Studio, state: dict) -> None:
                 try:
                     result = studio.import_products({'rows': pending_rows})
                     st.session_state.pop(_PRODUCT_IMPORT_PREVIEW_KEY, None)
-                    st.success(f"Importação concluída: {result.get('imported', len(pending_rows))} candidato(s) processado(s).")
+                    st.session_state[_PRODUCT_IMPORT_RESULT_KEY] = {
+                        'count': result.get('imported', len(pending_rows)),
+                        'filename': pending_import['filename'],
+                    }
                     st.rerun()
                 except Exception as exc:
                     st.error(f'Falha na importação: {str(exc)[:400]}')
@@ -655,6 +662,7 @@ def _settings(studio: Studio, store: Store) -> None:
     st.write(f"Token configurado: **{'sim' if configured_token() else 'não'}**. O token nunca é mostrado. Para revogar uma sessão, remova/rotacione a variável e atualize/reinicie o processo.")
     if st.button('Sair desta sessão', key='logout_button'):
         st.session_state.pop(_PRODUCT_IMPORT_PREVIEW_KEY, None)
+        st.session_state.pop(_PRODUCT_IMPORT_RESULT_KEY, None)
         logout(st.session_state)
         st.rerun()
     st.subheader('SQLite local')
