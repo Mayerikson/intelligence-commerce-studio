@@ -64,10 +64,17 @@ def _ensure_private_parent(path: Path) -> bool:
         from .windows_acl import ensure_private_directory
 
         default_parent = Path(os.environ.get('LOCALAPPDATA') or Path.home()) / 'ICS-Studio'
-        is_default = (
-            os.path.normcase(os.path.abspath(path.parent))
-            == os.path.normcase(os.path.abspath(default_parent))
-        )
+        # Windows may expose the same temp/profile directory through an 8.3
+        # short path and a long path. Compare the existing parent identity
+        # rather than relying on string equality.
+        try:
+            same_parent = os.path.samefile(path.parent.parent, default_parent.parent)
+        except OSError:
+            same_parent = (
+                os.path.normcase(os.path.realpath(path.parent.parent))
+                == os.path.normcase(os.path.realpath(default_parent.parent))
+            )
+        is_default = path.parent.name.casefold() == 'ics-studio' and same_parent
         ensure_private_directory(path.parent, create=is_default, repair=is_default)
         return is_default
 
