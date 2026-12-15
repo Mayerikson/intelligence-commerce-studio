@@ -68,6 +68,39 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._send(409, {"error": "campaign_not_exportable"})
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if self.path == "/api/dashboard":
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:dashboard:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                rows = self.server.runtime.studio.store.list("result")
+                totals = {key: 0 for key in ("clicks", "orders_attributed", "orders_approved", "cancelled", "commission_pending_cents", "commission_approved_cents", "commission_paid_cents")}
+                by_marketplace = {}
+                for row in rows:
+                    market = row["marketplace"]
+                    metrics = row["metrics"]
+                    bucket = by_marketplace.setdefault(market, {key: 0 for key in totals})
+                    for key in totals:
+                        value = metrics.get(key) or 0
+                        totals[key] += value
+                        bucket[key] += value
+                return self._send(200, {
+                    "period": "all_imported_reports",
+                    "attribution": "reported_only",
+                    "independently_verified": False,
+                    "totals": totals,
+                    "by_marketplace": by_marketplace,
+                    "rows": len(rows),
+                    "financial_unit": "BRL_cents",
+                    "publication": "DISABLED",
+                })
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
         if self.path != "/api/state":
             return self._send(404, {"error": "not_found"})
         try:
