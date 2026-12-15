@@ -578,6 +578,42 @@ class Studio:
                     identity_status=saved["identity_status"],
                     catalog_product_created=False, promotion_blocked=True)
 
+    def create_candidate_from_campaign_source(self, d):
+        """Create a catalog candidate only after verified identity and explicit input."""
+        source_id = ident(d["source_record_id"])
+        current = self.store.get("campaign_product_source", source_id)
+        if type(d.get("version")) is not int or d["version"] != current["version"]:
+            raise ValueError("Registro mudou; atualize antes de criar candidato.")
+        if current.get("identity_status") != "VERIFIED" or not current.get("identity_verification"):
+            raise ValueError("Verifique a identidade e a evidência do anúncio antes de criar candidato.")
+        if not current.get("promotion_blocked", True) or current.get("catalog_product_id"):
+            raise ValueError("Registro já reconciliado com o catálogo; não duplique o candidato.")
+        audience = text(d["audience"], 240)
+        product_id = "CAMP-" + digest([current["campaign_id"], source_id])[:16]
+        verification = current["identity_verification"]
+        evidence_items = [dict(
+            url=current["destination_url"],
+            observed_at=verification["observed_at"],
+            fact=verification["fact"],
+            limitation=verification["limitation"],
+        )]
+        with self.store.atomic():
+            product = self.product({
+                "id": product_id,
+                "name": current["verified_product_name"],
+                "category": current["verified_category"],
+                "audience": audience,
+                "historical_segment": None,
+                "status": "candidate",
+                "evidence": evidence_items,
+            })
+            body = {k: v for k, v in current.items() if k not in ("id", "version")}
+            body.update(catalog_product_id=product_id, promotion_blocked=False,
+                        catalog_candidate_created=True)
+            self.store.put("campaign_product_source", source_id, body, current["version"])
+        return dict(source_record_id=source_id, product_id=product_id,
+                    product_status=product["status"], approved=False, offer_created=False)
+
     def state(self):
         return dict(products=self.store.list('product'),offers=self.store.list('offer'),
                     contents=self.store.list('content'),campaigns=self.store.list('campaign'),
