@@ -43,17 +43,31 @@ class LocalAccessTests(unittest.TestCase):
 
     def test_store_and_backup_use_private_permissions(self):
         with tempfile.TemporaryDirectory() as folder:
-            database = Path(folder) / 'studio.sqlite3'
-            store = open_private_store(database)
-            try:
-                backup = private_backup(store)
-                self.assertTrue(database.is_file())
-                self.assertTrue(Path(backup).is_file())
-                if os.name == 'posix':
+            if os.name == 'nt':
+                local_app_data = Path(folder)
+                database = local_app_data / 'ICS-Studio' / 'studio.sqlite3'
+                with patch.dict(os.environ, {'LOCALAPPDATA': str(local_app_data)}):
+                    store = open_private_store(database)
+                    try:
+                        backup = private_backup(store)
+                        self.assertTrue(database.is_file())
+                        self.assertTrue(Path(backup).is_file())
+                        self.assertTrue(verify_private_acl(database.parent, directory=True))
+                        self.assertTrue(verify_private_acl(database, directory=False))
+                        self.assertTrue(verify_private_acl(Path(backup), directory=False))
+                    finally:
+                        store.db.close()
+            else:
+                database = Path(folder) / 'studio.sqlite3'
+                store = open_private_store(database)
+                try:
+                    backup = private_backup(store)
+                    self.assertTrue(database.is_file())
+                    self.assertTrue(Path(backup).is_file())
                     self.assertEqual(stat.S_IMODE(database.stat().st_mode), 0o600)
                     self.assertEqual(stat.S_IMODE(Path(backup).stat().st_mode), 0o600)
-            finally:
-                store.db.close()
+                finally:
+                    store.db.close()
 
     def test_insecure_custom_parent_fails_closed_on_posix(self):
         with tempfile.TemporaryDirectory() as folder:
