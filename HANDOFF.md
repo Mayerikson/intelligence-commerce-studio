@@ -1,3 +1,32 @@
+# Execution checkpoint — 2026-12-15
+
+**Delivery:** ICS-AFFILIATE-001 / Issue #51  
+**Classification:** IN-SCOPE  
+**Status:** preparation in progress; approved 15-day execution window begins 2026-12-16.
+
+### Verified repository state
+
+- PR #49 remains OPEN / Draft. Current branch ref resolves to `01f02c3c1c190d408a7294b155374f2f427fb2f7`.
+- Comparison against current `main` `7aeec86739f9a4b65798fe91f2ae217128f2334f`: 57 commits ahead, 0 behind; merge base is current main.
+- PR #53's Excel-intake work was merged into the PR #49 feature branch (merge commit `01f02c3c...`), not into `main`. It adds strict XLSX intake, validation/preview/confirmation and reuses `Studio.import_products`.
+- Both offline workflows completed successfully for the current PR #49 head: runs [49635981943](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49635981943) and [49635982115](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49635982115). Hosted Linux and Windows jobs passed, including regressions, integrations, backup/restore and unauthenticated Streamlit smoke.
+- PR #44 remains OPEN / Draft at `336fe2636bc3d5404c9a94abb45923f8083af5c6`; it was not modified.
+- The four Manus remediation areas are present in the feature branch: authorization-documentation correction; safe partial CSV re-import; exact fail-closed Windows ACL implementation; reproducible HTTP smoke. Native Windows 10 evidence exists for the earlier tested snapshot `0297fe90...`, not the current `01f02c3c...` head. Windows 11 remains NOT_RUN. Do not claim native Windows 10/11 validation of the current head.
+
+### Product-source reconciliation
+
+The original campaign workbook and simplified six-product schedule were recovered and preserved. They contain six selected affiliate-link records (four Mercado Livre, two Amazon), but the product names are blank, the category is marked “Beleza (confirmar)”, and price, commission and seller fields are blank. The short links could not be resolved through the available lookup path. The two campaign schedules also differ in posting cadence and assignments; do not merge or overwrite either schedule by assumption.
+
+No real product has been imported or approved yet. Do not create catalog records with invented names, category certainty, prices, sellers or commissions. Preserve the six original identifiers/links as unresolved source records until destination identity can be verified. Missing values remain UNKNOWN.
+
+### Guardrails retained
+
+No PR merge, no changes to PR #44, no paid services or spending (R$ 0 incremental), no live provider activation, no cloud deployment, no publication, DMs, purchases or account changes. The existing 15-day WhatsApp experiment continues without restart; results remain owner-reported until actual evidence is reconciled.
+
+**Next action:** implement and test a non-destructive Product Intelligence intake path for the six existing unresolved link records, preserving original affiliate links and campaign provenance while blocking catalog promotion until each destination is verified.
+
+---
+
 ## Owner-approved autonomous operating principle — 2026-12-15
 
 ICS is an agent-operated affiliate-commerce business, not a manual operator console. The owner builds/evolves the software, sets objectives and global policies, reviews outcomes and handles exceptional/high-impact approvals. Agents own routine research, product evaluation, calculations, content preparation, campaign coordination, performance analysis, reporting and permitted optimization. Do not route routine analysis or ordinary in-policy decisions back to the owner.
