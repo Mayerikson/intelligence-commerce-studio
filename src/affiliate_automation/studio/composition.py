@@ -30,14 +30,13 @@ class StudioRuntime:
 
 
 def build_studio_runtime(environ: Mapping[str, str] | None = None,
-                         settings: Settings | None = None) -> StudioRuntime:
+                         settings: Settings | None = None, oidc_verifier=None) -> StudioRuntime:
     """Construct matching Store + Ledger + Studio; close partial resources on failure."""
     env = os.environ if environ is None else environ
     mode = env.get("ICS_RUNTIME_MODE", "local").strip().lower()
     if mode == "cloud":
-        if env.get("ICS_CLOUD_IDENTITY_MODE") != "oidc":
-            raise RuntimeConfigurationError("cloud_oidc_identity_required")
-        raise RuntimeConfigurationError("cloud_oidc_verifier_not_implemented")
+        if oidc_verifier is None or not callable(getattr(oidc_verifier, "verify", None)):
+            raise RuntimeConfigurationError("cloud_oidc_verifier_required")
 
     store = build_store(env)
     ledger = None
