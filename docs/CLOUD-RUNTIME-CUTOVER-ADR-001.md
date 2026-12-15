@@ -47,3 +47,10 @@ Keep PostgreSQL adapters opt-in and keep the current application offline/local u
 ## Next task
 
 Implement the persistence ports and cloud composition root in a separate incremental commit on this PR, beginning with static dependency analysis and contract tests. Do not wire public ingress, weaken local security, deploy, migrate data, or activate paid resources in that increment.
+
+
+## Implementation checkpoint — persistence ports (15/12/2026)
+
+Added `studio/ports.py` defining runtime-checkable StorePort plus independent LedgerPort and provider-managed BackupPort contracts. `Studio` now types its persistence dependency against StorePort instead of the concrete SQLite Store. The SQLite adapter now exposes an explicit `backend='sqlite'` identity and `close()` lifecycle method. Added `tests/python/test_persistence_ports.py` to verify SQLite runtime conformance and the PostgreSQL adapter's required method surface without provisioning a database.
+
+**Boundary:** this is the first interface extraction, not full decoupling. Existing Streamlit/HTTP composition still creates SQLite; UI/local access and export/backup code still rely on SQLite-specific paths/connection behavior. OpenRouter still constructs the SQLite LLM Ledger from `store.path`. PostgreSQL adapter does not yet implement provider snapshot/restore. No cloud composition root, hosted authentication, deployment, public ingress, data migration, or paid resource activation has occurred. GitHub Actions for the current head has not yet been observed; this increment is not CI-certified.
