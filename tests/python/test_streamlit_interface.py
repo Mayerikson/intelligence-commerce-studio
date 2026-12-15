@@ -293,8 +293,8 @@ class StreamlitInterfaceTests(unittest.TestCase):
                 self.assertFalse(app.exception)
                 self.assertTrue(any('49,90' in str(item.value) for item in app.metric))
                 self.assertTrue(any('4,24' in str(item.value) for item in app.metric))
-                self.assertTrue(any('Elegibilidade no programa' in item.value for item in app.dataframe))
-                self.assertTrue(any('UNKNOWN' in str(item.value) for item in app.dataframe))
+                self.assertEqual(app.dataframe[0].value.loc[app.dataframe[0].value['Campo'] == 'Elegibilidade no programa', 'Situação'].iloc[0], 'UNKNOWN')
+                self.assertIn('UNKNOWN', set(app.dataframe[0].value['Situação']))
                 self.assertTrue(any('não cria uma segunda pontuação' in item.value for item in app.caption))
 
 if __name__ == '__main__':
