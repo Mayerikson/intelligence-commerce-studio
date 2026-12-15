@@ -63,3 +63,10 @@ Added `studio/runtime_factory.py` with explicit `ICS_RUNTIME_MODE=local|cloud` s
 Completed first port slice: `StorePort`, `LedgerPort`, `BackupPort`; `Studio` accepts `StorePort`; SQLite Store exposes backend identity and close lifecycle. Structural and factory tests were added, and the PostgreSQL workflow path filters now include all new port/factory files and tests.
 
 **Not yet integrated:** current Streamlit/HTTP entrypoints do not call `build_store`; provider construction still creates SQLite LLM `Ledger` via `store.path`; cloud identity/authentication, managed backup/restore, app-level service tests and deployment are still pending. Current head CI has not yet appeared in GitHub Actions. No deployment, ingress, data migration, or paid resource activation.
+
+
+## Durable LLM ledger injection checkpoint (15/12/2026)
+
+Removed the direct `Ledger(self.store.path)` construction from `OpenRouter`. The provider now accepts an injected durable ledger and fails closed when a Store-backed invocation has no ledger. `Studio` accepts an optional ledger dependency and passes it to the default OpenRouter provider. `runtime_factory.build_ledger()` now selects SQLite Ledger only for local SQLite Store, or PostgreSQL Ledger only for cloud PostgreSQL Store and a PostgreSQL `DATABASE_URL`; mismatched backends and missing configuration fail closed. Local path use is isolated to local mode. Added local ledger factory coverage and expanded the PostgreSQL workflow path filter for provider changes.
+
+**Still not wired end-to-end:** the actual Streamlit/HTTP entrypoints do not yet call `build_store` + `build_ledger` and pass both into `Studio`; hosted identity, backup/restore, and cloud app contract tests remain pending. CI for the current complete head must pass before this increment is certified. No public ingress, deploy, data migration, or paid resources.
