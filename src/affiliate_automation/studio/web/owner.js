@@ -6,7 +6,7 @@
   let tokenExpiresAt = 0;
   let selectedSource = null;
   const scopes = ["ics:campaigns:read"];
-  const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+  const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
   const showError = (message) => { $("error").hidden=false; $("error").textContent=message; };
@@ -46,7 +46,7 @@
     const form=$("verify-form");
     form.elements.product_name.value=item.verified_product_name||item.product_name||item.title||"";
     form.elements.destination_url.value=item.destination_url||item.source_url||"";
-    form.elements.observed_at.value=new Date().toISOString().replace(/\\.\\d{3}Z$/,"Z");
+    form.elements.observed_at.value=new Date().toISOString().slice(0,19)+"Z";
     form.elements.fact.value="";
     form.elements.limitation.value="";
     $("source-dialog").showModal();
@@ -67,7 +67,7 @@
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   const login = async () => {
-    const discovery=await fetch(config.issuer.replace(/\\/$/,"")+"/.well-known/openid-configuration",{cache:"no-store"});
+    const discovery=await fetch((config.issuer.endsWith("/")?config.issuer.slice(0,-1):config.issuer)+"/.well-known/openid-configuration",{cache:"no-store"});
     if(!discovery.ok) throw new Error("Não foi possível obter a configuração do provedor de identidade.");
     const oidc=await discovery.json();
     if(oidc.issuer.replace(/\\/$/,"")!==config.issuer.replace(/\\/$/,"") || !oidc.authorization_endpoint || !oidc.token_endpoint) throw new Error("Metadados OIDC inválidos.");
@@ -77,7 +77,7 @@
     sessionStorage.setItem("ics.pkce.token_endpoint",oidc.token_endpoint);
     sessionStorage.setItem("ics.pkce.issuer",config.issuer);
     const url=new URL(oidc.authorization_endpoint);
-    url.search=new URLSearchParams({response_type:"code",client_id:config.client_id,redirect_uri:config.redirect_uri,scope:scopes.join(" "),state,nonce,code_challenge:await digest(verifier),code_challenge_method:"S256"}).toString();
+    url.search=new URLSearchParams({response_type:"code",client_id:config.client_id,redirect_uri:config.redirect_uri,scope:scopes.join(" "),state,code_challenge:await digest(verifier),code_challenge_method:"S256"}).toString();
     location.assign(url.toString());
   };
   const callback = async () => {
