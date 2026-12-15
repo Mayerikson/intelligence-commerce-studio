@@ -625,12 +625,4 @@ class Studio:
                     publications=self.store.list('publication'),
                     audit=self.store.events(),providers=self.settings.status(),
                     marketplaces=MARKETPLACES,categories=CATEGORIES,channels=CHANNELS,
-                    partners=PARTNERS,publication='DISABLED')    def state(self):
-        return dict(products=self.store.list('product'),offers=self.store.list('offer'),
-                    contents=self.store.list('content'),campaigns=self.store.list('campaign'),
-                    research=self.store.list('research'),research_briefs=self.store.list('research_brief'),
-                    research_promotions=self.store.list('research_promotion'),results=self.store.list('result'),
-                    publications=self.store.list('publication'),
-                    audit=self.store.events(),providers=self.settings.status(),
-                    marketplaces=MARKETPLACES,categories=CATEGORIES,channels=CHANNELS,
                     partners=PARTNERS,publication='DISABLED')
