@@ -27,6 +27,7 @@ def verify_managed_backup(backup: BackupPort, *, retention_days: int) -> dict[st
     snapshot_id = snapshot.get("snapshot_id") if isinstance(snapshot, dict) else None
     if (not isinstance(snapshot_id, str) or not snapshot_id.strip()
             or snapshot.get("status") != "created"
+            or type(snapshot.get("retention_days")) is not int
             or snapshot.get("retention_days") != retention_days):
         raise BackupVerificationError("managed_snapshot_not_confirmed")
 
