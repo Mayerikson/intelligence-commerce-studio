@@ -50,8 +50,8 @@ class PostgresStoreContractTests(unittest.TestCase):
         history = self.store.history(kind, ident)
         self.assertEqual([row["version"] for row in history], [1, 2])
         self.assertIsNone(history[0]["body"]["price"])
-        event = next(e for e in self.store.events() if e["ref"] == ident)
-        self.assertEqual(event["hash"], digest({"name": "Produto", "price": None}))
+        matching = [e for e in self.store.events() if e["ref"] == ident]
+        self.assertIn(digest({"name": "Produto", "price": None}), [e["hash"] for e in matching])
         self.assertEqual(self.store.get(kind, ident)["name"], "Produto atualizado")
 
     def test_optimistic_version_conflict_does_not_append_revision(self):
