@@ -9,7 +9,9 @@ on:
       - "src/affiliate_automation/studio/service.py"
       - "src/affiliate_automation/studio/runtime_factory.py"
       - "src/affiliate_automation/studio/providers.py"
+      - "src/affiliate_automation/studio/composition.py"
       - "tests/python/test_runtime_factory.py"
+      - "tests/python/test_studio_composition.py"
       - "tests/python/test_persistence_ports.py"
       - "src/affiliate_automation/llm/postgres_persistence.py"
       - "tests/python/test_postgres_store.py"
@@ -54,3 +56,6 @@ jobs:
         run: |
           python -m unittest discover -s tests/python -p "test_postgres_store.py" -v
           python -m unittest discover -s tests/python -p "test_postgres_ledger.py" -v
+          python -m unittest discover -s tests/python -p "test_persistence_ports.py" -v
+          python -m unittest discover -s tests/python -p "test_runtime_factory.py" -v
+          python -m unittest discover -s tests/python -p "test_studio_composition.py" -v
