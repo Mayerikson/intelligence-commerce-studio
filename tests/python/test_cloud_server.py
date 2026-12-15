@@ -24,6 +24,7 @@ class CloudServerTests(unittest.TestCase):
     def setUp(self):
         runtime = SimpleNamespace(studio=FakeStudio())
         self.server = create_server(runtime, FakeVerifier(), "127.0.0.1", 0)
+        self.server.owner_subject = "test-owner"
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.connection = HTTPConnection("127.0.0.1", self.server.server_port, timeout=2)
@@ -54,6 +55,15 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body["principal"], "test-owner")
         self.assertEqual(body["state"]["products"], [])
+
+    def test_authenticated_non_owner_is_denied(self):
+        class OtherVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-user", scopes=frozenset({"ics:read"}))
+        self.server.verifier = OtherVerifier()
+        status, body = self.request("GET", "/api/state", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
 
     def test_mutations_are_not_exposed(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
