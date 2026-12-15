@@ -11,6 +11,7 @@ from typing import Any
 import streamlit as st
 
 from .csv_import import MAX_BYTES, parse_products_csv, template_csv
+from .campaign_import import parse_campaign_workbook
 from .xlsx_import import MAX_BYTES as XLSX_MAX_BYTES, parse_products_xlsx, template_xlsx
 from .local_access import (authorized, configured_token, login, logout,
                            open_private_store, private_backup)
@@ -381,6 +382,79 @@ def _products(studio: Studio, state: dict) -> None:
                 except Exception as exc:
                     st.error(f'Falha na importação: {str(exc)[:400]}')
                     st.caption('A prévia foi preservada para inspeção. Nenhuma confirmação de sucesso foi emitida.')
+
+    st.subheader('Importar workbook original da campanha ICS')
+    st.caption('Importa os seis links originais, as 17 linhas do calendário e os materiais de campanha como registros-fonte imutáveis. Não cria produtos no catálogo nem resolve automaticamente os links curtos.')
+    with st.form('campaign_source_import_form'):
+        campaign_file = st.file_uploader('Workbook ICS original (.xlsx)', type=['xlsx'], key='campaign_source_file')
+        campaign_authorized = st.checkbox('Confirmo que este workbook é um material autorizado do ICS.')
+        campaign_preview_submit = st.form_submit_button('Validar e preparar prévia da campanha')
+    if campaign_preview_submit:
+        if campaign_file is None or not campaign_authorized:
+            st.error('Selecione o workbook e confirme a autorização.')
+        else:
+            try:
+                campaign_payload = _read_upload(campaign_file, 2_000_000)
+                parsed_campaign = parse_campaign_workbook(campaign_payload)
+                st.session_state['_ics_campaign_import_preview'] = {
+                    'filename': campaign_file.name,
+                    'payload': campaign_payload,
+                    'parsed': parsed_campaign,
+                }
+                st.success('Workbook validado. Nenhum registro foi gravado; revise os seis links e o calendário abaixo.')
+            except (ValueError, RuntimeError) as exc:
+                st.error(str(exc))
+
+    campaign_preview = st.session_state.get('_ics_campaign_import_preview')
+    if campaign_preview:
+        parsed = campaign_preview['parsed']
+        st.subheader('Prévia da campanha — identidade dos produtos ainda não verificada')
+        st.caption(f"Arquivo: {campaign_preview['filename']} · SHA-256: {parsed['source_sha256']}")
+        st.dataframe([{
+            'ID': item['source_id'],
+            'Marketplace': item['marketplace'],
+            'Link original': item['original_affiliate_url'],
+            'Nome': item['product_name'] or 'UNKNOWN',
+            'Categoria original': item['category_raw'] or 'UNKNOWN',
+            'Preço': item['price_brl'] or 'UNKNOWN',
+            'Comissão': item['commission_percent'] or 'UNKNOWN',
+            'Vendedor': item['seller'] or 'UNKNOWN',
+            'Identidade': item['identity_status'],
+            'Promoção ao catálogo': 'BLOQUEADA',
+        } for item in parsed['products']], width='stretch', hide_index=True)
+        st.caption(f"{len(parsed['schedule'])} linhas de calendário · {len(parsed['scripts'])} roteiros · {len(parsed['partner_messages'])} mensagens · {len(parsed['references'])} referência(s) não comercial(is).")
+        with st.form('campaign_source_import_confirm_form'):
+            campaign_confirm = st.checkbox('Revisei os dados-fonte e autorizo preservar estes registros na área de campanhas, sem criar produtos no catálogo.')
+            c1, c2 = st.columns(2)
+            campaign_import_submit = c1.form_submit_button('Confirmar importação da fonte', type='primary')
+            campaign_cancel_submit = c2.form_submit_button('Cancelar prévia')
+        if campaign_cancel_submit:
+            st.session_state.pop('_ics_campaign_import_preview', None)
+            st.info('Prévia cancelada. Nenhum registro foi gravado.')
+            st.rerun()
+        if campaign_import_submit:
+            if not campaign_confirm:
+                st.error('Confirmação explícita obrigatória.')
+            else:
+                try:
+                    result = studio.import_campaign_workbook(campaign_preview['payload'])
+                    st.session_state.pop('_ics_campaign_import_preview', None)
+                    st.success(f"Fonte preservada: {result['campaign_id']} · {result['products']} links · {result['schedule_rows']} tarefas de calendário · zero produtos promovidos ao catálogo.")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Importação bloqueada: {str(exc)[:400]}")
+
+    campaign_sources = studio.store.list('campaign_import')
+    if campaign_sources:
+        st.subheader('Campanhas-fonte preservadas')
+        st.dataframe([{
+            'ID': item['id'],
+            'Arquivo': item.get('source_filename'),
+            'SHA-256': item.get('source_sha256'),
+            'Links': item.get('products_count'),
+            'Calendário': item.get('schedule_count'),
+            'Promoções ao catálogo': item.get('catalog_promotions'),
+        } for item in campaign_sources], width='stretch', hide_index=True)
 
 
 def _offers(studio: Studio, state: dict) -> None:
