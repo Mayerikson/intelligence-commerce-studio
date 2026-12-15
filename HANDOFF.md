@@ -1,3 +1,15 @@
+## Campaign Source Intake 001 — PR #56 integrada em 15/12/2026
+
+PR [#56](https://github.com/Mayerikson/intelligence-commerce-studio/pull/56) integrada à `main` por Squash Merge. Commit de integração: `4908378a347f7778622c69b9c5209f5821277274`. Branch `feat/campaign-source-intake-mainline-001` estava baseada exatamente no HEAD da main antes do merge (0 commits atrás; 2 à frente). Escopo: parser estrito do workbook, persistência de seis registros de origem e 17 linhas de agenda, verificação de identidade por evidência, criação separada de candidatos e auditoria na UI. Cinco arquivos alterados (578 adições, 1 remoção).
+
+CI hospedada no SHA `54563d1d1c4d2fb21f1a62901a4569b3775dba8c`: Market Intelligence Pilot PASS em Ubuntu/Windows; MVP complete offline homologation PASS em Ubuntu/Windows. Quatro jobs concluídos com sucesso, incluindo regressões e smoke de Streamlit sem token. Não confundir CI com importação do workbook original no banco operacional: essa importação permanece NOT RUN. Nenhuma API de marketplace, scraping, publicação, gasto, deploy ou ativação de provedor foi realizada.
+
+PR #54 permanece aberta e Draft, sem merge, como trilha divergente original. PR #56 substitui sua rota de integração para o conteúdo de Campaign Source Intake; não fechar nem alterar #54 sem decisão explícita. PR #44 e PR #49 não foram alteradas nesta operação.
+
+**Governança / próxima ação única:** a fonte central `portfolio/active-delivery.yml` ainda registra `ICS-OR-001-HOMOLOGATION` como entrega ativa, com gates pendentes de auditoria/validação nativa e aceite. Portanto, registrar a integração #56 como marco técnico concluído, mas não iniciar infraestrutura híbrida, cloud, custos ou nova entrega até reconciliar a prioridade ativa com o Founder. Manter provedores externos, LIVE01, Telegram, publicação, gastos e cloud desativados.
+
+---
+
 # HANDOFF — Intelligence Commerce Studio
 
 ## GATE-HARDENING-001 — checkpoint em 14/12/2026
