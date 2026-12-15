@@ -456,6 +456,33 @@ def _products(studio: Studio, state: dict) -> None:
             'Promoções ao catálogo': item.get('catalog_promotions'),
         } for item in campaign_sources], width='stretch', hide_index=True)
 
+        st.subheader('Verificação de identidade dos links selecionados')
+        st.caption('Abra o link original, confira o anúncio no marketplace e registre somente o destino direto e os fatos observados. A verificação não cria produto no catálogo.')
+        source_records = studio.store.list('campaign_product_source')
+        for source in source_records:
+            with st.expander(f"{source['source_id']} · {source['marketplace']} · {source['identity_status']}"):
+                st.markdown(f"[Abrir link afiliado original]({source['original_affiliate_url']})")
+                st.write(f"Nome registrado: **{source.get('product_name') or 'UNKNOWN'}** · Preço: **{source.get('price_brl') or 'UNKNOWN'}** · Comissão: **{source.get('commission_percent') or 'UNKNOWN'}**")
+                if source.get('identity_status') == 'VERIFIED':
+                    st.success('Identidade verificada. Promoção ao catálogo continua bloqueada até ação separada.')
+                    st.json(source.get('identity_verification') or {})
+                else:
+                    with st.form(f"verify_campaign_source_{source['id']}"):
+                        verified_name = st.text_input('Nome exato do produto e variante', key=f"verify_name_{source['id']}")
+                        verified_category = st.selectbox('Categoria confirmada', CATEGORIES, key=f"verify_category_{source['id']}")
+                        destination_url = st.text_input('URL direta do anúncio no domínio oficial', key=f"verify_url_{source['id']}")
+                        observed_at = st.text_input('Data/hora real da conferência (ISO 8601 com fuso)', key=f"verify_at_{source['id']}")
+                        fact = st.text_area('Fato observado no anúncio', key=f"verify_fact_{source['id']}")
+                        limitation = st.text_input('Limitação (ex.: preço/estoque/comissão não conferidos)', key=f"verify_limitation_{source['id']}")
+                        submitted = st.form_submit_button('Registrar identidade verificada')
+                    if submitted:
+                        _safe_call('Identidade registrada com evidência; catálogo não alterado', lambda item=source, name=verified_name, category=verified_category, url=destination_url, at=observed_at, fact_text=fact, limit_text=limitation: studio.verify_campaign_product_source({
+                            'source_record_id': item['id'], 'version': item['version'],
+                            'product_name': name, 'category': category,
+                            'destination_url': url, 'observed_at': at,
+                            'fact': fact_text, 'limitation': limit_text,
+                        }))
+
 
 def _offers(studio: Studio, state: dict) -> None:
     _header('Ofertas', 'Registre condições observadas e rubrica existente; preço, comissão e disponibilidade podem permanecer UNKNOWN.')
