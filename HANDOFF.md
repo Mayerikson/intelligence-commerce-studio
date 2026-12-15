@@ -1,3 +1,11 @@
+## Affiliate results import API — 15/12/2026
+
+Added `POST /api/results` with `ics:results:import`, OIDC and owner-subject authorization. Delegates to `Studio.results`; domain service validates marketplace/report/row IDs, numeric metrics, source URL and evidence for non-UNKNOWN origin, then imports atomically with conflict detection and history preservation. API explicitly reports `attribution: reported_only` and does not claim independent sales verification. HTTP tests cover scope isolation and successful import.
+
+Latest feature commit: `4bfdc7f69001e98e1e0949ee9170355c2501ba96`. Hosted CI needs verification before merge.
+
+---
+
 ## Authenticated cloud campaign ZIP export — 15/12/2026
 
 Added `GET /api/campaigns/{id}/export` with OIDC + configured owner subject + dedicated `ics:campaigns:export` scope. Delegates to `Studio.export`, which checks current campaign/content approval state and records an export ledger entry including SHA-256. Returns base64 ZIP, suggested filename, `application/zip`, SHA-256 and `publication: NOT_PUBLISHED`. No publisher/network publishing call. Tests cover payload integrity, metadata and missing-scope denial.
