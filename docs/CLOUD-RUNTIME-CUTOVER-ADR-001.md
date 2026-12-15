@@ -132,3 +132,8 @@ Added `POST /api/results`, requiring OIDC, configured owner subject and dedicate
 ## Owner-scoped reported performance dashboard (15/12/2026)
 
 Added `GET /api/dashboard`, requiring OIDC, configured owner subject and dedicated `ics:dashboard:read` scope. It aggregates imported marketplace result rows by marketplace and in total: clicks, attributed/approved/cancelled orders and pending/approved/paid commissions (integer BRL cents). Response explicitly marks `attribution: reported_only` and `independently_verified: false`; it does not represent imported reports as reconciled revenue. Added HTTP tests for aggregate arithmetic, marketplace grouping and scope denial. Latest hosted CI remains unverified.
+
+
+## Scoped audit events endpoint (15/12/2026)
+
+Added `GET /api/audit`, requiring OIDC, configured owner subject and dedicated `ics:audit:read` scope. It exposes the existing append-only event records separately from the full commercial state and returns count plus a completeness indicator for the current 100-event window. This endpoint does not mutate records. Added HTTP tests for successful retrieval and missing-scope denial. Pagination and export of full audit history remain future work; the current store contract returns only its latest 100 events.
