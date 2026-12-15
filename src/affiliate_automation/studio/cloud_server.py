@@ -1,7 +1,8 @@
-"""Authenticated, read-only cloud API. TLS must terminate at the managed ingress.
+"""Authenticated, owner-scoped cloud API. TLS must terminate at managed ingress.
 
-This first cloud server slice intentionally exposes no mutation endpoints.
-Every data route requires a verified OIDC bearer token and the ics:read scope.
+Every data route requires a verified OIDC bearer token, a dedicated scope,
+and the configured single-owner subject. Campaign intake preserves source
+records and never promotes unresolved affiliate links into the product catalog.
 """
 from __future__ import annotations
 
@@ -145,6 +146,30 @@ class CloudHandler(BaseHTTPRequestHandler):
                 })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/campaign-sources" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:campaigns:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                store = self.server.runtime.studio.store
+                manifests = store.list("campaign_import")
+                sources = store.list("campaign_product_source")
+                schedules = store.list("campaign_schedule_source")
+                return self._send(200, {
+                    "campaigns": manifests,
+                    "product_sources": sources,
+                    "schedule_sources": schedules,
+                    "catalog_promotions": sum(1 for item in sources if item.get("catalog_product_id")),
+                    "identity_unresolved": sum(1 for item in sources if item.get("identity_status") != "VERIFIED"),
+                    "source_of_truth": "imported_workbook_records",
+                })
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
         if self.path != "/api/state":
             return self._send(404, {"error": "not_found"})
         try:
@@ -163,10 +188,12 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation")
+        allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import")
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         content_approval = self.path.startswith("/api/content/") and self.path.endswith("/approve")
-        if self.path not in allowed_paths and not campaign_approval and not content_approval:
+        source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
+        source_candidate = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/candidate")
+        if self.path not in allowed_paths and not campaign_approval and not content_approval and not source_verify and not source_candidate:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -176,6 +203,10 @@ class CloudHandler(BaseHTTPRequestHandler):
             required_scope = "ics:campaigns:approve"
         elif content_approval:
             required_scope = "ics:content:approve"
+        elif source_verify:
+            required_scope = "ics:campaigns:verify"
+        elif source_candidate:
+            required_scope = "ics:products:write"
         else:
             required_scope = {
                 "/api/products": "ics:products:write",
@@ -185,6 +216,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                 "/api/campaigns": "ics:campaigns:write",
                 "/api/results": "ics:results:import",
                 "/api/reconciliation": "ics:reconciliation:write",
+                "/api/campaign-import": "ics:campaigns:import",
             }[self.path]
         if required_scope not in principal.scopes:
             return self._send(403, {"error": "insufficient_scope"})
@@ -196,12 +228,41 @@ class CloudHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             return self._send(400, {"error": "invalid_content_length"})
-        if length < 2 or length > 32768:
-            return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+        max_body = 2_800_000 if self.path == "/api/campaign-import" else 32768
+        if length < 2 or length > max_body:
+            return self._send(413 if length > max_body else 400, {"error": "invalid_body_size"})
         try:
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 return self._send(400, {"error": "json_object_required"})
+            if source_verify or source_candidate:
+                suffix = "/verify" if source_verify else "/candidate"
+                source_id = self.path[len("/api/campaign-sources/"):-len(suffix)]
+                if not source_id or "/" in source_id or len(source_id) > 80:
+                    return self._send(404, {"error": "not_found"})
+                payload["source_record_id"] = source_id
+                if source_verify:
+                    result = self.server.runtime.studio.verify_campaign_product_source(payload)
+                    return self._send(200, {"campaign_source": result, "catalog_product_created": False})
+                result = self.server.runtime.studio.create_candidate_from_campaign_source(payload)
+                return self._send(201, {"candidate": result, "approved": False})
+            if self.path == "/api/campaign-import":
+                filename = payload.get("filename")
+                encoded = payload.get("content_base64")
+                if filename != "ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx" or not isinstance(encoded, str):
+                    return self._send(400, {"error": "invalid_campaign_workbook"})
+                try:
+                    workbook = base64.b64decode(encoded, validate=True)
+                except (ValueError, TypeError):
+                    return self._send(400, {"error": "invalid_campaign_workbook"})
+                if not workbook or len(workbook) > 2_000_000:
+                    return self._send(413, {"error": "invalid_campaign_workbook_size"})
+                result = self.server.runtime.studio.import_campaign_workbook(workbook)
+                return self._send(200 if result.get("idempotent") else 201, {
+                    "campaign_import": result,
+                    "catalog_promotions": 0,
+                    "identity_resolution": "MANUAL_EVIDENCE_REQUIRED",
+                })
             if self.path == "/api/products":
                 result = self.server.runtime.studio.product(payload)
                 return self._send(201, {"product": result})

@@ -1,4 +1,4 @@
-"""HTTP boundary tests for the authenticated read-only cloud API."""
+"""HTTP boundary tests for the authenticated owner-scoped cloud API."""
 import base64
 import hashlib
 import json
@@ -14,7 +14,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify"}))
 
 
 class FakeStore:
@@ -70,6 +70,25 @@ class FakeStudio:
 
     def reconcile_commission(self, payload):
         return {"settlement_id": "SET-test", "status": payload["status"], "amount_cents": payload["amount_cents"]}
+
+    def import_campaign_workbook(self, payload):
+        if payload != b"verified-xlsx-bytes":
+            raise ValueError("invalid")
+        return {"campaign_id": "CAMP-test", "idempotent": False,
+                "products": 6, "schedule_rows": 17, "catalog_promotions": 0,
+                "reconciliation": {"product_identity_resolved": 0}}
+
+    def verify_campaign_product_source(self, payload):
+        return {"source_record_id": payload["source_record_id"],
+                "identity_status": "VERIFIED", "catalog_product_created": False,
+                "promotion_blocked": True}
+
+    def create_candidate_from_campaign_source(self, payload):
+        return {"source_record_id": payload["source_record_id"],
+                "product_id": "CAMP-P-test", "product_status": "candidate",
+                "approved": False, "offer_created": False}
+
+
 
 
 class CloudServerTests(unittest.TestCase):
@@ -313,6 +332,88 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertEqual(body["reconciliation"]["status"], "PAID")
         self.assertEqual(body["verification"], "operator_evidence_only")
+
+    def test_campaign_workbook_import_is_owner_scoped_and_non_promoting(self):
+        import base64
+        payload = {"filename": "ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx",
+                   "content_base64": base64.b64encode(b"verified-xlsx-bytes").decode("ascii")}
+        status, body = self.request("POST", "/api/campaign-import",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["campaign_import"]["products"], 6)
+        self.assertEqual(body["campaign_import"]["schedule_rows"], 17)
+        self.assertEqual(body["catalog_promotions"], 0)
+        self.assertEqual(body["identity_resolution"], "MANUAL_EVIDENCE_REQUIRED")
+
+    def test_campaign_workbook_import_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/campaign-import",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            {"filename": "ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx", "content_base64": "eA=="})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_campaign_workbook_import_rejects_wrong_filename_and_invalid_base64(self):
+        for payload in (
+            {"filename": "other.xlsx", "content_base64": "eA=="},
+            {"filename": "ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx", "content_base64": "%%%"},
+        ):
+            status, body = self.request("POST", "/api/campaign-import",
+                {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+            self.assertEqual(status, 400)
+            self.assertEqual(body["error"], "invalid_campaign_workbook")
+
+    def test_campaign_source_verification_is_owner_scoped_and_never_creates_catalog_product(self):
+        payload = {"version": 1, "product_name": "Produto confirmado",
+                   "category": "Beleza e cuidados pessoais",
+                   "destination_url": "https://www.amazon.com.br/dp/B012345678",
+                   "observed_at": "2026-12-15T12:00:00Z",
+                   "fact": "Anúncio direto conferido", "limitation": "Preço não conferido"}
+        status, body = self.request("POST", "/api/campaign-sources/CAMP-test-ML01/verify",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["campaign_source"]["identity_status"], "VERIFIED")
+        self.assertFalse(body["catalog_product_created"])
+
+    def test_campaign_source_verification_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:write"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/campaign-sources/CAMP-test-ML01/verify",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            {"version": 1})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_campaign_source_candidate_creation_is_not_approval_or_publication(self):
+        status, body = self.request("POST", "/api/campaign-sources/CAMP-test-ML01/candidate",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            {"version": 2, "audience": "Público interessado"})
+        self.assertEqual(status, 201)
+        self.assertFalse(body["candidate"]["approved"])
+        self.assertFalse(body["candidate"]["offer_created"])
+
+    def test_campaign_sources_endpoint_returns_source_only_records(self):
+        status, body = self.request("GET", "/api/campaign-sources",
+            {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["catalog_promotions"], 0)
+        self.assertEqual(body["identity_unresolved"], 0)
+        self.assertEqual(body["source_of_truth"], "imported_workbook_records")
+
+    def test_campaign_sources_endpoint_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/campaign-sources",
+            {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
 
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
