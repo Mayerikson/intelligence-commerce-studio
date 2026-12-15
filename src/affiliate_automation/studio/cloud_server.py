@@ -90,9 +90,20 @@ class CloudHandler(BaseHTTPRequestHandler):
                         value = metrics.get(key) or 0
                         totals[key] += value
                         bucket[key] += value
+                settlements = self.server.runtime.studio.store.list("commission_settlement")
+                reconciled = {key: 0 for key in ("PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED")}
+                for settlement in settlements:
+                    reconciled[settlement["status"]] += settlement["amount_cents"]
                 return self._send(200, {
                     "period": "all_imported_reports",
                     "attribution": "reported_only",
+                    "reconciliation": {
+                        "source": "operator_evidence",
+                        "independently_verified": False,
+                        "currency": "BRL",
+                        "amounts_cents_by_status": reconciled,
+                        "records": len(settlements),
+                    },
                     "independently_verified": False,
                     "totals": totals,
                     "by_marketplace": by_marketplace,
