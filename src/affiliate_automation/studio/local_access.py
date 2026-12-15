@@ -6,6 +6,7 @@ import hmac
 import os
 import stat
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .store import Store
@@ -113,7 +114,15 @@ def open_private_store(path) -> Store:
     database = Path(path).expanduser()
     default_parent = _ensure_private_parent(database)
     existed_before_open = database.exists()
-    _protect_database_file(database, repair=default_parent)
+    if os.name == 'nt' and not existed_before_open:
+        from .windows_acl import create_private_database_file
+
+        created_securely = create_private_database_file(database)
+        if not created_securely:
+            # A concurrent creator won the CREATE_NEW race; treat it as an
+            # existing object and require its ACL to be compliant.
+            existed_before_open = True
+    _protect_database_file(database, repair=default_parent and existed_before_open)
     with _UMASK_LOCK:
         previous = os.umask(0o077) if os.name == 'posix' else None
         try:
@@ -121,20 +130,28 @@ def open_private_store(path) -> Store:
         finally:
             if previous is not None:
                 os.umask(previous)
-    # A newly-created database inherits only the two approved directory ACEs;
-    # pin its own DACL as protected before returning the Store to application code.
-    _protect_database_file(database, repair=default_parent or not existed_before_open)
+    # New Windows databases are created with a protected security descriptor
+    # before SQLite opens them; existing default files may have their DACL repaired.
+    _protect_database_file(database, repair=default_parent and existed_before_open)
     return store
 
 
 def private_backup(store: Store):
-    """Create a Store backup with private file permissions on POSIX and Windows."""
+    """Create a Store backup with a protected owner/DACL before writing on Windows."""
+    target = store.path.parent / (
+        'backup-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f') + '.sqlite3'
+    )
+    if os.name == 'nt':
+        from .windows_acl import create_private_database_file
+
+        if not create_private_database_file(target):
+            raise FileExistsError('Colisão ao criar o arquivo de backup privado; tente novamente.')
     with _UMASK_LOCK:
         previous = os.umask(0o077) if os.name == 'posix' else None
         try:
-            backup = store.backup()
+            backup = store.backup(target=target)
         finally:
             if previous is not None:
                 os.umask(previous)
-    _protect_database_file(Path(backup), repair=True)
+    _protect_database_file(Path(backup), repair=os.name == 'posix')
     return backup
