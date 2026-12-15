@@ -14,10 +14,21 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read"}))
+
+
+class FakeStore:
+    def __init__(self):
+        self.rows = []
+
+    def list(self, kind):
+        return list(self.rows) if kind == "result" else []
 
 
 class FakeStudio:
+    def __init__(self):
+        self.store = FakeStore()
+
     def state(self):
         return {"products": [], "offers": []}
 
@@ -224,6 +235,32 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertEqual(body["results"]["imported"], 1)
         self.assertEqual(body["attribution"], "reported_only")
+    def test_dashboard_aggregates_reported_metrics_only(self):
+        self.server.runtime.studio.store.rows = [
+            {"marketplace": "Amazon", "metrics": {"clicks": 12, "orders_attributed": 3, "orders_approved": 2, "cancelled": 1, "commission_pending_cents": 100, "commission_approved_cents": 200, "commission_paid_cents": 300}},
+            {"marketplace": "Amazon", "metrics": {"clicks": 8, "orders_attributed": 2, "orders_approved": 1, "cancelled": 0, "commission_pending_cents": 50, "commission_approved_cents": 100, "commission_paid_cents": 150}},
+        ]
+        self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["totals"]["clicks"], 20)
+        self.assertEqual(body["totals"]["commission_paid_cents"], 450)
+        self.assertEqual(body["by_marketplace"]["Amazon"]["orders_approved"], 3)
+        self.assertEqual(body["attribution"], "reported_only")
+        self.assertFalse(body["independently_verified"])
+
+    def test_dashboard_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = LimitedVerifier()
+        self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
         self.assertEqual(status, 404)
