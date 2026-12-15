@@ -56,7 +56,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content")
+        allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content", "/api/campaigns")
         if self.path not in allowed_paths:
             return self._send(404, {"error": "not_found"})
         try:
@@ -68,6 +68,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             "/api/offers": "ics:offers:write",
             "/api/research": "ics:research:run",
             "/api/content": "ics:content:generate",
+            "/api/campaigns": "ics:campaigns:write",
         }[self.path]
         if required_scope not in principal.scopes:
             return self._send(403, {"error": "insufficient_scope"})
@@ -94,8 +95,11 @@ class CloudHandler(BaseHTTPRequestHandler):
             if self.path == "/api/research":
                 result = self.server.runtime.studio.research(payload)
                 return self._send(201, {"research": result})
-            result = self.server.runtime.studio.generate(payload)
-            return self._send(201, {"content": result, "publication": "DISABLED"})
+            if self.path == "/api/content":
+                result = self.server.runtime.studio.generate(payload)
+                return self._send(201, {"content": result, "publication": "DISABLED"})
+            result = self.server.runtime.studio.campaign(payload)
+            return self._send(201, {"campaign": result, "publication": "DISABLED"})
         except (ValueError, KeyError, TypeError):
             return self._send(400, {"error": "invalid_product"})
         except Exception:
