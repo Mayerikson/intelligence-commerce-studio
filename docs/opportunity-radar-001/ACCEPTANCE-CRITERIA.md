@@ -77,4 +77,4 @@ Entrada manual com dados reais é modo manual útil, mas não prova conector liv
 
 Para cada critério futuro: estado PASS/PARTIAL/FAIL/NOT_RUN, teste/comando, resultado/exit code, SHA do código, hash do artefato, ambiente e limitações. Separar: documentação; teste local; CI Linux/Windows; Windows 10 nativo; cloud real; LIVE01; Telegram. Aprovação documental pelo proprietário não é revisão independente do código, nem aceite automático dos marcos seguintes.
 
-Os estados desta Fase 0 não autorizam source grants, cron, contas, secrets, publicação ou migração. Aguardar aprovação expressa para a implementação.
+A aprovação expressa de 15/12/2026 autoriza somente a implementação e validação local/offline do Opportunity Radar. Ela não autoriza source grants, cron, contas, secrets, publicação ou migração; esses gates exigem aprovações específicas e posteriores.
