@@ -223,7 +223,7 @@ def _set_exact_acl(path: Path, *, directory: bool) -> None:
     _ = operator_buffer, acl_buffer
 
 
-def verify_private_acl(path, *, directory: bool) -> bool:
+def verify_private_acl(path, *, directory: bool, return_reason: bool = False) -> bool | str:
     """Return True only for the exact protected two-SID DACL and owner policy."""
     kernel32, advapi32, wintypes = _api()
     operator_buffer, operator_sid = _operator_sid(advapi32, kernel32, wintypes)
@@ -241,22 +241,22 @@ def verify_private_acl(path, *, directory: bool) -> bool:
         if result:
             raise _win_error(f"Não foi possível ler a ACL de {path}", result)
         if not owner.value or not dacl.value:
-            return False
+            return "owner SID or DACL is absent" if return_reason else False
         if not advapi32.EqualSid(owner, operator_sid):
-            return False
+            return "owner SID is not the current operator" if return_reason else False
 
         control = wintypes.WORD()
         revision = wintypes.DWORD()
         if not advapi32.GetSecurityDescriptorControl(descriptor, ctypes.byref(control), ctypes.byref(revision)):
             raise _win_error("Não foi possível ler os controles do descritor de segurança")
         if not (control.value & _SE_DACL_PROTECTED):
-            return False
+            return "DACL is not protected" if return_reason else False
 
         info = _ACL_SIZE_INFORMATION()
         if not advapi32.GetAclInformation(dacl, ctypes.byref(info), ctypes.sizeof(info), _ACL_SIZE_INFORMATION_CLASS):
             raise _win_error("Não foi possível ler a quantidade de ACEs")
         if info.AceCount != 2:
-            return False
+            return f"expected exactly 2 ACEs, found {info.AceCount}" if return_reason else False
 
         expected_flags = (_OBJECT_INHERIT_ACE | _CONTAINER_INHERIT_ACE) if directory else 0
         found_operator = False
@@ -268,24 +268,27 @@ def verify_private_acl(path, *, directory: bool) -> bool:
             address = ctypes.cast(ace, ctypes.c_void_p).value
             header = ctypes.cast(ace, ctypes.POINTER(_ACE_HEADER)).contents
             if header.AceType != _ACCESS_ALLOWED_ACE_TYPE or header.AceFlags != expected_flags:
-                return False
+                return (f"ACE {index} type/flags mismatch: type={header.AceType}, "
+                        f"flags=0x{header.AceFlags:02x}, expected_flags=0x{expected_flags:02x}") if return_reason else False
             mask = ctypes.c_uint32.from_address(address + 4).value
             if mask != _FILE_ALL_ACCESS:
-                return False
+                return f"ACE {index} mask mismatch: 0x{mask:08x}" if return_reason else False
             sid_pointer = ctypes.c_void_p(address + 8)
             if advapi32.EqualSid(sid_pointer, operator_sid):
                 if found_operator:
-                    return False
+                    return "duplicate operator ACE" if return_reason else False
                 found_operator = True
             elif advapi32.EqualSid(sid_pointer, system_sid):
                 if found_system:
-                    return False
+                    return "duplicate SYSTEM ACE" if return_reason else False
                 found_system = True
             else:
                 # Reject all additional principals, including Administrators,
                 # Users, Everyone, and Authenticated Users.
-                return False
-        return found_operator and found_system
+                return "unexpected principal SID in DACL" if return_reason else False
+        if not found_operator or not found_system:
+            return "operator or SYSTEM ACE is missing" if return_reason else False
+        return True
     finally:
         if descriptor.value:
             kernel32.LocalFree(descriptor)
@@ -371,10 +374,11 @@ def ensure_private_directory(path, *, create: bool, repair: bool) -> None:
         raise PermissionError("O caminho do SQLite não é um diretório.")
     if repair:
         _set_exact_acl(target, directory=True)
-    if not verify_private_acl(target, directory=True):
+    reason = verify_private_acl(target, directory=True, return_reason=True)
+    if reason is not True:
         raise PermissionError(
             "ACL customizada inválida: exige DACL protegida, proprietário operador e somente "
-            "operador + SYSTEM com controle total."
+            f"operador + SYSTEM com controle total. Diagnóstico: {reason}."
         )
 
 
@@ -392,8 +396,9 @@ def protect_database_file(path, *, repair: bool) -> None:
         raise PermissionError("SQLite/backup não pode ser link simbólico, junction ou diretório.")
     if repair:
         _set_exact_acl(target, directory=False)
-    if not verify_private_acl(target, directory=False):
+    reason = verify_private_acl(target, directory=False, return_reason=True)
+    if reason is not True:
         raise PermissionError(
             "ACL do SQLite/backup inválida: exige DACL protegida, proprietário operador e "
-            "somente operador + SYSTEM com controle total."
+            f"somente operador + SYSTEM com controle total. Diagnóstico: {reason}."
         )
