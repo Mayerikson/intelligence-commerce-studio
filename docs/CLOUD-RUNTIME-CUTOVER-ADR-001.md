@@ -70,3 +70,12 @@ Completed first port slice: `StorePort`, `LedgerPort`, `BackupPort`; `Studio` ac
 Removed the direct `Ledger(self.store.path)` construction from `OpenRouter`. The provider now accepts an injected durable ledger and fails closed when a Store-backed invocation has no ledger. `Studio` accepts an optional ledger dependency and passes it to the default OpenRouter provider. `runtime_factory.build_ledger()` now selects SQLite Ledger only for local SQLite Store, or PostgreSQL Ledger only for cloud PostgreSQL Store and a PostgreSQL `DATABASE_URL`; mismatched backends and missing configuration fail closed. Local path use is isolated to local mode. Added local ledger factory coverage and expanded the PostgreSQL workflow path filter for provider changes.
 
 **Still not wired end-to-end:** the actual Streamlit/HTTP entrypoints do not yet call `build_store` + `build_ledger` and pass both into `Studio`; hosted identity, backup/restore, and cloud app contract tests remain pending. CI for the current complete head must pass before this increment is certified. No public ingress, deploy, data migration, or paid resources.
+
+
+## Shared composition checkpoint (15/12/2026)
+
+Added `studio/composition.py` to construct a coherent Store + Ledger + Studio runtime and close partial resources on failure. Local composition is wired and covered by tests. Cloud composition deliberately fails closed: it requires an explicit identity mode and then reports that the OIDC verifier is not implemented. An environment flag is not authentication.
+
+The existing Streamlit UI remains local-only and unchanged. Its local token, loopback assumptions, private-store opener and local backup UI must not be exposed in cloud mode. The composition module is a server-side building block, not a deployed public entrypoint. Added composition tests and expanded the hosted PostgreSQL workflow to execute the new port, factory and composition tests.
+
+CI for the latest branch head is not yet confirmed. No OIDC provider, public ingress, deployment, production data migration or paid resources were configured.
