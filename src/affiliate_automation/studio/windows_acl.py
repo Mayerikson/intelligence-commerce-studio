@@ -47,10 +47,6 @@ def _api():
     advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
 
     kernel32.GetCurrentProcess.restype = wintypes.HANDLE
-    kernel32.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
-    kernel32.OpenProcessToken.restype = wintypes.BOOL
-    kernel32.GetTokenInformation.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
-    kernel32.GetTokenInformation.restype = wintypes.BOOL
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
     kernel32.CloseHandle.restype = wintypes.BOOL
     kernel32.LocalFree.argtypes = [wintypes.HLOCAL]
@@ -68,6 +64,10 @@ def _api():
     kernel32.GetFileAttributesW.argtypes = [wintypes.LPCWSTR]
     kernel32.GetFileAttributesW.restype = wintypes.DWORD
 
+    advapi32.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+    advapi32.OpenProcessToken.restype = wintypes.BOOL
+    advapi32.GetTokenInformation.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+    advapi32.GetTokenInformation.restype = wintypes.BOOL
     advapi32.ConvertStringSidToSidW.argtypes = [wintypes.LPCWSTR, ctypes.POINTER(wintypes.LPVOID)]
     advapi32.ConvertStringSidToSidW.restype = wintypes.BOOL
     advapi32.InitializeAcl.argtypes = [wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD]
@@ -145,17 +145,17 @@ def _win_error(message: str, code: int | None = None) -> OSError:
     return OSError(code, f"{message} (Win32={code})")
 
 
-def _operator_sid(kernel32, wintypes):
+def _operator_sid(advapi32, kernel32, wintypes):
     token = wintypes.HANDLE()
-    if not kernel32.OpenProcessToken(kernel32.GetCurrentProcess(), _TOKEN_QUERY, ctypes.byref(token)):
+    if not advapi32.OpenProcessToken(kernel32.GetCurrentProcess(), _TOKEN_QUERY, ctypes.byref(token)):
         raise _win_error("Não foi possível consultar o token do operador")
     try:
         needed = wintypes.DWORD()
-        kernel32.GetTokenInformation(token, _TOKEN_USER, None, 0, ctypes.byref(needed))
+        advapi32.GetTokenInformation(token, _TOKEN_USER, None, 0, ctypes.byref(needed))
         if not needed.value:
             raise _win_error("Não foi possível dimensionar o SID do operador")
         buffer = ctypes.create_string_buffer(needed.value)
-        if not kernel32.GetTokenInformation(token, _TOKEN_USER, buffer, needed.value, ctypes.byref(needed)):
+        if not advapi32.GetTokenInformation(token, _TOKEN_USER, buffer, needed.value, ctypes.byref(needed)):
             raise _win_error("Não foi possível ler o SID do operador")
         user = ctypes.cast(buffer, ctypes.POINTER(_TOKEN_USER)).contents
         return buffer, user.User.Sid
@@ -200,7 +200,7 @@ def _owner_is_operator(path: Path, advapi32, operator_sid, kernel32, wintypes) -
 
 def _set_exact_acl(path: Path, *, directory: bool) -> None:
     kernel32, advapi32, wintypes = _api()
-    operator_buffer, operator_sid = _operator_sid(kernel32, wintypes)
+    operator_buffer, operator_sid = _operator_sid(advapi32, kernel32, wintypes)
     system_sid = _system_sid(advapi32, kernel32, wintypes)
     acl_buffer, acl = _build_acl(advapi32, operator_sid, system_sid, directory=directory)
     try:
@@ -226,7 +226,7 @@ def _set_exact_acl(path: Path, *, directory: bool) -> None:
 def verify_private_acl(path, *, directory: bool) -> bool:
     """Return True only for the exact protected two-SID DACL and owner policy."""
     kernel32, advapi32, wintypes = _api()
-    operator_buffer, operator_sid = _operator_sid(kernel32, wintypes)
+    operator_buffer, operator_sid = _operator_sid(advapi32, kernel32, wintypes)
     system_sid = _system_sid(advapi32, kernel32, wintypes)
     owner = wintypes.LPVOID()
     dacl = wintypes.LPVOID()
@@ -351,7 +351,7 @@ def ensure_private_directory(path, *, create: bool, repair: bool) -> None:
         if not target.parent.is_dir():
             raise PermissionError("O diretório pai do ICS-Studio precisa existir antes da criação segura.")
         kernel32, advapi32, wintypes = _api()
-        operator_buffer, operator_sid = _operator_sid(kernel32, wintypes)
+        operator_buffer, operator_sid = _operator_sid(advapi32, kernel32, wintypes)
         system_sid = _system_sid(advapi32, kernel32, wintypes)
         acl_buffer, acl = _build_acl(advapi32, operator_sid, system_sid, directory=True)
         descriptor_buffer, descriptor = _directory_security_descriptor(advapi32, operator_sid, acl)
