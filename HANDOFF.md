@@ -1,3 +1,17 @@
+## Product Intelligence — workbook original recuperado — 15/12/2026
+
+Arquivo `ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx` recuperado do Library e estruturalmente inspecionado. SHA-256 `d7eaf58ca04f943a868ca55a5b795620e0b310d30bd9af9ec48658cc93a7ac31`, 18.547 bytes, seis abas. Contém seis links de afiliado: ML01 Mercado Livre `https://meli.la/2Fdj1dD`; ML02 `https://meli.la/1PTD8JD`; ML03 `https://meli.la/1ASrpVG`; ML04 `https://meli.la/1LedRtv`; AMZ01 Amazon `https://link.amazon/B0eb33ksD`; AMZ02 `https://link.amazon/B09YHpGoX`. Contém 17 linhas de calendário e uma referência de ranking Amazon Beauty, não um produto.
+
+Os seis nomes, sellers, preços e percentuais de comissão estão vazios; categoria “Beleza (confirmar)” é provisória. Manter identidade UNRESOLVED/UNKNOWN; não promover ao catálogo nem inferir nomes. O parser integrado `campaign_import.py` preserva os seis registros e 17 linhas como fontes, exige identidade não resolvida e bloqueia promoção automática. O código e os testes de idempotência foram inspecionados; o workbook original ainda NÃO foi importado no runtime operacional.
+
+Há conflito de calendário: `ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx` prevê 17 publicações diárias com horários alternados; `ICS_Plano_Simples_WhatsApp_15-31_Dez_2026.xlsx` prevê três publicações semanais (seg/qua/sex) às 19h30. Preservar ambos, não selecionar automaticamente um plano.
+
+A divergência de estado das PRs #49/#44 foi registrada em comentário na Issue #51; GitHub as mostra CLOSED/MERGED, enquanto a decisão do proprietário proibia merge sem autorização separada. Nenhum revert ou mudança nas PRs foi realizado.
+
+**Próxima ação única:** executar a importação em modo preview/confirm no runtime operacional real e comprovar seis registros de origem, 17 linhas de calendário, idempotência e zero promoção ao catálogo; manter produtos desconhecidos bloqueados até verificação direta. Sem custo, scraping, publicação ou ativação externa.
+
+---
+
 ## ICS-AFFILIATE-001 — canonical active delivery confirmed
 
 Issue [#51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51) is the Founder-approved P0 delivery for 16–30/12/2026, with operational readiness target 02/01/2027. This supersedes the earlier standalone OR homologation as the principal WIP; Opportunity Radar and Gate Hardening are dependencies within the affiliate vertical slice. The AVP main active-delivery YAML/board now records ICS-AFFILIATE-001 as the sole WIP=1 delivery.
