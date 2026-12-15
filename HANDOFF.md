@@ -1,3 +1,11 @@
+## Cloud content/campaign approval workflow — 15/12/2026
+
+Added `POST /api/campaigns` (`ics:campaigns:write`), `POST /api/campaigns/{id}/approve` (`ics:campaigns:approve`), and `POST /api/content/{id}/approve` (`ics:content:approve`). Each requires OIDC + configured owner subject + dedicated scope + JSON body limit. Domain service retains optimistic version checks, approved content/evidence checks, human review flags and explicit destination confirmation. API response remains `publication: DISABLED`; approval only prepares manual export, never auto-publishes. HTTP tests cover campaign create/approve and scope denial. CI latest head not yet confirmed.
+
+Current feature commit: `c5c6b7cbd17dae5b9af03479eb78864db8264e86`.
+
+---
+
 ## Cloud research and content draft endpoints — 15/12/2026
 
 Added `POST /api/research` requiring `ics:research:run` and `POST /api/content` requiring `ics:content:generate`, both OIDC + owner-subject guarded. They delegate to `Studio.research` and `Studio.generate`. Content is draft-only; response includes `publication: DISABLED`. No automatic publication or campaign API added. Tests cover scope isolation and non-publishing behavior. All request bodies retain JSON and 32 KiB bounds.
