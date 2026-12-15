@@ -1,4 +1,6 @@
 """HTTP boundary tests for the authenticated read-only cloud API."""
+import base64
+import hashlib
 import json
 import threading
 import unittest
@@ -12,7 +14,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export"}))
 
 
 class FakeStudio:
@@ -44,6 +46,9 @@ class FakeStudio:
 
     def approve_content(self, payload):
         return {"id": payload["id"], "approval": {"decision": "approved"}}
+
+    def export(self, campaign_id):
+        return b"PK-test-package"
 
 
 class CloudServerTests(unittest.TestCase):
@@ -177,6 +182,27 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(response.status, 403)
         self.assertEqual(body["error"], "insufficient_scope")
 
+    def test_campaign_export_requires_dedicated_scope_and_returns_zip_bytes(self):
+        self.connection.request("GET", "/api/campaigns/K-test/export", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        archive = base64.b64decode(body["content_base64"])
+        self.assertEqual(archive, b"PK-test-package")
+        self.assertEqual(body["content_type"], "application/zip")
+        self.assertEqual(body["publication"], "NOT_PUBLISHED")
+        self.assertEqual(body["sha256"], hashlib.sha256(archive).hexdigest())
+
+    def test_campaign_export_denies_missing_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:campaigns:approve"}))
+        self.server.verifier = LimitedVerifier()
+        self.connection.request("GET", "/api/campaigns/K-test/export", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
         self.assertEqual(status, 404)
