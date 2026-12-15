@@ -40,7 +40,8 @@ def verify_managed_backup(backup: BackupPort, *, retention_days: int) -> dict[st
     verification = backup.verify_restore(snapshot_id)
     required_checks = ("schema", "revisions", "events", "ledger")
     checks = verification.get("checks") if isinstance(verification, dict) else None
-    if (verification.get("source_snapshot_id") != snapshot_id
+    if (not isinstance(verification, dict)
+            or verification.get("source_snapshot_id") != snapshot_id
             or verification.get("restore_id") != restore_id
             or verification.get("verified") is not True
             or not isinstance(checks, dict)
