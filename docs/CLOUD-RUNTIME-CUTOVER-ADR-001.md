@@ -117,3 +117,8 @@ Added `POST /api/research` (scope `ics:research:run`) delegating to `Studio.rese
 ## Content approval and campaign workflow API increment (15/12/2026)
 
 Added owner-scoped `POST /api/campaigns` requiring `ics:campaigns:write`; added `POST /api/campaigns/{id}/approve` requiring the separate `ics:campaigns:approve`; added `POST /api/content/{id}/approve` requiring `ics:content:approve`. These delegate to Studio domain methods, preserving version checks, evidence checks, required human review flags and destination confirmation. Responses explicitly state `publication: DISABLED`; approval is for manual export workflow only and does not publish. Added HTTP tests for campaign creation/approval and denial when approval scope is absent. No public publishing route added. Hosted CI still needs verification.
+
+
+## Authenticated campaign ZIP export (15/12/2026)
+
+Added `GET /api/campaigns/{id}/export`, requiring a verified OIDC token, exact configured owner subject and dedicated `ics:campaigns:export` scope. The endpoint delegates to `Studio.export`, which verifies current campaign/content approvals and writes an export ledger record with the archive SHA-256. The API returns a base64-encoded ZIP payload, filename, media type, SHA-256 and `publication: NOT_PUBLISHED`; it does not call any publisher. Added HTTP tests for byte integrity, response metadata and rejection without the export scope. Latest hosted CI has not yet been verified.
