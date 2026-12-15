@@ -127,3 +127,8 @@ Added `GET /api/campaigns/{id}/export`, requiring a verified OIDC token, exact c
 ## Affiliate results import API (15/12/2026)
 
 Added `POST /api/results`, requiring OIDC, configured owner subject and dedicated `ics:results:import` scope. The endpoint delegates to `Studio.results`, which validates marketplace, report and row identifiers, bounded metrics, source URL and native-origin evidence, then imports the batch atomically with conflict detection and immutable history. The API labels attribution `reported_only`; imported reports are not represented as independently verified sales or commissions. HTTP tests cover scope denial and successful delegation. Hosted CI on the latest branch head still needs verification.
+
+
+## Owner-scoped reported performance dashboard (15/12/2026)
+
+Added `GET /api/dashboard`, requiring OIDC, configured owner subject and dedicated `ics:dashboard:read` scope. It aggregates imported marketplace result rows by marketplace and in total: clicks, attributed/approved/cancelled orders and pending/approved/paid commissions (integer BRL cents). Response explicitly marks `attribution: reported_only` and `independently_verified: false`; it does not represent imported reports as reconciled revenue. Added HTTP tests for aggregate arithmetic, marketplace grouping and scope denial. Latest hosted CI remains unverified.
