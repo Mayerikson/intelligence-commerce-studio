@@ -13,7 +13,8 @@ from ..connectors.openpost import OpenPostConfig, OpenPostDraftPublisher
 from .providers import (Settings, MARKETPLACES, ManualSearch, BraveSearch,
                         OpenRouter, marketplace_url, https, ProviderBlocked)
 from .scoring import commercial_score, segment
-from .store import Store, now, digest
+from .store import now, digest
+from .ports import StorePort
 from .policy import AuthorizationPolicy
 
 CHANNELS=('Instagram','Facebook','TikTok','YouTube','WhatsApp')
@@ -67,7 +68,7 @@ class PreviewPublisher(OpenPostDraftPublisher):
 
 
 class Studio:
-    def __init__(self, store: Store, settings=None, search=None, intelligence=None):
+    def __init__(self, store: StorePort, settings=None, search=None, intelligence=None):
         self.store=store
         self.settings=settings or Settings()
         self.search=search or (BraveSearch(self.settings) if self.settings.search_provider=='brave' else ManualSearch())
