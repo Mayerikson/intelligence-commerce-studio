@@ -68,11 +68,11 @@ class PreviewPublisher(OpenPostDraftPublisher):
 
 
 class Studio:
-    def __init__(self, store: StorePort, settings=None, search=None, intelligence=None):
+    def __init__(self, store: StorePort, settings=None, search=None, intelligence=None, ledger=None):
         self.store=store
         self.settings=settings or Settings()
         self.search=search or (BraveSearch(self.settings) if self.settings.search_provider=='brave' else ManualSearch())
-        self.intelligence=intelligence or OpenRouter(self.settings,store=self.store)
+        self.intelligence=intelligence or OpenRouter(self.settings,store=self.store,ledger=ledger)
 
     def score(self, criteria):
         return commercial_score(criteria,priority=self.settings.priority,trial=self.settings.trial)
