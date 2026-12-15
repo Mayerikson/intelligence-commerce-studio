@@ -306,7 +306,7 @@ def _products(studio: Studio, state: dict) -> None:
                 st.error(str(exc))
 
     st.subheader('Importação de produtos — CSV e Excel')
-    st.caption('Os dois formatos usam o mesmo contrato ics-products-v1 e o mesmo Studio.import_products. A validação apenas prepara uma prévia; nada é gravado até a confirmação em uma segunda etapa.')
+    st.caption('Os dois formatos usam o contrato ics-products-v1 e o mesmo Studio.import_products. Preencha template_version com ics-products-v1 em cada linha. A validação prepara uma prévia; nada é gravado até a confirmação em uma segunda etapa.')
     st.download_button('Baixar template CSV', data=template_csv(), file_name='ics-products-v1.csv', mime='text/csv')
     try:
         xlsx_template = template_xlsx()
@@ -347,7 +347,10 @@ def _products(studio: Studio, state: dict) -> None:
             'Categoria': row.get('category'),
             'Público': row.get('audience'),
             'Segmento histórico': row.get('historical_segment') or 'UNKNOWN',
-            'Evidências': len(row.get('evidence') or []),
+            'Fontes': ' | '.join(item.get('url', '') for item in row.get('evidence') or []) or 'UNKNOWN',
+            'Fatos observados': ' | '.join(item.get('fact', '') for item in row.get('evidence') or []) or 'UNKNOWN',
+            'Limitações': ' | '.join(item.get('limitation', '') for item in row.get('evidence') or []) or 'UNKNOWN',
+            'Datas de observação': ' | '.join(item.get('observed_at', '') for item in row.get('evidence') or []) or 'UNKNOWN',
             'Estado após importar': 'candidate',
         } for row in pending_rows], width='stretch', hide_index=True)
         with st.form('confirm_product_import_form'):
@@ -651,6 +654,7 @@ def _settings(studio: Studio, store: Store) -> None:
     st.subheader('Acesso local')
     st.write(f"Token configurado: **{'sim' if configured_token() else 'não'}**. O token nunca é mostrado. Para revogar uma sessão, remova/rotacione a variável e atualize/reinicie o processo.")
     if st.button('Sair desta sessão', key='logout_button'):
+        st.session_state.pop(_PRODUCT_IMPORT_PREVIEW_KEY, None)
         logout(st.session_state)
         st.rerun()
     st.subheader('SQLite local')
