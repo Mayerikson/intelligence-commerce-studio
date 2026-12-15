@@ -11,6 +11,7 @@ from typing import Any
 import streamlit as st
 
 from .csv_import import MAX_BYTES, parse_products_csv, template_csv
+from .xlsx_import import MAX_BYTES as XLSX_MAX_BYTES, parse_products_xlsx, template_xlsx
 from .local_access import (authorized, configured_token, login, logout,
                            open_private_store, private_backup)
 from .providers import Settings
@@ -25,6 +26,8 @@ PAGE_NAMES = (
     'Pesquisa', 'Alertas', 'Histórico', 'Configurações',
 )
 _LOGIN_RESULT_KEY = '_ics_login_result'
+_PRODUCT_IMPORT_PREVIEW_KEY = '_ics_product_import_preview'
+_PRODUCT_IMPORT_RESULT_KEY = '_ics_product_import_result'
 
 _STYLE = r"""
 <style>
@@ -260,6 +263,9 @@ def _radar(studio: Studio) -> None:
 
 def _products(studio: Studio, state: dict) -> None:
     _header('Produtos', 'Catálogo persistido com revisões e aprovações humanas; produtos importados entram como candidatos.')
+    import_result = st.session_state.pop(_PRODUCT_IMPORT_RESULT_KEY, None)
+    if import_result:
+        st.success("Importação concluída: " + str(import_result['count']) + " candidato(s) processado(s) de " + import_result['filename'] + ".")
     products = state['products']
     if products:
         st.dataframe([{
@@ -303,24 +309,78 @@ def _products(studio: Studio, state: dict) -> None:
             except ValueError as exc:
                 st.error(str(exc))
 
-    st.subheader('Importação CSV autorizada')
-    st.caption('Baixe o template `ics-products-v1`. O CSV é mapeado para Studio.import_products; nenhuma linha é autoaprovada. Sem evidência, o registro permanece candidato e lacunas ficam desconhecidas.')
+    st.subheader('Importação de produtos — CSV e Excel')
+    st.caption('Os dois formatos usam o contrato ics-products-v1 e o mesmo Studio.import_products. Preencha template_version com ics-products-v1 em cada linha. A validação prepara uma prévia; nada é gravado até a confirmação em uma segunda etapa.')
     st.download_button('Baixar template CSV', data=template_csv(), file_name='ics-products-v1.csv', mime='text/csv')
+    try:
+        xlsx_template = template_xlsx()
+        st.download_button('Baixar template Excel', data=xlsx_template, file_name='ics-products-v1.xlsx', mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    except RuntimeError as exc:
+        st.caption(str(exc))
+
     with st.form('csv_import_form'):
-        uploaded = st.file_uploader('Arquivo CSV UTF-8', type=['csv'])
-        confirmed = st.checkbox('Confirmo que tenho autorização para usar este arquivo e suas evidências.')
-        submitted = st.form_submit_button('Validar e importar candidatos')
-    if submitted:
-        if not confirmed:
-            st.error('Confirme a autorização explícita antes de importar.')
+        uploaded = st.file_uploader('Arquivo CSV UTF-8 ou Excel XLSX', type=['csv', 'xlsx'])
+        authorized_upload = st.checkbox('Confirmo que tenho autorização para usar este arquivo e suas evidências.')
+        validate_submitted = st.form_submit_button('Validar arquivo e preparar prévia')
+    if validate_submitted:
+        if not authorized_upload:
+            st.error('Confirme a autorização explícita antes de validar o arquivo.')
         elif uploaded is None:
-            st.error('Selecione um arquivo CSV.')
+            st.error('Selecione um arquivo CSV ou XLSX.')
         else:
             try:
-                rows = parse_products_csv(_read_upload(uploaded))
-                _safe_call('Importação enviada ao Studio.import_products', lambda: studio.import_products({'rows': rows}))
-            except (ValueError, UnicodeError) as exc:
+                is_xlsx = uploaded.name.lower().endswith('.xlsx')
+                payload = _read_upload(uploaded, XLSX_MAX_BYTES if is_xlsx else MAX_BYTES)
+                rows = parse_products_xlsx(payload) if is_xlsx else parse_products_csv(payload)
+                st.session_state[_PRODUCT_IMPORT_PREVIEW_KEY] = {
+                    'filename': uploaded.name,
+                    'rows': rows,
+                }
+                st.success(f'{len(rows)} candidato(s) validados. Revise a prévia abaixo; o catálogo ainda não foi alterado.')
+            except (ValueError, UnicodeError, RuntimeError) as exc:
                 st.error(str(exc))
+
+    pending_import = st.session_state.get(_PRODUCT_IMPORT_PREVIEW_KEY)
+    if pending_import:
+        pending_rows = pending_import['rows']
+        st.subheader('Pré-visualização — nenhuma gravação realizada')
+        st.caption(f"Arquivo: {pending_import['filename']} · {len(pending_rows)} candidato(s). Campos ausentes continuam UNKNOWN; todos os registros serão criados como candidatos.")
+        st.dataframe([{
+            'ID': row.get('id'),
+            'Produto': row.get('name'),
+            'Categoria': row.get('category'),
+            'Público': row.get('audience'),
+            'Segmento histórico': row.get('historical_segment') or 'UNKNOWN',
+            'Fontes': ' | '.join(item.get('url', '') for item in row.get('evidence') or []) or 'UNKNOWN',
+            'Fatos observados': ' | '.join(item.get('fact', '') for item in row.get('evidence') or []) or 'UNKNOWN',
+            'Limitações': ' | '.join(item.get('limitation', '') for item in row.get('evidence') or []) or 'UNKNOWN',
+            'Datas de observação': ' | '.join(item.get('observed_at', '') for item in row.get('evidence') or []) or 'UNKNOWN',
+            'Estado após importar': 'candidate',
+        } for row in pending_rows], width='stretch', hide_index=True)
+        with st.form('confirm_product_import_form'):
+            final_authorization = st.checkbox('Revisei os registros e autorizo gravar estes candidatos no catálogo.')
+            confirm_col, cancel_col = st.columns(2)
+            import_submitted = confirm_col.form_submit_button('Confirmar e importar', type='primary')
+            cancel_submitted = cancel_col.form_submit_button('Cancelar prévia')
+        if cancel_submitted:
+            st.session_state.pop(_PRODUCT_IMPORT_PREVIEW_KEY, None)
+            st.info('Prévia cancelada. Nenhum registro foi gravado.')
+            st.rerun()
+        if import_submitted:
+            if not final_authorization:
+                st.error('A confirmação final é obrigatória. Nenhum registro foi gravado.')
+            else:
+                try:
+                    result = studio.import_products({'rows': pending_rows})
+                    st.session_state.pop(_PRODUCT_IMPORT_PREVIEW_KEY, None)
+                    st.session_state[_PRODUCT_IMPORT_RESULT_KEY] = {
+                        'count': result.get('imported', len(pending_rows)),
+                        'filename': pending_import['filename'],
+                    }
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f'Falha na importação: {str(exc)[:400]}')
+                    st.caption('A prévia foi preservada para inspeção. Nenhuma confirmação de sucesso foi emitida.')
 
 
 def _offers(studio: Studio, state: dict) -> None:
@@ -601,6 +661,8 @@ def _settings(studio: Studio, store: Store) -> None:
     st.subheader('Acesso local')
     st.write(f"Token configurado: **{'sim' if configured_token() else 'não'}**. O token nunca é mostrado. Para revogar uma sessão, remova/rotacione a variável e atualize/reinicie o processo.")
     if st.button('Sair desta sessão', key='logout_button'):
+        st.session_state.pop(_PRODUCT_IMPORT_PREVIEW_KEY, None)
+        st.session_state.pop(_PRODUCT_IMPORT_RESULT_KEY, None)
         logout(st.session_state)
         st.rerun()
     st.subheader('SQLite local')
