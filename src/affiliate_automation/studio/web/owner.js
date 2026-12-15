@@ -5,7 +5,7 @@
   let accessToken = null;
   let tokenExpiresAt = 0;
   let selectedSource = null;
-  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write","ics:products:read","ics:offers:read"];
+  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write","ics:products:read","ics:offers:read","ics:profitability:read","ics:profitability:write"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
@@ -19,8 +19,8 @@
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers]=await Promise.all([
-      api("/api/campaign-sources"),api("/api/products"),api("/api/offers")
+    const [data,products,offers,profitability]=await Promise.all([
+      api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability")
     ]);
     const productNames=new Map(products.items.map(item=>[item.id,item.name]));
     const ranking=$("ranking");ranking.replaceChildren();
@@ -40,6 +40,26 @@
         ];
         values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
         ranking.append(tr);
+      }
+    }
+    const offerSelect=$("profit-offer"),previousOffer=offerSelect.value;
+    offerSelect.replaceChildren();
+    const emptyOption=document.createElement("option");emptyOption.value="";emptyOption.textContent="Selecione uma oferta";offerSelect.append(emptyOption);
+    for(const offer of offers.items){
+      const option=document.createElement("option");option.value=offer.id;
+      option.textContent=(productNames.get(offer.product_id)||offer.product_id)+" · "+offer.marketplace+" · v"+offer.version;
+      option.dataset.version=String(offer.version);offerSelect.append(option);
+    }
+    if(offers.items.some(item=>item.id===previousOffer))offerSelect.value=previousOffer;
+    const history=$("profitability-history");history.replaceChildren();
+    if(!profitability.items.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Nenhuma simulação registrada.";tr.append(td);history.append(tr);
+    }else{
+      for(const item of profitability.items.slice().reverse()){
+        const estimate=item.estimate||{},money=value=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format((value||0)/100);
+        const tr=document.createElement("tr");
+        const vals=[item.offer_id,money(estimate.estimated_gross_commission_cents),money(estimate.estimated_operating_costs_cents),money(estimate.estimated_net_contribution_cents),estimate.estimated_contribution_margin_percent===null?"—":estimate.estimated_contribution_margin_percent+"%"];
+        vals.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});history.append(tr);
       }
     }
     $("source-count").textContent=data.product_sources.length;
@@ -95,6 +115,24 @@
       const response=await fetch("/api/campaign-sources/"+encodeURIComponent(sourceId)+"/candidate",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
       if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(response.status===409?"O registro foi alterado. Atualize a lista antes de tentar novamente.":result.error||"Não foi possível criar o candidato ("+response.status+").");}
       $("candidate-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("profitability-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const selected=form.elements.offer_id.selectedOptions[0];
+    if(!selected||!selected.value)return;
+    const toCents=name=>{const value=Number(form.elements[name].value);if(!Number.isFinite(value)||value<0)throw new Error("Informe custos válidos e não negativos.");return Math.round(value*100);};
+    button.disabled=true;
+    try{
+      const payload={offer_id:selected.value,offer_version:Number(selected.dataset.version),production_cost_cents:toCents("production_cost"),promotion_cost_cents:toCents("promotion_cost"),other_operating_cost_cents:toCents("other_cost")};
+      const response=await fetch("/api/profitability",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||"Não foi possível calcular o cenário ("+response.status+").");
+      const estimate=result.analysis.estimate;
+      const money=value=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value/100);
+      const panel=$("profitability-result");panel.hidden=false;panel.textContent="Contribuição estimada: "+money(estimate.estimated_net_contribution_cents)+" · Margem sobre a comissão: "+(estimate.estimated_contribution_margin_percent===null?"não definida":estimate.estimated_contribution_margin_percent+"%")+". Não é pagamento confirmado.";
+      await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   $("close-dialog").addEventListener("click",()=>$("source-dialog").close());
