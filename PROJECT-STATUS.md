@@ -1,18 +1,22 @@
-## ICS-AFFILIATE-001 — canonical execution checkpoint 2026-12-15
+# ICS-AFFILIATE-001 — canonical checkpoint (2026-12-15)
 
-**Status:** ACTIVE / P0; approved execution window 2026-12-16 to 2026-12-30; operational readiness target 2027-01-02. Canonical issue: [#51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). AVP active-delivery YAML/board is the portfolio source of truth.
+**Authoritative technical inventory:** [docs/validation/MAIN-INVENTORY-2026-12-15.md](docs/validation/MAIN-INVENTORY-2026-12-15.md)  
+**Canonical execution tracker:** [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51)  
+**Current main baseline at inventory:** `bf3683aa346667d4b292d2722e0343d509daab84`  
+**Approved execution window:** 2026-12-16 to 2026-12-30 · **Readiness target:** 2027-01-02 · **Incremental budget:** R$ 0.
 
-- **PR #49 and PR #44:** GitHub now reports both CLOSED/MERGED at 21:01 UTC on 15/12. This conflicts with the explicit Issue #51 decision to keep them Draft and not merge without separate approval. No merge or revert was performed in this reconciliation. Audit trail/authorization discrepancy remains open; do not treat the status change as owner acceptance.
-- **PR #56:** Campaign Source Intake integrated into main; hosted Linux/Windows CI PASS. Original campaign workbook has not yet been imported into the actual operational runtime.
-- **PR #54:** remains OPEN/Draft as the superseded integration path; do not merge.
-- **PR #52:** documentation/agentic operating model PR remains OPEN/Draft. The approved operating model and 15-day plan are now recorded in main documentation.
-- **Manus findings:** authorization documentation PASS; partial re-import contract PASS; Windows ACL PARTIAL; HTTP smoke evidence PARTIAL. Windows 10 test report is 175/175 PASS with integration/smoke PASS and ACL verifier TRUE, but tested SHA 0297fe90... is divergent from main snapshot 0dfe646... (3 commits ahead, 39 behind, 54 changed paths), so it is not proof for the integrated tree. Windows 11 NOT_RUN.
-- **Commercial inputs:** preserve already selected products, checked links, campaign artifacts and the running 15-day WhatsApp experiment. Do not reselect or restart. Missing/uncorroborated identity, seller, price, stock, eligibility and commission remain UNKNOWN.
-- **Guardrails:** incremental budget R$ 0; no paid services, cloud, providers, LIVE01, Telegram, publication, DMs, purchases or account/security changes without separate explicit authorization.
+GitHub reconciliation confirms PRs #44, #49, #56, #60, #61, #63, #64, #67, #68 and #69 are CLOSED/MERGED. PR #70 is CLOSED without merge. PR #54 and #52 remain Draft; do not merge them blindly. Older status statements below are retained as historical records and are superseded by the technical inventory wherever they conflict with current GitHub state.
 
-**Next action:** reconcile the unexpected #49/#44 merged states against Issue #51, then continue Workstream A and Product Intelligence using already selected products. Original workbook import remains BLOCKED_RUNTIME_ACCESS until the actual ICS runtime is available. Do not start a separate infrastructure delivery.
+**Current delivery truth**
+- Product catalog, campaign source import, Research/Radar, `commercial-v1`, deterministic opportunity shortlist, profitability scenarios, human content approval and manual campaign export exist on main.
+- PR #68 Product Intelligence is a typed domain foundation, not yet connected to persisted Store records, UI or Radar.
+- PR #69 adds a template/manual Content page; the separate evidence-first `ContentEngine` package is not yet wired into `Studio.generate` or that page.
+- The original workbook has not been confirmed imported into the operator's actual local database; six source links remain unresolved until verified.
+- No live cloud deployment, OpenPost publication, external account activation or verified sales/payout data is claimed.
+- Windows 10 native evidence is from a divergent SHA, not current main; Windows 11 is NOT_RUN. Hosted PR-head checks passed for the merged #64/#67/#68/#69 work, but the current main merge commit has no fresh check-run attached.
 
----
+**Next sequence:** (1) operator-authenticated local workbook import and persistence check; (2) connect the existing PI contracts to the current Store with a versioned adapter while retaining `commercial-v1`; (3) wire the existing evidence-first ContentEngine into the current content workflow; (4) verify approval/export/manual distribution and results reconciliation. No duplicate modules or new parallel scorecards.
+
 # Project Status
 
 ## GATE-HARDENING-001 — checkpoint em 14/12/2026
