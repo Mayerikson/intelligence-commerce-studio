@@ -73,7 +73,12 @@ class CloudHandler(BaseHTTPRequestHandler):
             client_id = os.environ.get("ICS_OIDC_CLIENT_ID", "").strip()
             issuer = os.environ.get("ICS_OIDC_ISSUER", "").strip().rstrip("/")
             redirect_uri = os.environ.get("ICS_OIDC_REDIRECT_URI", "").strip()
-            if not client_id or not issuer or not redirect_uri.startswith("https://"):
+            redirect = urlsplit(redirect_uri)
+            issuer_url = urlsplit(issuer)
+            if (not client_id or issuer_url.scheme != "https" or not issuer_url.netloc
+                    or redirect.scheme != "https" or not redirect.netloc
+                    or redirect.path != "/app" or redirect.query or redirect.fragment
+                    or redirect.username or redirect.password):
                 return self._send(503, {"error": "owner_oidc_client_not_configured"})
             return self._send(200, {"client_id": client_id, "issuer": issuer,
                                     "redirect_uri": redirect_uri})
