@@ -107,10 +107,11 @@ class LocalAccessTests(unittest.TestCase):
         def test_windows_existing_custom_database_must_already_have_exact_acl(self):
             with tempfile.TemporaryDirectory() as folder:
                 custom = Path(folder) / 'custom'
-                custom.mkdir()
+                from affiliate_automation.studio.windows_acl import ensure_private_directory
+                ensure_private_directory(custom, create=True, repair=True)
                 database = custom / 'studio.sqlite3'
-                database.write_bytes(b'not a database')
-                with self.assertRaisesRegex(PermissionError, 'ACL customizada inválida'):
+                database.write_bytes(b'not a database')  # Inherited-only DACL is not a protected file DACL.
+                with self.assertRaisesRegex(PermissionError, 'ACL do SQLite/backup inválida'):
                     open_private_store(database)
                 self.assertEqual(database.read_bytes(), b'not a database')
     
