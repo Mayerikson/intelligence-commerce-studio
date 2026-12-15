@@ -556,12 +556,14 @@ class Studio:
         limitation = text(d["limitation"], 1000)
         body = {k: v for k, v in current.items() if k not in ("id", "version")}
         body.update(
-            product_name=name,
-            category_raw=category,
+            verified_product_name=name,
+            verified_category=category,
             destination_url=destination,
             identity_status="VERIFIED",
             identity_verification=dict(
                 method="human_manual",
+                product_name=name,
+                category=category,
                 destination_url=destination,
                 observed_at=observed_at,
                 fact=fact,
