@@ -14,15 +14,17 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read"}))
 
 
 class FakeStore:
     def __init__(self):
         self.rows = []
+        self.products = []
+        self.offers = []
 
     def list(self, kind):
-        return list(self.rows) if kind == "result" else []
+        return {"result": self.rows, "product": self.products, "offer": self.offers}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
@@ -151,6 +153,45 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('ics:products:write', js)
         self.assertIn('identity_status', js)
         self.assertNotIn("localStorage", js)
+
+    def test_products_and_offers_read_apis_are_owner_scoped(self):
+        self.server.runtime.studio.store.products = [{"id": "P-1", "name": "Produto teste", "status": "candidate"}]
+        self.server.runtime.studio.store.offers = [{"id": "O-1", "product_id": "P-1", "score": {"points": 82.5, "coverage": 1.0, "classification": "prioritaria"}}]
+        status, products = self.request("GET", "/api/products", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(products["items"][0]["id"], "P-1")
+        status, offers = self.request("GET", "/api/offers", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(offers["items"][0]["score"]["points"], 82.5)
+
+    def test_products_read_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:offers:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/products", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_offers_read_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/offers", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_owner_workspace_displays_evidence_based_commercial_ranking(self):
+        from pathlib import Path
+        web = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "web"
+        html = (web / "owner.html").read_text(encoding="utf-8")
+        js = (web / "owner.js").read_text(encoding="utf-8")
+        self.assertIn('id="ranking"', html)
+        self.assertIn('api("/api/offers")', js)
+        self.assertIn('api("/api/products")', js)
+        self.assertIn("score.coverage", js)
+        self.assertIn("ics:offers:read", js)
 
     def test_health_is_public_and_contains_no_application_data(self):
         status, body = self.request("GET", "/health")
