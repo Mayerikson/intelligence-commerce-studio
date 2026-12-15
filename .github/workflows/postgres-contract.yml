@@ -4,7 +4,9 @@ on:
     branches: [main]
     paths:
       - "src/affiliate_automation/studio/postgres_store.py"
+      - "src/affiliate_automation/llm/postgres_persistence.py"
       - "tests/python/test_postgres_store.py"
+      - "tests/python/test_postgres_ledger.py"
       - "pyproject.toml"
       - ".github/workflows/postgres-contract.yml"
   workflow_dispatch:
