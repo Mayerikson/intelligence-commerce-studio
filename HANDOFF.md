@@ -1,4 +1,15 @@
 
+## Owner commercial opportunity ranking — 15/12/2026
+
+Stacked follow-up PR #62, based on the owner workspace branch for PR #61:
+- Added owner-only `GET /api/products` and `GET /api/offers` endpoints with dedicated `ics:products:read` and `ics:offers:read` scopes, OIDC verification and configured owner-subject enforcement.
+- Added a browser ranking table that joins offers to product names, sorts by the existing versioned commercial score and displays score, evidence coverage and classification.
+- Missing score/coverage remain explicitly unavailable; no inferred score, sales forecast or revenue guarantee is shown.
+- Ranking is read-only. Candidate verification, approval and publishing boundaries remain unchanged.
+- Added API scope/owner and UI contract tests.
+PR #62 is stacked on PR #61 and requires PR #61 to merge first. Hosted CI must validate the latest head before integration. No cloud deployment, live data migration, paid infrastructure or publishing is performed.
+
+
 ## Evidence-gated cloud product verification — 15/12/2026
 
 Extended PR #60 with owner-scoped cloud routes for the already implemented domain workflow:
