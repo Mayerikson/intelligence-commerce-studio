@@ -95,3 +95,10 @@ Tests added for HTTP authentication boundary, public health isolation, read-only
 Hardened the read-only cloud state endpoint with an explicit single-owner subject allowlist (`ICS_CLOUD_OWNER_SUBJECT`). A valid OIDC token and `ics:read` scope are no longer sufficient by themselves: the token subject must match the configured owner. Server startup fails if this owner binding is absent. Added an HTTP test proving a different authenticated subject receives 403. This is intentionally single-owner mode; it is not multi-tenant isolation. Do not onboard additional users or partners until tenant-scoped persistence and authorization are designed and tested.
 
 No write endpoint was added. Existing mutations remain 405. No provider configuration, public ingress, deployment, data migration or paid service activation. Latest CI for the current head remains unverified.
+
+
+## First scoped commercial write endpoint (15/12/2026)
+
+Added `POST /api/products` as the first write operation in the cloud API. It requires a valid OIDC bearer token, the dedicated `ics:products:write` scope, and an exact match to `ICS_CLOUD_OWNER_SUBJECT`. It accepts only `application/json`, limits request bodies to 32 KiB, requires a JSON object, and delegates domain validation to `Studio.product`. Responses are no-store and generic errors avoid leaking internal details. Other mutation paths remain unavailable.
+
+Added HTTP tests for content-type enforcement, successful owner-scoped product creation, rejection of a different authenticated subject, and continued blocking of unimplemented mutations. This remains single-owner and is not tenant-safe for multiple users. No production identity provider configured, no deployment, no ingress, no database migration, no paid resources. CI for latest branch head still requires hosted verification.
