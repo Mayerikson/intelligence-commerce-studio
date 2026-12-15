@@ -1,3 +1,15 @@
+## Campaign Source Intake 001 — checkpoint de integração em 15/12/2026
+
+A PR [#56](https://github.com/Mayerikson/intelligence-commerce-studio/pull/56) foi integrada à `main` por Squash Merge no commit [`4908378`](https://github.com/Mayerikson/intelligence-commerce-studio/commit/4908378a347f7778622c69b9c5209f5821277274), após quatro jobs de CI hospedada passarem em Ubuntu e Windows (Market Intelligence Pilot e homologação completa). A branch de integração estava 0 commits atrás da main e 2 à frente. Foram integrados cinco arquivos: parser do workbook, integração no serviço/UI, auditoria e testes.
+
+O fluxo preserva seis registros de origem e 17 linhas de agenda; verificação de identidade exige evidência direta e criação de produto candidato é uma ação separada. Candidatos permanecem não aprovados e nenhuma oferta é criada automaticamente. O workbook original ainda NÃO foi importado no banco operacional. Sem API de marketplace, scraping, publicação, gasto, deploy ou ativação de provedor.
+
+A PR #54 permanece aberta e Draft, sem merge; #56 é a rota validada de integração para o mesmo conteúdo. Esta integração técnica não equivale ao aceite comercial/operacional da campanha.
+
+**Gate seguinte:** antes de iniciar infraestrutura híbrida, cloud, execução agêntica ou novos custos, reconciliar a entrega ativa no `portfolio/active-delivery.yml` do AVP. No snapshot consultado, permanece ativa `ICS-OR-001-HOMOLOGATION`, com verificações de auditoria, validação nativa Windows e aceite pendentes. Não iniciar nova entrega nem alterar prioridades sem decisão explícita do Founder. Manter cloud, provedores externos, LIVE01, Telegram, publicação e gastos desativados.
+
+---
+
 # Roadmap do Intelligence Commerce Studio
 
 ## Fechamento Research & Evidence 001 — offline PASS / PR #40 IN REVIEW
