@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import http.client
+import json
 import os
 import platform
 import socket
@@ -30,6 +31,17 @@ def _source_commit() -> str:
         return "UNAVAILABLE"
 
 
+def _pull_request_head() -> str:
+    event_path = os.environ.get("GITHUB_EVENT_PATH")
+    if event_path:
+        try:
+            event = json.loads(Path(event_path).read_text(encoding="utf-8"))
+            return event.get("pull_request", {}).get("head", {}).get("sha") or "NOT_A_PULL_REQUEST"
+        except (OSError, ValueError, TypeError):
+            return "UNAVAILABLE"
+    return "NOT_AVAILABLE"
+
+
 def _free_loopback_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
@@ -50,12 +62,14 @@ def _request(port: int, path: str) -> tuple[int, str]:
 def main() -> int:
     port = _free_loopback_port()
     with tempfile.TemporaryDirectory(prefix="ics-streamlit-smoke-") as folder:
-        database = Path(folder) / "ICS-Studio" / "smoke.sqlite3"
+        database = Path(folder) / "ICS-Studio" / "studio.sqlite3"
         env = os.environ.copy()
         for key in tuple(env):
             if key.startswith("ICS_"):
                 env.pop(key, None)
-        env["ICS_STUDIO_DB"] = str(database)
+        # The temporary LOCALAPPDATA makes the app's normal default path canonical
+        # for this isolated run; no operational profile or database is touched.
+        env["LOCALAPPDATA"] = folder
         env["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")
         command = [
             sys.executable, "-m", "streamlit", "run", str(ROOT / "streamlit_app.py"),
@@ -112,7 +126,8 @@ def main() -> int:
         lines = [
             "Opportunity Radar local Streamlit HTTP smoke",
             f"result={'PASS' if passed else 'FAIL'}",
-            f"source_commit={_source_commit()}",
+            f"tested_merge_commit={_source_commit()}",
+            f"pull_request_head_commit={_pull_request_head()}",
             f"started_utc={started}",
             f"python={platform.python_version()}",
             f"platform={platform.platform()}",
