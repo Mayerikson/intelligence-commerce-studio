@@ -1,3 +1,7 @@
+## Commission reconciliation API — 15/12/2026
+
+Added `POST /api/reconciliation` with OIDC + owner subject + `ics:reconciliation:write`. Requires an existing imported result row, external settlement reference, status, integer BRL cents, timestamp and evidence URL. Idempotent by deterministic settlement key; conflicting reuse is rejected. Dashboard aggregates settlement observations separately by status and labels them operator-evidence-only, not independently verified. Hosted CI for the current PR head is not yet available.
+
 ## Audit history pagination — 15/12/2026
 
 Added cursor pagination to SQLite and PostgreSQL Store event queries and `GET /api/audit?limit=50&before_seq=...`. Page size is bounded to 1–100; ordering uses descending event sequence and exclusive cursor semantics. Responses include `has_more` and `next_before_seq`. Tests cover page boundaries, final page, invalid limits and PostgreSQL adapter query contract. Hosted CI for the latest head must pass before merge.
