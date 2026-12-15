@@ -4,6 +4,7 @@
   let config = null;
   let accessToken = null;
   let tokenExpiresAt = 0;
+  let selectedSource = null;
   const scopes = ["ics:campaigns:read"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
@@ -27,11 +28,44 @@
     if(!data.product_sources.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Nenhuma fonte importada ainda.";tr.append(td);body.append(tr);return;}
     for(const item of data.product_sources){
       const tr=document.createElement("tr");
-      const values=[item.source_record_id||item.id||"—",item.marketplace||"—",item.product_name||"Identidade não confirmada",item.identity_status||"UNKNOWN",item.source_url||item.destination_url||"Planilha original"];
+      const sourceId=item.id||item.source_record_id||"";
+      const values=[sourceId||"—",item.marketplace||"—",item.verified_product_name||item.product_name||item.title||"Identidade não confirmada",item.identity_status||"UNRESOLVED",item.source_url||item.destination_url||item.affiliate_url||"Planilha original"];
       values.forEach((value,index)=>{const td=document.createElement("td");td.textContent=String(value);if(index===3){const tag=document.createElement("span");tag.className="tag"+(value==="VERIFIED"?" verified":"");tag.textContent=value;td.replaceChildren(tag);}tr.append(td);});
-      body.append(tr);
+      const action=document.createElement("td");
+      if(sourceId && item.identity_status!=="VERIFIED"){
+        const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Conferir anúncio";
+        button.addEventListener("click",()=>openVerification(item));action.append(button);
+      }else if(item.identity_status==="VERIFIED"){action.textContent="Identidade conferida";}
+      else{action.textContent="ID indisponível";}
+      tr.append(action);body.append(tr);
     }
   };
+  const openVerification = (item) => {
+    selectedSource=item;
+    $("selected-source").textContent="Registro: "+(item.id||item.source_record_id)+" · "+(item.marketplace||"Marketplace não identificado");
+    const form=$("verify-form");
+    form.elements.product_name.value=item.verified_product_name||item.product_name||item.title||"";
+    form.elements.destination_url.value=item.destination_url||item.source_url||"";
+    form.elements.observed_at.value=new Date().toISOString().replace(/\\.\\d{3}Z$/,"Z");
+    form.elements.fact.value="";
+    form.elements.limitation.value="";
+    $("source-dialog").showModal();
+  };
+  $("close-dialog").addEventListener("click",()=>$("source-dialog").close());
+  $("verify-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    if(!selectedSource)return;
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    button.disabled=true;
+    try{
+      const payload=Object.fromEntries(new FormData(form).entries());
+      payload.version=selectedSource.version;
+      const sourceId=selectedSource.id||selectedSource.source_record_id;
+      const response=await fetch("/api/campaign-sources/"+encodeURIComponent(sourceId)+"/verify",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+      if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(response.status===409?"O registro foi alterado. Atualize a lista antes de tentar novamente.":result.error||"Não foi possível registrar a verificação ("+response.status+").");}
+      $("source-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
   const login = async () => {
     const discovery=await fetch(config.issuer.replace(/\\/$/,"")+"/.well-known/openid-configuration",{cache:"no-store"});
     if(!discovery.ok) throw new Error("Não foi possível obter a configuração do provedor de identidade.");
