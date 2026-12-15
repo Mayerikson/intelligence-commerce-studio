@@ -38,9 +38,9 @@
 
 ## Phase 1 implementation checkpoint
 
-A first PostgreSQL `PostgresStore` adapter now exists at `src/affiliate_automation/studio/postgres_store.py`. It implements versioned additive migrations, append-only revisions/events, optimistic version checks, per-record advisory locks, atomic quota reservations and transaction contexts. Contract tests and a disposable PostgreSQL 16 CI workflow have been added. The optional driver is `.[postgres]`.
+A first PostgreSQL `PostgresStore` adapter now exists at `src/affiliate_automation/studio/postgres_store.py`. It implements versioned additive migrations, append-only revisions/events, optimistic version checks, per-record advisory locks, atomic quota reservations and transaction contexts. Contract tests and a disposable PostgreSQL 16 CI workflow have been added. The optional driver is `.[postgres]`. A companion `llm/postgres_persistence.py` implements PostgreSQL reservations, quota locking, idempotency, lease recovery, cache integrity/eviction and ledger history. Both adapters have disposable-service contract tests in CI.
 
-**Limitations:** the current Streamlit/HTTP application still instantiates SQLite; `studio/providers.py` still creates the LLM ledger from `store.path`; the LLM ledger itself remains SQLite-specific. Therefore this is a persistence prototype only, not production cloud persistence. The new hosted CI job must pass before adapter correctness is claimed. Backup/restore is intentionally delegated to managed PostgreSQL snapshots and is not yet implemented/tested.
+**Limitations:** the current Streamlit/HTTP application still instantiates SQLite; `studio/providers.py` still creates the LLM ledger from `store.path`; the LLM ledger has a PostgreSQL adapter prototype, but runtime provider wiring still constructs the SQLite ledger. Therefore this is a persistence prototype only, not production cloud persistence. The new hosted CI job must pass before adapter correctness is claimed. Backup/restore is intentionally delegated to managed PostgreSQL snapshots and is not yet implemented/tested.
 
 ## Phase 1 implementation order
 
