@@ -113,6 +113,31 @@ class CloudServerTests(unittest.TestCase):
         body = response.read()
         return response.status, json.loads(body) if body else {}
 
+    def test_owner_workspace_is_served_with_restrictive_content_security_policy(self):
+        self.connection.request("GET", "/app")
+        response = self.connection.getresponse()
+        body = response.read().decode("utf-8")
+        self.assertEqual(response.status, 200)
+        self.assertIn('lang="pt-BR"', body)
+        self.assertEqual(response.getheader("X-Content-Type-Options"), "nosniff")
+        self.assertIn("script-src 'self'", response.getheader("Content-Security-Policy"))
+
+    def test_owner_workspace_asset_is_allowlisted(self):
+        self.connection.request("GET", "/assets/owner.js")
+        response = self.connection.getresponse()
+        body = response.read().decode("utf-8")
+        self.assertEqual(response.status, 200)
+        self.assertIn("code_verifier", body)
+        self.assertIn("sessionStorage", body)
+        self.assertNotIn("localStorage", body)
+
+    def test_owner_oidc_configuration_fails_closed_when_missing(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"ICS_OIDC_CLIENT_ID": "", "ICS_OIDC_ISSUER": "", "ICS_OIDC_REDIRECT_URI": ""}):
+            status, body = self.request("GET", "/app-config")
+        self.assertEqual(status, 503)
+        self.assertEqual(body["error"], "owner_oidc_client_not_configured")
+
     def test_health_is_public_and_contains_no_application_data(self):
         status, body = self.request("GET", "/health")
         self.assertEqual(status, 200)
