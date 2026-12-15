@@ -142,3 +142,8 @@ Added `GET /api/audit`, requiring OIDC, configured owner subject and dedicated `
 ## Cursor-paginated audit history (15/12/2026)
 
 Extended both SQLite and PostgreSQL Store adapters with `events(limit=50, before_seq=None)`, validating page sizes (1–100) and positive sequence cursors. The cloud `GET /api/audit` endpoint now accepts `limit` and `before_seq`, returns `has_more` and `next_before_seq`, and rejects unknown or malformed pagination parameters. Ordering is descending by immutable event sequence and subsequent pages use strict `seq < cursor` to avoid overlap. Added cloud HTTP tests for multiple pages, final-page behavior and invalid limits, plus PostgreSQL Store contract coverage. This removes the former hard 100-event API ceiling while retaining bounded responses.
+
+
+## Commission reconciliation records (15/12/2026)
+
+Added `POST /api/reconciliation`, protected by OIDC, configured owner subject and dedicated `ics:reconciliation:write` scope. A reconciliation observation must reference an existing imported marketplace result row and include marketplace/report/row identifiers, external settlement reference, status (`PENDING`, `APPROVED`, `PAID`, `CANCELLED`, `REVERSED`), integer BRL cents, observation timestamp and evidence URL. Settlement references are deterministic and idempotent; conflicting reuse is rejected. Records are append-only Store entities. Dashboard now reports operator-evidence settlement totals by status separately from marketplace-reported commissions, and explicitly marks them as not independently verified. This records operator-supplied evidence; it does not automatically verify marketplace payouts or infer state transitions.
