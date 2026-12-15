@@ -1,0 +1,20 @@
+Opportunity Radar local Streamlit HTTP smoke
+result=PASS
+tested_merge_commit=0297fe90d6db7682b9e4837a34c5231662b10c4f
+pull_request_head_commit=NOT_AVAILABLE
+started_utc=2026-12-15T17:42:01+00:00
+python=3.12.15
+platform=Windows-10-10.0.19045-SP0
+operator_token=ABSENT
+bind=127.0.0.1
+command=C:\ICS-AFFILIATE-001-RECOVERY\ics-reconciled\.venv\Scripts\python.exe -m streamlit run C:\ICS-AFFILIATE-001-RECOVERY\ics-reconciled\streamlit_app.py --server.address 127.0.0.1 --server.port 55737 --server.headless true --browser.gatherUsageStats false
+health_endpoint=GET /_stcore/health
+health_http_status=200
+health_response='ok'
+app_endpoint=GET /
+app_http_status=200
+app_response_prefix='<!--\n Copyright (c) Streamlit Inc. (2018-2022) Snowflake Inc. (2022-2026)\n\n Lice'
+database_created_without_token=no
+server_error=none
+external_provider_calls=NOT_ENABLED_BY_UNAUTHENTICATED_APP_GATE
+harness_exit_code=0
