@@ -75,6 +75,15 @@ class OpportunitySelectionTests(unittest.TestCase):
         self.assertEqual(result["ranked"], [])
         self.assertTrue(any("PRODUCT_REJECTED" in x["blockers"] for x in result["excluded"]))
 
+    def test_zero_price_and_zero_commission_are_not_shortlistable(self):
+        free = row("P-FREE", price=0)
+        no_commission = row("P-NO-COMMISSION", commission=0)
+        result = select_opportunities([free, no_commission], as_of=AS_OF,
+                                      freshness_window_days=30)
+        reasons = {item["product_id"]: item["blockers"] for item in result["excluded"]}
+        self.assertIn("PRICE_NOT_POSITIVE", reasons["P-FREE"])
+        self.assertIn("COMMISSION_NOT_POSITIVE", reasons["P-NO-COMMISSION"])
+
     def test_limit_and_policy_inputs_are_validated(self):
         with self.assertRaises(ValueError):
             select_opportunities([], as_of=datetime(2026, 12, 15),
