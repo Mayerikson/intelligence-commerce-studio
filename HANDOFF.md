@@ -1,3 +1,7 @@
+## Reported performance dashboard API — 15/12/2026
+
+Added `GET /api/dashboard` with OIDC + owner subject + `ics:dashboard:read`. Aggregates imported result rows by marketplace and overall totals for clicks, attributed/approved/cancelled orders and pending/approved/paid commissions in BRL cents. Response explicitly flags `reported_only` and `independently_verified: false`. Added tests for totals, grouping and missing-scope rejection. This is an API data contract; the visual dashboard UI is still pending. No deploy or paid resources.
+
 ## Affiliate results import API — 15/12/2026
 
 Added `POST /api/results` with `ics:results:import`, OIDC and owner-subject authorization. Delegates to `Studio.results`; domain service validates marketplace/report/row IDs, numeric metrics, source URL and evidence for non-UNKNOWN origin, then imports atomically with conflict detection and history preservation. API explicitly reports `attribution: reported_only` and does not claim independent sales verification. HTTP tests cover scope isolation and successful import.
