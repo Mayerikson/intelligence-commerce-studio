@@ -176,6 +176,34 @@ class Studio:
         # Editing an offer always invalidates link/content approval, never historical revisions.
         return self.store.put('offer',key,body,d.get('version',0))
 
+    def profitability(self, d):
+        """Persist a versioned owner scenario against an existing offer revision."""
+        from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+        from .profitability import calculate_affiliate_contribution
+        offer = self.store.get("offer", ident(d["offer_id"]))
+        if type(d.get("offer_version")) is not int or d["offer_version"] != offer["version"]:
+            raise ValueError("Oferta mudou; atualize antes de calcular.")
+        if offer.get("price") is None or offer.get("commission_percent") is None:
+            raise ValueError("Oferta sem preço ou comissão informados; não estime valores ausentes.")
+        try:
+            sale_price_cents = int((Decimal(str(offer["price"])) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+            commission_bps = int((Decimal(str(offer["commission_percent"])) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        except (InvalidOperation, TypeError, ValueError):
+            raise ValueError("Preço ou comissão da oferta inválidos.") from None
+        estimate = calculate_affiliate_contribution({
+            "sale_price_cents": sale_price_cents,
+            "commission_rate_bps": commission_bps,
+            "production_cost_cents": d.get("production_cost_cents"),
+            "promotion_cost_cents": d.get("promotion_cost_cents"),
+            "other_operating_cost_cents": d.get("other_operating_cost_cents"),
+        })
+        key = "PA-" + uuid4().hex[:16]
+        body = dict(offer_id=offer["id"], product_id=offer["product_id"],
+                    offer_version=offer["version"], owner_cost_inputs_cents={
+                        field: estimate["costs_cents"][field] for field in estimate["costs_cents"]
+                    }, estimate=estimate)
+        return self.store.put("profitability_analysis", key, body)
+
     def link(self,d):
         offer=self.store.get('offer',ident(d['offer_id']))
         if d.get('version')!=offer['version']:
