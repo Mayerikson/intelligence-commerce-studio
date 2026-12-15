@@ -1,3 +1,18 @@
+## ICS-AFFILIATE-001 — execution checkpoint 2026-12-15
+
+**Status:** PREPARATION IN PROGRESS; approved delivery window 2026-12-16 to 2026-12-30; operational readiness target 2027-01-02. Canonical issue: [#51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51).
+
+- PR #49 remains OPEN / Draft at current branch head `01f02c3c1c190d408a7294b155374f2f427fb2f7`; compare with main `7aeec86739f9a4b65798fe91f2ae217128f2334f`: 57 ahead, 0 behind.
+- PR #53 Excel intake was merged into the PR #49 feature branch, not main. Both offline workflows passed on current head: [49635981943](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49635981943) and [49635982115](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49635982115).
+- PR #44 remains independent and unchanged at `336fe2636bc3d5404c9a94abb45923f8083af5c6`.
+- Four authorized Manus remediation areas are present. Native Windows 10 evidence is for earlier snapshot `0297fe90...`; current head has hosted Windows CI only. Windows 11 remains NOT_RUN.
+- Six source affiliate records were recovered from the original campaign artifacts, but names are blank, category is provisional (“Beleza (confirmar)”), and price/commission/seller are blank. Short links remain unresolved. The simplified schedule and 17-day campaign workbook differ; both are preserved. No real product has been imported or approved.
+- Next: implement a non-destructive intake for unresolved selected links with source provenance; block catalog promotion until destination identity is verified.
+
+No merge, PR #44 modification, spending, live providers, cloud deployment, publication, DMs, purchases or account changes. Incremental cash budget remains R$ 0. Continue the existing WhatsApp experiment without restart.
+
+---
+
 ## Owner-approved autonomous operating principle — 2026-12-15
 
 ICS is an agent-operated affiliate-commerce business, not a manual operator console. The owner builds/evolves the software, sets objectives and global policies, reviews outcomes and handles exceptional/high-impact approvals. Agents own routine research, product evaluation, calculations, content preparation, campaign coordination, performance analysis, reporting and permitted optimization. Do not route routine analysis or ordinary in-policy decisions back to the owner.
