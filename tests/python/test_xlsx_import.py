@@ -113,6 +113,15 @@ if __name__ == '__main__':
 
 
 class CampaignSourceIntakeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(Path(self.tmp.name) / "campaign-identity.sqlite3")
+        self.studio = Studio(self.store)
+
+    def tearDown(self):
+        self.store.db.close()
+        self.tmp.cleanup()
+
     def campaign_workbook(self):
         from openpyxl import Workbook
         from affiliate_automation.studio.campaign_import import PRODUCT_HEADERS, SCHEDULE_HEADERS, SHEET_NAMES
