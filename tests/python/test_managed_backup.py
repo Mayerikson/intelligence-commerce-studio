@@ -43,6 +43,14 @@ class ManagedBackupTests(unittest.TestCase):
             verify_managed_backup(provider, retention_days=0)
         self.assertEqual(provider.calls, [])
 
+    def test_boolean_retention_receipt_fails_closed(self):
+        provider = FakeBackup()
+        provider.create_snapshot = lambda *, retention_days: {
+            "snapshot_id": "snap-001", "status": "created", "retention_days": True,
+        }
+        with self.assertRaisesRegex(BackupVerificationError, "managed_snapshot_not_confirmed"):
+            verify_managed_backup(provider, retention_days=1)
+
     def test_unconfirmed_snapshot_fails_closed(self):
         provider = FakeBackup()
         provider.create_snapshot = lambda *, retention_days: {
