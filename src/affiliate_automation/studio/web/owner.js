@@ -35,7 +35,10 @@
       if(sourceId && item.identity_status!=="VERIFIED"){
         const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Conferir anúncio";
         button.addEventListener("click",()=>openVerification(item));action.append(button);
-      }else if(item.identity_status==="VERIFIED"){action.textContent="Identidade conferida";}
+      }else if(item.identity_status==="VERIFIED" && !item.catalog_candidate_created){
+        const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Criar candidato";
+        button.addEventListener("click",()=>openCandidate(item));action.append(button);
+      }else if(item.catalog_candidate_created){action.textContent="Candidato criado · não aprovado";}
       else{action.textContent="ID indisponível";}
       tr.append(action);body.append(tr);
     }
@@ -51,6 +54,27 @@
     form.elements.limitation.value="";
     $("source-dialog").showModal();
   };
+  const openCandidate = (item) => {
+    selectedSource=item;
+    $("candidate-source").textContent="Produto verificado: "+(item.verified_product_name||item.product_name||item.id);
+    $("candidate-form").elements.audience.value="";
+    $("candidate-dialog").showModal();
+  };
+  $("close-candidate").addEventListener("click",()=>$("candidate-dialog").close());
+  $("candidate-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    if(!selectedSource)return;
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    button.disabled=true;
+    try{
+      const payload=Object.fromEntries(new FormData(form).entries());
+      payload.version=selectedSource.version;
+      const sourceId=selectedSource.id||selectedSource.source_record_id;
+      const response=await fetch("/api/campaign-sources/"+encodeURIComponent(sourceId)+"/candidate",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+      if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(response.status===409?"O registro foi alterado. Atualize a lista antes de tentar novamente.":result.error||"Não foi possível criar o candidato ("+response.status+").");}
+      $("candidate-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
   $("close-dialog").addEventListener("click",()=>$("source-dialog").close());
   $("verify-form").addEventListener("submit",async(event)=>{
     event.preventDefault();
