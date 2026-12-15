@@ -21,10 +21,11 @@ from .opportunity_selection import select_opportunities
 from .radar_alerts import acknowledge_alert, sync_review_alerts
 from .scoring import WEIGHTS
 from .service import CATEGORIES, CHANNELS, Studio
+from .content_ui import render_content
 from .store import Store
 
 PAGE_NAMES = (
-    'Visão Geral', 'Opportunity Radar', 'Produtos', 'Ofertas',
+    'Visão Geral', 'Opportunity Radar', 'Produtos', 'Ofertas', 'Conteúdo',
     'Pesquisa', 'Alertas', 'Histórico', 'Configurações',
 )
 _LOGIN_RESULT_KEY = '_ics_login_result'
@@ -850,6 +851,8 @@ def main() -> None:
             _products(studio, state)
         elif page == 'Ofertas':
             _offers(studio, state)
+        elif page == 'Conteúdo':
+            render_content(studio)
         elif page == 'Pesquisa':
             _research(studio, state)
         elif page == 'Alertas':
