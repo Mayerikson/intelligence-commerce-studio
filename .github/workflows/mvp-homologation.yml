@@ -30,3 +30,6 @@ jobs:
       - name: Research discovery review promotion restart and restore
         if: ${{ always() }}
         run: python -I -B -X dev -W always tools/verify_research_integration.py
+      - name: Streamlit loopback smoke without operator token
+        if: ${{ always() }}
+        run: python -I -B -X dev -W always tools/verify_streamlit_smoke.py
