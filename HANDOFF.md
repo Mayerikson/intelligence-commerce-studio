@@ -1,3 +1,13 @@
+## Cloud owner authorization gate — 15/12/2026
+
+`cloud_server.py` now requires `ICS_CLOUD_OWNER_SUBJECT` at startup and compares it with the verified OIDC `sub` for `/api/state`. Access requires both `ics:read` and the exact configured owner subject. A different authenticated subject gets 403. Added HTTP regression test. This is single-owner access control only, not multi-tenant isolation. Do not grant partner/customer access until tenant-scoped data partitioning and authorization exist.
+
+Write methods remain blocked (405). Current head `f57778e45864fbfe196c3e79d537ac0e1fa6aa37`; CI not yet confirmed. No cloud provider, public ingress, deployment, data migration or paid resources configured.
+
+Next: validate hosted CI, then design tenant-scoped data ownership/audit model before write endpoints. Backup/restore remains a separate production gate.
+
+---
+
 ## OIDC-protected cloud API foundation — 15/12/2026
 
 Implemented on PR #57:
