@@ -137,6 +137,7 @@ class PostgresLedger:
                         raise LLMError("operation_conflict")
                     return dict(status=old["state"], id=old["id"])
                 if key:
+                    self._lock(c, "cache-key:" + key)
                     cached = self._cached(c, key)
                     if cached is not None:
                         return dict(status="CACHE", result=cached)
