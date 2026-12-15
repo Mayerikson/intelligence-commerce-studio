@@ -109,11 +109,37 @@ class Studio:
             for row in rows:
                 if not isinstance(row,dict):
                     raise ValueError('Cada candidato deve ser objeto')
+                name = text(row['name'])
+                category = text(row['category'])
+                historical_segment = row.get('historical_segment')
+                if category not in CATEGORIES or historical_segment not in (None,'A','B','C','A/B','B/C'):
+                    raise ValueError('Categoria ou segmento histórico inválido')
+
+                # Missing optional fields mean "not supplied": preserve their persisted
+                # values on re-import. Explicit empty/null values remain meaningful and
+                # are compared, so callers cannot silently clear historical data.
+                supplied_optional = {}
+                if 'audience' in row:
+                    supplied_optional['audience'] = text(row['audience'])
+                if 'legacy_status' in row:
+                    supplied_optional['legacy_status'] = row['legacy_status']
+                if 'evidence' in row:
+                    supplied_optional['evidence'] = evidence(row['evidence'])
+                if 'image' in row:
+                    supplied_optional['image'] = https(row['image']) if row['image'] else None
+
                 if row.get('id'):
                     history=self.store.history('product',row['id'])
                     if history:
                         old=self.store.get('product',row['id'])
-                        if any(row.get(k)!=old.get(k) for k in ('name','category','historical_segment')):
+                        required = {
+                            'name': name,
+                            'category': category,
+                            'historical_segment': historical_segment,
+                        }
+                        if any(value != old.get(key) for key, value in required.items()):
+                            raise ValueError('Importação diverge do histórico; reconcilie explicitamente')
+                        if any(value != old.get(key) for key, value in supplied_optional.items()):
                             raise ValueError('Importação diverge do histórico; reconcilie explicitamente')
                         saved.append(old)
                         continue

@@ -1,0 +1,33 @@
+Opportunity Radar local Streamlit HTTP smoke — consolidated GitHub Actions evidence
+result=PASS on Linux and Windows
+pull_request_head_commit=4550e8c4884fec23436a3a305d03f36dfe8677d1
+tested_merge_commit=c65c322cdaeaeea5f158f02b368405a2b1f4c9b6
+operator_token=ABSENT
+bind=127.0.0.1
+health_endpoint=GET /_stcore/health
+app_endpoint=GET /
+database_created_without_token=no
+external_provider_calls=NOT_ENABLED_BY_UNAUTHENTICATED_APP_GATE
+harness_exit_code=0
+
+Linux CI
+workflow_run=49570361996
+started_utc=2026-12-15T15:02:11Z
+python=3.12.16
+platform=Linux-7.0.0-1020-azure-x86_64-with-glibc2.43
+health_http_status=200
+health_response=ok
+app_http_status=200
+server_error=none
+
+Windows CI
+workflow_run=49570361996
+started_utc=2026-12-15T15:03:11Z
+python=3.12.10
+platform=Windows-2025Server-10.0.26100-SP0
+health_http_status=200
+health_response=ok
+app_http_status=200
+server_error=none
+
+Note: CI loopback smoke on Windows Server 2025 does not replace native Windows 10/11 workstation validation.

@@ -9,6 +9,9 @@ description = "Núcleo modular e auditável de automação interna de afiliados"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+app = ["streamlit>=1.50,<2", "openpyxl>=3.1,<4"]
+
 [project.scripts]
 affiliate-automation = "affiliate_automation.cli:main"
 

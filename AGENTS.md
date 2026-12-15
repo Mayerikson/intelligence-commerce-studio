@@ -10,9 +10,9 @@ Before starting any work, read:
 
 ## Current portfolio constraint
 
-Portfolio WIP limit is one principal delivery. The current delivery is ICS-OR-001-HOMOLOGATION. Keep work within the explicitly authorized Opportunity Radar homologation scope.
+Portfolio WIP limit is one principal delivery. The current delivery is ICS-AFFILIATE-001, approved by the owner on 2026-12-15 and tracked in ICS issue #51. The Opportunity Radar homologation remains a technical dependency within this delivery, not a separate principal WIP item. Keep work within the approved 15-day delivery scope and the recorded acceptance criteria.
 
-The owner authorized four Manus audit corrections in PR #49 and approved the exact ACL policy. Verify the latest remote PR #49 head and audit evidence before claiming the corrections are complete. Keep PR #49 Draft and do not merge. Keep PR #44 open, Draft and unchanged; it is an independent workstream.
+The owner authorized four Manus audit corrections in PR #49 and approved the exact ACL policy. Verify the latest remote PR #49 head and audit evidence before claiming the corrections are complete. Keep PR #49 Draft and do not merge without separate owner approval. Keep PR #44 open, Draft and unchanged; it is an independent workstream. The owner-reported product selection and 15-day WhatsApp experiment are existing commercial work: preserve them, do not restart selection or interrupt the experiment, and do not claim results without evidence.
 
 No real external providers, LIVE01, Telegram, cloud deployment, paid services, spending or publication are authorized by this instruction.
 

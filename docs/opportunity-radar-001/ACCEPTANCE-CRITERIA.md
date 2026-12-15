@@ -1,6 +1,6 @@
 # Acceptance Criteria — Opportunity Radar 001
 
-14/12/2026. Critérios de arquitetura e de implementação futura são distintos. **Nenhuma capacidade nova de software foi implementada/testada nesta Fase 0.** Baselines consultadas: main ad230e6 (142 testes); #44 head 336fe26 (161 reportados e CI verificada). Revisão independente da #44 não foi registrada na consulta; seu estado permanece Draft. [ADR](../architecture-decisions/ADR-008-opportunity-radar-launch-architecture.md).
+Snapshot documental de 14/12/2026. Critérios de arquitetura e de implementação futura são distintos. **Nenhuma capacidade nova de software havia sido implementada/testada nesta Fase 0.** Baselines consultadas: main ad230e6 (142 testes); #44 head 336fe26 (161 reportados e CI verificada). Revisão independente da #44 não foi registrada na consulta; seu estado permanece Draft. [ADR](../architecture-decisions/ADR-008-opportunity-radar-launch-architecture.md).
 
 ## A. Aceite documental da Fase 0
 
@@ -15,9 +15,11 @@
 | D07 | plano 3×6 h, limites e incrementos | 18 h somam exatamente; estimativas de PG/cloud/live separadas, sem garantia de acesso em três dias |
 | D08 | preservação comprovável | diff só documental, hashes de código protegido/heads/status de outros worktrees comparáveis; nenhum banco/credencial tocado |
 | D09 | sem ativação/implementação | não há novos .py, SQL executado, requirements de app, workflow cron, chamadas comerciais, deploy ou Telegram |
-| D10 | decisão do proprietário | **PENDING**. Preparar os documentos não autoriza sua implementação; seguir somente após aprovação expressa |
+| D10 | decisão do proprietário | **APPROVED em 15/12/2026** somente para o recorte local/offline; gates cloud e LIVE01 permanecem sem autorização |
 
-## B. Testes futuros técnicos/funcionais (TODOS NOT_RUN para o Radar)
+## B. Critérios técnicos/funcionais definidos na Fase 0
+
+A implementação local/offline foi autorizada em 15/12/2026. Seus resultados e limites verificados estão no [relatório de validação local/offline](LOCAL-OFFLINE-VALIDATION.md). Critérios que dependem de cloud, PostgreSQL, fontes comerciais reais, Telegram ou workers permanecem NOT_RUN.
 
 | ID | Critério | Verificação reproduzível requerida |
 |---|---|---|
@@ -75,4 +77,4 @@ Entrada manual com dados reais é modo manual útil, mas não prova conector liv
 
 Para cada critério futuro: estado PASS/PARTIAL/FAIL/NOT_RUN, teste/comando, resultado/exit code, SHA do código, hash do artefato, ambiente e limitações. Separar: documentação; teste local; CI Linux/Windows; Windows 10 nativo; cloud real; LIVE01; Telegram. Aprovação documental pelo proprietário não é revisão independente do código, nem aceite automático dos marcos seguintes.
 
-Os estados desta Fase 0 não autorizam source grants, cron, contas, secrets, publicação ou migração. Aguardar aprovação expressa para a implementação.
+A aprovação expressa de 15/12/2026 autoriza somente a implementação e validação local/offline do Opportunity Radar. Ela não autoriza source grants, cron, contas, secrets, publicação ou migração; esses gates exigem aprovações específicas e posteriores.

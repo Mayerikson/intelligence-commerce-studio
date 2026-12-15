@@ -1,14 +1,14 @@
 name: MVP complete offline homologation
 on:
   pull_request:
-    branches: [main, feat/persistent-cache-budget-001, docs/research-evidence-001-plan]
+    branches: [main, feat/persistent-cache-budget-001, docs/research-evidence-001-plan, feat/opportunity-radar-001-local-mvp]
 permissions:
   contents: read
 jobs:
   complete:
     name: Complete baseline and integration / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 6
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
+      - name: Install the optional local Streamlit interface
+        run: python -m pip install -e ".[app]"
       - name: Complete suite without platform exclusions
         run: python -I -B -X dev -W always tools/verify_mvp_regressions.py
       - name: Cross-process commercial runtime restart backup and restore
@@ -28,3 +30,6 @@ jobs:
       - name: Research discovery review promotion restart and restore
         if: ${{ always() }}
         run: python -I -B -X dev -W always tools/verify_research_integration.py
+      - name: Streamlit loopback smoke without operator token
+        if: ${{ always() }}
+        run: python -I -B -X dev -W always tools/verify_streamlit_smoke.py

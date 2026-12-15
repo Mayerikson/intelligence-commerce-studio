@@ -1,14 +1,14 @@
 name: Market Intelligence Pilot offline
 on:
   pull_request:
-    branches: [main, feat/market-intelligence-pilot-001, feat/isolated-llm-runtime-001]
+    branches: [main, feat/market-intelligence-pilot-001, feat/isolated-llm-runtime-001, feat/opportunity-radar-001-local-mvp]
 permissions:
   contents: read
 jobs:
   studio:
     name: Studio / ${{ matrix.os }} / Python 3.12
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 6
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
+      - name: Install the optional local Streamlit interface
+        run: python -m pip install -e ".[app]"
       - name: Test new local workflow on both systems and full baseline on Linux
         shell: python -I -B -X dev -W always {0}
         run: |
@@ -38,7 +40,10 @@ jobs:
           sys.addaudithook(offline)
           sys.path.insert(0,str(Path('src').resolve()))
           # Existing Windows audit baseline is tracked separately in unmerged #27.
-          patterns=['test_studio.py','test_llm_runtime.py','test_llm_persistence.py'] if sys.platform=='win32' else ['test*.py']
+          patterns=(['test_studio.py','test_llm_runtime.py','test_llm_persistence.py',
+                     'test_local_access.py','test_radar.py','test_radar_alerts.py',
+                     'test_csv_import.py','test_xlsx_import.py','test_streamlit_interface.py']
+                    if sys.platform=='win32' else ['test*.py'])
           with warnings.catch_warnings(record=True) as seen:
               warnings.simplefilter('always', ResourceWarning)
               suite=unittest.TestSuite()

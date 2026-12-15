@@ -92,8 +92,10 @@ class Store:
             if cursor.rowcount!=1:
                 raise ValueError('Limite diário de requisições atingido. Sem nova tentativa automática.')
 
-    def backup(self):
-        target=self.path.parent/('backup-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')+'.sqlite3')
+    def backup(self, target=None):
+        target = Path(target) if target is not None else self.path.parent/(
+            'backup-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')+'.sqlite3'
+        )
         with closing(sqlite3.connect(target)) as copy:
             self.db.backup(copy)
             if copy.execute('PRAGMA integrity_check').fetchone()[0]!='ok':
