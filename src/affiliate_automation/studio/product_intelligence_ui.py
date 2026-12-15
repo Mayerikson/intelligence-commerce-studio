@@ -104,7 +104,7 @@ def render_product_intelligence(studio) -> None:
     gates = [
         ("Identidade do produto", product.get("name")),
         ("Preço observado", offer.get("price")),
-        ("Comissão e fonte", commission if commission is not None and evidence_urls else None),
+        ("Fonte oficial da comissão", offer.get("commission_source")),
         ("Elegibilidade no programa", offer.get("eligibility")),
         ("Estoque / disponibilidade", available),
         ("Frete / prazo", offer.get("delivery")),
