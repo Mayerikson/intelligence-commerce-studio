@@ -179,9 +179,17 @@ class OpenRouter:
                 from ..llm.persistence import Limits, PersistentRuntime
                 from uuid import uuid4
                 policy.require_inference(self.purpose)
-                if self.ledger is None:
-                    raise ProviderBlocked('Ledger persistente não configurado; execução bloqueada')
                 ledger = self.ledger
+                if ledger is None:
+                    # Select the durable Ledger that matches the injected Store.
+                    # Local mode uses the Store path; cloud mode uses DATABASE_URL.
+                    # This is reached only after authorization preflight succeeds.
+                    from .runtime_factory import build_ledger, RuntimeConfigurationError
+                    try:
+                        ledger = build_ledger(self.store)
+                    except RuntimeConfigurationError:
+                        raise ProviderBlocked('Ledger persistente não configurado; execução bloqueada') from None
+                    self.ledger = ledger
                 persistent=PersistentRuntime(provider,ledger,
                     Limits(self.settings.max_requests,self.settings.purpose_daily_calls.get(self.purpose),
                            self.settings.model_daily_calls.get(self.settings.model),self.settings.daily_tokens_est),
