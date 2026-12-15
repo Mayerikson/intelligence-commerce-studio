@@ -21,4 +21,4 @@
 - Séries e ativos reutilizáveis devem aumentar continuidade e reconhecimento sem repetir templates mecanicamente.
 - Visualizações, likes e volume de publicações não substituem cliques atribuídos, vendas aprovadas, margem ou feedback real.
 
-Todos em BACKLOG; nenhum READY.
+CE foundation implementation: deterministic evidence-first package builder is under validation in feat/content-engine-foundation-001. The remaining CE-001–CE-012 acceptance work remains BACKLOG until end-to-end integration, source/rights checks, persistence, UI and human approval are verified.
