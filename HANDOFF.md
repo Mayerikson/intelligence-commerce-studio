@@ -1,3 +1,15 @@
+## Disposição dos quatro achados Manus — complemento de 15/12/2026
+
+O relatório original da auditoria foi recuperado na Library. Disposição revisada contra a evidência remota atual:
+
+- **P2 — autorização documental: PASS.** ACCEPTANCE-CRITERIA.md reconhece a aprovação somente para o recorte local/offline e preserva os gates separados para cloud, LIVE01, source grants, cron, secrets, publicação e migração.
+- **P2 — ACL Windows: PARTIAL.** Implementação e testes de CI Windows PASS; relatório nativo Windows 10 registra 175/175, integração e smoke PASS e os verificadores ACL do diretório/SQLite retornaram TRUE. Windows 11 permanece NOT_RUN; o relatório não contém dump bruto de SDDL/ACEs, e o SHA local testado 0297fe90... ainda não foi reconciliado com a árvore integrada.
+- **P2 — reimportação parcial: PASS.** service.py distingue campos opcionais omitidos dos explicitamente informados; teste test_partial_reimport_preserves_omitted_optional_fields_and_history confirma preservação de valores e histórico; divergências explícitas continuam rejeitadas.
+- **P3 — evidência do smoke HTTP: PARTIAL.** O artefato consolidado agora registra SHA, ambiente, endpoints, status HTTP, ausência de banco sem token e exit code. Ainda falta registrar o comando exato reproduzível e fechar a correspondência integral com o manifesto SHA-256 do código integrado.
+
+Consequentemente, não declarar os quatro achados como totalmente fechados: dois PASS, dois PARTIAL. O registro central AVP foi atualizado para refletir esta matriz. A entrega segue ACTIVE; demonstração autenticada/importação do workbook original e aceite do Founder continuam pendentes. Sem infraestrutura híbrida, cloud, providers externos, publicação ou custo até a transição formal do WIP.
+
+---
 ## Reconciliação do portfólio — 15/12/2026
 
 A fonte central AVP foi consultada e reconciliada com o estado remoto observado. As PRs [#49 Opportunity Radar](https://github.com/Mayerikson/intelligence-commerce-studio/pull/49) e [#44 Gate Hardening](https://github.com/Mayerikson/intelligence-commerce-studio/pull/44) aparecem CLOSED/MERGED em 15/12/2026, embora registros anteriores as descrevessem como Draft e sem merge. Essa é a situação atual do GitHub; não equivale a aceite do proprietário. A PR [#56 Campaign Source Intake](https://github.com/Mayerikson/intelligence-commerce-studio/pull/56) também está integrada. Não foi realizado merge nesta etapa de reconciliação.
