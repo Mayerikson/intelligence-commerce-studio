@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import os
+from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .cloud_auth import OIDCVerifier
@@ -101,7 +102,8 @@ class CloudHandler(BaseHTTPRequestHandler):
                 })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
-        if self.path == "/api/audit":
+        parsed = urlsplit(self.path)
+        if parsed.path == "/api/audit":
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
             except Exception:
@@ -111,8 +113,25 @@ class CloudHandler(BaseHTTPRequestHandler):
             if not self.server.owner_subject or principal.subject != self.server.owner_subject:
                 return self._send(403, {"error": "owner_access_required"})
             try:
-                events = self.server.runtime.studio.store.events()
-                return self._send(200, {"events": events, "count": len(events), "complete": len(events) < 100})
+                query = parse_qs(parsed.query, strict_parsing=True)
+                if set(query) - {"limit", "before_seq"} or any(len(v) != 1 for v in query.values()):
+                    return self._send(400, {"error": "invalid_audit_query"})
+                try:
+                    limit = int(query.get("limit", ["50"])[0])
+                    before_seq = int(query["before_seq"][0]) if "before_seq" in query else None
+                except ValueError:
+                    return self._send(400, {"error": "invalid_audit_query"})
+                if not 1 <= limit <= 100 or (before_seq is not None and before_seq < 1):
+                    return self._send(400, {"error": "invalid_audit_query"})
+                page = self.server.runtime.studio.store.events(limit=limit, before_seq=before_seq)
+                has_more = len(page) > limit
+                events = page[:limit]
+                return self._send(200, {
+                    "events": events,
+                    "count": len(events),
+                    "has_more": has_more,
+                    "next_before_seq": events[-1]["seq"] if has_more and events else None,
+                })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
         if self.path != "/api/state":
