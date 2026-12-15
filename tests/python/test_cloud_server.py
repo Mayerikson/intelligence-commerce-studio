@@ -12,7 +12,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate"}))
 
 
 class FakeStudio:
@@ -29,6 +29,12 @@ class FakeStudio:
 
     def link(self, payload):
         return {"id": payload["offer_id"], "link_validation": {"method": "human_manual"}}
+
+    def research(self, payload):
+        return {"id": "R-test", "query": payload["query"]}
+
+    def generate(self, payload):
+        return {"id": "C-test", "status": "draft"}
 
 
 class CloudServerTests(unittest.TestCase):
@@ -114,6 +120,29 @@ class CloudServerTests(unittest.TestCase):
         body = json.loads(response.read())
         self.assertEqual(response.status, 200)
         self.assertEqual(body["offer"]["id"], "O-test")
+
+    def test_research_endpoint_requires_its_own_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = LimitedVerifier()
+        self.connection.request("POST", "/api/research", body=json.dumps({"query": "tendências"}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_research_and_content_generation_are_non_publishing(self):
+        self.connection.request("POST", "/api/research", body=json.dumps({"query": "tendências"}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 201)
+        self.assertEqual(body["research"]["id"], "R-test")
+        self.connection.request("POST", "/api/content", body=json.dumps({"product_id": "P-test"}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 201)
+        self.assertEqual(body["publication"], "DISABLED")
 
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
