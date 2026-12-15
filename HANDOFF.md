@@ -1,4 +1,9 @@
 
+## Cloud campaign workbook intake — 15/12/2026
+
+PR #60 adds the missing hosted API boundary for the existing campaign workbook parser and transactional Studio import. `POST /api/campaign-import` requires OIDC, configured owner subject and `ics:campaigns:import`; it accepts only the canonical campaign workbook filename, strict base64 and a bounded payload. `GET /api/campaign-sources` exposes the imported manifest, original affiliate source records and schedule under `ics:campaigns:read` and owner check. The import remains idempotent, preserves the six original links and 17 schedule rows, and never promotes unresolved identities into the catalog. Tests cover owner scopes, source listing, invalid filename/base64 and non-promotion. PR #60 remains Draft pending hosted CI. This is an API capability only; no live cloud deployment, browser UI, workbook persistence in an actual hosted database, scraping, publication, or paid infrastructure has been performed.
+
+
 ## Market Intelligence offline matrix correction — 15/12/2026
 
 Updated the actual embedded test discovery in `.github/workflows/studio-offline.yml`; the previous runner-script change did not affect this workflow. Linux full baseline filters PostgreSQL-only modules and failed-import placeholders. Windows keeps its explicit offline list. PostgreSQL contract remains mandatory in the dedicated service workflow. New hosted CI pending.
