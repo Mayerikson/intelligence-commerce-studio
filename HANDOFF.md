@@ -1,3 +1,43 @@
+# Campaign Source Intake 001 — execution checkpoint (2026-12-15)
+
+**Delivery:** ICS-AFFILIATE-001 / Issue #51  
+**PR:** [#54 — preserve original affiliate campaign source workbook](https://github.com/Mayerikson/intelligence-commerce-studio/pull/54)  
+**Branch:** `feat/campaign-source-intake-001`, stacked on PR #49 feature head `01f02c3c1c190d408a7294b155374f2f427fb2f7`  
+**Current code head at test checkpoint:** `d888cc4bc7b81d852b99b1d0e5a564ffc8720920`  
+**Status:** implementation present; Linux CI PASS; Windows CI pending at checkpoint. PR #54 remains Draft. No merge.
+
+### Implemented
+
+- Strict parser for the original six-tab campaign workbook.
+- Preserves six affiliate source records, the non-product ranking reference, all 17 workbook schedule rows, eight scripts, three partner messages, 17 result-template rows, instructions and source SHA-256.
+- Idempotent persistence into the existing SQLite revision/event store using campaign-import, product-source and schedule-source record types.
+- Detects tampered/conflicting source revisions; no destructive deduplication.
+- Product identities remain `UNRESOLVED`; catalog product IDs remain null; promotion is blocked. No product or offer is created/approved.
+- Streamlit Products page supports source workbook validation preview and separate confirmation before persistence; source records appear in audit history.
+- Regression coverage is present in `test_campaign_import.py` and in existing `test_xlsx_import.py` so Windows CI includes the new tests.
+
+### Source reconciliation
+
+Original Library workbook: `ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx`, SHA-256 `d7eaf58ca04f943a868ca55a5b795620e0b310d30bd9af9ec48658cc93a7ac31`. Actual workbook inspection confirmed six tabs, six affiliate links (four Mercado Livre, two Amazon), one non-product reference, 17 schedule rows, eight scripts, three partner messages and 17 blank result-template rows. All six product names, prices and commission fields are blank; category is provisional (“Beleza (confirmar)”). Short links have not been resolved. The original PDF simplified schedule is a separate source and conflicts with the 17-day workbook schedule; both remain preserved separately, and neither is silently overwritten.
+
+The source workbook has not yet been imported into an ICS database. CI uses synthetic workbook fixtures. No live destination lookup, marketplace API, scraping, external provider or network call was performed.
+
+### Verification
+
+- Linux current-head Studio workflow: PASS (run [49640231501](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49640231501)).
+- Linux full baseline/integration workflow: PASS (run [49640231623](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49640231623)).
+- Windows jobs for both workflows were still running at this checkpoint; do not claim Windows PASS until completed.
+- Actual source workbook schema/row-count/host/ID checks were independently run against the original Library file; tests use synthetic fixtures, not the private source workbook.
+- PR #49 remains Draft; PR #44 remains unchanged and independent.
+
+### Guardrails
+
+No PR merge, no modification of PR #44, no paid services/spending (R$ 0 incremental), no marketplace account access, live providers, cloud deployment, publication, DMs, purchases or account changes. Existing WhatsApp experiment is not interrupted.
+
+**Next action:** obtain Windows CI results for the latest PR #54 head, correct any regression, then complete a code review of the source-intake contract before any local database import.
+
+---
+
 # HANDOFF — Intelligence Commerce Studio
 
 ## Fechamento Research & Evidence 001 — offline PASS / PR #40 IN REVIEW
