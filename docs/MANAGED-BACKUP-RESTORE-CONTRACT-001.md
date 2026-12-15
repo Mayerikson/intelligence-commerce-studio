@@ -22,7 +22,7 @@ The orchestration rejects missing, mismatched, pending, or false receipts. It re
 - No local filesystem or SQLite backup is accepted as a production cloud backup.
 - No production restore target may be overwritten by the verification drill.
 - Provider credentials and snapshot contents must not be logged or returned to the caller.
-- Retention must be an explicit integer from 1 to 3650 days.
+- Retention must be an explicit integer from 1 to 3650 days; boolean values are rejected even though Python treats booleans as integers.
 - A failed or ambiguous restore is a failure; never retry by overwriting production.
 - No provider is selected or provisioned by this contract. No paid resources, DNS, public ingress, or data migration are authorized.
 
