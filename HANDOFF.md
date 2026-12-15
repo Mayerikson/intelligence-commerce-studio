@@ -1,3 +1,13 @@
+## PostgreSQL LLM ledger adapter — 15/12/2026
+
+Added `src/affiliate_automation/llm/postgres_persistence.py`, a PostgreSQL implementation of the existing `Ledger` port for `PersistentRuntime`: versioned schema, idempotent reservations, serialized daily quota checks, operation/cache advisory locks, lease-based UNKNOWN recovery, opt-in cache integrity/eviction and append-only execution history. Added `tests/python/test_postgres_ledger.py` and extended the disposable PostgreSQL 16 CI workflow to execute both Store and ledger suites.
+
+**Not yet validated:** GitHub-hosted PostgreSQL CI result has not been observed. Runtime integration is not done: `studio/providers.py` still constructs the SQLite ledger from `store.path`, and the web app still opens SQLite. Backup/restore, full application contract parity and cloud identity/runtime remain pending. No deployment, account provisioning or paid resource use.
+
+**Exactly one next action:** run and fix the PostgreSQL CI suites, then design the runtime backend factory without enabling production cutover.
+
+---
+
 ## Cloud-only PostgreSQL persistence — 15/12/2026
 
 Founder reconfirmed cloud-only production and approved continuing Phase 1 PostgreSQL adapter work. This is a supporting technical dependency under the sole active delivery ICS-AFFILIATE-001 / Issue #51, not a new principal WIP. No cloud account, paid service, deployment, DNS, payment method or production data migration was provisioned.
