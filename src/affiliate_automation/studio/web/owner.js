@@ -25,7 +25,7 @@
     $("catalog-count").textContent=data.catalog_promotions;
     $("schedule-count").textContent=data.schedule_sources.length;
     const body=$("sources"); body.replaceChildren();
-    if(!data.product_sources.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Nenhuma fonte importada ainda.";tr.append(td);body.append(tr);return;}
+    if(!data.product_sources.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma fonte importada ainda.";tr.append(td);body.append(tr);return;}
     for(const item of data.product_sources){
       const tr=document.createElement("tr");
       const sourceId=item.id||item.source_record_id||"";
