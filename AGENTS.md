@@ -7,21 +7,31 @@ Before starting any work, read:
 - https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/EXECUTION_BOARD.md
 - https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/FOCUS-LOCK-AND-DELIVERY-CONTROL.md
 - This repository's README.md, canonical roadmap and HANDOFF.md.
+- docs/governance/ICS-AUTONOMOUS-OPERATING-MODEL.md
+- docs/planning/ICS-AFFILIATE-001-AGENTIC-DELIVERY-PLAN.md
 
 ## Current portfolio constraint
 
-Portfolio WIP limit is one principal delivery. The current delivery is ICS-OR-001-HOMOLOGATION. Keep work within the explicitly authorized Opportunity Radar homologation scope.
+Portfolio WIP limit is one principal delivery. The current ICS delivery is ICS-AFFILIATE-001, tracked in Issue #51, with operational readiness targeted for 2027-01-02. Opportunity Radar homologation is a technical component/dependency, not a separate principal WIP item.
 
-The owner authorized four Manus audit corrections in PR #49 and approved the exact ACL policy. Verify the latest remote PR #49 head and audit evidence before claiming the corrections are complete. Keep PR #49 Draft and do not merge. Keep PR #44 open, Draft and unchanged; it is an independent workstream.
+The owner-approved operating model is agent-operated affiliate commerce. The owner builds/evolves the software and sets objectives, policies and risk limits; agents perform routine research, evaluation, content preparation, campaign coordination, performance analysis and permitted optimization. Do not require the owner to perform routine analysis or operational work. Escalate only policy exceptions, insufficient/contradictory evidence and high-impact or irreversible actions.
 
-No real external providers, LIVE01, Telegram, cloud deployment, paid services, spending or publication are authorized by this instruction.
+## Binding constraints
+
+- Preserve the owner's already selected products, affiliate links, completed checks, campaign artifacts and running 15-day WhatsApp experiment. Do not reselect or restart them.
+- Reuse existing ICS backend, catalog, SQLite store, scoring, Research Evidence/provenance and Opportunity Radar; do not create duplicate business logic.
+- Incremental cash budget remains R$ 0. No paid services or spending without new approval.
+- No unauthorized scraping, fabricated claims, unlicensed media or credentials in GitHub.
+- No autonomous publication, DMs, purchases, financial transactions or account/security changes under current Issue #51 authorization.
+- PR #49 remains Draft and must not be merged without separate explicit owner approval. PR #44 remains independent, open, Draft and unchanged.
+- AVP active-delivery YAML and execution board are the portfolio source of truth. This repository's plan is the detailed ICS execution record, not a competing portfolio board.
 
 ## Required preflight and handoff
 
 At task start, report active delivery ID/status, classify the request as IN-SCOPE, CAPTURE-ONLY, URGENT-EXCEPTION or OWNER-REPRIORITIZATION, and name exactly one next action.
 
-Do not create unrelated issues, branches or PRs. Capture future ideas centrally without implementation. Only the Founder can reprioritize.
+Do not create unrelated issues, branches or PRs. Capture future ideas centrally without implementation. Only the owner can reprioritize.
 
-At session end, update HANDOFF.md with changes, commits, tests, evidence, limitations, approvals and exactly one next action. Update the central YAML only when portfolio state actually changes and regenerate the central board.
+At session end, update HANDOFF.md with changes, commits, tests, evidence, limitations, approvals and exactly one next action. Update PROJECT-STATUS.md at meaningful checkpoints. Update the central AVP YAML/board only when portfolio state actually changes and regenerate its board. Follow branch protection and explicit owner approvals.
 
-This file is agent guidance, not a security boundary. Follow branch protection, required checks and explicit owner approvals.
+This file is agent guidance, not a security boundary.
