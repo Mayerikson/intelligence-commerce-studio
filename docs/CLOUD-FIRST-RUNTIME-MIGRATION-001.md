@@ -43,12 +43,23 @@ Agents should perform research, evidence collection, comparisons, scoring, draft
 
 ## Hosting and cost decision
 
+**Operating policy: free-first with owner-authorized, capped contingency execution.**
+
+- Normal mode has a hard R$ 0 recurring-spend ceiling. Use free tiers, cached/reusable results, deterministic processing and queued work.
+- The system must alert the owner when a free quota is near exhaustion, exhausted, a provider is unavailable, or work is accumulating. The alert must identify affected tasks, what remains operational, recovery expectations and the optional contingency.
+- Provide an owner-controlled **Contingency Cloud Run** option, OFF by default. It is temporary execution for exceptional integration/workload windows, not a standing subscription or always-on paid worker.
+- Before activation, require explicit authorization of: maximum total budget in BRL, maximum duration/window, allowed providers/services, per-run or per-task limits and expiry. Show an estimate and obtain confirmation before starting.
+- Enforce a hard spending cap in the ICS gateway and, where supported, the provider billing controls. If an enforceable cap cannot be verified, paid contingency stays disabled. No auto top-up, overage, paid fallback or renewal.
+- Stop scheduling paid jobs at the budget, duration or expiry boundary. Persist checkpoints, safely finish or cancel in-flight work, queue remaining tasks and report actual usage.
+- Continuous paid infrastructure may be proposed only after verified realized net operating revenue can cover its forecast cost. Require a separate owner approval and a new budget; never use projected revenue as evidence.
+- The owner may revoke authorization at any time. Audit enablement, changes, runs, stops and cost estimates.
+
 Baseline: R$ 0 incremental spend. Compare only platforms whose documented no-cost allowance can support persistent database/storage, worker/scheduler, secrets, HTTPS and backups. Oracle Always Free is a candidate only subject to region capacity, account eligibility and current quotas. Trial credits, sleeping instances, ephemeral disks or expiring databases are not production-ready. Produce a dated comparison of quotas, persistence, idle behavior, workers, backup/restore, region, egress, secrets and portability. Do not register accounts, provision resources, attach payment methods or incur charges without explicit approval. If no reliable zero-cost option satisfies minimum requirements, report the gap instead of silently selecting paid infrastructure.
 
 ## Delivery phases and acceptance gates
 
 ### Phase 0 — architecture and portability
-Document the local/cloud boundary, map SQLite dependencies and define provider criteria. No production changes.
+Document the local/cloud boundary, map SQLite dependencies, define provider criteria and specify the zero-cost/contingency policy. No production changes.
 
 ### Phase 1 — persistence
 Repository protocol, PostgreSQL adapter, versioned migrations, transaction/concurrency/idempotency tests, backup/restore. Acceptance: domain suite passes against both adapters and restore/integrity checks pass.
@@ -77,5 +88,8 @@ No merge of PR #49 or #54 in this architecture change; no changes to PR #44; no 
 4. Replace local-only authentication assumptions with an identity-provider boundary.
 5. Separate web and worker container entrypoints; add health checks and non-root runtime.
 6. Add deployment templates only after hosting comparison.
+7. Implement a cost/quota state machine (FREE, QUOTA_WARNING, FREE_EXHAUSTED, CONTINGENCY_AWAITING_APPROVAL, CONTINGENCY_ACTIVE, CONTINGENCY_CAPPED, RECOVERY) with durable audit events.
+8. Add alert delivery adapters and an owner-facing contingency authorization screen; no paid execution until a provider hard cap and budget verification are demonstrated.
+9. Add tests for quota exhaustion, provider outage, alert delivery failure, stale approval, revoked authorization, budget boundary, duration expiry, restart/replay and zero-cost default.
 
 **Completion definition:** cloud-first means HTTPS browser access, durable remote database/object storage, workers and schedules independent of the owner's device, tested backups/restores, and transparent zero-cost limits. A Dockerfile alone is not deployment.
