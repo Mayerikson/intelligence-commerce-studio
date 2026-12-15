@@ -452,6 +452,74 @@ class Studio:
             raise ValueError('Registro conflitante')
         return self.store.put('publication',key,body,len(history))
 
+    def import_campaign_workbook(self, payload):
+        """Import the original campaign workbook as immutable source records.
+
+        Campaign links are not products: unresolved identities remain separate
+        from the approved catalog until an operator verifies each destination.
+        """
+        from .campaign_import import parse_campaign_workbook
+
+        parsed = parse_campaign_workbook(payload)
+        campaign_id = "CAMP-" + parsed["source_sha256"][:20]
+        manifest = {
+            "source_filename": parsed["source_filename"],
+            "source_sha256": parsed["source_sha256"],
+            "source_size_bytes": parsed["source_size_bytes"],
+            "source_schema": parsed["source_schema"],
+            "intro": parsed["intro"],
+            "references": parsed["references"],
+            "scripts": parsed["scripts"],
+            "partner_messages": parsed["partner_messages"],
+            "result_template": parsed["result_template"],
+            "reconciliation": parsed["reconciliation"],
+            "products_count": len(parsed["products"]),
+            "schedule_count": len(parsed["schedule"]),
+            "catalog_promotions": 0,
+            "promotion_policy": "BLOCK_UNTIL_DESTINATION_IDENTITY_VERIFIED",
+        }
+        manifest_history = self.store.history("campaign_import", campaign_id)
+        if manifest_history:
+            if manifest_history[-1]["body"] != manifest:
+                raise ValueError("Importação de campanha conflitante; preserve a revisão original.")
+            for row in parsed["products"]:
+                key = campaign_id + "-" + row["source_id"]
+                history = self.store.history("campaign_product_source", key)
+                body = row | {"campaign_id": campaign_id,
+                              "source_sha256": parsed["source_sha256"]}
+                if not history or history[-1]["body"] != body:
+                    raise ValueError("Registro de link de campanha conflitante; reconciliação necessária.")
+            for index, row in enumerate(parsed["schedule"], start=1):
+                key = campaign_id + "-S" + str(index).zfill(3)
+                history = self.store.history("campaign_schedule_source", key)
+                body = row | {"campaign_id": campaign_id, "source_sha256": parsed["source_sha256"],
+                              "source_row": index + 1}
+                if not history or history[-1]["body"] != body:
+                    raise ValueError("Registro de calendário conflitante; reconciliação necessária.")
+            return dict(campaign_id=campaign_id, idempotent=True,
+                        products=len(parsed["products"]), schedule_rows=len(parsed["schedule"]),
+                        catalog_promotions=0, reconciliation=parsed["reconciliation"])
+
+        with self.store.atomic():
+            self.store.put("campaign_import", campaign_id, manifest, 0)
+            for row in parsed["products"]:
+                key = campaign_id + "-" + row["source_id"]
+                body = row | {"campaign_id": campaign_id,
+                              "source_sha256": parsed["source_sha256"]}
+                if self.store.history("campaign_product_source", key):
+                    raise ValueError("Registro de campanha preexistente; reconciliação necessária.")
+                self.store.put("campaign_product_source", key, body, 0)
+            for index, row in enumerate(parsed["schedule"], start=1):
+                key = campaign_id + "-S" + str(index).zfill(3)
+                body = row | {"campaign_id": campaign_id, "source_sha256": parsed["source_sha256"],
+                              "source_row": index + 1}
+                if self.store.history("campaign_schedule_source", key):
+                    raise ValueError("Calendário de campanha preexistente; reconciliação necessária.")
+                self.store.put("campaign_schedule_source", key, body, 0)
+        return dict(campaign_id=campaign_id, idempotent=False,
+                    products=len(parsed["products"]), schedule_rows=len(parsed["schedule"]),
+                    catalog_promotions=0, reconciliation=parsed["reconciliation"])
+
     def state(self):
         return dict(products=self.store.list('product'),offers=self.store.list('offer'),
                     contents=self.store.list('content'),campaigns=self.store.list('campaign'),
