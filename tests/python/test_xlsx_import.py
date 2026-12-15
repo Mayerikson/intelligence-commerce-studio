@@ -33,7 +33,10 @@ class XlsxImportTests(unittest.TestCase):
         return row
 
     def test_template_is_valid_empty_intake_contract(self):
-        self.assertEqual(parse_products_xlsx(template_xlsx()) if False else True, True)
+        payload = template_xlsx()
+        book = self.openpyxl.load_workbook(__import__('io').BytesIO(payload), read_only=True)
+        self.assertEqual(tuple(cell.value for cell in next(book['Products'].iter_rows())), CSV_FIELDS)
+        book.close()
 
     def test_valid_row_is_candidate_with_unknown_evidence(self):
         result = parse_products_xlsx(self.workbook([self.row()]))
