@@ -1,0 +1,97 @@
+"""Authenticated, read-only cloud API. TLS must terminate at the managed ingress.
+
+This first cloud server slice intentionally exposes no mutation endpoints.
+Every data route requires a verified OIDC bearer token and the ics:read scope.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from .cloud_auth import OIDCVerifier
+from .composition import build_studio_runtime
+
+
+class CloudHandler(BaseHTTPRequestHandler):
+    server_version = "ICSCloud/1"
+
+    def log_message(self, fmt, *args):
+        # Avoid logging tokens, query strings, identities or request payloads.
+        return
+
+    def _send(self, status: int, payload: dict):
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Vary", "Authorization")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/health":
+            return self._send(200, {"status": "ok"})
+        if self.path != "/api/state":
+            return self._send(404, {"error": "not_found"})
+        try:
+            principal = self.server.verifier.verify(self.headers.get("Authorization"))
+        except Exception:
+            return self._send(401, {"error": "unauthorized"})
+        if "ics:read" not in principal.scopes:
+            return self._send(403, {"error": "insufficient_scope"})
+        try:
+            state = self.server.runtime.studio.state()
+            return self._send(200, {"principal": principal.subject, "state": state})
+        except Exception:
+            return self._send(500, {"error": "internal_error"})
+
+    def do_POST(self):
+        return self._send(405, {"error": "method_not_allowed"})
+
+    def do_PUT(self):
+        return self._send(405, {"error": "method_not_allowed"})
+
+    def do_DELETE(self):
+        return self._send(405, {"error": "method_not_allowed"})
+
+
+def create_server(runtime, verifier, host: str, port: int):
+    if host not in ("127.0.0.1", "0.0.0.0"):
+        raise ValueError("unsupported_cloud_bind_address")
+    http = ThreadingHTTPServer((host, port), CloudHandler)
+    http.runtime = runtime
+    http.verifier = verifier
+    http.daemon_threads = True
+    return http
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="ICS authenticated cloud read API")
+    parser.add_argument("--host", default=os.environ.get("ICS_CLOUD_BIND", ""))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
+    args = parser.parse_args(argv)
+    if os.environ.get("ICS_RUNTIME_MODE", "").strip().lower() != "cloud":
+        parser.error("ICS_RUNTIME_MODE=cloud is required")
+    if not args.host:
+        parser.error("ICS_CLOUD_BIND must be explicitly set by the hosting environment")
+    verifier = OIDCVerifier.from_environment()
+    runtime = build_studio_runtime(oidc_verifier=verifier)
+    http = create_server(runtime, verifier, args.host, args.port)
+    try:
+        http.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        http.server_close()
+        runtime.close()
+
+
+if __name__ == "__main__":
+    main()
