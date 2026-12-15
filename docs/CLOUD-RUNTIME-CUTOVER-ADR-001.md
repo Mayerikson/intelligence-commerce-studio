@@ -112,3 +112,8 @@ Added `POST /api/offers` guarded by `ics:offers:write` and the configured owner 
 ## Research and content API increment (15/12/2026)
 
 Added `POST /api/research` (scope `ics:research:run`) delegating to `Studio.research`, and `POST /api/content` (scope `ics:content:generate`) delegating to `Studio.generate`. Content generation returns a draft and explicitly reports `publication: DISABLED`; no automatic publishing is exposed. Both endpoints require OIDC owner authorization, JSON content type, bounded request body, and domain validation. Tests cover dedicated scope enforcement and the non-publishing response. No campaign mutation or external publishing endpoints have been opened. CI for latest head remains to be checked.
+
+
+## Content approval and campaign workflow API increment (15/12/2026)
+
+Added owner-scoped `POST /api/campaigns` requiring `ics:campaigns:write`; added `POST /api/campaigns/{id}/approve` requiring the separate `ics:campaigns:approve`; added `POST /api/content/{id}/approve` requiring `ics:content:approve`. These delegate to Studio domain methods, preserving version checks, evidence checks, required human review flags and destination confirmation. Responses explicitly state `publication: DISABLED`; approval is for manual export workflow only and does not publish. Added HTTP tests for campaign creation/approval and denial when approval scope is absent. No public publishing route added. Hosted CI still needs verification.
