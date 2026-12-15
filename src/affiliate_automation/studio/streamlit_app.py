@@ -11,6 +11,7 @@ from typing import Any
 import streamlit as st
 
 from .csv_import import MAX_BYTES, parse_products_csv, template_csv
+from .campaign_import import parse_campaign_workbook
 from .xlsx_import import MAX_BYTES as XLSX_MAX_BYTES, parse_products_xlsx, template_xlsx
 from .local_access import (authorized, configured_token, login, logout,
                            open_private_store, private_backup)
@@ -383,6 +384,116 @@ def _products(studio: Studio, state: dict) -> None:
                     st.caption('A prévia foi preservada para inspeção. Nenhuma confirmação de sucesso foi emitida.')
 
 
+    st.subheader('Importar workbook original da campanha ICS')
+    st.caption('Importa os seis links originais, as 17 linhas do calendário e os materiais de campanha como registros-fonte imutáveis. Não cria produtos no catálogo nem resolve automaticamente os links curtos.')
+    with st.form('campaign_source_import_form'):
+        campaign_file = st.file_uploader('Workbook ICS original (.xlsx)', type=['xlsx'], key='campaign_source_file')
+        campaign_authorized = st.checkbox('Confirmo que este workbook é um material autorizado do ICS.')
+        campaign_preview_submit = st.form_submit_button('Validar e preparar prévia da campanha')
+    if campaign_preview_submit:
+        if campaign_file is None or not campaign_authorized:
+            st.error('Selecione o workbook e confirme a autorização.')
+        else:
+            try:
+                campaign_payload = _read_upload(campaign_file, 2_000_000)
+                parsed_campaign = parse_campaign_workbook(campaign_payload)
+                st.session_state['_ics_campaign_import_preview'] = {
+                    'filename': campaign_file.name,
+                    'payload': campaign_payload,
+                    'parsed': parsed_campaign,
+                }
+                st.success('Workbook validado. Nenhum registro foi gravado; revise os seis links e o calendário abaixo.')
+            except (ValueError, RuntimeError) as exc:
+                st.error(str(exc))
+
+    campaign_preview = st.session_state.get('_ics_campaign_import_preview')
+    if campaign_preview:
+        parsed = campaign_preview['parsed']
+        st.subheader('Prévia da campanha — identidade dos produtos ainda não verificada')
+        st.caption(f"Arquivo: {campaign_preview['filename']} · SHA-256: {parsed['source_sha256']}")
+        st.dataframe([{
+            'ID': item['source_id'],
+            'Marketplace': item['marketplace'],
+            'Link original': item['original_affiliate_url'],
+            'Nome': item['product_name'] or 'UNKNOWN',
+            'Categoria original': item['category_raw'] or 'UNKNOWN',
+            'Preço': item['price_brl'] or 'UNKNOWN',
+            'Comissão': item['commission_percent'] or 'UNKNOWN',
+            'Vendedor': item['seller'] or 'UNKNOWN',
+            'Identidade': item['identity_status'],
+            'Promoção ao catálogo': 'BLOQUEADA',
+        } for item in parsed['products']], width='stretch', hide_index=True)
+        st.caption(f"{len(parsed['schedule'])} linhas de calendário · {len(parsed['scripts'])} roteiros · {len(parsed['partner_messages'])} mensagens · {len(parsed['references'])} referência(s) não comercial(is).")
+        with st.form('campaign_source_import_confirm_form'):
+            campaign_confirm = st.checkbox('Revisei os dados-fonte e autorizo preservar estes registros na área de campanhas, sem criar produtos no catálogo.')
+            c1, c2 = st.columns(2)
+            campaign_import_submit = c1.form_submit_button('Confirmar importação da fonte', type='primary')
+            campaign_cancel_submit = c2.form_submit_button('Cancelar prévia')
+        if campaign_cancel_submit:
+            st.session_state.pop('_ics_campaign_import_preview', None)
+            st.info('Prévia cancelada. Nenhum registro foi gravado.')
+            st.rerun()
+        if campaign_import_submit:
+            if not campaign_confirm:
+                st.error('Confirmação explícita obrigatória.')
+            else:
+                try:
+                    result = studio.import_campaign_workbook(campaign_preview['payload'])
+                    st.session_state.pop('_ics_campaign_import_preview', None)
+                    st.success(f"Fonte preservada: {result['campaign_id']} · {result['products']} links · {result['schedule_rows']} tarefas de calendário · zero produtos promovidos ao catálogo.")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Importação bloqueada: {str(exc)[:400]}")
+
+    campaign_sources = studio.store.list('campaign_import')
+    if campaign_sources:
+        st.subheader('Campanhas-fonte preservadas')
+        st.dataframe([{
+            'ID': item['id'],
+            'Arquivo': item.get('source_filename'),
+            'SHA-256': item.get('source_sha256'),
+            'Links': item.get('products_count'),
+            'Calendário': item.get('schedule_count'),
+            'Promoções ao catálogo': item.get('catalog_promotions'),
+        } for item in campaign_sources], width='stretch', hide_index=True)
+
+        st.subheader('Verificação de identidade dos links selecionados')
+        st.caption('Abra o link original, confira o anúncio no marketplace e registre somente o destino direto e os fatos observados. A verificação não cria produto no catálogo.')
+        source_records = studio.store.list('campaign_product_source')
+        for source in source_records:
+            with st.expander(f"{source['source_id']} · {source['marketplace']} · {source['identity_status']}"):
+                st.markdown(f"[Abrir link afiliado original]({source['original_affiliate_url']})")
+                st.write(f"Nome verificado: **{source.get('verified_product_name') or source.get('product_name') or 'UNKNOWN'}** · Categoria original: **{source.get('category_raw') or 'UNKNOWN'}** · Categoria verificada: **{source.get('verified_category') or 'UNKNOWN'}** · Preço: **{source.get('price_brl') or 'UNKNOWN'}** · Comissão: **{source.get('commission_percent') or 'UNKNOWN'}**")
+                if source.get('identity_status') == 'VERIFIED':
+                    st.success('Identidade verificada com evidência. A criação do candidato é uma ação separada; aprovação e oferta continuam bloqueadas.')
+                    st.json(source.get('identity_verification') or {})
+                    if source.get('promotion_blocked', True):
+                        with st.form(f"create_campaign_candidate_{source['id']}"):
+                            audience = st.text_input('Público do candidato (informação explícita)', key=f"candidate_audience_{source['id']}")
+                            create_candidate = st.form_submit_button('Criar produto como candidato — não aprovado')
+                        if create_candidate:
+                            _safe_call('Produto criado como candidato; sem aprovação ou oferta', lambda item=source, audience_text=audience: studio.create_candidate_from_campaign_source({
+                                'source_record_id': item['id'], 'version': item['version'],
+                                'audience': audience_text,
+                            }))
+                else:
+                    with st.form(f"verify_campaign_source_{source['id']}"):
+                        verified_name = st.text_input('Nome exato do produto e variante', key=f"verify_name_{source['id']}")
+                        verified_category = st.selectbox('Categoria confirmada', CATEGORIES, key=f"verify_category_{source['id']}")
+                        destination_url = st.text_input('URL direta do anúncio no domínio oficial', key=f"verify_url_{source['id']}")
+                        observed_at = st.text_input('Data/hora real da conferência (ISO 8601 com fuso)', key=f"verify_at_{source['id']}")
+                        fact = st.text_area('Fato observado no anúncio', key=f"verify_fact_{source['id']}")
+                        limitation = st.text_input('Limitação (ex.: preço/estoque/comissão não conferidos)', key=f"verify_limitation_{source['id']}")
+                        submitted = st.form_submit_button('Registrar identidade verificada')
+                    if submitted:
+                        _safe_call('Identidade registrada com evidência; catálogo não alterado', lambda item=source, name=verified_name, category=verified_category, url=destination_url, at=observed_at, fact_text=fact, limit_text=limitation: studio.verify_campaign_product_source({
+                            'source_record_id': item['id'], 'version': item['version'],
+                            'product_name': name, 'category': category,
+                            'destination_url': url, 'observed_at': at,
+                            'fact': fact_text, 'limitation': limit_text,
+                        }))
+
+
 def _offers(studio: Studio, state: dict) -> None:
     _header('Ofertas', 'Registre condições observadas e rubrica existente; preço, comissão e disponibilidade podem permanecer UNKNOWN.')
     offers = state['offers']
@@ -639,6 +750,8 @@ def _history(studio: Studio, state: dict) -> None:
         'Produtos': 'product', 'Ofertas': 'offer', 'Briefings Research': 'research_brief',
         'Candidatos Research': 'research_candidate', 'Alertas': 'radar_alert',
         'Resultados reportados': 'result', 'Conteúdo': 'content', 'Campanhas': 'campaign',
+        'Importações de campanha': 'campaign_import', 'Links-fonte de campanha': 'campaign_product_source',
+        'Calendário-fonte de campanha': 'campaign_schedule_source',
     }
     all_records = []
     for kind in kinds.values():
