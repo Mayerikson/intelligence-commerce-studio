@@ -1,3 +1,7 @@
+## Audit history pagination — 15/12/2026
+
+Added cursor pagination to SQLite and PostgreSQL Store event queries and `GET /api/audit?limit=50&before_seq=...`. Page size is bounded to 1–100; ordering uses descending event sequence and exclusive cursor semantics. Responses include `has_more` and `next_before_seq`. Tests cover page boundaries, final page, invalid limits and PostgreSQL adapter query contract. Hosted CI for the latest head must pass before merge.
+
 ## Scoped audit events API — 15/12/2026
 
 Added `GET /api/audit` with OIDC + owner subject + `ics:audit:read`. Returns the latest event window, count and completeness indicator without exposing full commercial state or allowing mutation. The current Store contract is capped at 100 events; pagination/full-history export remain pending. Tests cover success and insufficient scope.
