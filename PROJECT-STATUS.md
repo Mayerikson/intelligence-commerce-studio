@@ -1,3 +1,18 @@
+## ICS-AFFILIATE-001 — canonical execution checkpoint 2026-12-15
+
+**Status:** ACTIVE / P0; approved execution window 2026-12-16 to 2026-12-30; operational readiness target 2027-01-02. Canonical issue: [#51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). AVP active-delivery YAML/board is the portfolio source of truth.
+
+- **PR #49 and PR #44:** GitHub now reports both CLOSED/MERGED at 21:01 UTC on 15/12. This conflicts with the explicit Issue #51 decision to keep them Draft and not merge without separate approval. No merge or revert was performed in this reconciliation. Audit trail/authorization discrepancy remains open; do not treat the status change as owner acceptance.
+- **PR #56:** Campaign Source Intake integrated into main; hosted Linux/Windows CI PASS. Original campaign workbook has not yet been imported into the actual operational runtime.
+- **PR #54:** remains OPEN/Draft as the superseded integration path; do not merge.
+- **PR #52:** documentation/agentic operating model PR remains OPEN/Draft. The approved operating model and 15-day plan are now recorded in main documentation.
+- **Manus findings:** authorization documentation PASS; partial re-import contract PASS; Windows ACL PARTIAL; HTTP smoke evidence PARTIAL. Windows 10 test report is 175/175 PASS with integration/smoke PASS and ACL verifier TRUE, but tested SHA 0297fe90... is divergent from main snapshot 0dfe646... (3 commits ahead, 39 behind, 54 changed paths), so it is not proof for the integrated tree. Windows 11 NOT_RUN.
+- **Commercial inputs:** preserve already selected products, checked links, campaign artifacts and the running 15-day WhatsApp experiment. Do not reselect or restart. Missing/uncorroborated identity, seller, price, stock, eligibility and commission remain UNKNOWN.
+- **Guardrails:** incremental budget R$ 0; no paid services, cloud, providers, LIVE01, Telegram, publication, DMs, purchases or account/security changes without separate explicit authorization.
+
+**Next action:** reconcile the unexpected #49/#44 merged states against Issue #51, then continue Workstream A and Product Intelligence using already selected products. Original workbook import remains BLOCKED_RUNTIME_ACCESS until the actual ICS runtime is available. Do not start a separate infrastructure delivery.
+
+---
 # Project Status
 
 ## GATE-HARDENING-001 — checkpoint em 14/12/2026
