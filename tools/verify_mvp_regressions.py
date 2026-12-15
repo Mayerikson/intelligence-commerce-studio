@@ -29,7 +29,7 @@ with warnings.catch_warnings(record=True) as seen:
         for item in suite:
             if isinstance(item, unittest.TestSuite):
                 filtered.addTests(offline_only(item))
-            elif item.id().split('.')[0] not in postgres_modules:
+            elif not any(module in item.id() for module in postgres_modules):
                 filtered.addTest(item)
         return filtered
 
