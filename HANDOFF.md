@@ -1,3 +1,28 @@
+# Campaign Source Intake 001 — current checkpoint (2026-12-15)
+
+**PR:** [#54 — preserve original affiliate campaign source workbook](https://github.com/Mayerikson/intelligence-commerce-studio/pull/54)  
+**Branch:** `feat/campaign-source-intake-001`  
+**Current PR head:** `66ed51c56e8457689f50b27726d88098455306e1`  
+**State:** OPEN · DRAFT · NOT MERGED. PR #49 remains OPEN · DRAFT; PR #44 remains OPEN · DRAFT and unchanged.
+
+### Current verification
+
+- `Market Intelligence Pilot offline`: PASS, Linux and Windows hosted — run [49642036768](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49642036768).
+- `MVP complete offline homologation`: PASS, Linux and Windows hosted — run [49642036752](https://github.com/Mayerikson/intelligence-commerce-studio/actions/runs/49642036752).
+- These are hosted CI results. They are not evidence that the user's local ICS database has been modified or that the original workbook has been imported.
+
+### Runtime boundary and next operator action
+
+The available runtime evidence identifies a **local Windows Streamlit app**, previously running at `http://127.0.0.1:55737`, with its local SQLite database at `%LOCALAPPDATA%\ICS-Studio\studio.sqlite3`. The app requires `ICS_LOCAL_OPERATOR_TOKEN` (minimum 24 characters), which is intentionally not displayed or stored in GitHub. The local database is not synchronized to cloud and no remote deployment URL, hosting service ID, remote database, or remote credentials are available. This assistant's connected GitHub access cannot reach the user's loopback service or Windows filesystem.
+
+Therefore the original campaign workbook has **not** been imported into the local runtime database. Do not state that it has. The safe next operation is to open the local app on the user's Windows machine, authenticate locally, use Produtos → “Importar workbook original da campanha ICS”, inspect the preview (six product links and 17 schedule rows), then explicitly confirm persistence. The app should report zero catalog promotions. Do not send the operator token or database file in chat.
+
+### Scope and guardrails
+
+Implementation remains offline/local only. No LIVE01, external marketplace APIs, Telegram/OpenPost, auto-publication, operational data changes, spending, PR merge, main changes, PR #44 changes, or scope expansion. Windows 11 native validation remains NOT_RUN. Content Engine remains sequenced after Product Intelligence and is not activated by this runtime checkpoint.
+
+---
+
 # Campaign Source Intake 001 — execution checkpoint (2026-12-15)
 
 **Delivery:** ICS-AFFILIATE-001 / Issue #51  
