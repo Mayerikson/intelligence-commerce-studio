@@ -1,0 +1,108 @@
+"""PostgreSQL LLM ledger contract tests against disposable CI database."""
+import os
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+
+try:
+    from affiliate_automation.studio.postgres_store import PostgresStore
+    from affiliate_automation.llm.postgres_persistence import PostgresLedger
+    from affiliate_automation.llm.persistence import Limits
+    from affiliate_automation.llm.runtime import LLMError
+except ModuleNotFoundError:
+    PostgresStore = PostgresLedger = Limits = LLMError = None
+
+
+DSN = os.environ.get("ICS_TEST_POSTGRES_DSN")
+
+
+@unittest.skipUnless(DSN and PostgresStore is not None, "PostgreSQL DSN/driver not configured")
+class PostgresLedgerContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.store = PostgresStore(DSN)
+        cls.ledger = PostgresLedger(DSN)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.store.close()
+
+    def reserve(self, operation_id, *, key=None, limits=None, request_hash="a" * 64):
+        return self.ledger.reserve(
+            project="ics", purpose="contract_test", provider="test-provider",
+            model="test/model:free", run_id="ci-run", operation_id=operation_id,
+            request_hash=request_hash, tokens_est=25,
+            limits=limits or Limits(20), key=key,
+        )
+
+    def test_idempotency_and_operation_conflict(self):
+        first = self.reserve("idem-001")
+        again = self.reserve("idem-001")
+        self.assertEqual(first["id"], again["id"])
+        with self.assertRaises(LLMError):
+            self.reserve("idem-001", request_hash="b" * 64)
+
+    def test_quota_reservation_is_atomic_across_connections(self):
+        def attempt(index):
+            ledger = PostgresLedger(DSN)
+            try:
+                try:
+                    return ledger.reserve(
+                        project="ics", purpose="quota_test", provider="quota-provider",
+                        model="test/model:free", run_id="ci", operation_id=f"quota-{index}",
+                        request_hash=(f"{index:064x}"), tokens_est=1,
+                        limits=Limits(1),
+                    )["status"]
+                except LLMError:
+                    return "BLOCKED"
+            finally:
+                del ledger
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(attempt, range(6)))
+        self.assertEqual(results.count("NEW"), 1)
+        self.assertEqual(results.count("BLOCKED"), 5)
+
+    def test_unknown_recovery_never_replays_or_refunds(self):
+        result = self.reserve("unknown-001", key="unknown-key-001")
+        with self.ledger._connect() as c:
+            c.execute("UPDATE runtime_claims SET lease_until=%s WHERE key=%s",
+                      (time.time() - 1, "unknown-key-001"))
+        self.ledger.recover()
+        self.assertEqual(self.ledger.history()[0]["state"], "UNKNOWN")
+        retry = self.reserve("unknown-002", key="unknown-key-001")
+        self.assertEqual(retry["status"], "UNKNOWN")
+        self.assertEqual(self.ledger.history()[0]["id"], result["id"])
+
+    def test_opt_in_cache_integrity_and_invalidation(self):
+        result = self.reserve("cache-001", key="cache-key-001")
+        payload = {"text": "safe output", "model": "test/model:free",
+                   "usage": {"total_tokens": 7, "untrusted": "discard"}}
+        self.ledger.finish(
+            result["id"], "COMPLETED", tokens_actual=7, result=payload,
+            cache=("cache-key-001", "contract-test", "1"),
+        )
+        cached = self.ledger.lookup("cache-key-001")
+        self.assertEqual(cached["text"], "safe output")
+        self.assertNotIn("untrusted", cached["usage"])
+        self.ledger.invalidate(project="ics", purpose="contract_test",
+                               namespace="contract-test")
+        self.assertIsNone(self.ledger.lookup("cache-key-001"))
+
+    def test_failed_transaction_rolls_back_quota_and_reservation(self):
+        before = len(self.ledger.history())
+        with self.assertRaises(RuntimeError):
+            with self.ledger._connect() as c:
+                with c.transaction():
+                    c.execute(
+                        "INSERT INTO quota(day,provider,used) VALUES('2000-01-01','rollback-test',1)"
+                    )
+                    raise RuntimeError("rollback")
+        self.assertEqual(len(self.ledger.history()), before)
+        with self.ledger._connect() as c:
+            self.assertIsNone(c.execute(
+                "SELECT 1 FROM quota WHERE provider='rollback-test'"
+            ).fetchone())
+
+
+if __name__ == "__main__":
+    unittest.main()
