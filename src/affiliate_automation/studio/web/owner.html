@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>ICS — Intelligence Commerce Studio</title>
+  <link rel="stylesheet" href="/assets/owner.css">
+  <script src="/assets/owner.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><div class="brand"><span class="brand-mark">ICS</span><div><strong>Intelligence Commerce Studio</strong><small>Owner workspace</small></div></div><button id="signout" class="button quiet" hidden>Sair</button></header>
+  <main class="shell">
+    <section id="login" class="panel login">
+      <p class="eyebrow">AMBIENTE PRIVADO</p><h1>Central de inteligência comercial</h1>
+      <p class="muted">Acesse seu espaço de trabalho para acompanhar produtos, evidências e oportunidades.</p>
+      <button id="signin" class="button primary" disabled>Carregando autenticação…</button>
+      <p id="login-status" class="status" role="status">Validando configuração de identidade.</p>
+    </section>
+    <section id="workspace" hidden>
+      <div class="welcome"><div><p class="eyebrow">PAINEL DO PROPRIETÁRIO</p><h1>Visão geral</h1><p class="muted">Dados importados e evidências registradas no ICS.</p></div><span id="connection" class="pill">Aguardando conexão</span></div>
+      <div id="error" class="notice error" hidden role="alert"></div>
+      <div class="metrics">
+        <article class="metric"><span>Fontes de produto</span><strong id="source-count">—</strong><small>Registros importados</small></article>
+        <article class="metric"><span>Identidades pendentes</span><strong id="unresolved-count">—</strong><small>Exigem evidência</small></article>
+        <article class="metric"><span>Produtos no catálogo</span><strong id="catalog-count">—</strong><small>Promoções desta importação</small></article>
+        <article class="metric"><span>Itens no calendário</span><strong id="schedule-count">—</strong><small>Registros preservados</small></article>
+      </div>
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">PRODUCT INTELLIGENCE</p><h2>Fontes da campanha</h2></div><button id="refresh" class="button secondary">Atualizar</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Identificador</th><th>Marketplace</th><th>Produto</th><th>Identidade</th><th>Origem</th></tr></thead><tbody id="sources"><tr><td colspan="5" class="empty">Carregando registros…</td></tr></tbody></table></div>
+        <p class="footnote">Registros sem identidade e evidência verificadas permanecem fora do catálogo. Este painel não publica conteúdo nem altera contas externas.</p>
+      </section>
+    </section>
+  </main>
+  <footer>ICS · Acesso privado · Publicação automática desativada</footer>
+</body>
+</html>
