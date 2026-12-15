@@ -1,4 +1,13 @@
 
+## Evidence-gated cloud product verification — 15/12/2026
+
+Extended PR #60 with owner-scoped cloud routes for the already implemented domain workflow:
+- `POST /api/campaign-sources/{id}/verify` requires OIDC, configured owner subject and dedicated `ics:campaigns:verify`; the domain service validates marketplace-direct destination URL, identity fields, timestamp and evidence, then marks the source VERIFIED without creating a catalog product.
+- `POST /api/campaign-sources/{id}/candidate` requires OIDC, owner subject and `ics:products:write`; it delegates to the existing guarded service, which only creates an unapproved candidate after verified identity/evidence and optimistic version checks. It does not create an offer or publish.
+- Added HTTP tests for scope denial, verification without catalog creation, and candidate creation remaining unapproved.
+PR #60 remains Draft pending the complete hosted Linux/Windows/PostgreSQL workflows. No live cloud deployment, local execution, scraping, publication, paid resources or production data migration.
+
+
 ## Cloud campaign workbook intake — 15/12/2026
 
 PR #60 adds the missing hosted API boundary for the existing campaign workbook parser and transactional Studio import. `POST /api/campaign-import` requires OIDC, configured owner subject and `ics:campaigns:import`; it accepts only the canonical campaign workbook filename, strict base64 and a bounded payload. `GET /api/campaign-sources` exposes the imported manifest, original affiliate source records and schedule under `ics:campaigns:read` and owner check. The import remains idempotent, preserves the six original links and 17 schedule rows, and never promotes unresolved identities into the catalog. Tests cover owner scopes, source listing, invalid filename/base64 and non-promotion. PR #60 remains Draft pending hosted CI. This is an API capability only; no live cloud deployment, browser UI, workbook persistence in an actual hosted database, scraping, publication, or paid infrastructure has been performed.
