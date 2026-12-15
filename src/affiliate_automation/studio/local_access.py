@@ -130,9 +130,9 @@ def open_private_store(path) -> Store:
         finally:
             if previous is not None:
                 os.umask(previous)
-    # New Windows databases are created with a protected security descriptor
-    # before SQLite opens them; existing default files may have their DACL repaired.
-    _protect_database_file(database, repair=default_parent and existed_before_open)
+    # Verify after SQLite initializes the schema; do not change DACLs while
+    # SQLite still holds the database handle open.
+    _protect_database_file(database, repair=False)
     return store
 
 
