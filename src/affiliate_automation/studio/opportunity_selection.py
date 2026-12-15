@@ -86,8 +86,12 @@ def _evaluate(row: dict[str, Any], *, as_of: datetime,
     commission = _money(row.get("commission_percent"))
     if price is None:
         blockers.append("PRICE_UNKNOWN")
+    elif price <= 0:
+        blockers.append("PRICE_NOT_POSITIVE")
     if commission is None or commission > 100:
         blockers.append("COMMISSION_UNKNOWN_OR_INVALID")
+    elif commission <= 0:
+        blockers.append("COMMISSION_NOT_POSITIVE")
     points = _money(score.get("points"))
     if points is None or points > 100:
         blockers.append("COMMERCIAL_SCORE_UNKNOWN_OR_INVALID")
