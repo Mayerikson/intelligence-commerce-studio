@@ -107,9 +107,22 @@ class Store:
                 raise ValueError('Backup inválido')
         return target
 
-    def events(self):
-        return [dict(zip(('seq','at','actor','action','ref','hash'),row)) for row in
-                self.db.execute('SELECT * FROM events ORDER BY seq DESC LIMIT 100')]
+    def events(self, limit=50, before_seq=None):
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError('invalid_event_page_size')
+        if before_seq is not None and (type(before_seq) is not int or before_seq < 1):
+            raise ValueError('invalid_event_cursor')
+        if before_seq is None:
+            rows = self.db.execute(
+                'SELECT seq,at,actor,action,ref,hash FROM events ORDER BY seq DESC LIMIT ?',
+                (limit + 1,),
+            ).fetchall()
+        else:
+            rows = self.db.execute(
+                'SELECT seq,at,actor,action,ref,hash FROM events WHERE seq < ? ORDER BY seq DESC LIMIT ?',
+                (before_seq, limit + 1),
+            ).fetchall()
+        return [dict(zip(('seq','at','actor','action','ref','hash'), row)) for row in rows]
 
     def history(self, kind, ident):
         return [dict(version=v,body=json.loads(b),at=t) for v,b,t in self.db.execute(
