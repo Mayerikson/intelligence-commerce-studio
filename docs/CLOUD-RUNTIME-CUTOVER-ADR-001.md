@@ -88,3 +88,10 @@ Added `studio/cloud_auth.py` implementing OIDC JWT access-token verification wit
 Added `studio/cloud_server.py`, a separate authenticated read-only API entrypoint. `/health` exposes only liveness; `/api/state` requires a verified Bearer token and `ics:read`; mutation methods return 405. Security headers and no-store are set; request logging is suppressed. Registered `ics-cloud-api` script. Cloud composition now requires an actual verifier object, not an environment flag. Existing Streamlit and loopback owner server remain local-only and untouched.
 
 Tests added for HTTP authentication boundary, public health isolation, read-only methods and composition verifier requirement. PostgreSQL workflow includes these tests. CI for latest head remains unconfirmed. Cloud API is a read-only foundation, not full product UI or write-capable operations. It must run behind a managed TLS ingress; no TLS is terminated by this process. No provider configured, no deploy, no public ingress, no data migration or paid resource activated.
+
+
+## Cloud identity authorization checkpoint (15/12/2026)
+
+Hardened the read-only cloud state endpoint with an explicit single-owner subject allowlist (`ICS_CLOUD_OWNER_SUBJECT`). A valid OIDC token and `ics:read` scope are no longer sufficient by themselves: the token subject must match the configured owner. Server startup fails if this owner binding is absent. Added an HTTP test proving a different authenticated subject receives 403. This is intentionally single-owner mode; it is not multi-tenant isolation. Do not onboard additional users or partners until tenant-scoped persistence and authorization are designed and tested.
+
+No write endpoint was added. Existing mutations remain 405. No provider configuration, public ingress, deployment, data migration or paid service activation. Latest CI for the current head remains unverified.
