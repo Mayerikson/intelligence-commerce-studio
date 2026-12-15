@@ -229,6 +229,24 @@ class CloudServerTests(unittest.TestCase):
         body = json.loads(response.read())
         self.assertEqual(response.status, 403)
         self.assertEqual(body["error"], "insufficient_scope")
+    def test_profitability_history_returns_owner_scenario_records(self):
+        self.connection.request("GET", "/api/profitability", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["basis"], "owner_scenario_estimates")
+        self.assertEqual(body["items"], [])
+
+    def test_owner_workspace_exposes_profitability_scenario_controls(self):
+        from pathlib import Path
+        web = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "web"
+        html = (web / "owner.html").read_text(encoding="utf-8")
+        js = (web / "owner.js").read_text(encoding="utf-8")
+        self.assertIn('id="profitability-form"', html)
+        self.assertIn('api("/api/profitability")', js)
+        self.assertIn("ics:profitability:write", js)
+        self.assertIn("ics:profitability:read", js)
+        self.assertIn("estimated_net_contribution_cents", js)
     def test_health_is_public_and_contains_no_application_data(self):
         status, body = self.request("GET", "/health")
         self.assertEqual(status, 200)
