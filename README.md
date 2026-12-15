@@ -1,5 +1,11 @@
 # Intelligence Commerce Studio
 
+## Owner operating mode — cloud only
+
+**The owner uses ICS through a browser. No local installation, terminal commands, local database, or local server is required or expected.** Local SQLite/Streamlit instructions elsewhere in this historical README are for developer/test compatibility only; they are not the approved owner workflow and do not represent a cloud deployment.
+
+The cloud-only operating contract, cost restrictions, and deployment gates are documented in [CLOUD-ONLY-OWNER-CONTRACT-001](docs/CLOUD-ONLY-OWNER-CONTRACT-001.md). The browser UI, provider-managed backup/restore, and production cloud deployment remain pending; a green CI run alone does not mean these are complete.
+
 ## Market Intelligence & Affiliate Pilot 001 — implementação local em revisão
 
 A branch `feat/market-intelligence-pilot-001` evolui a main com painel privado loopback, administrador local único, catálogo persistente, fontes, score comercial, comparação de ofertas, links manuais, campanhas e exportação para parceiras externas. Os seis módulos continuam preservados. Veja [operação e Windows CMD](docs/STUDIO-LOCAL.md) e [matriz/evidências](docs/validation/STUDIO-2026-12-13.md). Provedores externos e publicação permanecem desativados por padrão. Nenhuma oferta, comissão ou venda foi presumida. As seções históricas abaixo não descrevem integralmente esta branch.
