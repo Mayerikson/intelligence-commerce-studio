@@ -107,3 +107,8 @@ Added HTTP tests for content-type enforcement, successful owner-scoped product c
 ## Offer API increment (15/12/2026)
 
 Added `POST /api/offers` guarded by `ics:offers:write` and the configured owner subject, delegating validation to `Studio.offer`. Added `PUT /api/offers/{offer_id}/link` guarded by the same dedicated scope; offer ID is taken from the path and passed to `Studio.link`, which enforces current version, approved manual destination checks, marketplace restrictions and allowed channels. Both operations require JSON and enforce a 32 KiB body limit. Other mutation routes remain unavailable. HTTP tests cover offer creation and affiliate-link validation. Still single-owner only; not multi-tenant. CI on the latest commit has not yet been checked. No merge, deployment, ingress, migration or paid resource activation.
+
+
+## Research and content API increment (15/12/2026)
+
+Added `POST /api/research` (scope `ics:research:run`) delegating to `Studio.research`, and `POST /api/content` (scope `ics:content:generate`) delegating to `Studio.generate`. Content generation returns a draft and explicitly reports `publication: DISABLED`; no automatic publishing is exposed. Both endpoints require OIDC owner authorization, JSON content type, bounded request body, and domain validation. Tests cover dedicated scope enforcement and the non-publishing response. No campaign mutation or external publishing endpoints have been opened. CI for latest head remains to be checked.
