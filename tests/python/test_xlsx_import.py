@@ -110,3 +110,82 @@ class XlsxImportTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CampaignSourceIntakeTests(unittest.TestCase):
+    def campaign_workbook(self):
+        from openpyxl import Workbook
+        from affiliate_automation.studio.campaign_import import PRODUCT_HEADERS, SCHEDULE_HEADERS, SHEET_NAMES
+        book = Workbook()
+        first = book.active
+        first.title = SHEET_NAMES[0]
+        first.append(["ICS — CAMPANHA DE AFILIADOS", "15 a 31 de dezembro de 2026 — 17 dias"])
+        first.append(["Titular das contas", "Titular"])
+        products = book.create_sheet(SHEET_NAMES[1])
+        products.append(list(PRODUCT_HEADERS))
+        ids = ["ML01", "ML02", "ML03", "ML04", "AMZ01", "AMZ02"]
+        markets = ["Mercado Livre"] * 4 + ["Amazon"] * 2
+        urls = ["https://meli.la/a1", "https://meli.la/a2", "https://meli.la/a3",
+                "https://meli.la/a4", "https://link.amazon/B0eb33ksD",
+                "https://link.amazon/B09YHpGoX"]
+        for ident, market, url in zip(ids, markets, urls):
+            products.append([ident, market, url, None, "Beleza (confirmar)", None,
+                             None, None, "Pendente identificar anúncio", None])
+        products.append(["PESQUISA", "Amazon — ranking",
+                         "https://pro.divulgalinks.com.br/amazon-best-sellers/beauty",
+                         "Ranking", "Pesquisa", None, None, "DivulgaLinks",
+                         "Referência", "Não é link de produto"])
+        calendar = book.create_sheet(SHEET_NAMES[2])
+        calendar.append(list(SCHEDULE_HEADERS))
+        for index in range(17):
+            calendar.append([f"2026-12-{15 + index:02d}", "Tuesday", "Andreia",
+                             "@andreia", ids[index % 6], markets[index % 6], "Reel",
+                             "12h30", "Conferir anúncio", "Sem link", "Planejado", "Pendente"])
+        scripts = book.create_sheet(SHEET_NAMES[3])
+        scripts.append(["Formato", "Etapa", "Texto-base copiável", "Personalizar antes de publicar"])
+        scripts.append(["Reel", "Abertura", "Texto", "Personalizar"])
+        messages = book.create_sheet(SHEET_NAMES[4])
+        messages.append(["Pessoa", "Perfil", "Mensagem pronta para copiar"])
+        messages.append(["Andreia", "@andreia", "Mensagem"])
+        results = book.create_sheet(SHEET_NAMES[5])
+        results.append(["Data", "Pessoa", "Perfil", "Produto ID", "Marketplace", "Formato",
+                        "Link publicado", "Cliques", "Pedidos", "Unidades",
+                        "Comissão estimada (R$)", "Observações"])
+        for index in range(17):
+            results.append([f"2026-12-{15 + index:02d}", "Andreia", "@andreia",
+                            ids[index % 6], markets[index % 6], "Reel", None, None,
+                            None, None, None, None])
+        output = io.BytesIO()
+        book.save(output)
+        book.close()
+        return output.getvalue()
+
+    def test_campaign_workbook_preserves_six_links_and_seventeen_schedule_rows(self):
+        from affiliate_automation.studio.campaign_import import parse_campaign_workbook
+        parsed = parse_campaign_workbook(self.campaign_workbook())
+        self.assertEqual(len(parsed["products"]), 6)
+        self.assertEqual(len(parsed["schedule"]), 17)
+        self.assertEqual(parsed["reconciliation"]["product_identity_resolved"], 0)
+        self.assertTrue(all(item["identity_status"] == "UNRESOLVED" for item in parsed["products"]))
+        self.assertTrue(all(item["catalog_product_id"] is None for item in parsed["products"]))
+        self.assertEqual(len(parsed["references"]), 1)
+
+    def test_campaign_source_import_is_idempotent_and_never_creates_catalog_products(self):
+        from affiliate_automation.studio.service import Studio
+        from affiliate_automation.studio.store import Store
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(Path(folder) / "campaign.sqlite3")
+            try:
+                studio = Studio(store)
+                payload = self.campaign_workbook()
+                first = studio.import_campaign_workbook(payload)
+                second = studio.import_campaign_workbook(payload)
+                self.assertEqual(first["campaign_id"], second["campaign_id"])
+                self.assertTrue(second["idempotent"])
+                self.assertEqual(len(store.list("campaign_product_source")), 6)
+                self.assertEqual(len(store.list("campaign_schedule_source")), 17)
+                self.assertEqual(store.list("product"), [])
+                self.assertEqual(first["catalog_promotions"], 0)
+            finally:
+                store.db.close()
