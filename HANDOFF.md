@@ -1,3 +1,19 @@
+## Durable LLM ledger injection — 15/12/2026
+
+Changes on PR #57:
+- `OpenRouter` accepts injected `ledger`; no longer constructs SQLite `Ledger(self.store.path)` directly.
+- Store-backed inference fails closed if no durable ledger is injected.
+- `Studio` accepts and forwards `ledger` to its default OpenRouter provider.
+- `runtime_factory.build_ledger()` chooses SQLite ledger only with a SQLite Store in local mode, or PostgreSQL ledger only with PostgreSQL Store + PostgreSQL `DATABASE_URL` in cloud mode.
+- Mismatched backend and absent configuration fail closed; local file path is isolated to local mode.
+- Added local ledger factory test and workflow path filter for provider changes.
+
+Still pending: wire actual Streamlit/HTTP entrypoints through `build_store` and `build_ledger`, hosted identity, provider backup/restore, and cloud application contract tests. No deployment, public ingress, data migration or paid resource activation.
+
+Next: validate hosted CI for the full current head, then wire the app composition root without enabling public access.
+
+---
+
 ## Runtime factory and fail-closed cloud selection — 15/12/2026
 
 Added `studio/runtime_factory.py`:
