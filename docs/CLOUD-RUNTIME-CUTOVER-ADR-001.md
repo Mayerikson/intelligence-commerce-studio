@@ -152,3 +152,8 @@ Added `POST /api/reconciliation`, protected by OIDC, configured owner subject an
 ## CI regression repair — durable LLM Ledger wiring (15/12/2026)
 
 The Market Intelligence Pilot workflow exposed a compatibility regression: `OpenRouter(store=...)` no longer resolved the durable Ledger and instead failed closed, breaking legacy offline facade tests. Restored the intended adapter composition by resolving `build_ledger(store)` only after inference authorization preflight succeeds. Local mode derives the SQLite Ledger from the local Store; cloud mode requires the matching PostgreSQL Store and `DATABASE_URL`, with no SQLite fallback. Also corrected the runtime-factory test to mock the lazily imported PostgreSQL adapter module rather than patching an attribute that is not imported at module load. This addresses the identified root causes; the new GitHub Actions runs must confirm the fix before merge.
+
+
+## Offline and PostgreSQL CI suite separation (15/12/2026)
+
+The offline regression runner previously discovered PostgreSQL-only contract tests without a configured DSN/driver, causing 13 intentional skips and a failing no-skips policy. The suite now filters the dedicated PostgreSQL contract modules from offline discovery; it does not mark them skipped or weaken assertions. The optional-driver structural test was moved out of the offline persistence-port module into test_postgres_port_contract.py. The PostgreSQL service workflow now explicitly runs that structural contract alongside Store, Ledger, persistence-port, runtime-factory, composition and cloud-server tests. This preserves strict no-skips semantics in offline CI while keeping database-dependent contracts mandatory in the dedicated PostgreSQL service job.
