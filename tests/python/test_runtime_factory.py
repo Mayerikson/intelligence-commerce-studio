@@ -2,6 +2,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from affiliate_automation.studio.runtime_factory import (
@@ -30,8 +31,11 @@ class RuntimeFactoryTests(unittest.TestCase):
             build_store({"ICS_RUNTIME_MODE": "desktop"})
 
     def test_cloud_connection_failure_is_sanitized(self):
-        with patch("affiliate_automation.studio.postgres_store.PostgresStore",
-                   side_effect=OSError("secret-host and credentials")):
+        class BrokenPostgresStore:
+            def __init__(self, dsn):
+                raise OSError("secret-host and credentials")
+        module = SimpleNamespace(PostgresStore=BrokenPostgresStore)
+        with patch.dict("sys.modules", {"affiliate_automation.studio.postgres_store": module}):
             with self.assertRaisesRegex(RuntimeConfigurationError, "cloud_database_unavailable") as error:
                 build_store({"ICS_RUNTIME_MODE": "cloud", "DATABASE_URL": "postgresql://user:secret@host/db"})
             self.assertNotIn("secret", str(error.exception))
