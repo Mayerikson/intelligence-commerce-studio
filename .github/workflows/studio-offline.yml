@@ -40,7 +40,7 @@ jobs:
           sys.addaudithook(offline)
           sys.path.insert(0,str(Path('src').resolve()))
           # Existing Windows audit baseline is tracked separately in unmerged #27.
-          patterns=(['test_studio.py','test_llm_runtime.py','test_llm_persistence.py',
+          patterns=(['test_studio.py','test_content_engine.py','test_llm_runtime.py','test_llm_persistence.py',
                      'test_local_access.py','test_radar.py','test_radar_alerts.py','test_campaign_import.py',
                      'test_csv_import.py','test_xlsx_import.py','test_streamlit_interface.py']
                     if sys.platform=='win32' else ['test*.py'])
