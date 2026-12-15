@@ -8,6 +8,7 @@ on:
       - "src/affiliate_automation/studio/store.py"
       - "src/affiliate_automation/studio/service.py"
       - "src/affiliate_automation/studio/runtime_factory.py"
+      - "src/affiliate_automation/studio/providers.py"
       - "tests/python/test_runtime_factory.py"
       - "tests/python/test_persistence_ports.py"
       - "src/affiliate_automation/llm/postgres_persistence.py"
