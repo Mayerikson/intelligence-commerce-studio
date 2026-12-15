@@ -121,9 +121,9 @@ class StreamlitInterfaceTests(unittest.TestCase):
                 self.assertTrue(database.exists())
                 self.assertEqual(app.session_state['ics_login_token'], '')
                 self.assertEqual(tuple(app.radio(key='ics_page').options), (
-                    'Visão Geral', 'Opportunity Radar', 'Produtos', 'Ofertas',
+                    'Visão Geral', 'Opportunity Radar', 'Produtos', 'Ofertas', 'Conteúdo',
                     'Pesquisa', 'Alertas', 'Histórico', 'Configurações'))
-                for page in ('Opportunity Radar', 'Produtos', 'Ofertas', 'Pesquisa',
+                for page in ('Opportunity Radar', 'Produtos', 'Ofertas', 'Conteúdo', 'Pesquisa',
                              'Alertas', 'Histórico', 'Configurações', 'Visão Geral'):
                     app.radio(key='ics_page').set_value(page).run()
                     self.assertFalse(app.exception, f'Erro ao renderizar página {page}: {app.exception}')
@@ -184,6 +184,67 @@ class StreamlitInterfaceTests(unittest.TestCase):
                 self.assertTrue(saved['affiliate_url'].endswith('tag=example-20'))
             finally:
                 verified.db.close()
+
+
+    def test_content_page_generates_local_draft_without_approval_or_publication(self):
+        with tempfile.TemporaryDirectory() as folder:
+            local_app_data = Path(folder)
+            database = local_app_data / 'ICS-Studio' / 'content-ui.sqlite3'
+            with patch.dict(os.environ, {'LOCALAPPDATA': str(local_app_data)}):
+                secure_store = open_private_store(database)
+                secure_store.db.close()
+
+            store = Store(database)
+            try:
+                studio = Studio(store, settings=Settings())
+                product = studio.product({
+                    'id': 'UI-CONTENT-P1',
+                    'name': 'Organizador de teste',
+                    'category': 'Casa e organização',
+                    'audience': 'Pessoas que organizam espaços pequenos',
+                    'status': 'candidate',
+                    'evidence': [],
+                })
+                offer = studio.offer({
+                    'product_id': product['id'],
+                    'marketplace': 'Amazon',
+                    'external_id': 'UI-CONTENT-ASIN',
+                    'url': 'https://www.amazon.com.br/dp/B0TEST1234',
+                    'price': None,
+                    'commission_percent': None,
+                    'available': None,
+                    'evidence': [],
+                    'criteria': {},
+                })
+            finally:
+                store.db.close()
+
+            env = {
+                'LOCALAPPDATA': str(local_app_data),
+                'ICS_LOCAL_OPERATOR_TOKEN': TEST_TOKEN,
+                'ICS_STUDIO_DB': str(database),
+            }
+            with patch.dict(os.environ, env, clear=False):
+                app = AppTest.from_file(str(APP), default_timeout=20).run()
+                app.text_input(key='ics_login_token').set_value(TEST_TOKEN)
+                app.button[0].click().run()
+                app.radio(key='ics_page').set_value('Conteúdo').run()
+                self.assertFalse(app.exception)
+                app.selectbox(key='content_product_select').set_value(product['id'])
+                app.selectbox(key='content_offer_select').set_value(offer['id'])
+                app.multiselect(key='content_generate_channels').set_value(['Instagram'])
+                next(item for item in app.button if item.label == 'Gerar rascunho revisável').click().run()
+                self.assertFalse(app.exception)
+
+            persisted = Store(database)
+            try:
+                contents = persisted.list('content')
+                self.assertEqual(len(contents), 1)
+                self.assertEqual(contents[0]['source'], 'template_manual')
+                self.assertIsNone(contents[0]['approval'])
+                self.assertEqual(list(contents[0]['channels']), ['Instagram'])
+            finally:
+                persisted.db.close()
 
 
 if __name__ == '__main__':
