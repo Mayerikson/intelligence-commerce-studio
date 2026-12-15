@@ -41,7 +41,7 @@ class PostgresStore:
             raise ValueError("postgresql_url_required")
         self.dsn = dsn
         self.db = psycopg.connect(
-            dsn, connect_timeout=connect_timeout, row_factory=dict_row
+            dsn, connect_timeout=connect_timeout, row_factory=dict_row, autocommit=True
         )
         try:
             self.migrate()
