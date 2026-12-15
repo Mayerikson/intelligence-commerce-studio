@@ -107,8 +107,8 @@ class ProductCandidate:
             if self.review_observed_at is None:
                 raise ValueError("review_observed_at obrigatório quando rating é informado")
             _timestamp(self.review_observed_at, "review_observed_at")
-        if self.review_count is not None and self.review_count < 0:
-            raise ValueError("review_count não pode ser negativo")
+        if self.review_count is not None and (type(self.review_count) is not int or self.review_count < 0):
+            raise ValueError("review_count deve ser inteiro não negativo")
         if self.commission_percent is not None:
             _decimal(self.commission_percent, "commission_percent",
                      minimum=Decimal("0"), maximum=Decimal("100"))
@@ -207,6 +207,8 @@ class ProductScorer:
             blockers.append("COMMISSION_NOT_POSITIVE")
         if product.price_brl is None:
             blockers.append("PRICE_UNKNOWN")
+        elif product.price_brl <= 0:
+            blockers.append("PRICE_NOT_POSITIVE")
         if product.media_rights_notes is None:
             blockers.append("MEDIA_RIGHTS_UNVERIFIED")
         if product.eligibility is Eligibility.INELIGIBLE:
