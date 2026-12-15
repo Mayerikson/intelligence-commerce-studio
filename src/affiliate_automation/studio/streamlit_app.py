@@ -11,6 +11,7 @@ from typing import Any
 import streamlit as st
 
 from .csv_import import MAX_BYTES, parse_products_csv, template_csv
+from .xlsx_import import MAX_BYTES as XLSX_MAX_BYTES, parse_products_xlsx, template_xlsx
 from .local_access import (authorized, configured_token, login, logout,
                            open_private_store, private_backup)
 from .providers import Settings
@@ -306,8 +307,13 @@ def _products(studio: Studio, state: dict) -> None:
     st.subheader('Importação CSV autorizada')
     st.caption('Baixe o template `ics-products-v1`. O CSV é mapeado para Studio.import_products; nenhuma linha é autoaprovada. Sem evidência, o registro permanece candidato e lacunas ficam desconhecidas.')
     st.download_button('Baixar template CSV', data=template_csv(), file_name='ics-products-v1.csv', mime='text/csv')
+    try:
+        xlsx_template = template_xlsx()
+        st.download_button('Baixar template Excel', data=xlsx_template, file_name='ics-products-v1.xlsx', mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    except RuntimeError as exc:
+        st.caption(str(exc))
     with st.form('csv_import_form'):
-        uploaded = st.file_uploader('Arquivo CSV UTF-8', type=['csv'])
+        uploaded = st.file_uploader('Arquivo CSV UTF-8 ou Excel XLSX', type=['csv', 'xlsx'])
         confirmed = st.checkbox('Confirmo que tenho autorização para usar este arquivo e suas evidências.')
         submitted = st.form_submit_button('Validar e importar candidatos')
     if submitted:
@@ -317,7 +323,10 @@ def _products(studio: Studio, state: dict) -> None:
             st.error('Selecione um arquivo CSV.')
         else:
             try:
-                rows = parse_products_csv(_read_upload(uploaded))
+                payload = _read_upload(uploaded, XLSX_MAX_BYTES if uploaded.name.lower().endswith('.xlsx') else MAX_BYTES)
+                rows = parse_products_xlsx(payload) if uploaded.name.lower().endswith('.xlsx') else parse_products_csv(payload)
+                st.write(f'{len(rows)} candidato(s) validados para importação.')
+                st.dataframe([{k: row.get(k) for k in ('id', 'name', 'category', 'historical_segment')} for row in rows], width='stretch', hide_index=True)
                 _safe_call('Importação enviada ao Studio.import_products', lambda: studio.import_products({'rows': rows}))
             except (ValueError, UnicodeError) as exc:
                 st.error(str(exc))
