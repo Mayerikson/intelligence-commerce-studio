@@ -205,7 +205,9 @@ class ProductScorer:
             blockers.append("PRICE_UNKNOWN")
         if product.media_rights_notes is None:
             blockers.append("MEDIA_RIGHTS_UNVERIFIED")
-        if blockers:
+        if product.eligibility is Eligibility.INELIGIBLE:
+            decision = Decision.REJECT
+        elif blockers:
             decision = Decision.HOLD
         elif score is not None and score >= self.shortlist_threshold and not missing:
             decision = Decision.SHORTLIST
