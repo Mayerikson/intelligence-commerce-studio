@@ -14,7 +14,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read"}))
 
 
 class FakeStore:
@@ -70,6 +70,15 @@ class FakeStudio:
 
     def reconcile_commission(self, payload):
         return {"settlement_id": "SET-test", "status": payload["status"], "amount_cents": payload["amount_cents"]}
+
+    def import_campaign_workbook(self, payload):
+        if payload != b"verified-xlsx-bytes":
+            raise ValueError("invalid")
+        return {"campaign_id": "CAMP-test", "idempotent": False,
+                "products": 6, "schedule_rows": 17, "catalog_promotions": 0,
+                "reconciliation": {"product_identity_resolved": 0}}
+
+
 
 
 class CloudServerTests(unittest.TestCase):
@@ -313,6 +322,49 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertEqual(body["reconciliation"]["status"], "PAID")
         self.assertEqual(body["verification"], "operator_evidence_only")
+
+    def test_campaign_workbook_import_is_owner_scoped_and_non_promoting(self):
+        import base64
+        payload = {"filename": "ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx",
+                   "content_base64": base64.b64encode(b"verified-xlsx-bytes").decode("ascii")}
+        status, body = self.request("POST", "/api/campaign-import",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["campaign_import"]["products"], 6)
+        self.assertEqual(body["campaign_import"]["schedule_rows"], 17)
+        self.assertEqual(body["catalog_promotions"], 0)
+        self.assertEqual(body["identity_resolution"], "MANUAL_EVIDENCE_REQUIRED")
+
+    def test_campaign_workbook_import_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/campaign-import",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            {"filename": "ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx", "content_base64": "eA=="})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_campaign_workbook_import_rejects_wrong_filename_and_invalid_base64(self):
+        for payload in (
+            {"filename": "other.xlsx", "content_base64": "eA=="},
+            {"filename": "ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx", "content_base64": "%%%"},
+        ):
+            status, body = self.request("POST", "/api/campaign-import",
+                {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+            self.assertEqual(status, 400)
+            self.assertEqual(body["error"], "invalid_campaign_workbook")
+
+    def test_campaign_sources_endpoint_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/campaign-sources",
+            {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
 
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
