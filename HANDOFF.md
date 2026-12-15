@@ -1,3 +1,21 @@
+## Runtime factory and fail-closed cloud selection — 15/12/2026
+
+Added `studio/runtime_factory.py`:
+- `ICS_RUNTIME_MODE=local` retains SQLite behavior and accepts `ICS_DATABASE_PATH`.
+- `ICS_RUNTIME_MODE=cloud` requires PostgreSQL `DATABASE_URL`; no SQLite fallback.
+- Unsupported mode, missing/invalid DSN, missing driver, or DB connection failure fail closed with sanitized errors.
+- Cloud mode currently returns the PostgreSQL Store adapter only; this is not yet wired into Streamlit/HTTP entrypoints.
+
+Added `tests/python/test_runtime_factory.py` for local compatibility, fail-closed configuration, unknown mode and sanitized connection failure. Fixed syntax in `test_persistence_ports.py`. Expanded PostgreSQL workflow path filters to run port and factory tests when changed.
+
+Current head `68df4f01d5d24ab6bcb1b96d3de0c95839eb0e8e`; no hosted workflow run was visible at handoff. CI is pending, not certified.
+
+Still outstanding: connect runtime entrypoints to factory; inject PostgreSQL LLM Ledger instead of SQLite `Ledger(store.path)`; hosted authentication and authorization; provider-managed snapshot/restore drill; application-level hosted integration tests. No deploy, public ingress, data migration or paid resources.
+
+Next: validate this head in hosted CI, then implement provider/ledger dependency injection and application composition without opening public ingress.
+
+---
+
 ## Persistence port extraction — 15/12/2026
 
 Implemented first interface slice on PR #57:
