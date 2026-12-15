@@ -138,6 +138,18 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 503)
         self.assertEqual(body["error"], "owner_oidc_client_not_configured")
 
+    def test_owner_workspace_includes_human_evidence_verification_flow(self):
+        from pathlib import Path
+        web = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "web"
+        html = (web / "owner.html").read_text(encoding="utf-8")
+        js = (web / "owner.js").read_text(encoding="utf-8")
+        self.assertIn('id="verify-form"', html)
+        self.assertIn('name="observed_at"', html)
+        self.assertIn('/verify', js)
+        self.assertIn('payload.version=selectedSource.version', js)
+        self.assertIn('identity_status', js)
+        self.assertNotIn("localStorage", js)
+
     def test_health_is_public_and_contains_no_application_data(self):
         status, body = self.request("GET", "/health")
         self.assertEqual(status, 200)
