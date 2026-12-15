@@ -191,7 +191,9 @@ class CloudHandler(BaseHTTPRequestHandler):
         allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import")
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         content_approval = self.path.startswith("/api/content/") and self.path.endswith("/approve")
-        if self.path not in allowed_paths and not campaign_approval and not content_approval:
+        source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
+        source_candidate = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/candidate")
+        if self.path not in allowed_paths and not campaign_approval and not content_approval and not source_verify and not source_candidate:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -201,6 +203,10 @@ class CloudHandler(BaseHTTPRequestHandler):
             required_scope = "ics:campaigns:approve"
         elif content_approval:
             required_scope = "ics:content:approve"
+        elif source_verify:
+            required_scope = "ics:campaigns:verify"
+        elif source_candidate:
+            required_scope = "ics:products:write"
         else:
             required_scope = {
                 "/api/products": "ics:products:write",
@@ -229,6 +235,17 @@ class CloudHandler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 return self._send(400, {"error": "json_object_required"})
+            if source_verify or source_candidate:
+                suffix = "/verify" if source_verify else "/candidate"
+                source_id = self.path[len("/api/campaign-sources/"):-len(suffix)]
+                if not source_id or "/" in source_id or len(source_id) > 80:
+                    return self._send(404, {"error": "not_found"})
+                payload["source_record_id"] = source_id
+                if source_verify:
+                    result = self.server.runtime.studio.verify_campaign_product_source(payload)
+                    return self._send(200, {"campaign_source": result, "catalog_product_created": False})
+                result = self.server.runtime.studio.create_candidate_from_campaign_source(payload)
+                return self._send(201, {"candidate": result, "approved": False})
             if self.path == "/api/campaign-import":
                 filename = payload.get("filename")
                 encoded = payload.get("content_base64")
