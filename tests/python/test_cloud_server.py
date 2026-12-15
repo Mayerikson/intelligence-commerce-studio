@@ -12,7 +12,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write"}))
 
 
 class FakeStudio:
@@ -23,6 +23,12 @@ class FakeStudio:
         if not isinstance(payload.get("name"), str) or not payload["name"].strip():
             raise ValueError("invalid")
         return {"id": "P-test", "name": payload["name"]}
+
+    def offer(self, payload):
+        return {"id": "O-test", "product_id": payload["product_id"]}
+
+    def link(self, payload):
+        return {"id": payload["offer_id"], "link_validation": {"method": "human_manual"}}
 
 
 class CloudServerTests(unittest.TestCase):
@@ -96,6 +102,18 @@ class CloudServerTests(unittest.TestCase):
         body = json.loads(response.read())
         self.assertEqual(response.status, 403)
         self.assertEqual(body["error"], "owner_access_required")
+
+    def test_offer_creation_and_link_validation(self):
+        self.connection.request("POST", "/api/offers", body=json.dumps({"product_id": "P-test", "marketplace": "Amazon"}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 201)
+        self.assertEqual(body["offer"]["id"], "O-test")
+        self.connection.request("PUT", "/api/offers/O-test/link", body=json.dumps({"version": 1}), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["offer"]["id"], "O-test")
 
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
