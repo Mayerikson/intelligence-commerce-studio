@@ -56,13 +56,19 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        if self.path not in ("/api/products", "/api/offers"):
+        allowed_paths = ("/api/products", "/api/offers", "/api/research", "/api/content")
+        if self.path not in allowed_paths:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
         except Exception:
             return self._send(401, {"error": "unauthorized"})
-        required_scope = "ics:products:write" if self.path == "/api/products" else "ics:offers:write"
+        required_scope = {
+            "/api/products": "ics:products:write",
+            "/api/offers": "ics:offers:write",
+            "/api/research": "ics:research:run",
+            "/api/content": "ics:content:generate",
+        }[self.path]
         if required_scope not in principal.scopes:
             return self._send(403, {"error": "insufficient_scope"})
         if not self.server.owner_subject or principal.subject != self.server.owner_subject:
@@ -82,8 +88,14 @@ class CloudHandler(BaseHTTPRequestHandler):
             if self.path == "/api/products":
                 result = self.server.runtime.studio.product(payload)
                 return self._send(201, {"product": result})
-            result = self.server.runtime.studio.offer(payload)
-            return self._send(201, {"offer": result})
+            if self.path == "/api/offers":
+                result = self.server.runtime.studio.offer(payload)
+                return self._send(201, {"offer": result})
+            if self.path == "/api/research":
+                result = self.server.runtime.studio.research(payload)
+                return self._send(201, {"research": result})
+            result = self.server.runtime.studio.generate(payload)
+            return self._send(201, {"content": result, "publication": "DISABLED"})
         except (ValueError, KeyError, TypeError):
             return self._send(400, {"error": "invalid_product"})
         except Exception:
