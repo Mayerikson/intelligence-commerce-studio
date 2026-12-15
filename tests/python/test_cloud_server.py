@@ -146,7 +146,9 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('id="verify-form"', html)
         self.assertIn('name="observed_at"', html)
         self.assertIn('/verify', js)
+        self.assertIn('/candidate', js)
         self.assertIn('payload.version=selectedSource.version', js)
+        self.assertIn('ics:products:write', js)
         self.assertIn('identity_status', js)
         self.assertNotIn("localStorage", js)
 
