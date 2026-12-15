@@ -131,11 +131,11 @@ def main() -> int:
             "harness_exit_code=" + ("0" if passed else "1"),
         ]
         if not passed and server_output:
-            safe_tail = "\\n".join(server_output.splitlines()[-20:])
-            lines.append("server_log_tail=" + safe_tail.replace("\\r", ""))
-        report = "\\n".join(lines) + "\\n"
+            safe_tail = "\n".join(server_output.splitlines()[-20:])
+            lines.append("server_log_tail=" + safe_tail.replace("\r", ""))
+        report = "\n".join(lines) + "\n"
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-        OUTPUT.write_text(report, encoding="utf-8", newline="\\n")
+        OUTPUT.write_text(report, encoding="utf-8", newline="\n")
         print(report, end="")
         return 0 if passed else 1
 
