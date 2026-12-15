@@ -99,3 +99,18 @@ affiliate-automation run --input ./trends.json --output ./out/run.json
 ```
 
 O exemplo usa apenas um arquivo local com dados capturados manualmente ou por fonte autorizada. OpenPost só recebe um rascunho se uma aprovação humana versionada for fornecida pelo fluxo de integração; não existe publicação autônoma.
+
+## Opportunity Radar 001 — interface local/offline
+
+Na branch `feat/opportunity-radar-001-local-mvp`, a nova interface Streamlit complementa o painel local existente e reutiliza o backend Python/SQLite. Ela não habilita provedores externos, APIs comerciais, Telegram, publicação ou cloud.
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+python -m pip install -e ".[app]"
+export ICS_LOCAL_OPERATOR_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+streamlit run streamlit_app.py --server.address 127.0.0.1
+```
+
+No Windows PowerShell, configure a variável com `$env:ICS_LOCAL_OPERATOR_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"` e execute `streamlit run streamlit_app.py --server.address 127.0.0.1`. O token deve ter pelo menos 24 caracteres e não deve ser salvo no Git. Sem token válido, o app não abre o SQLite. O banco usa o diretório legado `~/ICS-Studio/studio.sqlite3` (`%LOCALAPPDATA%/ICS-Studio/studio.sqlite3` no Windows); `ICS_STUDIO_DB` pode apontar para outro caminho local privado.
+
+Leia [a decisão/limitações de implementação](docs/opportunity-radar-001/IMPLEMENTATION-DECISION.md) e [a direção de motion graphics acessíveis](docs/opportunity-radar-001/MOTION-GRAPHICS.md). Este MVP local não equivale a autenticação OIDC ou privacidade cloud; não o exponha em rede pública.

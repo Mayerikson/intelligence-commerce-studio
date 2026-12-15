@@ -108,11 +108,20 @@ class Studio:
             for row in rows:
                 if not isinstance(row,dict):
                     raise ValueError('Cada candidato deve ser objeto')
+                expected = dict(
+                    name=text(row['name']), category=text(row['category']),
+                    audience=text(row.get('audience','Mulheres — acessibilidade e custo-benefício')),
+                    historical_segment=row.get('historical_segment'),
+                    legacy_status=row.get('legacy_status'), evidence=evidence(row.get('evidence',[])),
+                    image=https(row['image']) if row.get('image') else None,
+                )
+                if expected['category'] not in CATEGORIES or expected['historical_segment'] not in (None,'A','B','C','A/B','B/C'):
+                    raise ValueError('Categoria ou segmento histórico inválido')
                 if row.get('id'):
                     history=self.store.history('product',row['id'])
                     if history:
                         old=self.store.get('product',row['id'])
-                        if any(row.get(k)!=old.get(k) for k in ('name','category','historical_segment')):
+                        if any(expected[k]!=old.get(k) for k in expected):
                             raise ValueError('Importação diverge do histórico; reconcilie explicitamente')
                         saved.append(old)
                         continue
