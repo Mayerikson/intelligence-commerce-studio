@@ -102,6 +102,22 @@ class DeferredTaskQueueTests(unittest.TestCase):
                 payload_hash=self.payload_hash, reason="no_verified_free_capacity",
             )
 
+    def test_corrupt_persisted_task_is_not_treated_as_missing(self):
+        stamp = datetime.now(timezone.utc).isoformat()
+        self.store.db.execute(
+            "INSERT INTO revisions(kind,id,version,body,at) VALUES(?,?,?,?,?)",
+            ("llm_deferred_task", "task-corrupt", 1, "{invalid-json", stamp),
+        )
+        self.store.db.commit()
+        with self.assertRaises(ValueError):
+            self.queue.get("task-corrupt")
+        # The corrupt record remains present; it is never silently replaced as a new task.
+        row = self.store.db.execute(
+            "SELECT COUNT(*) FROM revisions WHERE kind=? AND id=?",
+            ("llm_deferred_task", "task-corrupt"),
+        ).fetchone()
+        self.assertEqual(row[0], 1)
+
     def test_invalid_running_timeout_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "invalid_running_timeout"):
             DeferredTaskQueue(self.store, running_timeout_seconds=10)
