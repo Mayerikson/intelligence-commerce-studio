@@ -135,7 +135,7 @@ The private browser Owner Workspace now contains these implementation-level work
 - Read-only audit/history surfaces already implemented by the API.
 - No autonomous content publication, DMs, purchases or marketplace mutations.
 
-The new local HTTP + real temporary Store integration test covers the content/campaign/results/reconciliation path. Hosted browser E2E with a real test identity and PostgreSQL remains NOT_RUN and is required before the full Issue #51 vertical slice can be marked ready.
+The new local HTTP + real temporary Store integration test covers the content/campaign/results/reconciliation path. The current browser editor uses the existing versioned Studio content entity; the evidence-first Content Engine package path is not yet unified with campaigns. Product/offer authoring and approval surfaces are also incomplete. Hosted browser E2E with a real test identity and PostgreSQL remains NOT_RUN and is required before the full Issue #51 vertical slice can be marked ready.
 
 ## 8. Release gates and decision owners
 
@@ -148,8 +148,8 @@ The new local HTTP + real temporary Store integration test covers the content/ca
 
 ## 9. Current next actions
 
-1. PR #87 current head `60ecb891c315705982a99e66b02a3fd0a3e174e4` passed Cloud Container, PostgreSQL Store Contract, MVP Complete Offline Homologation and Market Intelligence Pilot CI on Linux/Windows. The new real-Store HTTP integration test is included.
-2. Complete final code review and preserve the Draft gate; do not merge or deploy based on CI alone.
+1. Validated code head `624f1b6aa1a7bf07261d0b5de28f8f6e63f3762b` passed all four PR workflows: Cloud Container, PostgreSQL Store Contract, MVP Complete Offline Homologation and Market Intelligence Pilot. Linux baseline: 335 tests, 0 failures/errors/skips; Windows baseline: 338 tests, 0 failures/errors/skips; Market Intelligence Pilot: 148 tests per platform. The real-Store HTTP integration test and dashboard unknown-value regressions are included.
+2. Current branch head `09dbc5af412c103518e119b5b3cc6187d6f61787` adds only review documentation. Complete independent human code review and preserve the Draft gate; do not merge or deploy based on CI alone.
 3. Implement/execute browser E2E with a disposable test identity and PostgreSQL after a documented R$ 0 eligibility check.
 4. Keep provider selection open; no account signup, provisioning, paid trial or external credential setup until the cost gate is evidenced.
-5. Continue the 15-day vertical slice using current cloud API/backend contracts and test fixtures; do not start Biblr integration.
+5. Complete the Content Engine package-to-campaign integration and remaining product/offer authoring and approval UI; do not start Biblr integration.
