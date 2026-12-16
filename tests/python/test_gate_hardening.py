@@ -92,7 +92,7 @@ class GateHardeningTests(unittest.TestCase):
                 for purpose in ('market_analysis','product_research','content_generation'):
                     with self.subTest(cfg=cfg,store=with_store,purpose=purpose),patch.dict(os.environ,env),patch('urllib.request.build_opener') as transport,patch('affiliate_automation.llm.persistence.Ledger',side_effect=AssertionError('Blocked operation opened ledger')):
                         before=self.dump()
-                        existing_tasks = len(self.store.list('llm_deferred_task'))
+                        existing_task_ids = {task['id'] for task in self.store.list('llm_deferred_task')}
                         client=OpenRouter(cfg,self.store if with_store else None).for_purpose(purpose)
                         with self.assertRaises(ProviderBlocked):client.complete(MSG)
                         with self.assertRaises(ProviderBlocked):client.complete_json(MSG,operation_id='blocked')
@@ -102,9 +102,10 @@ class GateHardeningTests(unittest.TestCase):
                             # Missing credentials are a recoverable capacity state:
                             # persist metadata only, without opening the ledger or transport.
                             tasks = self.store.list('llm_deferred_task')
-                            self.assertEqual(len(tasks), existing_tasks + 1)
-                            self.assertEqual(tasks[-1]['status'], 'DEFERRED')
-                            self.assertEqual(tasks[-1]['purpose'], purpose)
+                            new_tasks = [task for task in tasks if task['id'] not in existing_task_ids]
+                            self.assertEqual(len(new_tasks), 2)
+                            self.assertTrue(all(task['status'] == 'DEFERRED' for task in new_tasks))
+                            self.assertTrue(all(task['purpose'] == purpose for task in new_tasks))
                         else:
                             self.assertEqual(before,self.dump())
 
