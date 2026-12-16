@@ -90,6 +90,33 @@
         </form>
       </dialog>
       <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">CONTENT ENGINE</p><h2>Gerar pacote evidence-first</h2></div><span class="pill">Exige shortlist aprovada</span></div>
+        <form id="package-form" class="dialog-card">
+          <label>Produto com shortlist aprovada<select name="product_id" id="package-product" required><option value="">Selecione um produto</option></select></label>
+          <label>Oferta validada<select name="offer_id" id="package-offer" required><option value="">Selecione uma oferta</option></select></label>
+          <label>Canal<select name="channel" required><option value="Instagram">Instagram</option><option value="TikTok">TikTok</option><option value="YouTube Shorts">YouTube Shorts</option></select></label>
+          <label>Duração (segundos)<input name="duration_seconds" type="number" min="15" max="90" step="1" value="30" required></label>
+          <label>Problema / necessidade documentada<input name="problem" maxlength="240" required></label>
+          <label>Objetivo do conteúdo<textarea name="objective" maxlength="500" required></textarea></label>
+          <div class="dialog-actions"><button type="submit" class="button primary">Gerar pacote versionado</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Pacote</th><th>Produto / oferta</th><th>Versão</th><th>Canal</th><th>Estado</th><th>Hash</th><th>Ação</th></tr></thead><tbody id="package-history"><tr><td colspan="7" class="empty">Nenhum pacote Content Engine registrado.</td></tr></tbody></table></div>
+        <p class="footnote">O pacote é imutável e versionado. Para revisar o briefing, gere uma nova versão. A aprovação exige revisão humana de alegações, direitos, divulgação de afiliado e destino. O ZIP é exportação manual, nunca publicação automática.</p>
+      </section>
+      <dialog id="package-approve-dialog" class="source-dialog">
+        <form id="package-approve-form" class="dialog-card">
+          <div class="section-head"><div><p class="eyebrow">CONTENT ENGINE</p><h2>Aprovar pacote para exportação manual</h2></div><button type="button" id="close-package-approve" class="button quiet">Fechar</button></div>
+          <p id="package-approve-label" class="muted"></p>
+          <label>Destino<select name="destination" required><option value="Instagram">Instagram</option><option value="TikTok">TikTok</option><option value="YouTube Shorts">YouTube Shorts</option></select></label>
+          <label><input type="checkbox" name="claims_checked" required> Alegações e evidências foram conferidas</label>
+          <label><input type="checkbox" name="rights_checked" required> Direitos e permissões de mídia foram conferidos</label>
+          <label><input type="checkbox" name="disclosure_checked" required> Divulgação de afiliado está correta</label>
+          <label><input type="checkbox" name="destination_checked" required> Canal e destino foram conferidos</label>
+          <label>Nota sobre direitos e limitações<textarea name="rights_note" maxlength="1000" required></textarea></label>
+          <div class="dialog-actions"><button type="submit" class="button primary">Aprovar pacote</button></div>
+        </form>
+      </dialog>
+      <section class="panel">
         <div class="section-head"><div><p class="eyebrow">PROFITABILITY INTELLIGENCE</p><h2>Simular contribuição por oferta</h2></div><span class="pill">Estimativa · BRL</span></div>
         <form id="profitability-form" class="dialog-card">
           <label>Oferta<select name="offer_id" id="profit-offer" required><option value="">Selecione uma oferta</option></select></label>
