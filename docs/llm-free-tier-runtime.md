@@ -40,7 +40,7 @@ Each configured plan must use a distinct OpenRouter account credential. Do not c
 
 Required controls:
 - `billing_mode` must be exactly `free_tier`.
-- `model` must identify an OpenRouter free model (the adapter rejects models without the `:free` suffix).
+- `model` must identify a non-empty OpenRouter model name ending in `:free` (a bare `:free` label is invalid).
 - `evidence_kind` must be `official_pricing`, `official_limits` or `official_account_dashboard`.
 - `evidence_url` must be HTTPS.
 - `account_region` must match the account actually used.
@@ -56,9 +56,10 @@ Required controls:
 4. A typed `PreDispatchCapacityError` is emitted only when the durable reservation proves that no request was sent. Only this condition can select the next eligible provider.
 5. A timeout, transport error, HTTP response, malformed completion or other ambiguous outcome does not trigger another provider. The reservation remains `UNKNOWN` or `FAILED` as appropriate.
 6. Global purpose/model/token limits are not treated as provider capacity failures and do not trigger fallback.
-7. If no verified free capacity exists, the task is deferred. Paid routing and paid provider fallbacks are disabled.
+7. Provider model, evidence freshness, credential availability and reconciled free capacity are preflighted before a research workflow reserves search quota. Invalid setup blocks the workflow without consuming search quota.
+8. If no verified free capacity exists, the task is deferred. Paid routing and paid provider fallbacks are disabled.
 
-Quota reconciliation compares the shared daily counters with durable runtime ledger rows for the current and preceding UTC day, then computes consumption over the rolling 24-hour window. If the counts do not match, token consumption is unknown and the provider is blocked rather than treated as having zero usage.
+Quota reconciliation compares the shared daily counters with durable runtime ledger rows for the current and preceding UTC day, then computes consumption over the rolling 24-hour window. If the counts do not match, the consumed call count remains conservatively visible, token consumption is `UNKNOWN`, and the provider is blocked rather than treated as having zero usage.
 
 ## Deferred task queue
 
@@ -69,7 +70,7 @@ The durable `llm_deferred_task` store contains only:
 - requested model label;
 - state, reason, attempt count and timestamps.
 
-It never stores prompts, completions, API keys or credentials. A deferred task can be resumed only by explicitly resubmitting the identical payload with the same `operation_id`. A changed payload conflicts. `UNKNOWN` and `COMPLETED` tasks cannot be replayed. There is no automatic retry worker and no automatic paid fallback.
+It never stores prompts, completions, API keys or credentials. A deferred task can be resumed only by explicitly resubmitting the identical payload with the same `operation_id`. A changed payload conflicts. A `RUNNING` claim abandoned for 120 seconds is recovered as `UNKNOWN`; malformed persisted records fail closed. `UNKNOWN` and `COMPLETED` tasks cannot be replayed. There is no automatic retry worker and no automatic paid fallback.
 
 ## Owner Workspace
 
