@@ -215,7 +215,7 @@ class OpenRouter:
                 'api_key_env',
                 'ICS_OPENROUTER_KEY' if provider_name == 'openrouter' else '',
             )
-            if not isinstance(key_env, str) or not re.fullmatch(r'ICS_[A-Z0-9_]{1,70}', key_env):
+            if not isinstance(key_env, str) or not re.fullmatch(r'ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY', key_env):
                 raise ProviderBlocked('Variável de credencial do provedor inválida')
             try:
                 plan = FreeTierPlan(
