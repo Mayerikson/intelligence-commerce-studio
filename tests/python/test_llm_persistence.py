@@ -159,7 +159,7 @@ class PersistenceTests(unittest.TestCase):
 
     def test_provider_rolling_token_ceiling_is_atomic_and_provider_scoped(self):
         self.reserve(limits=Limits(6, provider_rolling_tokens=100))
-        with self.assertRaisesRegex(LLMError, "provider_daily_token_limit"):
+        with self.assertRaisesRegex(LLMError, "provider_rolling_token_limit"):
             self.reserve(operation_id='provider-over-cap', key='provider-over-cap',
                          limits=Limits(6, provider_rolling_tokens=100))
         self.reserve(provider='backup', operation_id='backup-cap',
