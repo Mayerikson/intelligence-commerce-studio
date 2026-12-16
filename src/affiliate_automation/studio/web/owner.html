@@ -32,6 +32,49 @@
         <p class="footnote">Ranking apenas de ofertas com critérios e evidências registrados. Dados ausentes não são tratados como nota zero nem como oportunidade confirmada. Pontuação não é previsão de vendas ou renda.</p>
       </section>
       <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">PRODUCT INTELLIGENCE</p><h2>Avaliar produto com evidências</h2></div><span class="pill">Decisão assistida · sem score presumido</span></div>
+        <p class="footnote">Registre critérios, pesos, notas e fontes após conferir os dados. O sistema não deriva Product Intelligence do commercial-v1. Campos desconhecidos permanecem UNKNOWN; SHORTLIST não aprova produto nem autoriza publicação.</p>
+        <form id="pi-form" class="dialog-card">
+          <label>Oferta<select name="offer_id" id="pi-offer" required><option value="">Selecione uma oferta</option></select></label>
+          <label>Elegibilidade no programa<select name="eligibility"><option value="unknown">UNKNOWN</option><option value="eligible">Elegível — evidência confirmada</option><option value="ineligible">Não elegível — evidência confirmada</option></select></label>
+          <label>Fontes da elegibilidade<select id="pi-eligibility-evidence" multiple size="3"></select></label>
+          <label>Fonte da comissão<input name="commission_source" maxlength="240" placeholder="Ex.: painel oficial do programa"></label>
+          <label>Fontes da comissão<select id="pi-commission-evidence" multiple size="3"></select></label>
+          <label>Direitos e limitações de mídia<textarea name="media_rights_notes" maxlength="1000" placeholder="Deixe vazio se ainda não verificado"></textarea></label>
+          <label>Fontes dos direitos de mídia<select id="pi-media-evidence" multiple size="3"></select></label>
+          <label>Fonte que confirma o preço<select id="pi-price-evidence"><option value="">UNKNOWN / sem preço</option></select></label>
+          <label>Fonte da avaliação do produto (se houver nota)<select id="pi-review-evidence"><option value="">UNKNOWN / sem avaliação</option></select></label>
+          <div>
+            <strong>Critérios da avaliação</strong>
+            <p class="footnote">Informe de 1 a 3 critérios nesta tela. Os pesos e a nota mínima são definidos pelo operador; não há pesos padrão inventados.</p>
+            <div id="pi-criteria">
+              <div class="pi-criterion">
+                <label>Critério 1<input name="criterion_name_1" maxlength="100"></label>
+                <label>Peso<input name="criterion_weight_1" inputmode="decimal"></label>
+                <label>Nota 1–5 (vazio = UNKNOWN)<input name="criterion_score_1" inputmode="decimal"></label>
+                <label>Evidências<select id="pi-criterion-evidence-1" multiple size="3"></select></label>
+              </div>
+              <div class="pi-criterion">
+                <label>Critério 2<input name="criterion_name_2" maxlength="100"></label>
+                <label>Peso<input name="criterion_weight_2" inputmode="decimal"></label>
+                <label>Nota 1–5 (vazio = UNKNOWN)<input name="criterion_score_2" inputmode="decimal"></label>
+                <label>Evidências<select id="pi-criterion-evidence-2" multiple size="3"></select></label>
+              </div>
+              <div class="pi-criterion">
+                <label>Critério 3<input name="criterion_name_3" maxlength="100"></label>
+                <label>Peso<input name="criterion_weight_3" inputmode="decimal"></label>
+                <label>Nota 1–5 (vazio = UNKNOWN)<input name="criterion_score_3" inputmode="decimal"></label>
+                <label>Evidências<select id="pi-criterion-evidence-3" multiple size="3"></select></label>
+              </div>
+            </div>
+          </div>
+          <label>Nota mínima para shortlist (1–5)<input name="shortlist_threshold" inputmode="decimal" required></label>
+          <div class="dialog-actions"><button type="submit" class="button primary">Calcular e registrar avaliação</button></div>
+        </form>
+        <div id="pi-result" class="notice" hidden role="status"></div>
+        <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Oferta</th><th>Decisão</th><th>Nota</th><th>Cobertura</th><th>Estado</th></tr></thead><tbody id="pi-history"><tr><td colspan="6" class="empty">Nenhuma avaliação registrada.</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
         <div class="section-head"><div><p class="eyebrow">PROFITABILITY INTELLIGENCE</p><h2>Simular contribuição por oferta</h2></div><span class="pill">Estimativa · BRL</span></div>
         <form id="profitability-form" class="dialog-card">
           <label>Oferta<select name="offer_id" id="profit-offer" required><option value="">Selecione uma oferta</option></select></label>
