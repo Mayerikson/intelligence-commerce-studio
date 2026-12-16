@@ -534,14 +534,14 @@ class CloudHandler(BaseHTTPRequestHandler):
                             enabled=settings.external_enabled, base_url=base_url,
                             project="ics", provider_name=provider,
                         )
-                        if consumed.get("tokens_est") is None:
-                            status = "USAGE_UNKNOWN"
-                        elif not settings.external_enabled:
+                        if not settings.external_enabled:
                             status = "DISABLED"
                         elif not inference_authorized:
                             status = "AUTHORIZATION_REQUIRED"
                         elif provider in duplicate_providers or not model_configuration_valid:
                             status = "INVALID_CONFIGURATION"
+                        elif consumed.get("tokens_est") is None:
+                            status = "USAGE_UNKNOWN"
                         elif age < 0 or age > settings.free_tier_max_age_days:
                             status = "STALE_EVIDENCE"
                         elif not adapter.available:
