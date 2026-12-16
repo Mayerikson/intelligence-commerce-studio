@@ -31,7 +31,7 @@ class OwnerVerifier:
         if authorization != "Bearer integration-test":
             raise ValueError("invalid")
         return SimpleNamespace(subject="integration-owner", scopes=frozenset({
-            "ics:products:read", "ics:products:write",
+            "ics:products:read", "ics:products:write", "ics:products:approve",
             "ics:offers:read", "ics:offers:write",
             "ics:content:read", "ics:content:write",
             "ics:content:generate", "ics:content:approve",
@@ -85,11 +85,20 @@ class CloudStoreIntegrationTests(unittest.TestCase):
             "id": "TEST-P", "name": "Produto de teste",
             "category": "Beleza e cuidados pessoais",
             "audience": "Público sintético de teste",
-            "status": "approved", "evidence": EVIDENCE,
+            "status": "candidate", "evidence": EVIDENCE,
         })
         self.assertEqual(status, 201)
         product = product_response["product"]
-        self.assertEqual(self.store.get("product", "TEST-P")["version"], 1)
+        self.assertEqual(product["status"], "candidate")
+        status, approval_response = self.request("POST", "/api/products/TEST-P/approve", {
+            "version": product["version"], "identity_checked": True,
+            "evidence_checked": True, "category_checked": True, "rights_checked": True,
+            "owner_note": "Fixture de integração; produto sintético.",
+        })
+        self.assertEqual(status, 200)
+        product = approval_response["product"]
+        self.assertEqual(product["status"], "approved")
+        self.assertEqual(self.store.get("product", "TEST-P")["version"], 2)
 
         status, offer_response = self.request("POST", "/api/offers", {
             "product_id": product["id"], "marketplace": "Amazon",
