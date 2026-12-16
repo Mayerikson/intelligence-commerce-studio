@@ -190,3 +190,16 @@ The only principal delivery remains Issue #51, **ICS-AFFILIATE-001**, for the ap
 - A passing PR-head CI is not a post-merge/native-platform/live-provider test.
 - Keep unknowns explicit; never fabricate product identity, commission, eligibility, demand, sales or publication status.
 - Keep Issue #51 as the single execution tracker. Do not open another PR/issue for routine subtasks; use the owner's established direct-merge authorization only after the exact head has passed all applicable gates.
+
+
+## Superseding execution update — 2026-12-16 (PR #73)
+
+The dated 2026-12-15 inventory snapshot above remains historical. Current `main` is now `1d8a0ab24219d503e40346ad2bd8d694192b49bd`, merge commit for PR #73.
+
+PR #73 is merged. It connects the already existing deterministic `ContentEngine` to the persisted Studio workflow and Streamlit UI. The generation gate requires an approved product, exact current product/offer revisions, an available offer, manually validated affiliate URL, channel authorized by the validated link, persisted product and offer evidence, and a current Product Intelligence `shortlist` assessment. The package stores source facts, URLs, observed timestamps, limitations, deterministic version, SHA-256 hash, and references to the product, offer and Product Intelligence versions. Human approval requires explicit claim, media-rights, disclosure and destination checks and binds the exact package hash and destination. Stale product, offer or Product Intelligence revisions block approval.
+
+All five required PR #73 checks passed: PostgreSQL contract; Studio Linux; Studio Windows; complete baseline/integration Linux; complete baseline/integration Windows. The complete baseline includes full suite, cross-process restart/backup/restore, research discovery/review/promotion/restart/restore, and Streamlit loopback smoke.
+
+**Scope boundary:** PR #73 creates a deterministic script/scene package and approval record for manual export. It does not generate audio, render video, create an OpenPost draft, schedule, publish, deploy cloud resources, activate providers, or verify real affiliate outcomes.
+
+**Next:** design the narration adapter as a separate, hash-bound downstream artifact. Evaluate offline capability, platform/runtime availability, Portuguese voice quality, licensing, output format, reproducibility and zero-cost operation before selecting an engine. No paid or hosted TTS API without a new explicit owner decision.

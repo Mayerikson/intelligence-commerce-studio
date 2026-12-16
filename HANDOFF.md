@@ -1,10 +1,16 @@
-# Canonical continuity pointer — 2026-12-15
+# Canonical continuity pointer — 2026-12-16
 
-Use [the main technical inventory](docs/validation/MAIN-INVENTORY-2026-12-15.md) and [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51) as the sole continuity baseline for ICS-AFFILIATE-001. Inventory baseline main SHA: `bf3683aa346667d4b292d2722e0343d509daab84`.
+Use [the main technical inventory](docs/validation/MAIN-INVENTORY-2026-12-15.md) and [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51) as the continuity baseline for ICS-AFFILIATE-001. The inventory file retains its original dated snapshot and is superseded by this current pointer where noted below.
 
-GitHub now confirms PR #44/#49/#56/#60/#61/#63/#64/#67/#68/#69 merged; PR #70 closed without merge; #52 and #54 remain Draft. Older handoff entries below are chronological history, not current status. In particular, do not treat an old “awaiting merge” note as current, do not merge stale branches, and do not recreate Product Intelligence or Content Engine foundations.
+**Current main SHA:** `1d8a0ab24219d503e40346ad2bd8d694192b49bd` (PR #73).
 
-Current gaps: operator-local workbook import is unconfirmed; PR #68 Product Intelligence is not wired to Store/Radar; PR #69 UI still uses legacy template generation rather than the separate evidence-first ContentEngine; live cloud/OpenPost publication and real affiliate outcome verification are not established.
+GitHub confirms PR #44/#49/#56/#60/#61/#63/#64/#67/#68/#69/#72/#73 merged; PR #70 closed without merge; #52 and #54 remain Draft. PR #73 passed all five required checks: PostgreSQL contract, Studio Linux, Studio Windows, complete baseline Linux, and complete baseline Windows. Older entries below are chronological history, not current status. Do not merge stale branches or recreate Product Intelligence / Content Engine foundations.
+
+**Current status after PR #73:** the evidence-first ContentEngine is now connected to persisted Studio records and the Streamlit UI. It requires an approved product, current available offer, manually validated affiliate link, authorized destination, and a current Product Intelligence SHORTLIST. Packages persist source facts, source URLs, observation timestamps, limitations, deterministic version, and SHA-256 hash. Human approval binds the hash and destination; stale product/offer/PI revisions block approval. The existing legacy template workflow remains for compatibility.
+
+**Still not established:** operator-local workbook import; real marketplace LIVE01 source validation; voice audio generation; video rendering; OpenPost live draft integration/deployment; public publication; real affiliate outcome reconciliation. No cloud deployment, provider activation, paid resource, publication, or account mutation was performed by PR #73.
+
+**Next engineering milestone:** design and implement a separately gated, zero-incremental-cost narration adapter for the approved ContentEngine package. First inventory platform voice availability, licensing, language/voice quality, deterministic output, file format, offline capability, and runtime support. Do not assume cloud TTS or a free hosted API. Generate narration artifacts only from a currently approved package and invalidate/review them when package hash or destination changes. Video rendering and OpenPost draft delivery remain later milestones.
 
 
 ## Affiliate Profitability Intelligence — 15/12/2026
@@ -543,3 +549,13 @@ The PR #56 head commit has two completed hosted workflows, both successful. Jobs
 This validates the parser and integration CI, not the operator's persistent local database. Actual import still requires the operator to upload the workbook in the ICS Products page and explicitly confirm source-only persistence. The local runtime is not available to this GitHub session.
 
 PR state audit: GitHub reports #49 merged at 21:01:53 UTC (merge commit `0dfe646508c544dbbbc469ed430950d7a7651678`) and #44 merged at 21:01:36 UTC (merge commit `aa3b6c791d5d71f21ecb77271830436010f0ddb1`). This conflicts with Issue #51's explicit no-merge requirement. No revert or history rewrite is authorized or performed.
+
+
+## Content Engine persisted integration — 2026-12-16
+
+- PR #73 merged as `1d8a0ab24219d503e40346ad2bd8d694192b49bd` after all five hosted checks passed on Linux, Windows and PostgreSQL.
+- Added `Studio.generate_content_package` and `Studio.approve_content_package`. Generation requires a product approved in the existing catalog, exact current product/offer versions, available offer, manually validated affiliate URL, destination allowed by link validation, product + offer evidence, and a non-stale Product Intelligence assessment with decision `shortlist`.
+- ContentEngine output is persisted as a versioned `content_package` record with package data, evidence provenance, SHA-256 and links to product/offer/Product Intelligence versions.
+- Approval requires explicit claim, media-rights, disclosure and destination checks, and binds the exact package hash and destination. Any stale product/offer/PI revision prevents approval.
+- Streamlit now exposes package generation, script/scenes/evidence inspection and owner approval for manual export. This does not create an OpenPost draft, audio file, video, schedule or publication.
+- Next: narration adapter design and provider/license/runtime evaluation. Do not add paid cloud TTS or external calls without explicit owner approval. Keep audio generation downstream of the approved package hash.
