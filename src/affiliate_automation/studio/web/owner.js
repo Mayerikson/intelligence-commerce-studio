@@ -7,6 +7,7 @@
   let selectedSource = null;
   let selectedContent = null;
   let selectedPiAssessment = null;
+  let selectedProduct = null;
   let selectedPackage = null;
   let selectedCampaign = null;
   let ownerProducts = [];
@@ -17,7 +18,7 @@
   let ownerCampaigns = [];
   let ownerResults = [];
   let ownerReconciliations = [];
-  const scopes = ["openid","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:products:write","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:dashboard:read","ics:audit:read"];
+  const scopes = ["openid","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:dashboard:read","ics:audit:read"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
@@ -196,6 +197,14 @@
     const items=ownerOffers.filter(item=>item.product_id===productId);
     fillOptions($("content-offer"),items,item=>item.marketplace+" · "+item.id+" · v"+item.version,previous);
   };
+  const updateLinkChannels = () => {
+    const offer=ownerOffers.find(item=>item.id===$("link-offer").value);
+    const whatsapp=$("offer-link-form").querySelector('input[name="link_channels"][value="WhatsApp"]');
+    if(whatsapp){
+      whatsapp.disabled=Boolean(offer&&offer.marketplace==="Mercado Livre");
+      if(whatsapp.disabled)whatsapp.checked=false;
+    }
+  };
   const currentPiForPackage = (productId, offerId) => ownerAssessments.find(item=>
     item.product_id===productId&&item.offer_id===offerId&&!item.stale&&item.approval_current===true&&
     item.owner_approved===true&&(item.assessment||{}).decision==="shortlist"
@@ -219,6 +228,43 @@
     fillOptions($("package-offer"),items,item=>item.marketplace+" · "+item.id+" · v"+item.version,previous);
   };
   const renderOwnerWorkflows = (productNames) => {
+    const productBody=$("product-list");productBody.replaceChildren();
+    if(!ownerProducts.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhum produto cadastrado.";tr.append(td);productBody.append(tr);
+    }else{
+      for(const item of ownerProducts.slice().reverse()){
+        const tr=document.createElement("tr");
+        const values=[item.name||item.id,item.category||"UNKNOWN","v"+item.version,String((item.evidence||[]).length),item.status||"UNKNOWN"];
+        values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+        const action=document.createElement("td");
+        if(item.status==="candidate"&&(item.evidence||[]).length){
+          const button=document.createElement("button");button.type="button";button.className="button primary";button.textContent="Revisar e aprovar";
+          button.addEventListener("click",()=>openProductApproval(item));action.append(button);
+        }else if(item.status==="candidate"){action.textContent="Aguardando evidência";}
+        else if(item.status==="approved"){action.textContent="Aprovado · v"+item.version;}
+        else{action.textContent="Sem ação disponível";}
+        tr.append(action);productBody.append(tr);
+      }
+    }
+    const previousOfferProduct=$("offer-product").value;
+    fillOptions($("offer-product"),ownerProducts,item=>(item.name||item.id)+" · "+item.status+" · v"+item.version,previousOfferProduct);
+    const offerBody=$("offer-list");offerBody.replaceChildren();
+    if(!ownerOffers.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma oferta cadastrada.";tr.append(td);offerBody.append(tr);
+    }else{
+      for(const item of ownerOffers.slice().reverse()){
+        const tr=document.createElement("tr");
+        const product=ownerProducts.find(value=>value.id===item.product_id);
+        const money=value=>value===null||value===undefined?"UNKNOWN":new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(value));
+        const values=[item.id,(product?.name||item.product_id||"UNKNOWN")+" · "+item.marketplace,money(item.price),item.commission_percent===null||item.commission_percent===undefined?"UNKNOWN":String(item.commission_percent)+"%",item.available===true?"Disponível":item.available===false?"Indisponível":"UNKNOWN",item.link_validation&&item.affiliate_url?"Link validado":"Link pendente"];
+        values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+        offerBody.append(tr);
+      }
+    }
+    const previousLinkOffer=$("link-offer").value;
+    fillOptions($("link-offer"),ownerOffers,item=>(item.marketplace||"Marketplace")+" · "+(productNames.get(item.product_id)||item.product_id)+" · v"+item.version,previousLinkOffer);
+    updateLinkChannels();
+
     const approvedProducts=ownerProducts.filter(item=>item.status==="approved");
     const previousProduct=$("content-product").value;
     fillOptions($("content-product"),approvedProducts,item=>item.name+" · v"+item.version,previous);
@@ -365,6 +411,11 @@
       }
     }
   };
+  const openProductApproval = (item) => {
+    selectedProduct=item;
+    $("product-approve-label").textContent=item.name+" · "+item.id+" · versão "+item.version+" · "+(item.evidence||[]).length+" evidência(s)";
+    $("product-approve-dialog").showModal();
+  };
   const openPiApproval = (item) => {
     selectedPiAssessment=item;
     $("pi-approve-label").textContent=item.product_id+" · "+item.offer_id+" · versão "+item.version;
@@ -501,6 +552,67 @@
       const response=await fetch("/api/campaign-sources/"+encodeURIComponent(sourceId)+"/candidate",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
       if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(response.status===409?"O registro foi alterado. Atualize a lista antes de tentar novamente.":result.error||"Não foi possível criar o candidato ("+response.status+").");}
       $("candidate-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("product-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      const payload={
+        name:form.elements.name.value,category:form.elements.category.value,audience:form.elements.audience.value,
+        image:form.elements.image.value.trim()||null,status:"candidate",
+        evidence:[{url:form.elements.evidence_url.value,observed_at:form.elements.observed_at.value,
+          fact:form.elements.fact.value,limitation:form.elements.limitation.value}]
+      };
+      await apiWrite("/api/products","POST",payload);form.reset();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("offer-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
+    const numericOrNull=value=>String(value||"").trim()===""?null:Number(value);
+    const availableValue=form.elements.available.value;
+    try{
+      const payload={
+        product_id:$("offer-product").value,marketplace:form.elements.marketplace.value,
+        external_id:form.elements.external_id.value,url:form.elements.url.value,
+        seller:form.elements.seller.value.trim()||null,price:numericOrNull(form.elements.price.value),
+        commission_percent:numericOrNull(form.elements.commission_percent.value),
+        available:availableValue===""?null:availableValue==="true",
+        delivery:form.elements.delivery.value.trim()||null,criteria:{},
+        evidence:[{url:form.elements.evidence_url.value,observed_at:form.elements.observed_at.value,
+          fact:form.elements.fact.value,limitation:form.elements.limitation.value}]
+      };
+      await apiWrite("/api/offers","POST",payload);form.reset();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("link-offer").addEventListener("change",updateLinkChannels);
+  $("offer-link-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const offer=ownerOffers.find(item=>item.id===$("link-offer").value);
+    const channels=Array.from(form.querySelectorAll('input[name="link_channels"]:checked')).map(input=>input.value);
+    if(!offer){showError("Selecione uma oferta.");return;}
+    if(!channels.length){showError("Selecione ao menos um canal autorizado.");return;}
+    button.disabled=true;
+    try{
+      await apiWrite("/api/offers/"+encodeURIComponent(offer.id)+"/link","PUT",{
+        version:offer.version,affiliate_url:form.elements.affiliate_url.value,resolved_url:form.elements.resolved_url.value,
+        note:form.elements.note.value,destination_matches:form.elements.destination_matches.checked,
+        official_generator:form.elements.official_generator.checked,tag_preserved:form.elements.tag_preserved.checked,
+        channel_allowed:form.elements.channel_allowed.checked,channels
+      });
+      form.reset();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("close-product-approve").addEventListener("click",()=>$("product-approve-dialog").close());
+  $("product-approve-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();if(!selectedProduct)return;
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      await apiWrite("/api/products/"+encodeURIComponent(selectedProduct.id)+"/approve","POST",{
+        version:selectedProduct.version,identity_checked:form.elements.identity_checked.checked,
+        evidence_checked:form.elements.evidence_checked.checked,category_checked:form.elements.category_checked.checked,
+        rights_checked:form.elements.rights_checked.checked,owner_note:form.elements.owner_note.value
+      });
+      $("product-approve-dialog").close();selectedProduct=null;await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   $("pi-offer").addEventListener("change",populatePiEvidence);
