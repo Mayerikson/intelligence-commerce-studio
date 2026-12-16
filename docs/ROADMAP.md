@@ -236,3 +236,53 @@ The first real test starts with one eligible affiliate program and one eligible 
 ### Checkpoint corretivo da #40 — 13/12/2026
 
 Aceite anterior reprovado na auditoria adversarial. Correções restritas a Research & Evidence: validade/conflito ponta a ponta, UNKNOWN protegido contra workers obsoletos, contrato BRL, idempotência por conjunto, manifesto completo e rejeição versionada. 122 testes preservados; 20 novos, total local 142, mais integrações e navegador offline. Conferir evidências e estado atual em docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md. Não iniciar LIVE RESEARCH & MARKETPLACE CONNECTORS 001 até revalidação Windows 10 real no novo SHA e revisão independente. Orçamento incremental R$0, LIVE01 NOT_RUN.
+
+
+## Free Compute Orchestrator — infraestrutura gratuita e híbrida (proposta)
+
+**Estado:** ROADMAP/BACKLOG; não implementado, não provisionado e sem autorização para ativar contas, instâncias ou serviços externos. **Meta de custo recorrente: R$ 0.**
+
+**Objetivo:** criar um roteador de execução que escolha entre executores gratuitos elegíveis conforme tipo de tarefa, capacidade disponível, cotas restantes, arquitetura/compatibilidade e persistência de artefatos. O roteador deve evitar depender do computador do operador e impedir cobrança por fallback automático.
+
+### Pool inicial a investigar
+
+| Executor | Papel esperado | Limites e ressalvas | Prioridade |
+|---|---|---|---|
+| Oracle Cloud Always Free | Coordenador/API leve, fila, tarefas CPU e armazenamento de artefatos dentro das cotas | Ampere A1: até 2 OCPUs ARM e 12 GB RAM equivalentes no conjunto Always Free; sem GPU. Região home, capacidade sujeita a disponibilidade, instâncias ociosas podem ser recuperadas. Verificar elegibilidade de cadastro no Brasil e disponibilidade real antes de planejar dependência. | P0 — investigar elegibilidade e prova de conceito |
+| Kaggle Notebooks | Executor GPU temporário para benchmark/TTS/modelos compatíveis | Cota semanal e disponibilidade variáveis; referência pública de 30 h/semana, sessões temporárias, fila possível. Não é serviço de produção contínuo nem endpoint confiável. | P0 — manter como executor experimental |
+| Outros recursos Cloud CPU gratuitos | Fallback para jobs leves, testes e tarefas que tolerem ARM/x86 e execução interrompível | Somente tiers realmente gratuitos, cotas verificadas e termos oficiais; não presumir disponibilidade permanente. | P1 — comparar após OCI |
+| GPU dedicada gratuita | Inferência pesada quando houver recurso legítimo e gratuito | Nenhuma oferta confirmada neste roadmap. Não presumir GPU na Oracle Always Free. | P2 — pesquisar sem compromisso |
+
+### Comportamento do roteador
+
+1. Cada job declara classe de recurso (CPU/GPU/RAM), duração estimada, compatibilidade, prioridade, requisito de persistência e política de retry.
+2. O scheduler consulta inventário de executores, saúde, quota restante, janelas/limites, capacidade e custo efetivo.
+3. Roteia tarefas leves para CPU gratuita; reserva GPU para workloads que realmente precisam dela; usa Kaggle para execução temporária e controlada.
+4. Mantém fila durável e estados explícitos (QUEUED, DISPATCHED, RUNNING, SUCCEEDED, FAILED, RETRY_WAIT, BLOCKED_QUOTA, EXPIRED).
+5. Aplica idempotência, timeout, limite de concorrência, backoff e checkpoint. Jobs interrompidos podem ser retomados quando o executor permitir.
+6. Persiste metadados e artefatos em armazenamento gratuito elegível, com checksum, retenção e limites; não depende do disco efêmero da sessão Kaggle.
+7. Se a quota gratuita acabar, capacidade estiver indisponível ou limite for atingido, pausa/agenda o job e informa o motivo. **Nunca** troca automaticamente para serviço pago, ativa trial, faz upgrade, aluga GPU ou cria recursos faturáveis.
+8. Painel/ledger mostra provedor, recurso, consumo, quota observada, última verificação, estimativa de capacidade e histórico de execução.
+
+### Guardrails obrigatórios
+
+- R$ 0 de gasto recorrente e nenhuma cobrança por fallback implícito.
+- Não contornar cotas, limites de sessão, controles de fila, restrições regionais, limites de conta ou termos de serviço; não multiplicar contas para obter mais quota.
+- Não tratar cota publicada como SLA nem capacidade garantida.
+- Não armazenar credenciais cloud em notebook ou repositório; usar segredos/identidades com privilégio mínimo quando houver implementação aprovada.
+- Provisionamento, upgrade de conta, mudança para Pay As You Go, cartão, GPU paga, endpoint pago e deploy público exigem autorização explícita separada.
+- Oracle Always Free pode recuperar instâncias consideradas inativas; monitorar e manter contingência/exportação de dados.
+- Kaggle é executor batch/experimental, não backend always-on; respeitar quota e encerrar sessões ociosas.
+
+### Fases propostas
+
+- **FC-01 — Pesquisa de elegibilidade:** validar conta/região Oracle para usuário no Brasil, termos atuais, capacidade A1, quotas, regras de inatividade e recursos gratuitos de armazenamento/rede. Entrega: matriz oficial de limites e riscos.
+- **FC-02 — Prova de conceito OCI CPU:** somente após elegibilidade e autorização específica; instância Always Free ARM, worker mínimo, fila e health check. Não implantar produção.
+- **FC-03 — Contrato de executor:** interface comum para submit/status/cancel/heartbeat/artifacts, estados, retries e idempotência; primeiro worker CPU.
+- **FC-04 — Adaptador Kaggle:** execução manual/assistida e limitada para GPU, import/export de artefatos, medição de quota e encerramento; sem prometer dispatch invisível/always-on.
+- **FC-05 — Quota-aware scheduler:** política de roteamento, reserva de cota, fila e bloqueio seguro ao atingir limite.
+- **FC-06 — Avaliação de outros free tiers/GPU:** somente fontes oficiais, compatibilidade e custo total; sem adicionar dependência antes de evidência.
+
+**Critério de aceite:** demonstrar tarefas CPU no executor gratuito e um job GPU no Kaggle, com rastreabilidade, recuperação/retentativa, artefatos íntegros, consumo observado e custo efetivo R$ 0; provar que ausência de quota resulta em fila/pausa e nunca em cobrança. A disponibilidade real e o funcionamento de cada provedor precisam ser testados; não prometer execução ininterrupta.
+
+**Fontes oficiais para revalidar antes de implementar:** Oracle Always Free https://docs.oracle.com/pt-br/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm ; Oracle FAQ https://www.oracle.com/br/cloud/free/faq/ ; Kaggle GPU https://www.kaggle.com/docs/efficient-gpu-usage .
