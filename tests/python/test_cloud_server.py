@@ -501,7 +501,7 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["error"], "insufficient_scope")
 
     def test_profitability_scenario_is_owner_scoped_and_not_a_payout(self):
-        payload = {"offer_id": "O-test", "offer_version": 1, "production_cost_cents": 100, "promotion_cost_cents": 200, "other_operating_cost_cents": 50}
+        payload = {"offer_id": "O-test", "offer_version": 1, "production_cost_cents": 100, "promotion_cost_cents": 200, "marketplace_fee_cents": 30, "payment_processing_cost_cents": 20, "shipping_cost_cents": 40, "return_reserve_cents": 10, "tax_cost_cents": 15, "other_operating_cost_cents": 50}
         self.connection.request("POST", "/api/profitability", body=json.dumps(payload), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
         response = self.connection.getresponse()
         body = json.loads(response.read())
@@ -538,6 +538,9 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn("ics:profitability:write", js)
         self.assertIn("ics:profitability:read", js)
         self.assertIn("estimated_net_contribution_cents", js)
+        for field in ("marketplace_fee", "payment_processing_cost", "shipping_cost", "return_reserve", "tax_cost"):
+            self.assertIn('name="'+field+'"', html)
+            self.assertIn(field+"_cents", js)
     def test_health_is_public_and_contains_no_application_data(self):
         status, body = self.request("GET", "/health")
         self.assertEqual(status, 200)
