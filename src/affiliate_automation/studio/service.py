@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import re
+from decimal import Decimal
 from dataclasses import asdict
 from uuid import uuid4
 
@@ -241,29 +242,39 @@ class Studio:
         result = []
         for product_id, offers in grouped.items():
             priced = sorted(
-                ((float(item["price"]), item["id"]) for item in offers if item.get("price") is not None),
+                ((Decimal(str(item["price"])), item["id"]) for item in offers if item.get("price") is not None),
                 key=lambda value: (value[0], value[1]),
             )
             commissioned = sorted(
-                ((float(item["commission_percent"]), item["id"]) for item in offers if item.get("commission_percent") is not None),
+                ((Decimal(str(item["commission_percent"])), item["id"]) for item in offers if item.get("commission_percent") is not None),
                 key=lambda value: (-value[0], value[1]),
             )
             price_ranks = {}
             commission_ranks = {}
-            for rank, (value, offer_id) in enumerate(priced, start=1):
+            previous = None
+            rank = 0
+            for position, (value, offer_id) in enumerate(priced, start=1):
+                if value != previous:
+                    rank = position
+                    previous = value
                 price_ranks[offer_id] = rank
-            for rank, (value, offer_id) in enumerate(commissioned, start=1):
+            previous = None
+            rank = 0
+            for position, (value, offer_id) in enumerate(commissioned, start=1):
+                if value != previous:
+                    rank = position
+                    previous = value
                 commission_ranks[offer_id] = rank
             lowest = priced[0][0] if priced else None
             product = products[product_id]
             rows = []
             for offer in sorted(offers, key=lambda item: (item.get("marketplace") or "", item["id"])):
-                price = float(offer["price"]) if offer.get("price") is not None else None
+                price = Decimal(str(offer["price"])) if offer.get("price") is not None else None
                 rows.append({
                     "offer_id": offer["id"], "offer_version": offer["version"],
                     "marketplace": offer.get("marketplace"), "seller": offer.get("seller"),
-                    "price_brl": price, "price_rank": price_ranks.get(offer["id"]),
-                    "delta_vs_lowest_brl": round(price - lowest, 2) if price is not None and lowest is not None else None,
+                    "price_brl": float(price) if price is not None else None, "price_rank": price_ranks.get(offer["id"]),
+                    "delta_vs_lowest_brl": float((price - lowest).quantize(Decimal("0.01"))) if price is not None and lowest is not None else None,
                     "commission_percent": offer.get("commission_percent"),
                     "commission_rank": commission_ranks.get(offer["id"]),
                     "rating": offer.get("rating"), "review_count": offer.get("review_count"),
