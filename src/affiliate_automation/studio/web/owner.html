@@ -268,6 +268,22 @@
         <p class="footnote">Exportar gera um ZIP para divulgação manual. A exportação não publica, não envia mensagens e não comprova vendas.</p>
       </section>
       <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">DISTRIBUTION CONTROL</p><h2>Registrar publicação manual</h2></div><span class="pill">Somente registro informado pelo proprietário</span></div>
+        <p class="footnote">Este formulário não publica, não acessa redes sociais e não confirma alcance. Registre somente depois de publicar manualmente um conteúdo aprovado. O registro fica vinculado à campanha, ao conteúdo e à versão vigentes.</p>
+        <form id="publication-form" class="dialog-card">
+          <label>Campanha aprovada<select id="publication-campaign" name="campaign_id" required><option value="">Selecione uma campanha aprovada</option></select></label>
+          <label>Conteúdo da campanha<select id="publication-content" name="content_id" required><option value="">Selecione um conteúdo</option></select></label>
+          <label>Canal de publicação<select id="publication-channel" name="channel" required><option value="">Selecione um canal</option></select></label>
+          <label>URL pública da publicação<input name="url" type="url" maxlength="2048" placeholder="https://" required></label>
+          <label>Data e hora da publicação<input name="published_at" type="datetime-local" required></label>
+          <label>Responsável pelo registro<input name="responsible" maxlength="100" required></label>
+          <label>Observação / evidência do operador<textarea name="source_note" maxlength="1000" required></textarea></label>
+          <div class="dialog-actions"><button type="submit" class="button primary">Registrar publicação realizada</button></div>
+        </form>
+        <h3>Histórico de publicações informadas</h3>
+        <div class="table-wrap"><table><thead><tr><th>Data</th><th>Canal</th><th>Campanha</th><th>Conteúdo</th><th>Responsável</th><th>URL</th></tr></thead><tbody id="publication-list"><tr><td colspan="6" class="empty">Nenhuma publicação manual registrada.</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
         <div class="section-head"><div><p class="eyebrow">COMMERCE INTELLIGENCE</p><h2>Importar resultados autorizados</h2></div><span class="pill">Relatórios nativos</span></div>
         <form id="result-import-form" class="dialog-card">
           <label>Arquivo CSV do programa de afiliados<input id="result-csv" type="file" accept=".csv,text/csv" required></label>
