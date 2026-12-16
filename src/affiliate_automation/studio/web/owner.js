@@ -299,7 +299,7 @@
     anchor.href=url;anchor.download=result.filename;document.body.append(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
   };
   const parseCsv = (source) => {
-    const input=source.replace(/^\\uFEFF/,""),rows=[];let row=[],field="",quoted=false;
+    const input=source.replace(/^\uFEFF/,""),rows=[];let row=[],field="",quoted=false;
     for(let i=0;i<input.length;i++){
       const char=input[i];
       if(quoted){
@@ -308,8 +308,8 @@
         else field+=char;
       }else if(char==="\"" && field===""){quoted=true;}
       else if(char===","){row.push(field);field="";}
-      else if(char==="\\n" || char==="\\r"){
-        if(char==="\\r" && input[i+1]==="\\n")i++;
+      else if(char==="\n" || char==="\r"){
+        if(char==="\r" && input[i+1]==="\n")i++;
         row.push(field);field="";if(row.some(value=>value.trim()!==""))rows.push(row);row=[];
       }else field+=char;
     }
@@ -325,7 +325,7 @@
       const item=Object.fromEntries(headers.map((key,column)=>[key,values[column].trim()]));
       for(const key of ["clicks","orders_attributed","orders_approved","cancelled","commission_pending_cents","commission_approved_cents","commission_paid_cents"]){
         if(item[key]===""){item[key]=null;continue;}
-        if(!/^\\d+$/.test(item[key]))throw new Error("Campo "+key+" inválido na linha "+(index+2)+".");
+        if(!/^\d+$/.test(item[key]))throw new Error("Campo "+key+" inválido na linha "+(index+2)+".");
         item[key]=Number(item[key]);if(!Number.isSafeInteger(item[key]))throw new Error("Valor fora do limite na linha "+(index+2)+".");
       }
       if(!item.origin)item.origin="UNKNOWN";
