@@ -80,6 +80,7 @@ class FakeStudio:
                 "risk_review": {
                     "seller_identity": {"status": "unknown"},
                 },
+                "audience_fit": {"status": "unknown"},
             },
             "requires_owner_approval": True,
         }
@@ -447,6 +448,7 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["publication"], "DISABLED")
         self.assertEqual(body["assessment"]["inputs"]["risk_review_status"], "INCOMPLETE")
         self.assertEqual(body["assessment"]["inputs"]["risk_review"]["seller_identity"]["status"], "unknown")
+        self.assertEqual(body["assessment"]["inputs"]["audience_fit"]["status"], "unknown")
 
     def test_product_intelligence_assessment_requires_dedicated_write_scope(self):
         class LimitedVerifier:
@@ -472,7 +474,11 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn("eligibility_evidence_ids", js)
         self.assertIn('id="pi-risk-seller-evidence"', html)
         self.assertIn('name="risk_fulfillment_status"', html)
+        self.assertIn('id="pi-audience-evidence"', html)
+        self.assertIn('name="audience_fit_status"', html)
         self.assertIn("risk_review", js)
+        self.assertIn("audience_fit", js)
+        self.assertIn("AUDIENCE_FIT_EVIDENCE_UNKNOWN", js)
         self.assertIn("SELLER_IDENTITY_EVIDENCE_UNKNOWN", js)
         self.assertNotIn("risk_score", js)
         self.assertNotIn("localStorage", js)
