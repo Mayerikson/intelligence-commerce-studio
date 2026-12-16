@@ -10,6 +10,7 @@ on:
       - "pyproject.toml"
       - "src/affiliate_automation/studio/cloud_server.py"
       - "src/affiliate_automation/studio/cloud_auth.py"
+      - "src/affiliate_automation/studio/composition.py"
       - "src/affiliate_automation/studio/runtime_factory.py"
       - ".github/workflows/cloud-container.yml"
   workflow_dispatch:
