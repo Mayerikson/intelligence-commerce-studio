@@ -118,12 +118,18 @@ class Settings:
         return cls(**values)
 
     def status(self):
-        credential_count = sum(
-            1 for plan in self.free_tier_plans
-            if os.getenv(plan.get('api_key_env') or (
+        credential_fingerprints = set()
+        for plan in self.free_tier_plans:
+            key_env = plan.get('api_key_env') or (
                 'ICS_OPENROUTER_KEY' if plan.get('provider') == 'openrouter' else ''
-            ))
-        )
+            )
+            if isinstance(key_env, str) and re.fullmatch(
+                r'ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY', key_env
+            ):
+                credential = os.getenv(key_env, '').strip()
+                if credential:
+                    credential_fingerprints.add(hashlib.sha256(credential.encode()).hexdigest())
+        credential_count = len(credential_fingerprints)
         return dict(model=self.model or None, research=self.search_provider,
                     external_enabled=self.external_enabled,research_external_authorized=self.research_external_authorized,
                     inference_external_authorized=self.inference_external_authorized,
