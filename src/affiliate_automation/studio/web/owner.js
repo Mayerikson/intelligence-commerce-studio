@@ -59,7 +59,12 @@
   };
   const populatePiEvidence = () => {
     const offerId=$("pi-offer").value,context=evidenceForOffer(offerId),records=context.records;
-    for(const id of ["pi-eligibility-evidence","pi-commission-evidence","pi-media-evidence","pi-criterion-evidence-1","pi-criterion-evidence-2","pi-criterion-evidence-3"])setEvidenceOptions(id,records,true);
+    for(const id of [
+      "pi-eligibility-evidence","pi-commission-evidence","pi-media-evidence",
+      "pi-criterion-evidence-1","pi-criterion-evidence-2","pi-criterion-evidence-3",
+      "pi-risk-seller-evidence","pi-risk-fulfillment-evidence","pi-risk-returns-evidence",
+      "pi-risk-quality-evidence","pi-risk-fees-evidence"
+    ])setEvidenceOptions(id,records,true);
     setEvidenceOptions("pi-price-evidence",context.offer&&context.offer.price!=null?records:[]);
     setEvidenceOptions("pi-review-evidence",context.offer&&context.offer.rating!=null?records:[]);
   };
@@ -95,12 +100,20 @@
   const renderPiReadiness = (items) => {
     const body=$("pi-readiness");body.replaceChildren();
     if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhum produto/oferta cadastrado para Product Intelligence.";tr.append(td);body.append(tr);return;}
+    const gapLabels={
+      SELLER_IDENTITY_EVIDENCE_UNKNOWN:"Identidade do vendedor sem evidência",
+      FULFILLMENT_SHIPPING_EVIDENCE_UNKNOWN:"Entrega/frete sem evidência",
+      RETURN_POLICY_EVIDENCE_UNKNOWN:"Devolução sem evidência",
+      PRODUCT_QUALITY_EVIDENCE_UNKNOWN:"Qualidade sem evidência",
+      MARKETPLACE_FEES_EVIDENCE_UNKNOWN:"Taxas do marketplace sem evidência"
+    };
     for(const item of items){
       const tr=document.createElement("tr");
-      const next=item.readiness==="READY_FOR_CONTENT_REVIEW"?"Pronto para revisão de conteúdo":item.gaps.includes("PI_ASSESSMENT_NOT_CREATED")?"Criar avaliação Product Intelligence":item.gaps.includes("PI_ASSESSMENT_STALE")?"Reavaliar após alteração":item.gaps.includes("PRODUCT_OWNER_APPROVAL_REQUIRED")?"Revisar e aprovar cadastro do produto":"Completar evidências e dados";
+      const next=item.readiness==="READY_FOR_CONTENT_REVIEW"?"Pronto para revisão de conteúdo":item.gaps.includes("PI_ASSESSMENT_NOT_CREATED")?"Criar avaliação Product Intelligence":item.gaps.includes("PI_ASSESSMENT_STALE")?"Reavaliar após alteração":item.risk_review_status==="INCOMPLETE"?"Documentar vendedor, entrega, devoluções, qualidade e taxas":item.gaps.includes("PRODUCT_OWNER_APPROVAL_REQUIRED")?"Revisar e aprovar cadastro do produto":"Completar evidências e dados";
       const evidenceSummary=String(item.evidence_count)+" ("+item.product_evidence_count+" produto / "+item.offer_evidence_count+" oferta) · última observação: "+(item.latest_evidence_observed_at||"UNKNOWN");
-      const assessmentSummary=(item.assessment_decision||"Ainda não avaliado")+" · avaliações: "+String(item.assessment_count||0);
-      const values=[item.product_name,item.marketplace||"Marketplace UNKNOWN",evidenceSummary,assessmentSummary,item.gaps.length?item.gaps.join(", "):"Nenhuma",next];
+      const assessmentSummary=(item.assessment_decision||"Ainda não avaliado")+" · avaliações: "+String(item.assessment_count||0)+" · riscos: "+(item.risk_review_status||"NOT_REVIEWED");
+      const gaps=item.gaps.map(value=>gapLabels[value]||value);
+      const values=[item.product_name,item.marketplace||"Marketplace UNKNOWN",evidenceSummary,assessmentSummary,gaps.length?gaps.join(", "):"Nenhuma",next];
       values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
       body.append(tr);
     }
@@ -960,6 +973,17 @@
       }
       if(!criteria.length)throw new Error("Informe ao menos um critério.");
       const priceRef=$("pi-price-evidence").value,reviewRef=$("pi-review-evidence").value;
+      const risk_review={};
+      for(const [factor,prefix] of [
+        ["seller_identity","seller"],["fulfillment_shipping","fulfillment"],
+        ["return_policy","returns"],["product_quality","quality"],["marketplace_fees","fees"]
+      ]){
+        risk_review[factor]={
+          status:form.elements["risk_"+prefix+"_status"].value,
+          evidence_ids:selectedValues($("pi-risk-"+prefix+"-evidence")),
+          note:form.elements["risk_"+prefix+"_note"].value.trim()
+        };
+      }
       const payload={
         product_id:context.product.id,product_version:context.product.version,
         offer_id:context.offer.id,offer_version:context.offer.version,
@@ -973,6 +997,7 @@
         price_evidence_ids:priceRef?[priceRef]:[],
         review_observed_at:reviewRef?context.byId.get(reviewRef)?.observed_at:null,
         review_evidence_ids:reviewRef?[reviewRef]:[],
+        risk_review,
         criteria,shortlist_threshold:decimal(form.elements.shortlist_threshold.value,"Nota mínima",true)
       };
       button.disabled=true;
@@ -981,7 +1006,7 @@
       if(!response.ok)throw new Error(result.error||"Não foi possível registrar a avaliação ("+response.status+").");
       const assessment=result.assessment.assessment||{};
       const panel=$("pi-result");panel.hidden=false;
-      panel.textContent="Avaliação registrada: "+String(assessment.decision||"UNKNOWN").toUpperCase()+" · nota "+(assessment.score??"UNKNOWN")+" · cobertura "+(assessment.coverage??"UNKNOWN")+(assessment.blocking_gates?.length?" · bloqueios: "+assessment.blocking_gates.join(", "):"");
+      panel.textContent="Avaliação registrada: "+String(assessment.decision||"UNKNOWN").toUpperCase()+" · nota "+(assessment.score??"UNKNOWN")+" · cobertura "+(assessment.coverage??"UNKNOWN")+" · revisão de riscos: "+(result.assessment.inputs?.risk_review_status||"INCOMPLETE")+(assessment.blocking_gates?.length?" · bloqueios: "+assessment.blocking_gates.join(", "):"");
       await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
