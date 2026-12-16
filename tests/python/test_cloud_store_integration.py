@@ -121,7 +121,7 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         self.assertIsNotNone(approved_content["content"]["approval"])
 
         status, edited = self.request("PUT", f"/api/content/{content['id']}", {
-            "version": content["version"], "channel": "Instagram",
+            "version": approved_content["content"]["version"], "channel": "Instagram",
             "changes": {"title": "Título revisado no teste"},
         })
         self.assertEqual(status, 200)
