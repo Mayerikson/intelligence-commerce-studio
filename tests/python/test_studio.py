@@ -55,13 +55,22 @@ class StudioTests(unittest.TestCase):
                 rights_checked=True,disclosure_checked=True,link_checked=True,rights_note='Ativo sintético do teste'))
         return p,o,c
 
-    def _add_product_intelligence_shortlist(self, product, offer, decision="shortlist"):
-        self.store.put("product_intelligence_assessment", "PI-CONTENT-TEST", {
+    def _add_product_intelligence_shortlist(self, product, offer, decision="shortlist", approve=True):
+        assessment = self.store.put("product_intelligence_assessment", "PI-CONTENT-TEST", {
             "product_id": product["id"], "product_version": product["version"],
             "offer_id": offer["id"], "offer_version": offer["version"],
-            "assessment": {"decision": decision, "score": "4.5"},
+            "assessment": {"decision": decision, "score": "4.5", "blocking_gates": []},
             "requires_owner_approval": True, "created_at": "2026-12-15T12:00:00Z",
         }, 0)
+        if approve and decision == "shortlist":
+            return self.s.approve_product_intelligence({
+                "id": assessment["id"], "version": assessment["version"],
+                "evidence_checked": True, "eligibility_checked": True,
+                "commission_checked": True, "media_rights_checked": True,
+                "scoring_checked": True, "unknowns_acknowledged": True,
+                "owner_note": "Shortlist conferida na fixture de teste.",
+            })
+        return assessment
 
     def test_content_engine_package_is_persisted_and_human_approved_by_hash(self):
         product, offer = self.setup_offer(channels=["Instagram"])
@@ -87,6 +96,39 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(approved["status"], "approved_for_manual_export")
         self.assertEqual(approved["approval"]["content_hash"], package["content_hash"])
         self.assertEqual(approved["approval"]["destination"], "Instagram")
+
+    def test_content_engine_requires_explicit_owner_approved_product_intelligence(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        assessment = self._add_product_intelligence_shortlist(product, offer, approve=False)
+        payload = {
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        }
+        with self.assertRaisesRegex(ValueError, "Aprovação humana do Product Intelligence"):
+            self.s.generate_content_package(payload)
+        with self.assertRaisesRegex(ValueError, "Todos os itens da revisão humana"):
+            self.s.approve_product_intelligence({
+                "id": assessment["id"], "version": assessment["version"],
+                "evidence_checked": True, "eligibility_checked": True,
+                "commission_checked": True, "media_rights_checked": True,
+                "scoring_checked": True, "unknowns_acknowledged": False,
+                "owner_note": "Revisão incompleta.",
+            })
+        approved = self.s.approve_product_intelligence({
+            "id": assessment["id"], "version": assessment["version"],
+            "evidence_checked": True, "eligibility_checked": True,
+            "commission_checked": True, "media_rights_checked": True,
+            "scoring_checked": True, "unknowns_acknowledged": True,
+            "owner_note": "Todos os dados e limitações foram conferidos.",
+        })
+        self.assertTrue(approved["owner_approved"])
+        current = self.s.product_intelligence_list(product["id"])[0]
+        self.assertTrue(current["approval_current"])
+        package = self.s.generate_content_package(payload)
+        self.assertEqual(package["status"], "draft")
+        self.assertEqual(package["product_intelligence_version"], approved["version"])
 
     def test_content_engine_requires_current_product_intelligence_shortlist(self):
         product, offer = self.setup_offer(channels=["Instagram"])
