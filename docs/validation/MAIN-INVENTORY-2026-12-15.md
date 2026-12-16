@@ -214,3 +214,6 @@ PR #76 corrected ADR-009 after checking the official Piper commercial-use list. 
 Added `docs/narration/PIPER-PTBR-POC-PLAN.md` with an isolated Windows CMD test plan: Python 3.13 venv outside ICS, Piper pinned to 1.9.2, exact voice model revision and MODEL_CARD verification, SHA-256 capture, WAV validation, CPU timing, offline/network check and mandatory human listening assessment. This is a local feasibility test only; it does not validate Streamlit Community Cloud.
 
 No Piper dependency, model file, generated audio, provider adapter, cloud resource, OpenPost draft, video renderer or publication capability was added or activated. Production narration remains blocked pending successful local evidence, GPL deployment/distribution review, durable artifact design and cloud runtime validation.
+
+
+**Final continuity pointer — 2026-12-16:** the verified current `main` SHA after PR #77 is `c63492d3c9a56d7a0d7e1d6635e8e32dd00735e9`. See the top-level `HANDOFF.md` for the current narration POC milestone and authoritative status. The 2026-12-15 inventory body remains a historical snapshot.
