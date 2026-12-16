@@ -31,7 +31,9 @@ The Docker hosting page advertises a free containerized web service, managed TLS
 
 The app must therefore keep **all authoritative state in PostgreSQL**. The local `/data` volume and audit file must not be treated as durable evidence. Use Render only for a short staging run. Do not create a Render Free Postgres database: it expires after 30 days and has no backups.
 
-If free usage is exhausted and no payment method is present, Render documents suspension rather than automatic overage billing. Keep the account without a payment method and monitor included usage.
+If free usage is exhausted and no payment method is present, Render documents suspension rather than automatic overage billing. Keep the account without a payment method and monitor included usage. The 750 instance-hours are shared by the workspace, not granted separately to each service.
+
+**External-database risk:** Render may also suspend a Free web service that initiates an uncommonly high volume of public internet traffic; its examples explicitly include requests to an external database. Neon is outside Render's private network, so the staging API will connect to it over the public internet. Keep the synthetic workload deliberately small. If Render suspends the service for outbound traffic, stop the experiment; do not upgrade to a paid plan.
 
 ### Neon Free — PostgreSQL
 
@@ -40,7 +42,7 @@ Official references:
 - https://neon.com/faqs
 - https://neon.com/blog/category/changelog
 
-The currently advertised Free plan includes 100 projects, 10 branches per project, 100 CU-hours per project per month, 1 GB storage per project and 5 GB egress. Neon documents scale-to-zero after five minutes of inactivity and a six-hour instant-restore window on Free. Its Free plan is advertised without a credit card.
+The currently advertised Free plan includes 100 projects, 10 branches per project, 100 CU-hours per project per month, 1 GB storage per project and 5 GB egress. Neon documents scale-to-zero after five minutes of inactivity and a limited instant-restore window of up to six hours **or 1 GB of data changes**, with one snapshot on Free. Its Free plan is advertised without a credit card. The restore limit and snapshot allowance are not a production backup policy.
 
 Use a dedicated disposable staging project/branch, no production data, and the pooled connection string. Include `sslmode=require`; the ICS PostgreSQL adapters now default remote DSNs to TLS and reject plaintext/downgrade modes. Keep usage below the free quota. The 6-hour restore window is not a substitute for a production backup policy.
 
@@ -63,7 +65,7 @@ The browser now sends `audience` in the authorization request. The API validates
 
 ## Render Blueprint
 
-The root `render.yaml` describes one Free Docker Web Service, points at the existing PR branch, disables automatic deploys, and checks `/readyz`. All credentials and provider-specific identifiers are `sync: false`; they are not committed to Git.
+The root `render.yaml` describes one Free Docker Web Service, points at the existing PR branch, disables **subsequent automatic deploys**, and checks `/readyz`. `autoDeployTrigger: 'off'` does not suppress the initial deployment when the service is first created; it prevents later branch pushes from redeploying automatically. All credentials and provider-specific identifiers are `sync: false`; they are not committed to Git.
 
 The Render URL is assigned only after the owner creates the service. Once known, set the same exact URL in:
 - Auth0 Allowed Callback URLs and Allowed Web Origins;
