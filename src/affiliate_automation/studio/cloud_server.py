@@ -356,6 +356,39 @@ class CloudHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         allowed_paths = ("/api/products", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import", "/api/product-intelligence")
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
+        pi_approval = self.path.startswith("/api/product-intelligence/") and self.path.endswith("/approve")
+        if pi_approval:
+            assessment_id = self.path[len("/api/product-intelligence/"):-len("/approve")]
+            if not assessment_id or "/" in assessment_id or len(assessment_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:approve" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 32768:
+                return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+            try:
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    return self._send(400, {"error": "json_object_required"})
+                payload["id"] = assessment_id
+                result = self.server.runtime.studio.approve_product_intelligence(payload)
+                return self._send(200, {"assessment": result})
+            except (ValueError, KeyError, TypeError):
+                return self._send(400, {"error": "invalid_request"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         content_approval = self.path.startswith("/api/content/") and self.path.endswith("/approve")
         source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
         source_candidate = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/candidate")
