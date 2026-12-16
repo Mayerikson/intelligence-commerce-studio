@@ -163,10 +163,6 @@ class FreeTierRegistryTests(unittest.TestCase):
             FreeTierRegistry([self.plan(), self.plan()])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 
 class PersistentAdapter:
     zero_cost = True
@@ -251,3 +247,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0]["provider"], "primary")
         self.assertEqual(history[0]["state"], "UNKNOWN")
+
+
+if __name__ == "__main__":
+    unittest.main()
