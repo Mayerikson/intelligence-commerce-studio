@@ -239,11 +239,14 @@ class GateHardeningTests(unittest.TestCase):
         with patch('urllib.request.build_opener') as transport:
             transport.return_value.open.side_effect=self.response
             self.assertEqual(len(BraveSearch(self.settings).search('authorized fixture')),1)
-            for store in (None,self.store):
-                client=OpenRouter(self.settings,store)
-                self.assertEqual(client.complete(MSG)['model'],self.settings.model)
-                self.assertEqual(client.for_purpose('product_research').complete_json(MSG,operation_id='json')['json'],dict(ok=True))
-            self.assertEqual(transport.return_value.open.call_count,5)
+            local_only=OpenRouter(self.settings,None)
+            with self.assertRaises(ProviderBlocked):
+                local_only.complete(MSG)
+            self.assertEqual(transport.return_value.open.call_count,1)
+            client=OpenRouter(self.settings,self.store)
+            self.assertEqual(client.complete(MSG)['model'],self.settings.model)
+            self.assertEqual(client.for_purpose('product_research').complete_json(MSG,operation_id='json')['json'],dict(ok=True))
+            self.assertEqual(transport.return_value.open.call_count,3)
 
     def test_http_routes_cannot_override_settings_with_request_data(self):
         from http.client import HTTPConnection
