@@ -216,6 +216,15 @@ class ResearchWorkflowTests(unittest.TestCase):
             state=self.r.request(briefing())
         self.assertEqual(state['run']['status'],'RUNNING');self.assertEqual(state['run']['search_calls'],1)
 
+    def test_request_history_is_bounded_and_contains_no_evidence_payload(self):
+        self.r.request(briefing('OLDER'))
+        self.r.request(briefing('NEWER'))
+        rows=self.r.list_requests(1)
+        self.assertEqual(len(rows),1)
+        self.assertIn(rows[0]['request_id'],('OLDER','NEWER'))
+        self.assertIn('status',rows[0])
+        self.assertNotIn('evidences',rows[0])
+
     def test_verified_outside_price_is_filtered_not_unknown_zero(self):
         state=self.reviewed();c=copy.deepcopy(state['items'][0]['candidate']);b=state['brief']['brief']
         for o in c['observations']:
