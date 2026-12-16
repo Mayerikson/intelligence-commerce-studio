@@ -1,16 +1,18 @@
 # Canonical continuity pointer — 2026-12-16
 
-Use [the main technical inventory](docs/validation/MAIN-INVENTORY-2026-12-15.md) and [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51) as the continuity baseline for ICS-AFFILIATE-001. The inventory file retains its original dated snapshot and is superseded by this current pointer where noted below.
+Use this file and [the main technical inventory](docs/validation/MAIN-INVENTORY-2026-12-15.md) as the continuity baseline for ICS. The inventory retains its historical dated snapshot and is superseded by this current pointer where noted.
 
-**Current main SHA:** `1d8a0ab24219d503e40346ad2bd8d694192b49bd` (PR #73).
+**Current main SHA:** pending merge of the Piper reassessment documentation PR.
 
-GitHub confirms PR #44/#49/#56/#60/#61/#63/#64/#67/#68/#69/#72/#73 merged; PR #70 closed without merge; #52 and #54 remain Draft. PR #73 passed all five required checks: PostgreSQL contract, Studio Linux, Studio Windows, complete baseline Linux, and complete baseline Windows. Older entries below are chronological history, not current status. Do not merge stale branches or recreate Product Intelligence / Content Engine foundations.
+PRs #73, #74 and #75 are merged. PR #73 integrated the persisted evidence-first ContentEngine and passed all five required checks (PostgreSQL, Linux Studio, Linux complete baseline, Windows Studio, Windows complete baseline). PR #74 reconciled the handoff/inventory. PR #75 introduced ADR-009.
 
-**Current status after PR #73:** the evidence-first ContentEngine is now connected to persisted Studio records and the Streamlit UI. It requires an approved product, current available offer, manually validated affiliate link, authorized destination, and a current Product Intelligence SHORTLIST. Packages persist source facts, source URLs, observation timestamps, limitations, deterministic version, and SHA-256 hash. Human approval binds the hash and destination; stale product/offer/PI revisions block approval. The existing legacy template workflow remains for compatibility.
+**Current ContentEngine status:** generation is tied to approved product, current offer and Product Intelligence SHORTLIST; source facts/provenance and package SHA-256 are persisted. Human approval binds the package hash and destination; stale source revisions block approval. The legacy template workflow remains for compatibility.
 
-**Still not established:** operator-local workbook import; real marketplace LIVE01 source validation; voice audio generation; video rendering; OpenPost live draft integration/deployment; public publication; real affiliate outcome reconciliation. No cloud deployment, provider activation, paid resource, publication, or account mutation was performed by PR #73.
+**Narration reassessment:** the current official Piper commercial-use list explicitly includes `pt_BR-cadu-medium` as CC0 in the rdh group and `pt_BR-faber-medium` as CC0 in the hifi_tts_92 group (the latter requires attribution to the CC BY 4.0 base). The exact MODEL_CARD from a pinned immutable model revision must be checked; same-named pre-retraining copies may be based on Lessac. Piper engine is GPL-3.0-or-later. PyPI 1.9.2 has a Windows x64 abi3 wheel. No Piper dependency or voice model has been added to ICS.
 
-**Next engineering milestone:** design and implement a separately gated, zero-incremental-cost narration adapter for the approved ContentEngine package. First inventory platform voice availability, licensing, language/voice quality, deterministic output, file format, offline capability, and runtime support. Do not assume cloud TTS or a free hosted API. Generate narration artifacts only from a currently approved package and invalidate/review them when package hash or destination changes. Video rendering and OpenPost draft delivery remain later milestones.
+**Next action:** execute [the isolated Windows CMD POC](docs/narration/PIPER-PTBR-POC-PLAN.md) with Piper 1.9.2 and pinned Cadu model. The plan contains installation, model-card/license checks, SHA-256 capture, WAV validation and human listening criteria. Local POC is not cloud validation. No automatic model downloads, cloud TTS, audio generation in the app, video rendering, OpenPost draft, deployment or publication has been enabled.
+
+**Still unestablished:** operator-local workbook import; marketplace LIVE01 validation; audio generation; video rendering; OpenPost live draft/deployment; public publication; real affiliate outcome reconciliation. Preserve the R$ 0 incremental budget and all authorization gates.
 
 
 ## Affiliate Profitability Intelligence — 15/12/2026

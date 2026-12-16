@@ -1,6 +1,6 @@
 # ADR-009 — Narration Runtime and Voice-Model Governance
 
-**Status: PROPOSED — research complete; implementation and provider activation not authorized by this ADR.**  
+**Status: PROPOSED — Piper is approved for an isolated local proof of concept only; production integration remains blocked pending runtime, quality, and GPL distribution review.**  
 **Date:** 2026-12-16  
 **Depends on:** PR #73 (persisted, evidence-first ContentEngine)  
 **Budget:** R$ 0 incremental  
@@ -25,7 +25,7 @@ The current target architecture is browser-first Streamlit Community Cloud. A pr
 
 | Candidate | Offline | pt_BR evidence | License / governance | Decision |
 |---|---|---|---|---|
-| Piper TTS | Yes; local neural inference | Official voice catalog includes `pt_BR`; Cadu medium model card reports one speaker and 22,050 Hz | Current Piper engine repository is GPL-3.0. The Cadu model card identifies its training dataset as CC0 but does not itself provide a sufficiently explicit standalone commercial license grant for the model weights. Each model card must be checked separately. | Best technical candidate for an isolated evaluation, but BLOCKED for product integration until GPL obligations and exact model-weight rights are accepted and documented. |
+| Piper TTS | Yes; local neural inference | Official voice catalog includes `pt_BR`; Cadu medium model card reports one speaker and 22,050 Hz | Current Piper engine is GPL-3.0-or-later. The official Piper `COMMERCIAL_USE.md` now lists `pt_BR-cadu-medium` as CC0 in the rdh fine-tuned group, and `pt_BR-faber-medium` as CC0 in the hifi_tts_92 group (which requires attribution to the CC BY 4.0 base dataset). The exact downloaded MODEL_CARD must still be checked because older same-named model files may have a different training chain. GPL obligations for the engine must be assessed separately. | Best technical candidate. Permit a local POC with the exact current Cadu model card and pinned hashes. Production integration remains blocked until GPL obligations and deployment/distribution model are reviewed. |
 | pyttsx3 / OS voices | Local system synthesizer | Voice availability depends on installed Windows SAPI / Linux eSpeak voices; no guaranteed Brazilian Portuguese voice or quality in the target cloud image | Python wrapper is permissive, but actual voice and platform runtime terms still need review. Legacy documentation lists platform-specific tested drivers, not a portable cloud guarantee. | Optional local fallback only; not the default cloud solution. |
 | Edge TTS | No; sends text to an online speech service | Brazilian Portuguese voice catalog is available through Microsoft's service | Third-party network processing, upstream service terms/availability, and text disclosure require separate approval. A no-key client library does not establish a free or contractually supported commercial API. | Not enabled by default; requires explicit owner approval and privacy/terms review. |
 
@@ -34,13 +34,16 @@ The current target architecture is browser-first Streamlit Community Cloud. A pr
 - Piper project and Python API: https://github.com/OHF-Voice/piper1-gpl and https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/API_PYTHON.md
 - Piper current package release metadata: https://pypi.org/project/piper-tts/
 - Piper official voice inventory: https://github.com/rhasspy/piper/blob/master/VOICES.md
+- Official Piper voice licensing: https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md
+- Official Piper commercial-use list: https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md
 - Brazilian Portuguese Cadu model card: https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/cadu/medium/MODEL_CARD
+- Piper 1.9.2 PyPI release and Windows x86-64 wheel: https://pypi.org/project/piper-tts/1.9.2/
 - pyttsx3 supported synthesizers: https://pyttsx3.readthedocs.io/en/latest/support.html
 - Edge TTS project (online service client): https://github.com/janosch7/EdgeTTS
 
 ## 3. Provisional technical direction
 
-Piper is the strongest candidate for a controlled offline quality evaluation, not an approved production dependency.
+Piper is the selected candidate for a controlled offline local POC, not an approved production dependency.
 
 Reasons:
 1. Local neural synthesis avoids transmitting approved scripts to an external provider.
@@ -50,7 +53,7 @@ Reasons:
 
 However:
 - The Piper engine is GPL-3.0. Do not import or bundle it into the ICS process/package until the repository's distribution and licensing strategy explicitly accepts the obligations.
-- The Cadu model card states dataset license CC0, but that alone is not a clear grant for the resulting model weights. Do not infer model commercial-use rights from dataset licensing or the repository's top-level metadata.
+- The official Piper commercial-use list now includes `pt_BR-cadu-medium` as CC0 in the rdh group. This is materially stronger evidence than the earlier review, but the exact downloaded MODEL_CARD must confirm that its `Training` section names the rdh base and not the old Lessac base. Keep the card beside the model. The project states it is not legal advice.
 - Model weights are approximately 63 MB for the Cadu medium model in the reviewed voice catalog; the engine wheel is also a substantial runtime dependency. Do not download either automatically at application startup.
 - The free Streamlit hosting environment has not been validated for persistent model storage, memory, CPU throughput or long-form audio generation.
 - A separately operated Piper process may reduce code-coupling, but it does not remove the need to comply with the engine and model licenses.
@@ -97,6 +100,17 @@ Approved ContentPackage
 
 ## 7. Decision and next action
 
-**Decision:** keep narration provider selection in PROPOSED/BLOCKED state. Piper is the first candidate for a local, isolated proof of concept, subject to exact model licensing and GPL compliance. Do not add Piper to mandatory dependencies, do not bundle model files, and do not activate any external provider.
+**Decision:** select Piper 1.9.2 as the local POC engine and `pt_BR-cadu-medium` as the first voice candidate. The official commercial-use list identifies Cadu's training chain as CC0 through rdh; the exact model card and hashes must be captured before synthesis. The engine remains GPL-3.0-or-later. Do not add Piper to mandatory dependencies, bundle model files, or activate a cloud provider. Production deployment remains blocked pending GPL distribution review, audio quality, runtime, persistence and security gates.
 
-**Next engineering task:** prepare a reproducible local proof-of-concept plan with pinned engine/model revisions and a licensing checklist. Only after the licensing and runtime gates pass should a separate implementation PR add a provider adapter and hash-bound audio artifact persistence.
+**Next engineering task:** execute the reproducible local POC in [PIPER-PTBR-POC-PLAN.md](../narration/PIPER-PTBR-POC-PLAN.md), using the dedicated Windows environment and pinned model revision. Only after listening, runtime and licensing evidence pass should a separate implementation PR add a provider adapter and hash-bound audio artifact persistence.
+
+
+## 8. Reassessment — 2026-12-16
+
+The previous version of this ADR incorrectly treated the Cadu model's CC0 dataset entry as insufficient evidence for commercial evaluation. The current official Piper commercial-use page now explicitly lists `pt_BR-cadu-medium` under voices fine-tuned from the CC0 rdh base, and `pt_BR-faber-medium` under voices fine-tuned from the CC BY 4.0 hifi_tts_92 base. The latter requires attribution to the base dataset. This updates the candidate assessment; it does not waive the instruction to inspect the exact `MODEL_CARD` file because same-named models downloaded before the late-2026 retraining may still derive from Lessac.
+
+PyPI published Piper `1.9.2` on 2026-12-15 and provides a Windows x86-64 CPython abi3 wheel. This makes a local Windows proof of concept practical without adding a dependency to ICS. The version is pinned for the POC only; it is not added to `pyproject.toml` or the application runtime.
+
+**POC configuration:** Piper `1.9.2`, first voice `pt_BR-cadu-medium`, model file outside the repository, immutable upstream revision, saved MODEL_CARD, model/config SHA-256, and a generated WAV whose header and audio quality are checked. Compare Cadu with Faber only if the attribution notice can be retained. No model is downloaded by application startup or a Streamlit rerun.
+
+The POC can establish local feasibility and voice quality. It cannot establish that Streamlit Community Cloud has enough memory, CPU time, persistent disk or request limits. A separate deployment decision is required for cloud execution.
