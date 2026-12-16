@@ -607,6 +607,8 @@ class Studio:
         row_id = text(d["row_id"], 120)
         source_key = "M-" + digest([marketplace, report_id, row_id])[:24]
         source = self.store.get("result", source_key)
+        if source is None:
+            raise ValueError("Resultado de origem não encontrado; importe a linha antes da conciliação")
         status = d["status"]
         allowed = {"PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED"}
         if status not in allowed:
