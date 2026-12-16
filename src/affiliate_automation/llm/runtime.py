@@ -143,7 +143,8 @@ class OpenAICompatible:
                 or parsed.username or parsed.password or parsed.query or parsed.fragment
                 or parsed.port not in (None,443)):
             raise ValueError('verified_openrouter_endpoint_required')
-        if type(enabled) is not bool or not re.fullmatch(r'[a-z0-9_-]{1,40}',project):
+        if (type(enabled) is not bool or not re.fullmatch(r'[a-z0-9_-]{1,40}',project)
+                or not isinstance(api_key, str)):
             raise ValueError('invalid_provider_config')
         if model and (not isinstance(model,str) or not model.endswith(':free') or len(model)>120):
             raise ValueError('paid_model_denied')
@@ -152,7 +153,7 @@ class OpenAICompatible:
         if not isinstance(self.name,str) or not re.fullmatch(r'[a-z0-9_-]{1,40}',self.name):
             raise ValueError('invalid_provider_identity')
         self.model=model
-        self._key=api_key
+        self._key=api_key.strip()
         self._enabled=enabled
         self._base=base_url.rstrip('/')
         credential_fingerprint=hashlib.sha256(self._key.encode()).hexdigest()
@@ -165,7 +166,7 @@ class OpenAICompatible:
 
     @property
     def available(self):
-        return self._enabled is True and bool(self.model) and bool(self._key)
+        return self._enabled is True and bool(self.model) and bool(self._key.strip())
 
     def __repr__(self):
         return f'OpenAICompatible(name={self.name!r}, configured={bool(self.model)})'
