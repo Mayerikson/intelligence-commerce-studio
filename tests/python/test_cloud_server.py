@@ -749,6 +749,8 @@ class CloudServerTests(unittest.TestCase):
             "api_key_env": "ICS_OPENROUTER_KEY",
         }]
         self.server.runtime.studio.settings.external_enabled = True
+        self.server.runtime.studio.settings.inference_external_authorized = True
+        self.server.runtime.studio.settings.model = "vendor/model:free"
         self.server.runtime.ledger.usage = {
             "openrouter": {"calls": 3, "tokens_est": None}
         }
@@ -768,6 +770,37 @@ class CloudServerTests(unittest.TestCase):
         self.assertIsNone(provider["remaining_tokens"])
         self.assertEqual(body["deferred_count"], 1)
         self.assertNotIn("prompt", str(body["deferred_tasks"][0]))
+
+    def test_llm_overview_never_reports_ready_without_runtime_authorization_or_matching_model(self):
+        settings = self.server.runtime.studio.settings
+        settings.free_tier_plans = [{
+            "provider": "openrouter", "model": "vendor/model:free",
+            "billing_mode": "free_tier", "verified_on": "2026-12-16",
+            "evidence_url": "https://openrouter.ai/docs/limits",
+            "evidence_kind": "official_limits", "account_region": "BR",
+            "eligibility_verified": True, "max_daily_calls": 100,
+            "max_daily_tokens": 100000, "reserve_percent": 20,
+            "api_key_env": "ICS_OPENROUTER_KEY",
+        }]
+        settings.external_enabled = True
+        settings.model = "vendor/model:free"
+        settings.inference_external_authorized = False
+        self.server.runtime.ledger.usage = {
+            "openrouter": {"calls": 0, "tokens_est": 0}
+        }
+        status, body = self.request(
+            "GET", "/api/llm/overview", {"Authorization": "Bearer valid"}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["providers"][0]["status"], "AUTHORIZATION_REQUIRED")
+
+        settings.inference_external_authorized = True
+        settings.model = "different/model:free"
+        status, body = self.request(
+            "GET", "/api/llm/overview", {"Authorization": "Bearer valid"}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["providers"][0]["status"], "INVALID_CONFIGURATION")
 
     def test_dashboard_without_reports_returns_unknown_not_zero(self):
         self.server.runtime.studio.store.rows = []
