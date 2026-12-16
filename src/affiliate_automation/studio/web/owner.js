@@ -933,7 +933,7 @@
     const toCents=name=>{const value=Number(form.elements[name].value);if(!Number.isFinite(value)||value<0)throw new Error("Informe custos válidos e não negativos.");return Math.round(value*100);};
     button.disabled=true;
     try{
-      const payload={offer_id:selected.value,offer_version:Number(selected.dataset.version),production_cost_cents:toCents("production_cost"),promotion_cost_cents:toCents("promotion_cost"),other_operating_cost_cents:toCents("other_cost")};
+      const payload={offer_id:selected.value,offer_version:Number(selected.dataset.version),production_cost_cents:toCents("production_cost"),promotion_cost_cents:toCents("promotion_cost"),marketplace_fee_cents:toCents("marketplace_fee"),payment_processing_cost_cents:toCents("payment_processing_cost"),shipping_cost_cents:toCents("shipping_cost"),return_reserve_cents:toCents("return_reserve"),tax_cost_cents:toCents("tax_cost"),other_operating_cost_cents:toCents("other_cost")};
       const response=await fetch("/api/profitability",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.error||"Não foi possível calcular o cenário ("+response.status+").");
