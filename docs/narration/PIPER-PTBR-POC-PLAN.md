@@ -39,7 +39,7 @@ Run in **Command Prompt (CMD)**, not PowerShell:
 ```bat
 mkdir "%USERPROFILE%\ics-piper-poc"
 cd /d "%USERPROFILE%\ics-piper-poc"
-py -3.12 -m venv .venv
+py -3.13 -m venv .venv
 .venv\Scripts\activate.bat
 python -m pip install --upgrade pip
 python -m pip install "piper-tts==1.9.2" "huggingface_hub[cli]"
