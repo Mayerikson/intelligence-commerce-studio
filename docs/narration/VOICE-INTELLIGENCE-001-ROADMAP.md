@@ -7,7 +7,7 @@
 
 ## 1. Current evidence boundary
 
-As of 2026-12-16, PRs #75–#79 are merged. The repository contains narration governance, a corrected Piper licensing assessment and a reproducible benchmark notebook. This is implementation/documentation evidence, not proof that benchmark execution or listening evaluation has occurred.
+As of 2026-12-16, ICS PRs #75–#79 are merged, including ICS PR #79's Kaggle benchmark preparation. This numbering is repository-specific: Biblr PR #79 is a different pull request and remains OPEN / NOT MERGED. See [the targeted ICS × Biblr reuse audit](../validation/BIBLR-REUSE-AUDIT-2026-12-16.md). The ICS repository contains narration governance, a corrected Piper licensing assessment and a reproducible benchmark notebook. This is implementation/documentation evidence, not proof that benchmark execution or listening evaluation has occurred.
 
 The current operator guide establishes this order:
 
@@ -92,3 +92,14 @@ Stages C–G may be designed and implemented behind disabled feature gates where
 ## 8. Immediate operator dependency
 
 Run the existing Kaggle notebook for Kokoro and provide the generated metrics CSV and WAV samples for listening evaluation. Compare Piper Helena locally with the same sample. Until those artifacts and scores are reviewed, report voice selection as `NOT_DECIDED` and benchmark completion as `NOT_RUN`.
+
+
+## 9. Reuse boundary with Biblr
+
+The Day 1 audit found that Biblr stable main already contains a PT-BR Voice Lab, Gemini/ElevenLabs narration mechanisms, scene-level audio identity/cache, media manifests and licensing checks, a renderer API/registry, FFmpeg rendering and media artifact validation. ICS must not rebuild these capabilities. ICS remains the source of commercial facts, evidence, ContentPackage, script, CTA and commercial approval. Biblr remains the downstream media-production engine. Integrate through a versioned request/result contract; do not share databases or copy the entire Biblr pipeline into ICS.
+
+Biblr PR #79 (multi-provider Voice Lab) is OPEN and NOT MERGED. Its PR comment records an offline candidate and tests, but independent review, exact candidate CI, native Windows and real-provider validation remain NOT_RUN. Do not consume PR #79 as stable-main code. This is distinct from ICS PR #79, which is merged and adds Kaggle benchmark preparation only.
+
+The complete targeted findings, reuse matrix, integration invariants, branch policy and 15-day schedule mapping are in [BIBLR-REUSE-AUDIT-2026-12-16.md](../validation/BIBLR-REUSE-AUDIT-2026-12-16.md).
+
+**Schedule:** this reconciliation is Day 1 (16/12), not an added phase. Day 2 (17/12) validates the versioned handoff contract; Day 3 (18/12) closes foundation. Product Intelligence (19–21/12), Content Engine (22–24/12), approval/distribution (25–27/12), Commerce Intelligence (28–30/12) and readiness (02/01) remain unchanged.
