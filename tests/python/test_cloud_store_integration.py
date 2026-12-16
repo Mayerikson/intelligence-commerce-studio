@@ -81,6 +81,14 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         return response.status, json.loads(raw) if raw else {}
 
     def test_owner_commercial_vertical_slice_persists_through_real_store(self):
+        status, direct_approval = self.request("POST", "/api/products", {
+            "id": "BYPASS-P", "name": "Produto sem aprovação explícita",
+            "category": "Beleza e cuidados pessoais",
+            "audience": "Fixture", "status": "approved", "evidence": EVIDENCE,
+        })
+        self.assertEqual(status, 400)
+        self.assertEqual(direct_approval["error"], "invalid_request")
+
         status, product_response = self.request("POST", "/api/products", {
             "id": "TEST-P", "name": "Produto de teste",
             "category": "Beleza e cuidados pessoais",
