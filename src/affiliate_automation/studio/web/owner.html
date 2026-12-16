@@ -139,6 +139,18 @@
           <label>Fontes dos direitos de mídia<select id="pi-media-evidence" multiple size="3"></select></label>
           <label>Fonte que confirma o preço<select id="pi-price-evidence"><option value="">UNKNOWN / sem preço</option></select></label>
           <label>Fonte da avaliação do produto (se houver nota)<select id="pi-review-evidence"><option value="">UNKNOWN / sem avaliação</option></select></label>
+          <fieldset class="pi-audience-fit">
+            <legend>Público e contexto de compra</legend>
+            <p class="footnote">Registre hipóteses de público somente quando houver fonte. UNKNOWN não gera persona nem inferência automática.</p>
+            <label>Status do público<select name="audience_fit_status"><option value="unknown">UNKNOWN</option><option value="documented">Documentado com evidência</option></select></label>
+            <label>Segmento de público<input name="audience_target_segment" maxlength="300" placeholder="Quem é o público descrito pela fonte?"></label>
+            <label>Problema ou necessidade<input name="audience_main_customer_problem" maxlength="500" placeholder="Qual necessidade está documentada?"></label>
+            <label>Contexto de compra<input name="audience_purchase_context" maxlength="500"></label>
+            <label>Conceito de demonstração<input name="audience_demo_concept" maxlength="500"></label>
+            <label>Diferenciação documentada<input name="audience_differentiation" maxlength="500"></label>
+            <label>Evidências do público<select id="pi-audience-evidence" multiple size="3"></select></label>
+            <label>Nota e limitações<textarea name="audience_note" maxlength="1000"></textarea></label>
+          </fieldset>
           <fieldset class="pi-risk-review">
             <legend>Logística, vendedor, devoluções, qualidade e taxas</legend>
             <p class="footnote">Registro de cobertura de evidências, não um score de risco. “Documentado” exige fonte e nota; não há classificação automática de risco baixo/médio/alto.</p>
