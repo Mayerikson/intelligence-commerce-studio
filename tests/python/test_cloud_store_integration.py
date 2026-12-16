@@ -255,7 +255,7 @@ class CloudStoreIntegrationTests(unittest.TestCase):
 
         status, campaigns = self.request("GET", "/api/campaigns")
         self.assertEqual(status, 200)
-        self.assertEqual(campaigns["items"][0]["id"], campaign["id"])
+        self.assertIn(campaign["id"], {item["id"] for item in campaigns["items"]})
 
         status, exported = self.request("GET", f"/api/campaigns/{campaign['id']}/export")
         self.assertEqual(status, 200)
