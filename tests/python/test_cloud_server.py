@@ -14,7 +14,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:products:approve", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve"}))
 
 
 class FakeStore:
@@ -50,7 +50,10 @@ class FakeStudio:
     def product(self, payload):
         if not isinstance(payload.get("name"), str) or not payload["name"].strip():
             raise ValueError("invalid")
-        return {"id": "P-test", "name": payload["name"]}
+        return {"id": "P-test", "name": payload["name"], "status": "candidate"}
+
+    def approve_product(self, payload):
+        return {"id": payload["id"], "status": "approved"}
 
     def offer(self, payload):
         return {"id": "O-test", "product_id": payload["product_id"]}
@@ -752,6 +755,45 @@ class CloudServerTests(unittest.TestCase):
             {"Authorization": "Bearer valid"})
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_product_approval_is_owner_scoped_and_explicit(self):
+        payload = {
+            "version": 1, "identity_checked": True, "evidence_checked": True,
+            "category_checked": True, "rights_checked": True, "owner_note": "Produto conferido.",
+        }
+        status, body = self.request("POST", "/api/products/P-test/approve",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["product"]["status"], "approved")
+        self.assertEqual(body["approval"], "owner_evidence_bound")
+
+    def test_product_approval_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:write"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/products/P-test/approve",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, {
+                "version": 1, "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True, "owner_note": "Fixture.",
+            })
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+        self.server.verifier = FakeVerifier()
+
+    def test_product_approval_rejects_wrong_owner(self):
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner", scopes=frozenset({"ics:products:approve"}))
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request("POST", "/api/products/P-test/approve",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, {
+                "version": 1, "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True, "owner_note": "Fixture.",
+            })
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+        self.server.verifier = FakeVerifier()
 
     def test_product_intelligence_approval_requires_dedicated_scope(self):
         class LimitedVerifier:
