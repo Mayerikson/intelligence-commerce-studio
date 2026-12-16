@@ -215,7 +215,11 @@
       }
     }
 
-    const approvedContents=ownerContents.filter(item=>Boolean(item.approval));
+    const approvedContents=ownerContents.filter(item=>{
+      const product=ownerProducts.find(value=>value.id===item.product_id);
+      const offer=ownerOffers.find(value=>value.id===item.offer_id);
+      return Boolean(item.approval)&&Boolean(product)&&Boolean(offer)&&product.version===item.product_version&&offer.version===item.offer_version;
+    });
     const campaignSelect=$("campaign-contents"),previousContents=selectedValues(campaignSelect);
     campaignSelect.replaceChildren();
     for(const item of approvedContents){
