@@ -97,8 +97,6 @@ class Studio:
             raise ValueError('Segmento histórico inválido')
         if key.startswith('LAB') or d.get('synthetic'):
             raise ValueError('Produtos sintéticos não entram no catálogo comercial')
-        if body['status']=='approved' and not body['evidence']:
-            raise ValueError('Produto aprovado exige evidência')
         return self.store.put('product',key,body,d.get('version',0))
 
     def approve_product(self, d):
@@ -181,6 +179,8 @@ class Studio:
 
     def offer(self,d):
         product=self.store.get('product',ident(d['product_id']))
+        if product.get('status') == 'rejected':
+            raise ValueError('Produto rejeitado não pode receber novas ofertas')
         market=d['marketplace']
         url=marketplace_url(market,d['url'])
         external=text(d['external_id'],100)
