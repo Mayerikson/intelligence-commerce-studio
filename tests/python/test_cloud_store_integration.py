@@ -106,7 +106,7 @@ class CloudStoreIntegrationTests(unittest.TestCase):
             }
 
         csv_buffer = io.StringIO(newline="")
-        writer = csv.DictWriter(csv_buffer, fieldnames=CSV_FIELDS, lineterminator="\\n")
+        writer = csv.DictWriter(csv_buffer, fieldnames=CSV_FIELDS, lineterminator="\n")
         writer.writeheader()
         writer.writerow(product_row("BATCH-CSV-001", "Produto CSV sintético"))
         csv_payload = csv_buffer.getvalue().encode("utf-8")
