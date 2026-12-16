@@ -158,13 +158,14 @@ Hosted browser E2E with a real test identity and PostgreSQL remains NOT_RUN. It 
 
 ## 9. Current next actions
 
-1. Current code commit `7def134a261c4e3a69b36dcea3725c3836ab852f` removes the special mobile card layout and keeps the campaign schedule as a semantic table using the existing standard responsive container. Desktop remains the primary operating interface; mobile is basic emergency access only.
-2. The four required workflows were triggered on the exact code commit `7def134...` and were IN_PROGRESS at the last check: Cloud Container (49909331831), PostgreSQL Store Contract (49909331627), MVP Complete Offline Homologation (49909331898), and Market Intelligence Pilot Offline (49909331914). Do not report PASS until completed.
-3. The current branch HEAD is `8633afd450f85f7bf2d90763b8fdd3ab60a91206`; the commit after the tested code commit is documentation-only (staging acceptance plan and PR description). The code workflow results are associated with `7def134...`, not the documentation HEAD.
-4. Independent human review of the current full PR diff remains NOT_RUN. Keep PR #87 Draft until review findings are resolved and required checks pass.
-5. Complete a documented R$ 0 eligibility check for the actual provider account/region before any staging signup or provisioning. No account, tenant, service, database, DNS, card or paid trial has been created or authorized.
-6. After the cost gate passes, execute disposable synthetic-data staging: HTTPS, real OIDC login/callback, exact audience/scopes, wrong-owner/expired-token rejection, PostgreSQL persistence across service restart, encrypted backup, isolated restore, browser E2E and teardown.
-7. Preserve manual distribution. No public publishing, DMs, purchases or marketplace mutations.
-8. Advance through the 15-day phases as soon as each phase's acceptance criteria and evidence are complete; the dates are planning guidance, not a minimum wait. Keep voice selection (including Helena) in the planned audio/editorial phase.
-9. Report every gate as PASS / PARTIAL / BLOCKED / NOT_RUN with exact SHA, environment and evidence. Do not mark the 2027-01-02 readiness target as achieved without hosted evidence.
+1. Exact application-code SHA `7def134a261c4e3a69b36dcea3725c3836ab852f` has all four required workflows COMPLETED / SUCCESS: Cloud Container 49909331831; PostgreSQL Store Contract 49909331627; Market Intelligence Pilot 49909331914 (Ubuntu + Windows); MVP Complete Offline Homologation 49909331898 (Ubuntu + Windows).
+2. Current PR HEAD is `5e2a57fe6318c433659b5c2538c575d1a184a906`; commits after the tested code SHA are documentation-only. The CI evidence above applies to `7def134...`, not automatically to the documentation HEAD.
+3. PR #87 remains OPEN / Draft / mergeable. Independent human review of the current full diff is still NOT_RUN; do not merge until that review and required gates are resolved.
+4. Days 1–3 provider-neutral code/CI baseline is complete. Continue Product Intelligence implementation using the existing versioned service and already selected source records. Preserve UNKNOWN for unresolved identities, price, commission, eligibility and media rights. Do not reselect products or invent evidence.
+5. The existing PI workflow is evidence-bound and versioned, but current Owner Workspace inputs for evidence, criteria, weights and observations are manual. Automated research/source extraction and evidence-backed suggestion are not yet implemented/configured; plan this as the next development increment without bypassing source citations or owner approval.
+6. Complete a documented R$ 0 eligibility check for the actual account/region before any provider signup or provisioning. No account, tenant, service, database, DNS, card or paid trial has been created or authorized.
+7. Only after the cost gate, run disposable synthetic-data staging: HTTPS, real OIDC login/callback, exact audience/scopes, wrong-owner/expired-token rejection, PostgreSQL persistence across restart, encrypted backup, isolated restore, browser E2E and teardown.
+8. Preserve manual distribution. No public publishing, DMs, purchases or marketplace mutations.
+9. Keep voice selection (including Helena) in the planned audio/editorial phase. The 15-day dates are planning guidance, not minimum waits; advance when phase acceptance criteria and evidence are complete.
+10. Report each gate as PASS / PARTIAL / BLOCKED / NOT_RUN with exact SHA, environment and evidence. Do not claim 2027-01-02 readiness without hosted evidence.
 
