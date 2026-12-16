@@ -14,7 +14,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write"}))
 
 
 class FakeStore:
@@ -22,9 +22,11 @@ class FakeStore:
         self.rows = []
         self.products = []
         self.offers = []
+        self.assessments = []
 
     def list(self, kind):
-        return {"result": self.rows, "product": self.products, "offer": self.offers}.get(kind, [])
+        return {"result": self.rows, "product": self.products, "offer": self.offers,
+                "product_intelligence_assessment": self.assessments}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
@@ -45,6 +47,19 @@ class FakeStudio:
 
     def offer(self, payload):
         return {"id": "O-test", "product_id": payload["product_id"]}
+
+    def product_intelligence_list(self, product_id=None):
+        return self.store.list("product_intelligence_assessment")
+
+    def product_intelligence_assess(self, payload):
+        return {
+            "id": "PI-test", "product_id": payload["product_id"],
+            "offer_id": payload["offer_id"], "product_version": payload["product_version"],
+            "offer_version": payload["offer_version"],
+            "assessment": {"decision": "hold", "score": None, "coverage": "0.0000",
+                           "blocking_gates": ["AFFILIATE_ELIGIBILITY_UNKNOWN"]},
+            "requires_owner_approval": True,
+        }
 
     def profitability(self, payload):
         return {"id": "PA-test", "offer_id": payload["offer_id"],
@@ -157,6 +172,72 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('payload.version=selectedSource.version', js)
         self.assertIn('ics:products:write', js)
         self.assertIn('identity_status', js)
+        self.assertNotIn("localStorage", js)
+
+    def test_product_intelligence_read_returns_persisted_assessments(self):
+        self.server.runtime.studio.store.assessments = [{
+            "id": "PI-1", "product_id": "P-1", "offer_id": "O-1",
+            "assessment": {"decision": "hold", "score": None}, "stale": False,
+        }]
+        status, body = self.request("GET", "/api/product-intelligence",
+                                    {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["count"], 1)
+        self.assertEqual(body["items"][0]["id"], "PI-1")
+        self.assertEqual(body["source_of_truth"], "versioned_product_intelligence_assessments")
+
+    def test_product_intelligence_read_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:offers:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/product-intelligence",
+                                    {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_product_intelligence_assessment_is_owner_scoped_and_non_publishing(self):
+        payload = {
+            "product_id": "P-test", "product_version": 1,
+            "offer_id": "O-test", "offer_version": 1,
+            "eligibility": "unknown", "eligibility_evidence_ids": [],
+            "commission_source": None, "commission_evidence_ids": [],
+            "media_rights_notes": None, "media_rights_evidence_ids": [],
+            "price_observed_at": None, "price_evidence_ids": [],
+            "review_observed_at": None, "review_evidence_ids": [],
+            "criteria": [{"name": "utility", "weight": "1", "score": None,
+                          "evidence_ids": [], "rationale": ""}],
+            "shortlist_threshold": "4",
+        }
+        status, body = self.request("POST", "/api/product-intelligence",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["assessment"]["id"], "PI-test")
+        self.assertEqual(body["decision"], "hold")
+        self.assertEqual(body["publication"], "DISABLED")
+
+    def test_product_intelligence_assessment_requires_dedicated_write_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:write"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/product-intelligence",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            {"product_id": "P-test"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_owner_workspace_exposes_product_intelligence_assessment_flow(self):
+        from pathlib import Path
+        web = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "web"
+        html = (web / "owner.html").read_text(encoding="utf-8")
+        js = (web / "owner.js").read_text(encoding="utf-8")
+        self.assertIn('id="pi-form"', html)
+        self.assertIn('id="pi-history"', html)
+        self.assertIn('api("/api/product-intelligence")', js)
+        self.assertIn('"/api/product-intelligence"', js)
+        self.assertIn("ics:product-intelligence:write", js)
+        self.assertIn("eligibility_evidence_ids", js)
         self.assertNotIn("localStorage", js)
 
     def test_products_and_offers_read_apis_are_owner_scoped(self):
