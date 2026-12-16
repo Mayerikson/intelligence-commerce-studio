@@ -175,9 +175,13 @@ class PostgresLedger:
                 if used + 1 > limits.daily_calls:
                     raise LLMError("daily_call_limit")
                 rows = c.execute(
-                    "SELECT purpose,model,calls,tokens_est FROM runtime_ledger "
+                    "SELECT purpose,model,provider,calls,tokens_est FROM runtime_ledger "
                     "WHERE project=%s AND day=%s", (project, day)
                 ).fetchall()
+                if limits.provider_daily_tokens is not None and sum(
+                    r["tokens_est"] for r in rows if r["provider"] == provider
+                ) + tokens_est > limits.provider_daily_tokens:
+                    raise LLMError("provider_daily_token_limit")
                 if limits.purpose_calls is not None and sum(
                     r["calls"] for r in rows if r["purpose"] == purpose
                 ) + 1 > limits.purpose_calls:
