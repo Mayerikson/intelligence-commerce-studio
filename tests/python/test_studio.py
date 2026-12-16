@@ -188,6 +188,28 @@ class StudioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "não está atual ou não aprovou shortlist"):
             self.s.generate_content_package(payload)
 
+    def test_content_engine_uses_latest_product_intelligence_assessment_not_old_approval(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        self.store.put("product_intelligence_assessment", "PI-CONTENT-TEST-LATEST", {
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "assessment": {"decision": "hold", "score": None,
+                           "blocking_gates": ["ELIGIBILITY_NOT_CONFIRMED"]},
+            "requires_owner_approval": True,
+            "created_at": "2026-12-16T12:00:00Z",
+        }, 0)
+        latest = self.s.product_intelligence_list(product["id"])[0]
+        self.assertEqual(latest["id"], "PI-CONTENT-TEST-LATEST")
+        self.assertEqual(latest["assessment"]["decision"], "hold")
+        with self.assertRaisesRegex(ValueError, "não está atual ou não aprovou shortlist"):
+            self.s.generate_content_package({
+                "product_id": product["id"], "product_version": product["version"],
+                "offer_id": offer["id"], "offer_version": offer["version"],
+                "problem": "Necessidade", "objective": "Comparar fatos",
+                "channel": "Instagram",
+            })
+
     def test_content_engine_package_approval_rejects_stale_offer_revision(self):
         product, offer = self.setup_offer(channels=["Instagram"])
         self._add_product_intelligence_shortlist(product, offer)
