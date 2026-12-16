@@ -14,7 +14,7 @@ from unittest.mock import patch
 from affiliate_automation.llm.persistence import Ledger, Limits, PersistentRuntime
 from affiliate_automation.llm.runtime import Completion, LLMError
 from affiliate_automation.studio.store import Store
-from affiliate_automation.studio.providers import OpenRouter,Settings
+from affiliate_automation.studio.providers import OpenRouter,Settings,ProviderBlocked
 
 MSG=[{'role':'user','content':'PRIVATE_PROMPT_NOT_STORED'}]
 
@@ -229,6 +229,46 @@ class PersistenceTests(unittest.TestCase):
             self.assertEqual(transport.return_value.open.call_count,1)
         self.assertEqual(self.store.db.execute('SELECT used FROM quota').fetchone()[0],1)
         self.assertNotIn('TEST_KEY_ONLY',repr(self.l.history()))
+
+    def test_openrouter_persists_deferred_task_and_resumes_only_same_payload(self):
+        settings = Settings(
+            model='test/model:free', external_enabled=True,
+            inference_external_authorized=True,
+            free_tier_plans=[{
+                'provider': 'openrouter', 'model': 'test/model:free',
+                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'evidence_url': 'https://openrouter.ai/docs/limits',
+                'evidence_kind': 'official_limits', 'account_region': 'BR',
+                'eligibility_verified': True, 'max_daily_calls': 100,
+                'max_daily_tokens': 100000, 'reserve_percent': 20,
+                'priority': 1, 'paid_fallbacks': False,
+                'base_url': 'https://openrouter.ai/api/v1',
+                'api_key_env': 'ICS_OPENROUTER_KEY',
+            }],
+        )
+        client = OpenRouter(settings, store=self.store)
+        with patch.dict(os.environ, {'ICS_OPENROUTER_KEY': ''}):
+            with self.assertRaises(ProviderBlocked):
+                client.complete(MSG, operation_id='deferred-resume-001')
+        task = self.store.get('llm_deferred_task', 'deferred-resume-001')
+        self.assertEqual(task['status'], 'DEFERRED')
+        self.assertNotIn('PRIVATE_PROMPT_NOT_STORED', repr(task))
+
+        def response():
+            value = io.BytesIO(json.dumps({
+                'model': 'test/model:free',
+                'choices': [{'message': {'content': 'safe resumed output'}}],
+            }).encode())
+            value.status = 200
+            return value
+
+        with patch.dict(os.environ, {'ICS_OPENROUTER_KEY': 'TEST_KEY_ONLY'}), \
+             patch('urllib.request.build_opener') as transport:
+            transport.return_value.open.side_effect = lambda *a, **k: response()
+            result = client.complete(MSG, operation_id='deferred-resume-001')
+        self.assertEqual(result['text'], 'safe resumed output')
+        self.assertEqual(self.store.get('llm_deferred_task', 'deferred-resume-001')['status'], 'COMPLETED')
+        self.assertEqual(transport.return_value.open.call_count, 1)
 
     def test_provider_limits_are_separate_purpose_limit_is_shared(self):
         self.reserve(limits=Limits(1,purpose_calls=1))
