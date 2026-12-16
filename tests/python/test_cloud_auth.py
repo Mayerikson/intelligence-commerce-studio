@@ -14,7 +14,7 @@ class FakeJWKClient:
         self.kwargs = kwargs
 
     def get_signing_key_from_jwt(self, token):
-        if token == "Bearer invalid":
+        if token == "jwks-invalid":
             raise ValueError("bad token")
         return types.SimpleNamespace(key="public-key")
 
@@ -27,7 +27,7 @@ class FakeJWT(types.ModuleType):
 
     def decode(self, token, key, **kwargs):
         self.decode_calls.append((token, key, kwargs))
-        if token == "invalid":
+        if token == "signature-invalid":
             raise ValueError("invalid")
         return {
             "sub": "owner-123",
@@ -91,14 +91,16 @@ class OIDCVerifierTests(unittest.TestCase):
         self.assertTrue(kwargs["options"]["verify_exp"])
         self.assertEqual(set(kwargs["options"]["require"]), {"exp", "iat", "iss", "aud", "sub"})
 
-    def test_invalid_jwks_or_signature_is_sanitized(self):
-        fake_jwt = FakeJWT()
-        with patch.dict(sys.modules, {"jwt": fake_jwt}):
-            verifier = OIDCVerifier(issuer="https://identity.example", audience="ics-owner",
-                                    jwks_url="https://identity.example/jwks")
-            with self.assertRaisesRegex(RuntimeConfigurationError, "invalid_oidc_access_token") as error:
-                verifier.verify("Bearer invalid")
-        self.assertNotIn("bad token", str(error.exception))
+    def test_jwks_and_signature_errors_are_sanitized(self):
+        for token in ("jwks-invalid", "signature-invalid"):
+            fake_jwt = FakeJWT()
+            with patch.dict(sys.modules, {"jwt": fake_jwt}):
+                verifier = OIDCVerifier(issuer="https://identity.example", audience="ics-owner",
+                                        jwks_url="https://identity.example/jwks")
+                with self.subTest(token=token):
+                    with self.assertRaisesRegex(RuntimeConfigurationError, "invalid_oidc_access_token") as error:
+                        verifier.verify(f"Bearer {token}")
+                    self.assertNotIn("bad token", str(error.exception))
 
     def test_invalid_subject_is_rejected(self):
         fake_jwt = FakeJWT()
