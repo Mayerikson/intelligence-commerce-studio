@@ -104,9 +104,13 @@ def build_biblr_request(studio, package_id: str, production: dict,
     if submitted_at is None:
         submitted_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     try:
-        datetime.fromisoformat(submitted_at.replace("Z", "+00:00"))
+        parsed_at = datetime.fromisoformat(submitted_at.replace("Z", "+00:00"))
+        if parsed_at.tzinfo is None or parsed_at.utcoffset() is None:
+            raise ValueError("timezone ausente")
     except (AttributeError, ValueError) as exc:
-        raise ValueError("submitted_at deve ser ISO-8601") from exc
+        raise ValueError("submitted_at deve ser ISO-8601 com timezone") from exc
+    if not re.fullmatch(r"[a-f0-9]{64}", str(approval.get("review_hash", ""))):
+        raise ValueError("Hash da revisão comercial inválido")
 
     source = {
         "system": "intelligence-commerce-studio",
