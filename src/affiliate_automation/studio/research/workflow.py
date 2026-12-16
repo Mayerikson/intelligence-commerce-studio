@@ -54,8 +54,17 @@ class Research:
         try:
             policy.require_search()
             policy.require_inference('product_research')
+            intelligence=self.studio.intelligence
+            if hasattr(intelligence,'for_purpose'):
+                intelligence=intelligence.for_purpose('product_research')
+            preflight=getattr(intelligence,'preflight',None)
+            if callable(preflight):
+                preflight()
             blocked=self.studio.search.name=='manual'
-        except ProviderBlocked:blocked=True
+        except (ProviderBlocked,ValueError):
+            # Missing credentials, stale evidence or invalid model configuration
+            # must block before a search reservation is consumed.
+            blocked=True
         with self.store.atomic():
             latest=self.store.get('research_run',key)
             if latest['version']!=run['version'] or latest['status']!='DRAFT':return self.state(key)
