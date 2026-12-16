@@ -467,11 +467,13 @@ class CloudHandler(BaseHTTPRequestHandler):
                 payload = json.loads(self.rfile.read(length))
                 if not isinstance(payload, dict):
                     return self._send(400, {"error": "json_object_required"})
+                current = self.server.runtime.studio.store.get("content", content_id)
+                approval_state = "INVALIDATED" if current.get("approval") else "NOT_APPROVED"
                 payload["id"] = content_id
                 result = self.server.runtime.studio.edit_content(payload)
                 return self._send(200, {
                     "content": result,
-                    "approval": "INVALIDATED",
+                    "approval": approval_state,
                     "publication": "DISABLED",
                 })
             except (ValueError, KeyError, TypeError):
