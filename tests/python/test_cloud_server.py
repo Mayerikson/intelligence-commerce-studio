@@ -845,13 +845,13 @@ class CloudServerTests(unittest.TestCase):
         html = (root / "src/affiliate_automation/studio/web/owner.html").read_text(encoding="utf-8")
         script = (root / "src/affiliate_automation/studio/web/owner.js").read_text(encoding="utf-8")
         for element_id in (
-            "product-form", "product-list", "product-approve-dialog",
+            "product-form", "product-list", "product-approve-dialog", "product-approve-evidence",
             "offer-form", "offer-list", "offer-link-form", "link-offer",
         ):
             with self.subTest(element_id=element_id):
                 self.assertIn(f'id="{element_id}"', html)
         for required in (
-            "ics:products:approve",
+            "ics:products:approve", "evidenceList", "evidence.url", "evidence.fact", "evidence.limitation",
             "/api/products",
             "/api/products/\"+encodeURIComponent(selectedProduct.id)+\"/approve",
             "/api/offers",
