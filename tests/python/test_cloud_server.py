@@ -712,6 +712,11 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["providers"], [])
         self.assertEqual(body["prompt_storage"], "NOT_STORED")
         self.assertEqual(body["paid_fallback"], "DISABLED")
+        self.assertEqual(body["quota_window_hours"], 24)
+        self.assertEqual(
+            body["evidence_verification"],
+            "OWNER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED",
+        )
 
         class LimitedVerifier:
             def verify(self, authorization):
