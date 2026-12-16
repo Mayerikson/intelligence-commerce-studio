@@ -188,6 +188,15 @@ def assess_product_intelligence(studio, data: dict) -> dict:
     threshold = _decimal(data.get("shortlist_threshold"), "shortlist_threshold")
     scorer = ProductScorer(tuple(criteria), shortlist_threshold=threshold)
     result = scorer.assess(candidate, tuple(observations))
+    blocking_gates = list(result.blocking_gates)
+    decision = result.decision.value
+    if offer.get("available") is not True:
+        blocking_gates.append(
+            "OFFER_NOT_AVAILABLE" if offer.get("available") is False
+            else "OFFER_AVAILABILITY_UNKNOWN"
+        )
+        if decision == "shortlist":
+            decision = "hold"
 
     payload = {
         "product_id": product_id,
@@ -215,8 +224,8 @@ def assess_product_intelligence(studio, data: dict) -> dict:
             "score": str(result.score) if result.score is not None else None,
             "coverage": str(result.coverage),
             "missing_criteria": list(result.missing_criteria),
-            "blocking_gates": list(result.blocking_gates),
-            "decision": result.decision.value,
+            "blocking_gates": sorted(set(blocking_gates)),
+            "decision": decision,
             "observations": [{
                 "criterion_name": item.criterion_name,
                 "score": str(item.score) if item.score is not None else None,
