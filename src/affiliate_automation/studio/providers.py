@@ -286,7 +286,10 @@ class OpenRouter:
 
         operation = operation_id or uuid4().hex
         try:
-            payload_hash = hashlib.sha256(canonical(messages).encode()).hexdigest()
+            payload_hash = hashlib.sha256(canonical({
+                "messages": messages, "purpose": self.purpose,
+                "json_mode": json_mode, "max_tokens": self.settings.max_tokens,
+            }).encode()).hexdigest()
             queue = DeferredTaskQueue(self.store)
             existing = queue.get(operation)
             started = False
