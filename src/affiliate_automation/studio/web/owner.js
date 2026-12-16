@@ -1098,6 +1098,12 @@
       const c=row.candidate,fit=row.indicators?.fit||{},obs=c.observations||[],get=f=>obs.find(o=>o.field===f);
       const card=document.createElement("article");card.className="dialog-card";
       const title=document.createElement("h3");title.textContent=(get("name")?.value||"Produto sem nome")+" — "+(get("variant")?.value||"variante UNKNOWN");card.append(title);
+      const selectionLabel=document.createElement("label"),selection=document.createElement("input");
+      selection.type="checkbox";selection.name="promotion_candidate";selection.value=c.id;
+      selection.dataset.version=String(c.version);selection.dataset.hash=c.record_hash;
+      selection.disabled=fit.state!=="COMPARABLE"||c.decision?.status==="REJECTED";
+      selectionLabel.append(selection,document.createTextNode(" Selecionar para agrupar com ofertas do mesmo produto"));
+      card.append(selectionLabel);
       const meta=document.createElement("p");meta.className="footnote";meta.textContent=c.id+" · "+c.marketplace+" · "+fit.state+" · cobertura "+(fit.coverage??0)+" · nota "+(fit.comparison_score??fit.score??"UNKNOWN");card.append(meta);
       const evidenceList=document.createElement("div");evidenceList.className="stack";
       for(const o of obs){const e=evs.get(o.evidence_id),src=e?srcs.get(e.source_id):null,line=document.createElement("div");line.className="pi-criterion";
@@ -1129,6 +1135,23 @@
       promote.addEventListener("click",async()=>{if(!window.confirm("Confirma a criação deste produto e oferta no catálogo?"))return;promote.disabled=true;try{const result=await apiWrite("/api/research/"+encodeURIComponent(research.brief.id)+"/promote","POST",{approved:true,candidates:[{id:c.id,version:c.version,hash:c.record_hash}]});$("research-result").textContent="Promoção concluída: "+(result.promotion?.id||c.id);const fresh=await api("/api/research/"+encodeURIComponent(research.brief.id));renderResearchWorkspace(fresh.research);await render();}catch(e){showError("Promoção bloqueada: "+e.message);}finally{promote.disabled=false;}});actions.append(promote);
       review.append(actions);card.append(review);root.append(card);
     }
+    const groupActions=document.createElement("div");groupActions.className="dialog-card";
+    const groupTitle=document.createElement("strong");groupTitle.textContent="Promoção conjunta";
+    const groupNote=document.createElement("p");groupNote.className="footnote";groupNote.textContent="Selecione candidatos da mesma identidade de produto, por exemplo a mesma oferta encontrada em marketplaces diferentes. O servidor valida identidade, evidências, versão e elegibilidade antes de criar um produto e suas ofertas.";
+    const groupButton=document.createElement("button");groupButton.type="button";groupButton.className="button primary";groupButton.textContent="Aprovar candidatos selecionados e criar ofertas";
+    groupButton.addEventListener("click",async()=>{
+      const selected=Array.from(root.querySelectorAll('[name="promotion_candidate"]:checked'));
+      if(!selected.length||selected.length>5){showError("Selecione de 1 a 5 candidatos comparáveis.");return;}
+      const candidates=selected.map(x=>({id:x.value,version:Number(x.dataset.version),hash:x.dataset.hash}));
+      if(!window.confirm("Confirma a promoção conjunta de "+candidates.length+" candidato(s), criando um produto e suas ofertas?"))return;
+      groupButton.disabled=true;
+      try{
+        const result=await apiWrite("/api/research/"+encodeURIComponent(research.brief.id)+"/promote","POST",{approved:true,candidates});
+        $("research-result").textContent="Promoção conjunta concluída: "+(result.promotion?.id||"registrada")+". Produtos e ofertas criados.";
+        const fresh=await api("/api/research/"+encodeURIComponent(research.brief.id));renderResearchWorkspace(fresh.research);await render();await loadResearchHistory();
+      }catch(error){showError("Promoção conjunta bloqueada: "+error.message);}finally{groupButton.disabled=false;}
+    });
+    groupActions.append(groupTitle,groupNote,groupButton);root.append(groupActions);
   };
 
   const loadResearchHistory = async () => {
