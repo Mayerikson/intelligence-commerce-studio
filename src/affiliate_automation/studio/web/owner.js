@@ -57,6 +57,18 @@
       for(const option of select.options)option.selected=previous.includes(option.value);
     }else if(!multiple && previous)select.value=previous;
   };
+  const piRiskFields=[
+    ["seller_identity","seller"],["fulfillment_shipping","fulfillment"],
+    ["return_policy","returns"],["product_quality","quality"],["marketplace_fees","fees"]
+  ];
+  const updatePiRiskEvidenceControls = () => {
+    for(const [factor,prefix] of piRiskFields){
+      const status=$("pi-form").elements["risk_"+prefix+"_status"].value;
+      const select=$("pi-risk-"+prefix+"-evidence");
+      select.disabled=status!=="documented";
+      if(status!=="documented")for(const option of select.options)option.selected=false;
+    }
+  };
   const populatePiEvidence = () => {
     const offerId=$("pi-offer").value,context=evidenceForOffer(offerId),records=context.records;
     for(const id of [
@@ -67,6 +79,7 @@
     ])setEvidenceOptions(id,records,true);
     setEvidenceOptions("pi-price-evidence",context.offer&&context.offer.price!=null?records:[]);
     setEvidenceOptions("pi-review-evidence",context.offer&&context.offer.rating!=null?records:[]);
+    updatePiRiskEvidenceControls();
   };
   const renderPiHistory = (items) => {
     const body=$("pi-history");body.replaceChildren();
@@ -948,6 +961,12 @@
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   $("pi-offer").addEventListener("change",populatePiEvidence);
+  for(const [factor,prefix] of [
+    ["seller_identity","seller"],["fulfillment_shipping","fulfillment"],
+    ["return_policy","returns"],["product_quality","quality"],["marketplace_fees","fees"]
+  ]){
+    $("pi-form").elements["risk_"+prefix+"_status"].addEventListener("change",updatePiRiskEvidenceControls);
+  }
   $("pi-form").addEventListener("submit",async(event)=>{
     event.preventDefault();
     const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
@@ -978,11 +997,13 @@
         ["seller_identity","seller"],["fulfillment_shipping","fulfillment"],
         ["return_policy","returns"],["product_quality","quality"],["marketplace_fees","fees"]
       ]){
-        risk_review[factor]={
-          status:form.elements["risk_"+prefix+"_status"].value,
-          evidence_ids:selectedValues($("pi-risk-"+prefix+"-evidence")),
-          note:form.elements["risk_"+prefix+"_note"].value.trim()
-        };
+        const status=form.elements["risk_"+prefix+"_status"].value;
+        const evidence_ids=selectedValues($("pi-risk-"+prefix+"-evidence"));
+        const note=form.elements["risk_"+prefix+"_note"].value.trim();
+        if(status==="documented"&&(!evidence_ids.length||!note))throw new Error("Documente "+factor+" com ao menos uma evidência e uma nota.");
+        if(status==="not_applicable"&&(!note||evidence_ids.length))throw new Error("Justifique "+factor+" como não aplicável, sem anexar evidência.");
+        if(status==="unknown"&&evidence_ids.length)throw new Error("Remova evidências de "+factor+" enquanto permanecer UNKNOWN.");
+        risk_review[factor]={status,evidence_ids,note};
       }
       const payload={
         product_id:context.product.id,product_version:context.product.version,
