@@ -75,11 +75,12 @@ class CloudHandler(BaseHTTPRequestHandler):
             client_id = os.environ.get("ICS_OIDC_CLIENT_ID", "").strip()
             issuer = os.environ.get("ICS_OIDC_ISSUER", "").strip()
             redirect_uri = os.environ.get("ICS_OIDC_REDIRECT_URI", "").strip()
+            audience = os.environ.get("ICS_OIDC_AUDIENCE", "").strip()
             try:
                 redirect = urlsplit(redirect_uri)
                 issuer_url = urlsplit(issuer)
                 oidc_config_valid = (
-                    bool(client_id)
+                    bool(client_id) and bool(audience)
                     and issuer_url.scheme == "https" and bool(issuer_url.hostname)
                     and not issuer_url.username and not issuer_url.password
                     and not issuer_url.query and not issuer_url.fragment
@@ -92,7 +93,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             if not oidc_config_valid:
                 return self._send(503, {"error": "owner_oidc_client_not_configured"})
             return self._send(200, {"client_id": client_id, "issuer": issuer,
-                                    "redirect_uri": redirect_uri})
+                                    "audience": audience, "redirect_uri": redirect_uri})
         if self.path == "/health":
             return self._send(200, {"status": "ok"})
         if self.path == "/readyz":
