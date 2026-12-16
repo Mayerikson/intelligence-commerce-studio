@@ -606,7 +606,14 @@ class Studio:
         report_id = text(d["report_id"], 120)
         row_id = text(d["row_id"], 120)
         source_key = "M-" + digest([marketplace, report_id, row_id])[:24]
-        source = self.store.get("result", source_key)
+        try:
+            source = self.store.get("result", source_key)
+        except ValueError as exc:
+            # Both SQLite and PostgreSQL stores signal a missing revision with ValueError.
+            # Translate that storage-level detail into the domain error used by this service.
+            if str(exc) != "Registro não encontrado":
+                raise
+            raise ValueError("Resultado de origem não encontrado; importe a linha antes da conciliação") from exc
         if source is None:
             raise ValueError("Resultado de origem não encontrado; importe a linha antes da conciliação")
         status = d["status"]
