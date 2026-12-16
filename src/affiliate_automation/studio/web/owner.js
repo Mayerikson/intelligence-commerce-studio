@@ -227,6 +227,33 @@
     $("unresolved-count").textContent=data.identity_unresolved;
     $("catalog-count").textContent=data.catalog_promotions;
     $("schedule-count").textContent=data.schedule_sources.length;
+    const scheduleBody=$("schedule-list");scheduleBody.replaceChildren();
+    const scheduleRows=(data.schedule_sources||[]).slice().sort((a,b)=>
+      String(a["Data"]||"").localeCompare(String(b["Data"]||""),"pt-BR")||
+      String(a["Horário teste"]||"").localeCompare(String(b["Horário teste"]||"")));
+    $("schedule-status").textContent=scheduleRows.length
+      ?scheduleRows.length+" registros preservados":"Calendário não importado";
+    if(!scheduleRows.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=10;td.className="empty";td.textContent="Nenhum calendário importado.";tr.append(td);scheduleBody.append(tr);
+    }else{
+      for(const item of scheduleRows){
+        const tr=document.createElement("tr");
+        const values=[
+          item["Data"]||"UNKNOWN",item["Responsável principal"]||"UNKNOWN",
+          item["Perfil"]||"UNKNOWN",item["Produto ID"]||"UNKNOWN",
+          item["Marketplace"]||"UNKNOWN",item["Formato"]||"UNKNOWN",
+          item["Horário teste"]||"UNKNOWN",item["Tarefa principal"]||"UNKNOWN",
+          item["Ação das outras duas"]||"UNKNOWN",item["Status"]||"UNKNOWN"
+        ];
+        values.forEach((value,index)=>{
+          const td=document.createElement("td");td.textContent=String(value);
+          if(index===9){const tag=document.createElement("span");tag.className="tag";tag.textContent=String(value);td.replaceChildren(tag);}
+          tr.append(td);
+        });
+        scheduleBody.append(tr);
+      }
+    }
     const body=$("sources"); body.replaceChildren();
     if(!data.product_sources.length){
       const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma fonte importada ainda.";tr.append(td);body.append(tr);
