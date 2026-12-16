@@ -201,6 +201,8 @@ class OpenRouter:
             'reserve_percent', 'priority', 'paid_fallbacks', 'base_url', 'api_key_env',
         }
         plans, adapters = [], {}
+        # Compare credential fingerprints, not environment-variable names: aliases
+        # to the same OpenRouter account must never split one account's quota.
         used_credentials = set()
         for raw in self.settings.free_tier_plans:
             if not required.issubset(raw) or set(raw) - allowed:
@@ -218,9 +220,13 @@ class OpenRouter:
             )
             if not isinstance(key_env, str) or not re.fullmatch(r'ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY', key_env):
                 raise ProviderBlocked('Variável de credencial do provedor inválida')
-            if key_env in used_credentials:
+            api_key = os.getenv(key_env, '')
+            credential = api_key.strip() if isinstance(api_key, str) else ''
+            fingerprint = hashlib.sha256(credential.encode()).hexdigest() if credential else None
+            if fingerprint and fingerprint in used_credentials:
                 raise ProviderBlocked('Cada plano deve representar uma conta OpenRouter com cota independente')
-            used_credentials.add(key_env)
+            if fingerprint:
+                used_credentials.add(fingerprint)
             try:
                 plan = FreeTierPlan(
                     provider=provider_name,
@@ -239,7 +245,7 @@ class OpenRouter:
                 )
                 adapter = OpenAICompatible(
                     model=plan.model,
-                    api_key=os.getenv(key_env, ''),
+                    api_key=api_key,
                     enabled=self.settings.external_enabled,
                     base_url=base_url,
                     project='ics',
