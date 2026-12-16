@@ -375,6 +375,11 @@ class StudioTests(unittest.TestCase):
 
     def test_missing_link_and_evidence_prevent_approval(self):
         p=self.s.product(product_data())
+        p=self.s.approve_product({
+            "id": p["id"], "version": p["version"], "identity_checked": True,
+            "evidence_checked": True, "category_checked": True, "rights_checked": True,
+            "owner_note": "Fixture sintética; aprovação explícita do proprietário.",
+        })
         o=self.s.offer(dict(product_id=p['id'],marketplace='Amazon',external_id='x',url=EVIDENCE[0]['url']))
         c=self.s.generate(dict(product_id=p['id']))
         with self.assertRaises(ValueError):
