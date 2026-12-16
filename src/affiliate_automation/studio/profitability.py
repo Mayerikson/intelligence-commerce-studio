@@ -4,6 +4,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 VERSION = "affiliate-contribution-v2"
+# Inputs are owner-entered deductions; zero must be explicit in the scenario form.
 COST_FIELDS = ("production_cost_cents", "promotion_cost_cents", "marketplace_fee_cents", "payment_processing_cost_cents", "shipping_cost_cents", "return_reserve_cents", "tax_cost_cents", "other_operating_cost_cents")
 
 
