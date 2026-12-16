@@ -1,6 +1,7 @@
 """Explicit, bounded provider ports. No marketplace scraping or link-generation API."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -175,10 +176,15 @@ class OpenRouter:
         return self._complete(messages, operation_id=operation_id, json_mode=True)
 
     def _build_free_tier_runtime(self, ledger):
-        from ..llm.free_tier import FreeTierPlan, FreeTierRegistry, FreeTierPersistentRuntime
+        from ..llm.free_tier import (
+            FreeTierPlan, FreeTierRegistry, FreeTierPersistentRuntime,
+            NoFreeCapacityError,
+        )
         from ..llm.persistence import Limits
         from ..llm.runtime import OpenAICompatible
 
+        if not self.settings.free_tier_plans:
+            raise NoFreeCapacityError("no_verified_free_capacity")
         required = {
             'provider', 'model', 'billing_mode', 'verified_on', 'evidence_url',
             'evidence_kind', 'account_region', 'eligibility_verified',
@@ -253,8 +259,9 @@ class OpenRouter:
         )
 
     def _complete(self, messages, *, operation_id=None, json_mode=False):
-        from ..llm.free_tier import FreeTierPolicyError
-        from ..llm.runtime import LLMError
+        from ..llm.free_tier import FreeTierPolicyError, NoFreeCapacityError
+        from ..llm.runtime import LLMError, canonical
+        from ..llm.task_queue import DeferredTaskQueue
         from uuid import uuid4
 
         policy = AuthorizationPolicy(self.settings)
@@ -270,9 +277,27 @@ class OpenRouter:
                 raise ProviderBlocked('Ledger persistente não configurado; execução bloqueada') from None
             self.ledger = ledger
 
+        operation = operation_id or uuid4().hex
         try:
+            payload_hash = hashlib.sha256(canonical(messages).encode()).hexdigest()
+            queue = DeferredTaskQueue(self.store)
+            existing = queue.get(operation)
+            started = False
+            if existing is not None:
+                if existing.get('payload_hash') != payload_hash or existing.get('purpose') != self.purpose:
+                    raise ProviderBlocked('Identificador de tarefa já utilizado com outro conteúdo')
+                status = existing.get('status')
+                if status == 'DEFERRED':
+                    queue.start(operation, payload_hash)
+                    started = True
+                elif status == 'COMPLETED':
+                    raise ProviderBlocked('Tarefa já concluída; execução duplicada bloqueada')
+                elif status == 'UNKNOWN':
+                    raise ProviderBlocked('Resultado anterior desconhecido; repetição bloqueada')
+                else:
+                    raise ProviderBlocked('Tarefa já está em execução; repetição bloqueada')
+
             runtime = self._build_free_tier_runtime(ledger)
-            operation = operation_id or uuid4().hex
             policy.require_inference(self.purpose)
             result = runtime.complete(
                 messages,
@@ -280,12 +305,29 @@ class OpenRouter:
                 json_mode=json_mode,
                 cache_allowed=policy.cache_allowed('inference', self.purpose),
             )
+            if started:
+                queue.complete(operation, payload_hash)
             keys = ('text', 'model', 'requested_model', 'usage') + (('json',) if json_mode else ())
             output = {key: result[key] for key in keys}
             if json_mode:
                 output['transport_calls'] = result.get('transport_calls', 0)
             return output
+        except NoFreeCapacityError as exc:
+            reason = str(exc) if str(exc) in DeferredTaskQueue.REASONS else 'no_verified_free_capacity'
+            task = DeferredTaskQueue(self.store).defer(
+                task_id=operation, purpose=self.purpose, payload_hash=payload_hash,
+                reason=reason, requested_model=self.settings.model or None,
+            )
+            raise ProviderBlocked(
+                f'Nenhuma capacidade gratuita verificada. Tarefa {task["id"]} persistida para adiamento; '
+                'reenvie o mesmo conteúdo com o mesmo operation_id quando houver capacidade.'
+            ) from None
         except (LLMError, FreeTierPolicyError, ValueError):
+            try:
+                if 'started' in locals() and started:
+                    DeferredTaskQueue(self.store).mark_unknown(operation, payload_hash)
+            except Exception:
+                pass
             raise ProviderBlocked(
                 'Inferência bloqueada ou indisponível; sem fallback pago e sem repetição ambígua'
             ) from None
