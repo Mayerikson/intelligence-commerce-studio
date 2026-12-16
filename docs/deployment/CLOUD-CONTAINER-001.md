@@ -39,7 +39,8 @@ The identity provider must issue access tokens with the configured issuer/audien
 
 ## Readiness and limitations
 
-- GET /health is a process health endpoint only. It does not prove authenticated owner access, database durability, backups, or business workflow readiness.
+- GET /health is a process liveness endpoint only. It does not prove database connectivity, authenticated owner access, durability, backups, or business workflow readiness.
+- GET /readyz is a readiness endpoint: it returns 200 only when the configured runtime uses PostgreSQL and a lightweight `SELECT 1` succeeds; otherwise it returns a generic 503 without exposing connection details. It does not prove backup/restore or full business workflow readiness.
 - GET /app serves the browser workspace. The browser flow must be tested against the real identity provider and exact production callback.
 - PostgreSQL startup applies the existing additive schema migration. Do not connect production data until provider-managed backup and isolated restore have been proven.
 - Provider-managed encrypted backups, retention policy, restore drill, monitoring, error reporting, recovery runbook, network policy, resource sizing and cost controls are external deployment gates; this Dockerfile does not implement them.
@@ -50,7 +51,7 @@ The identity provider must issue access tokens with the configured issuer/audien
 1. Build the image in hosted CI from the exact PR commit.
 2. Verify the image contains the ics-cloud-api entrypoint and cloud dependencies.
 3. Start in a disposable staging environment with test-only PostgreSQL and OIDC configuration; verify missing configuration fails closed.
-4. Verify /health, /app, /app-config, unauthenticated rejection, wrong-owner rejection and least-privilege scope enforcement.
+4. Verify /health (liveness), /readyz (PostgreSQL readiness), /app, /app-config, unauthenticated rejection, wrong-owner rejection and least-privilege scope enforcement.
 5. Verify data survives process restart and a provider-managed isolated restore.
 6. Verify the browser workflow end-to-end through HTTPS using the real configured identity provider.
 7. Record exact image digest, source SHA, provider resource class, backup evidence and acceptance results.
