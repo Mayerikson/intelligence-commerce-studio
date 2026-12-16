@@ -162,3 +162,65 @@ Test summaries:
 
 **Decision remains KEEP DRAFT — DO NOT MERGE OR DEPLOY.** The code and offline CI foundation are materially stronger, but there is not yet live identity, browser, hosted persistence or recovery evidence.
 
+
+
+## 9. Latest re-review — 2026-12-16 (supersedes older status statements)
+
+Exact PR head observed at this checkpoint: `5002687f3417345f027ebbda617e61c8777f895d`. The PR remains Draft. Historical results above remain attached to their original SHAs; they must not be reused as exact-head evidence.
+
+### Additional defects found and corrected
+
+1. **Owner Workspace runtime selection**
+   - Corrected an undefined `previous` variable in the Content Engine product selector to `previousProduct`.
+   - Product eligibility in the Content Engine selector now derives from each offer's latest current Product Intelligence approval, not any historical shortlist. A later `hold` decision can no longer leave an old shortlist selectable.
+   - Regression coverage verifies the correct selection variable and latest-assessment gate.
+
+2. **Product Intelligence integration**
+   - The real HTTP + Studio + temporary Store integration now creates Product Intelligence assessments through `POST /api/product-intelligence`, then approves them through the owner endpoint. It no longer seeds the assessment directly in the database.
+   - The same integration test covers the content package, campaign approval/manual export, authorized result import and commission reconciliation.
+
+3. **OIDC API audience**
+   - `/app-config` now requires and returns `ICS_OIDC_AUDIENCE`.
+   - The browser sends `audience` in the Authorization Code + PKCE request. This is required for Auth0 custom API access tokens to carry the audience validated by the server.
+   - Missing audience fails closed; no audience validation was weakened.
+
+4. **PostgreSQL transport**
+   - Added a shared `postgres_connect_options` policy used by both the Studio PostgreSQL Store and the LLM PostgreSQL ledger.
+   - Remote PostgreSQL DSNs default to `sslmode=require`; explicit plaintext/downgrade modes are rejected. Verified TLS modes are preserved. Loopback-only disposable CI PostgreSQL remains compatible.
+   - Unit tests cover remote defaults, rejected modes, verified modes, duplicate parameters and local CI behavior.
+
+5. **Public API approval boundary**
+   - The cloud API rejects direct product creation with `status=approved` (403 `explicit_product_approval_required`). Approval must use the explicit evidence-bound owner endpoint.
+   - The product approval dialog displays source URL, fact and limitation before the owner checks the evidence.
+   - Blank owner approval rationale now returns the domain-specific `Justificativa do proprietário é obrigatória` error before generic text validation.
+
+6. **Registry reliability**
+   - PostgreSQL service image and Python Docker base now use the Amazon ECR Public mirror rather than anonymous Docker Hub pulls, after a Docker Hub HTTP 429 prevented a PostgreSQL CI service from initializing.
+   - The ECR-backed PostgreSQL container initialized successfully in the subsequent contract run.
+
+### Staging readiness candidate
+
+- Added root `render.yaml` for one Render Free Docker service with manual deploy only and `/readyz` health check. Secrets are not committed; the callback URI is deliberately entered after Render assigns the service URL.
+- Added `docs/deployment/ZERO-COST-STAGING-001.md` for a disposable Render Free + Neon Free + Auth0 Free staging stack.
+- Render Free is **not production-grade**: it sleeps after 15 minutes, loses local filesystem changes, has shared 750 workspace hours, and may suspend a Free service that initiates uncommonly high public-internet traffic, including external database requests. Use synthetic low-volume traffic only.
+- Neon Free provides a dedicated Postgres staging project/branch, scale-to-zero, 1 GB storage and a six-hour restore window. Auth0 Free uses its default tenant domain; custom-domain card verification is avoided.
+- This is a public-plan $0 candidate within quotas, not proof of the owner's account eligibility. No account, tenant, database, service, DNS record, payment method or provider resource has been created.
+
+### Latest CI state
+
+On exact head `9cca8e8346d4b34ce5b85a82a9096d8f218e4c26`:
+- OIDC verifier tests passed.
+- Authenticated cloud HTTP boundary tests passed.
+- Real Store cloud HTTP integration passed.
+- The Studio regression suite exposed a blank-owner-note error-message mismatch: the generic text validator ran before the domain-specific validation.
+
+Fixed in `5002687f3417345f027ebbda617e61c8777f895d` by checking blank/non-string owner notes before applying the text length validator. The exact-head workflows for `5002687...` were running at the time of this checkpoint. **Do not mark the latest head PASS until all four workflows complete on the same SHA.**
+
+### Updated decision
+
+- Product/offer authoring and explicit approval surfaces now exist in the browser workspace.
+- The evidence-first Content Engine package is now connected to campaign approval/manual export in the real Store integration test.
+- Real-provider browser E2E, hosted staging, real OIDC login, PostgreSQL restart persistence in a hosted service, provider-managed restore and teardown remain NOT_RUN.
+- Independent human review remains outstanding.
+
+**Decision: KEEP DRAFT — DO NOT MERGE OR DEPLOY.** Continue provider-neutral development and exact-head CI. Only proceed to the disposable staging experiment after the CI gate is green and the owner confirms the free accounts can be used without a card or paid commitment.
