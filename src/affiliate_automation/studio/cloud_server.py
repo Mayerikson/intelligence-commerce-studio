@@ -456,6 +456,15 @@ class CloudHandler(BaseHTTPRequestHandler):
                 settings = runtime.studio.settings
                 usage = runtime.ledger.provider_usage("ics")
                 providers = []
+                configured_keys = [
+                    raw.get("api_key_env") or (
+                        "ICS_OPENROUTER_KEY" if raw.get("provider") == "openrouter" else ""
+                    )
+                    for raw in settings.free_tier_plans
+                ]
+                duplicate_keys = {
+                    key for key in configured_keys if key and configured_keys.count(key) > 1
+                }
                 for raw in settings.free_tier_plans:
                     provider = str(raw.get("provider", "UNKNOWN"))
                     consumed = usage.get(provider, {"calls": 0, "tokens_est": 0})
@@ -483,9 +492,9 @@ class CloudHandler(BaseHTTPRequestHandler):
                             "api_key_env",
                             "ICS_OPENROUTER_KEY" if provider == "openrouter" else "",
                         )
-                        if not isinstance(key_env, str) or not re.fullmatch(
+                        if (not isinstance(key_env, str) or not re.fullmatch(
                             r"ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY", key_env
-                        ):
+                        ) or key_env in duplicate_keys):
                             raise ValueError("invalid_provider_credential_binding")
                         base_url = raw.get(
                             "base_url",
