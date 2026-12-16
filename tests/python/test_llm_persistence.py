@@ -100,6 +100,39 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(p.calls,0)
         self.assertEqual(self.store.db.execute('SELECT used FROM quota').fetchone()[0],1)
 
+    def test_non_openrouter_free_provider_does_not_require_openrouter_credential(self):
+        settings = Settings(
+            model='', external_enabled=True, inference_external_authorized=True,
+            free_tier_plans=[{
+                'provider': 'testprovider', 'model': 'test/model:free',
+                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'evidence_url': 'https://provider.example/official/limits',
+                'evidence_kind': 'official_limits', 'account_region': 'BR',
+                'eligibility_verified': True, 'max_daily_calls': 100,
+                'max_daily_tokens': 100000, 'reserve_percent': 20,
+                'priority': 1, 'paid_fallbacks': False,
+                'base_url': 'https://provider.example/v1',
+                'api_key_env': 'ICS_TEST_PROVIDER_KEY',
+            }],
+        )
+        def response():
+            value = io.BytesIO(json.dumps({
+                'model': 'test/model:free',
+                'choices': [{'message': {'content': 'provider-neutral output'}}],
+            }).encode())
+            value.status = 200
+            return value
+        with patch.dict(os.environ, {'ICS_TEST_PROVIDER_KEY': 'TEST_ONLY'}), \
+             patch('urllib.request.build_opener') as transport:
+            transport.return_value.open.side_effect = lambda *a, **k: response()
+            result = OpenRouter(settings, store=self.store).complete(MSG)
+        self.assertEqual(result['text'], 'provider-neutral output')
+        request = transport.return_value.open.call_args.args[0]
+        self.assertTrue(request.full_url.startswith('https://provider.example/v1/'))
+        sent = json.loads(request.data)
+        self.assertEqual(sent['provider']['max_price'], {'prompt': 0, 'completion': 0})
+        self.assertFalse(sent['provider']['allow_fallbacks'])
+
     def test_provider_usage_marks_unreconciled_legacy_quota_unknown(self):
         self.store.reserve("legacy-provider", 1)
         usage = self.l.provider_usage()
