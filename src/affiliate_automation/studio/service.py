@@ -186,6 +186,130 @@ class Studio:
             product_id = ident(product_id)
         return list_product_intelligence_assessments(self, product_id)
 
+    def generate_content_package(self, d):
+        """Persist an evidence-first script package for a current, approved PI shortlist."""
+        from ..content_engine import ClaimEvidence, ContentBrief, ContentEngine
+
+        product = self.store.get("product", ident(d["product_id"]))
+        offer = self.store.get("offer", ident(d["offer_id"]))
+        if offer.get("product_id") != product["id"]:
+            raise ValueError("A oferta não pertence ao produto informado")
+        if type(d.get("product_version")) is not int or d["product_version"] != product["version"]:
+            raise ValueError("Produto mudou; atualize antes de gerar conteúdo")
+        if type(d.get("offer_version")) is not int or d["offer_version"] != offer["version"]:
+            raise ValueError("Oferta mudou; atualize antes de gerar conteúdo")
+        if product.get("status") != "approved":
+            raise ValueError("Aprovação humana do produto é obrigatória antes do Content Engine")
+        if offer.get("available") is not True:
+            raise ValueError("Disponibilidade da oferta não está confirmada")
+        if not offer.get("affiliate_url") or not offer.get("link_validation"):
+            raise ValueError("Link de afiliado ainda não foi validado manualmente")
+
+        channel = d.get("channel")
+        if channel not in CHANNELS or channel not in offer["link_validation"].get("channels", []):
+            raise ValueError("Canal não está autorizado na validação vigente do link")
+
+        assessments = [
+            item for item in self.product_intelligence_list(product["id"])
+            if item.get("offer_id") == offer["id"]
+        ]
+        if not assessments:
+            raise ValueError("Avaliação Product Intelligence atual é obrigatória")
+        assessment = assessments[0]
+        if (assessment.get("stale") is True
+                or assessment.get("product_version") != product["version"]
+                or assessment.get("offer_version") != offer["version"]
+                or (assessment.get("assessment") or {}).get("decision") != "shortlist"):
+            raise ValueError("Product Intelligence não está atual ou não aprovou shortlist")
+
+        evidence_records = []
+        for scope, entity in (("P", product), ("O", offer)):
+            for index, item in enumerate(entity.get("evidence") or [], start=1):
+                evidence_records.append(ClaimEvidence(
+                    evidence_id=f"{scope}-{entity['id']}-{index}",
+                    fact=item["fact"],
+                    source_url=item["url"],
+                    observed_at=item["observed_at"],
+                    limitation=item["limitation"],
+                ))
+        if not any(item.evidence_id.startswith("P-") for item in evidence_records):
+            raise ValueError("Evidência de produto obrigatória")
+        if not any(item.evidence_id.startswith("O-") for item in evidence_records):
+            raise ValueError("Evidência da oferta obrigatória")
+
+        brief = ContentBrief(
+            product_id=product["id"],
+            product_name=product["name"],
+            audience=text(d.get("audience") or product.get("audience") or "Público a definir", 500),
+            problem=text(d["problem"], 1000),
+            objective=text(d["objective"], 500),
+            channel=channel,
+            evidence=tuple(evidence_records),
+            affiliate_url=offer["affiliate_url"],
+            duration_seconds=d.get("duration_seconds", 30),
+        )
+        prior = [
+            item for item in self.store.list("content_package")
+            if item.get("product_id") == product["id"]
+        ]
+        version = max((item.get("package_version", 0) for item in prior), default=0) + 1
+        package = ContentEngine().generate(brief, version=version)
+        package_data = asdict(package)
+        body = dict(
+            product_id=product["id"], product_version=product["version"],
+            offer_id=offer["id"], offer_version=offer["version"],
+            product_intelligence_id=assessment["id"],
+            product_intelligence_version=assessment["version"],
+            package_version=version, package=package_data,
+            content_hash=package.content_hash, status="draft",
+            approval=None, created_at=now(),
+        )
+        return self.store.put("content_package", package.content_id, body, 0)
+
+    def approve_content_package(self, d):
+        """Bind human review to the immutable package hash and exact destination."""
+        record = self.store.get("content_package", ident(d["id"]))
+        if type(d.get("version")) is not int or d["version"] != record["version"]:
+            raise ValueError("Pacote mudou; atualize antes de aprovar")
+        if record.get("status") != "draft" or record.get("approval"):
+            raise ValueError("Pacote não está pendente de aprovação")
+        package = record["package"]
+        if package.get("brief", {}).get("channel") != d.get("destination"):
+            raise ValueError("Destino informado difere do canal do pacote")
+        product = self.store.get("product", record["product_id"])
+        offer = self.store.get("offer", record["offer_id"])
+        if (product["version"] != record["product_version"]
+                or offer["version"] != record["offer_version"]):
+            raise ValueError("Produto ou oferta mudou; gere novo pacote")
+        current = [
+            item for item in self.product_intelligence_list(product["id"])
+            if item.get("offer_id") == offer["id"]
+        ]
+        if (not current or current[0].get("stale") is True
+                or current[0].get("id") != record["product_intelligence_id"]
+                or current[0].get("version") != record["product_intelligence_version"]
+                or (current[0].get("assessment") or {}).get("decision") != "shortlist"):
+            raise ValueError("Product Intelligence mudou; gere novo pacote")
+        if record.get("content_hash") != package.get("content_hash", record.get("content_hash")):
+            raise ValueError("Hash do pacote não confere")
+        if not all(d.get(key) is True for key in (
+            "claims_checked", "rights_checked", "disclosure_checked", "destination_checked"
+        )):
+            raise ValueError("Todos os itens da revisão humana são obrigatórios")
+        rights_note = text(d.get("rights_note"), 2000)
+        stamp = digest({
+            "content_hash": record["content_hash"],
+            "destination": d["destination"],
+            "rights_note": rights_note,
+        })
+        record["approval"] = dict(
+            actor="owner", at=now(), content_hash=record["content_hash"],
+            destination=d["destination"], rights_note=rights_note,
+            review_hash=stamp, decision="approved_for_manual_export",
+        )
+        record["status"] = "approved_for_manual_export"
+        return self.store.put("content_package", record["id"], record, record["version"])
+
     def profitability(self, d):
         """Persist a versioned owner scenario against an existing offer revision."""
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
