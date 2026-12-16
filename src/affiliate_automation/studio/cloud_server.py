@@ -143,16 +143,35 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._send(403, {"error": "owner_access_required"})
             try:
                 rows = self.server.runtime.studio.store.list("result")
-                totals = {key: 0 for key in ("clicks", "orders_attributed", "orders_approved", "cancelled", "commission_pending_cents", "commission_approved_cents", "commission_paid_cents")}
+                metric_keys = ("clicks", "orders_attributed", "orders_approved", "cancelled",
+                               "commission_pending_cents", "commission_approved_cents",
+                               "commission_paid_cents")
+                totals = {key: 0 for key in metric_keys}
+                unknown_counts = {key: 0 for key in metric_keys}
                 by_marketplace = {}
+                unknown_by_marketplace = {}
                 for row in rows:
                     market = row["marketplace"]
                     metrics = row["metrics"]
-                    bucket = by_marketplace.setdefault(market, {key: 0 for key in totals})
-                    for key in totals:
-                        value = metrics.get(key) or 0
-                        totals[key] += value
-                        bucket[key] += value
+                    bucket = by_marketplace.setdefault(market, {key: 0 for key in metric_keys})
+                    unknown_bucket = unknown_by_marketplace.setdefault(
+                        market, {key: 0 for key in metric_keys}
+                    )
+                    for key in metric_keys:
+                        value = metrics.get(key)
+                        if value is None:
+                            unknown_counts[key] += 1
+                            unknown_bucket[key] += 1
+                        else:
+                            totals[key] += value
+                            bucket[key] += value
+                # Missing report fields remain UNKNOWN; they are never silently summed as zero.
+                for key in metric_keys:
+                    if unknown_counts[key]:
+                        totals[key] = None
+                    for market, bucket in by_marketplace.items():
+                        if unknown_by_marketplace[market][key]:
+                            bucket[key] = None
                 settlements = self.server.runtime.studio.store.list("commission_settlement")
                 reconciled = {key: 0 for key in ("PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED")}
                 for settlement in settlements:
@@ -169,7 +188,9 @@ class CloudHandler(BaseHTTPRequestHandler):
                     },
                     "independently_verified": False,
                     "totals": totals,
+                    "unknown_counts": unknown_counts,
                     "by_marketplace": by_marketplace,
+                    "unknown_counts_by_marketplace": unknown_by_marketplace,
                     "rows": len(rows),
                     "financial_unit": "BRL_cents",
                     "publication": "DISABLED",
