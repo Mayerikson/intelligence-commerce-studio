@@ -152,7 +152,8 @@ class FreeTierOrchestrator:
         if not candidates:
             raise NoFreeCapacityError("no_verified_free_capacity")
         rejected = []
-        for candidate in candidates:
+        while candidates:
+            candidate = candidates[0]
             try:
                 return dispatch(candidate.adapter, messages)
             except PreDispatchCapacityError:
@@ -161,13 +162,10 @@ class FreeTierOrchestrator:
                 usage = self.usage_loader()
                 if not isinstance(usage, dict):
                     raise NoFreeCapacityError("quota_usage_unknown") from None
-                remaining = [
+                candidates = [
                     item for item in self.registry.eligible(
                         self.adapters, usage, today=today
                     )
                     if item.plan.provider not in rejected
                 ]
-                candidates = remaining
-                if not candidates:
-                    raise NoFreeCapacityError("no_verified_free_capacity") from None
         raise NoFreeCapacityError("no_verified_free_capacity")
