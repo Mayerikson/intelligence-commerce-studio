@@ -357,7 +357,40 @@ class CloudHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         allowed_paths = ("/api/products", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import", "/api/product-intelligence")
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
+        product_approval = self.path.startswith("/api/products/") and self.path.endswith("/approve")
         pi_approval = self.path.startswith("/api/product-intelligence/") and self.path.endswith("/approve")
+        if product_approval:
+            product_id = self.path[len("/api/products/"):-len("/approve")]
+            if not product_id or "/" in product_id or len(product_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:products:approve" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 32768:
+                return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+            try:
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    return self._send(400, {"error": "json_object_required"})
+                payload["id"] = product_id
+                result = self.server.runtime.studio.approve_product(payload)
+                return self._send(200, {"product": result, "approval": "owner_evidence_bound"})
+            except (ValueError, KeyError, TypeError):
+                return self._send(400, {"error": "invalid_product_approval"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         if pi_approval:
             assessment_id = self.path[len("/api/product-intelligence/"):-len("/approve")]
             if not assessment_id or "/" in assessment_id or len(assessment_id) > 80:
@@ -394,7 +427,7 @@ class CloudHandler(BaseHTTPRequestHandler):
         package_approval = self.path.startswith("/api/content-packages/") and self.path.endswith("/approve")
         source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
         source_candidate = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/candidate")
-        if self.path not in allowed_paths and not campaign_approval and not content_approval and not package_approval and not source_verify and not source_candidate:
+        if self.path not in allowed_paths and not campaign_approval and not product_approval and not content_approval and not package_approval and not source_verify and not source_candidate:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -402,6 +435,8 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "unauthorized"})
         if campaign_approval:
             required_scope = "ics:campaigns:approve"
+        elif product_approval:
+            required_scope = "ics:products:approve"
         elif content_approval or package_approval:
             required_scope = "ics:content:approve"
         elif source_verify:
