@@ -1,0 +1,137 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from affiliate_automation.studio.service import Studio
+from affiliate_automation.studio.store import Store
+
+
+EVIDENCE = [
+    {"url": "https://seller.example.org/product", "observed_at": "2026-12-14T12:00:00Z",
+     "fact": "Preço observado R$ 49,90", "limitation": "Preço pode mudar"},
+    {"url": "https://affiliate.example.org/panel", "observed_at": "2026-12-14T12:05:00Z",
+     "fact": "Painel informa elegibilidade aprovada e comissão de 8,5%", "limitation": "Fixture sintética; validar no programa real"},
+    {"url": "https://seller.example.org/media-terms", "observed_at": "2026-12-14T12:10:00Z",
+     "fact": "Termos de mídia consultados", "limitation": "Confirmar licença para cada canal"},
+]
+
+
+def assessment_data(product, offer):
+    return {
+        "product_id": product["id"], "product_version": product["version"],
+        "offer_id": offer["id"], "offer_version": offer["version"],
+        "eligibility": "eligible",
+        "eligibility_evidence_ids": ["O-" + offer["id"] + "-2"],
+        "commission_source": "Painel oficial do programa",
+        "commission_evidence_ids": ["O-" + offer["id"] + "-2"],
+        "media_rights_notes": "Termos consultados; validar uso por canal.",
+        "media_rights_evidence_ids": ["O-" + offer["id"] + "-3"],
+        "price_observed_at": "2026-12-14T12:00:00Z",
+        "price_evidence_ids": ["O-" + offer["id"] + "-1"],
+        "criteria": [
+            {"name": "utility", "weight": "3", "score": "5",
+             "evidence_ids": ["P-" + product["id"] + "-1"], "rationale": "Evidência observada"},
+            {"name": "demonstrability", "weight": "2", "score": "4",
+             "evidence_ids": ["O-" + offer["id"] + "-3"], "rationale": "Termos documentados"},
+            {"name": "price", "weight": "1", "score": "3",
+             "evidence_ids": ["O-" + offer["id"] + "-1"], "rationale": "Preço observado"},
+        ],
+        "shortlist_threshold": "4",
+    }
+
+
+class ProductIntelligenceWorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.store = Store(Path(self.temp.name) / "studio.sqlite3")
+        self.addCleanup(self.store.close)
+        self.studio = Studio(self.store)
+        product = self.studio.product({
+            "id": "PI-P1", "name": "Produto PI teste",
+            "category": "Casa e organização", "status": "candidate",
+            "evidence": [EVIDENCE[0]],
+        })
+        offer = self.studio.offer({
+            "product_id": product["id"], "marketplace": "Amazon",
+            "external_id": "PI-SKU-1", "url": "https://www.amazon.com.br/dp/PI-SKU-1",
+            "price": 49.90, "commission_percent": 8.5, "available": True,
+            "evidence": EVIDENCE,
+        })
+        self.product = product
+        self.offer = offer
+
+    def test_assessment_persists_owner_rubric_and_source_links(self):
+        result = self.studio.product_intelligence_assess(
+            assessment_data(self.product, self.offer)
+        )
+        self.assertEqual(result["assessment"]["decision"], "shortlist")
+        self.assertEqual(result["assessment"]["score"], "4.33")
+        self.assertTrue(result["requires_owner_approval"])
+        self.assertEqual(len(result["evidence"]), 4)
+        self.assertEqual(result["inputs"]["commission_evidence_ids"],
+                         ["O-" + self.offer["id"] + "-2"])
+        self.assertFalse(self.studio.product_intelligence_list()[0]["stale"])
+
+    def test_identical_assessment_is_idempotent(self):
+        data = assessment_data(self.product, self.offer)
+        first = self.studio.product_intelligence_assess(data)
+        second = self.studio.product_intelligence_assess(data)
+        self.assertEqual(first["id"], second["id"])
+        self.assertEqual(len(self.store.list("product_intelligence_assessment")), 1)
+
+    def test_stale_product_or_offer_revision_is_rejected(self):
+        data = assessment_data(self.product, self.offer)
+        self.studio.product(self.product | {"audience": "Público atualizado"})
+        with self.assertRaisesRegex(ValueError, "Produto mudou"):
+            self.studio.product_intelligence_assess(data)
+        refreshed_product = self.store.get("product", self.product["id"])
+        data = assessment_data(refreshed_product, self.offer)
+        self.studio.offer(self.offer | {"price": 59.90})
+        with self.assertRaisesRegex(ValueError, "Oferta mudou"):
+            self.studio.product_intelligence_assess(data)
+
+    def test_unknown_eligibility_holds_even_with_complete_numeric_score(self):
+        data = assessment_data(self.product, self.offer)
+        data["eligibility"] = "unknown"
+        data["eligibility_evidence_ids"] = []
+        result = self.studio.product_intelligence_assess(data)
+        self.assertEqual(result["assessment"]["decision"], "hold")
+        self.assertIn("AFFILIATE_ELIGIBILITY_UNKNOWN",
+                      result["assessment"]["blocking_gates"])
+
+    def test_unlinked_or_missing_price_evidence_is_rejected(self):
+        data = assessment_data(self.product, self.offer)
+        data["price_evidence_ids"] = ["O-NOT-FOUND-1"]
+        with self.assertRaisesRegex(ValueError, "inexistente"):
+            self.studio.product_intelligence_assess(data)
+        data = assessment_data(self.product, self.offer)
+        data["price_evidence_ids"] = ["O-" + self.offer["id"] + "-2"]
+        with self.assertRaisesRegex(ValueError, "corresponder"):
+            self.studio.product_intelligence_assess(data)
+
+    def test_unknown_or_unavailable_offer_cannot_be_shortlisted(self):
+        data = assessment_data(self.product, self.offer)
+        self.studio.offer(self.offer | {"available": None})
+        current_offer = self.store.get("offer", self.offer["id"])
+        data = assessment_data(self.product, current_offer)
+        result = self.studio.product_intelligence_assess(data)
+        self.assertEqual(result["assessment"]["decision"], "hold")
+        self.assertIn("OFFER_AVAILABILITY_UNKNOWN", result["assessment"]["blocking_gates"])
+
+    def test_rejected_catalog_product_cannot_be_shortlisted(self):
+        self.studio.product(self.product | {"status": "rejected"})
+        refreshed = self.store.get("product", self.product["id"])
+        with self.assertRaisesRegex(ValueError, "Produto rejeitado"):
+            self.studio.product_intelligence_assess(assessment_data(refreshed, self.offer))
+
+    def test_assessment_is_marked_stale_after_product_or_offer_changes(self):
+        result = self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
+        self.studio.offer(self.offer | {"price": 55})
+        rows = self.studio.product_intelligence_list()
+        self.assertEqual(rows[0]["id"], result["id"])
+        self.assertTrue(rows[0]["stale"])
+
+
+if __name__ == "__main__":
+    unittest.main()

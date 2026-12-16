@@ -1,0 +1,269 @@
+"""Versioned Product Intelligence assessments over persisted Studio products and offers.
+
+All commercial assertions and rubric weights are owner-supplied. Missing or unproven
+inputs remain explicit and cannot be inferred from the legacy commercial score.
+"""
+from __future__ import annotations
+
+from decimal import Decimal, InvalidOperation
+from urllib.parse import urlparse
+
+from ..product_intelligence import (
+    CriterionObservation,
+    Eligibility,
+    ProductCandidate,
+    ProductEvidence,
+    ProductScorer,
+    ScoreCriterion,
+)
+from .store import digest, now
+
+
+def _decimal(value, field: str, *, optional: bool = False) -> Decimal | None:
+    if value is None and optional:
+        return None
+    if type(value) not in (str, int, float, Decimal):
+        raise ValueError(f"{field} deve ser número decimal explícito")
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        raise ValueError(f"{field} inválido") from None
+    if not result.is_finite():
+        raise ValueError(f"{field} deve ser finito")
+    return result
+
+
+def _refs(value, field: str, known: set[str], *, required: bool) -> tuple[str, ...]:
+    if not isinstance(value, list) or len(value) > 30:
+        raise ValueError(f"{field} deve ser uma lista de referências de evidência")
+    if required and not value:
+        raise ValueError(f"{field} exige ao menos uma evidência")
+    if any(not isinstance(item, str) or item not in known for item in value):
+        raise ValueError(f"{field} contém referência de evidência inexistente")
+    if len(value) != len(set(value)):
+        raise ValueError(f"{field} contém referências duplicadas")
+    return tuple(value)
+
+
+def _evidence_records(product: dict, offer: dict) -> tuple[ProductEvidence, ...]:
+    records = []
+    for scope, entity in (("product", product), ("offer", offer)):
+        for index, item in enumerate(entity.get("evidence") or [], start=1):
+            url = item.get("url")
+            host = urlparse(url).hostname if isinstance(url, str) else None
+            if not host:
+                raise ValueError(f"Evidência {scope} {index} não possui host HTTPS válido")
+            records.append(ProductEvidence(
+                evidence_id=f"{scope[:1].upper()}-{entity['id']}-{index}",
+                field_name=f"{scope}_claim_{index}",
+                source=host,
+                source_url=url,
+                observed_at=item["observed_at"],
+                excerpt_or_value=item["fact"],
+                limitation=item["limitation"],
+            ))
+    return tuple(records)
+
+
+def assess_product_intelligence(studio, data: dict) -> dict:
+    """Score an explicit owner-supplied PI rubric and persist its versioned snapshot."""
+    if not isinstance(data, dict):
+        raise ValueError("Avaliação deve ser um objeto")
+    product_id = data.get("product_id")
+    offer_id = data.get("offer_id")
+    if not isinstance(product_id, str) or not product_id or not isinstance(offer_id, str) or not offer_id:
+        raise ValueError("product_id e offer_id são obrigatórios")
+
+    product = studio.store.get("product", product_id)
+    offer = studio.store.get("offer", offer_id)
+    if product.get("status") == "rejected":
+        raise ValueError("Produto rejeitado não pode receber shortlist Product Intelligence")
+    if offer.get("product_id") != product_id:
+        raise ValueError("A oferta não pertence ao produto informado")
+    if type(data.get("product_version")) is not int or data["product_version"] != product["version"]:
+        raise ValueError("Produto mudou; atualize antes de avaliar")
+    if type(data.get("offer_version")) is not int or data["offer_version"] != offer["version"]:
+        raise ValueError("Oferta mudou; atualize antes de avaliar")
+
+    evidence = _evidence_records(product, offer)
+    evidence_by_id = {item.evidence_id: item for item in evidence}
+    known_ids = set(evidence_by_id)
+
+    eligibility_value = data.get("eligibility")
+    try:
+        eligibility = Eligibility(eligibility_value)
+    except (TypeError, ValueError):
+        raise ValueError("eligibility deve ser eligible, ineligible ou unknown") from None
+
+    commission = _decimal(offer.get("commission_percent"), "commission_percent", optional=True)
+    commission_source = data.get("commission_source")
+    commission_refs = _refs(
+        data.get("commission_evidence_ids", []), "commission_evidence_ids",
+        known_ids, required=commission is not None,
+    )
+    if commission is not None and (not isinstance(commission_source, str) or not commission_source.strip()):
+        raise ValueError("commission_source é obrigatório quando há comissão")
+    if commission is None and commission_source is not None:
+        raise ValueError("Não informe fonte de comissão quando a comissão é UNKNOWN")
+
+    eligibility_refs = _refs(
+        data.get("eligibility_evidence_ids", []), "eligibility_evidence_ids",
+        known_ids, required=eligibility is not Eligibility.UNKNOWN,
+    )
+    media_rights = data.get("media_rights_notes")
+    if media_rights is not None and (not isinstance(media_rights, str) or not media_rights.strip()):
+        raise ValueError("media_rights_notes inválido")
+    media_refs = _refs(
+        data.get("media_rights_evidence_ids", []), "media_rights_evidence_ids",
+        known_ids, required=media_rights is not None,
+    )
+
+    price = _decimal(offer.get("price"), "price_brl", optional=True)
+    price_at = data.get("price_observed_at")
+    price_refs = _refs(
+        data.get("price_evidence_ids", []), "price_evidence_ids",
+        known_ids, required=price is not None,
+    )
+    if price is not None:
+        if not isinstance(price_at, str) or not price_at.strip():
+            raise ValueError("price_observed_at deve ser informado explicitamente")
+        if not any(evidence_by_id[ref].observed_at == price_at for ref in price_refs):
+            raise ValueError("price_observed_at deve corresponder à evidência de preço selecionada")
+    elif price_at is not None or price_refs:
+        raise ValueError("Não informe observação de preço quando o preço é UNKNOWN")
+
+    rating = _decimal(offer.get("rating"), "rating", optional=True)
+    review_at = data.get("review_observed_at")
+    review_refs = _refs(
+        data.get("review_evidence_ids", []), "review_evidence_ids",
+        known_ids, required=rating is not None,
+    )
+    if rating is not None:
+        if not isinstance(review_at, str) or not review_at.strip():
+            raise ValueError("review_observed_at deve ser informado explicitamente")
+        if not any(evidence_by_id[ref].observed_at == review_at for ref in review_refs):
+            raise ValueError("review_observed_at deve corresponder à evidência de avaliação selecionada")
+    elif review_at is not None or review_refs:
+        raise ValueError("Não informe observação de avaliação quando rating é UNKNOWN")
+
+    candidate = ProductCandidate(
+        product_id=product_id,
+        product_name=product["name"],
+        marketplace=offer["marketplace"],
+        listing_url=offer["url"],
+        seller=offer.get("seller"),
+        price_brl=price,
+        price_observed_at=price_at,
+        rating=rating,
+        review_count=offer.get("review_count"),
+        review_observed_at=review_at,
+        commission_percent=commission,
+        commission_source=commission_source,
+        eligibility=eligibility,
+        media_rights_notes=media_rights,
+        evidence=evidence,
+    )
+
+    criteria_data = data.get("criteria")
+    if not isinstance(criteria_data, list) or not 1 <= len(criteria_data) <= 10:
+        raise ValueError("Informe de 1 a 10 critérios explícitos")
+    criteria = []
+    observations = []
+    for item in criteria_data:
+        if not isinstance(item, dict):
+            raise ValueError("Cada critério deve ser um objeto")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Nome do critério obrigatório")
+        weight = _decimal(item.get("weight"), f"weight:{name}")
+        score = _decimal(item.get("score"), f"score:{name}", optional=True)
+        refs = _refs(item.get("evidence_ids", []), f"evidence_ids:{name}",
+                     known_ids, required=score is not None)
+        rationale = item.get("rationale", "")
+        if not isinstance(rationale, str) or len(rationale) > 1000:
+            raise ValueError(f"rationale:{name} inválido")
+        criteria.append(ScoreCriterion(name.strip(), weight))
+        observations.append(CriterionObservation(name.strip(), score, refs, rationale))
+
+    threshold = _decimal(data.get("shortlist_threshold"), "shortlist_threshold")
+    scorer = ProductScorer(tuple(criteria), shortlist_threshold=threshold)
+    result = scorer.assess(candidate, tuple(observations))
+    blocking_gates = list(result.blocking_gates)
+    decision = result.decision.value
+    if offer.get("available") is not True:
+        blocking_gates.append(
+            "OFFER_NOT_AVAILABLE" if offer.get("available") is False
+            else "OFFER_AVAILABILITY_UNKNOWN"
+        )
+        if decision == "shortlist":
+            decision = "hold"
+
+    payload = {
+        "product_id": product_id,
+        "product_version": product["version"],
+        "offer_id": offer_id,
+        "offer_version": offer["version"],
+        "rubric_version": "owner-supplied-product-intelligence-v1",
+        "policy": {
+            "criteria": [{"name": item.name, "weight": str(item.weight)} for item in criteria],
+            "shortlist_threshold": str(threshold),
+        },
+        "inputs": {
+            "eligibility": eligibility.value,
+            "eligibility_evidence_ids": list(eligibility_refs),
+            "commission_source": commission_source,
+            "commission_evidence_ids": list(commission_refs),
+            "media_rights_notes": media_rights,
+            "media_rights_evidence_ids": list(media_refs),
+            "price_observed_at": price_at,
+            "price_evidence_ids": list(price_refs),
+            "review_observed_at": review_at,
+            "review_evidence_ids": list(review_refs),
+        },
+        "assessment": {
+            "score": str(result.score) if result.score is not None else None,
+            "coverage": str(result.coverage),
+            "missing_criteria": list(result.missing_criteria),
+            "blocking_gates": sorted(set(blocking_gates)),
+            "decision": decision,
+            "observations": [{
+                "criterion_name": item.criterion_name,
+                "score": str(item.score) if item.score is not None else None,
+                "evidence_ids": list(item.evidence_ids),
+                "rationale": item.rationale,
+            } for item in result.observations],
+        },
+        "evidence": [{
+            "evidence_id": item.evidence_id,
+            "field_name": item.field_name,
+            "source": item.source,
+            "source_url": item.source_url,
+            "observed_at": item.observed_at,
+            "excerpt_or_value": item.excerpt_or_value,
+            "limitation": item.limitation,
+        } for item in evidence],
+        "requires_owner_approval": True,
+        "created_at": now(),
+    }
+    assessment_id = "PI-" + digest({key: value for key, value in payload.items() if key != "created_at"})[:20]
+    try:
+        return studio.store.get("product_intelligence_assessment", assessment_id)
+    except ValueError:
+        return studio.store.put("product_intelligence_assessment", assessment_id, payload)
+
+
+def list_product_intelligence_assessments(studio, product_id: str | None = None) -> list[dict]:
+    rows = studio.store.list("product_intelligence_assessment")
+    if product_id is not None:
+        rows = [row for row in rows if row.get("product_id") == product_id]
+    for row in rows:
+        try:
+            product = studio.store.get("product", row["product_id"])
+            offer = studio.store.get("offer", row["offer_id"])
+            row["stale"] = (
+                product["version"] != row["product_version"]
+                or offer["version"] != row["offer_version"]
+            )
+        except ValueError:
+            row["stale"] = True
+    return sorted(rows, key=lambda row: (row.get("created_at", ""), row["id"]), reverse=True)

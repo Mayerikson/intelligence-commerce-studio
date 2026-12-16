@@ -176,6 +176,16 @@ class Studio:
         # Editing an offer always invalidates link/content approval, never historical revisions.
         return self.store.put('offer',key,body,d.get('version',0))
 
+    def product_intelligence_assess(self, d):
+        from .product_intelligence_workflow import assess_product_intelligence
+        return assess_product_intelligence(self, d)
+
+    def product_intelligence_list(self, product_id=None):
+        from .product_intelligence_workflow import list_product_intelligence_assessments
+        if product_id is not None:
+            product_id = ident(product_id)
+        return list_product_intelligence_assessments(self, product_id)
+
     def profitability(self, d):
         """Persist a versioned owner scenario against an existing offer revision."""
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -693,6 +703,7 @@ class Studio:
                     research=self.store.list('research'),research_briefs=self.store.list('research_brief'),
                     research_promotions=self.store.list('research_promotion'),results=self.store.list('result'),
                     publications=self.store.list('publication'),
+                    product_intelligence_assessments=self.product_intelligence_list(),
                     audit=self.store.events(),providers=self.settings.status(),
                     marketplaces=MARKETPLACES,categories=CATEGORIES,channels=CHANNELS,
                     partners=PARTNERS,publication='DISABLED')
