@@ -57,6 +57,18 @@
       for(const option of select.options)option.selected=previous.includes(option.value);
     }else if(!multiple && previous)select.value=previous;
   };
+  const updatePiAudienceEvidenceControls = () => {
+    const form=$("pi-form");
+    const documented=form.elements.audience_fit_status.value==="documented";
+    for(const name of ["audience_target_segment","audience_main_customer_problem","audience_purchase_context","audience_demo_concept","audience_differentiation","audience_note"]){
+      const field=form.elements[name];
+      field.disabled=!documented;
+      if(!documented)field.value="";
+    }
+    const evidence=$("pi-audience-evidence");
+    evidence.disabled=!documented;
+    if(!documented)for(const option of evidence.options)option.selected=false;
+  };
   const piRiskFields=[
     ["seller_identity","seller"],["fulfillment_shipping","fulfillment"],
     ["return_policy","returns"],["product_quality","quality"],["marketplace_fees","fees"]
@@ -75,10 +87,11 @@
       "pi-eligibility-evidence","pi-commission-evidence","pi-media-evidence",
       "pi-criterion-evidence-1","pi-criterion-evidence-2","pi-criterion-evidence-3",
       "pi-risk-seller-evidence","pi-risk-fulfillment-evidence","pi-risk-returns-evidence",
-      "pi-risk-quality-evidence","pi-risk-fees-evidence"
+      "pi-risk-quality-evidence","pi-risk-fees-evidence","pi-audience-evidence"
     ])setEvidenceOptions(id,records,true);
     setEvidenceOptions("pi-price-evidence",context.offer&&context.offer.price!=null?records:[]);
     setEvidenceOptions("pi-review-evidence",context.offer&&context.offer.rating!=null?records:[]);
+    updatePiAudienceEvidenceControls();
     updatePiRiskEvidenceControls();
   };
   const renderPiHistory = (items) => {
@@ -114,6 +127,7 @@
     const body=$("pi-readiness");body.replaceChildren();
     if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhum produto/oferta cadastrado para Product Intelligence.";tr.append(td);body.append(tr);return;}
     const gapLabels={
+      AUDIENCE_FIT_EVIDENCE_UNKNOWN:"Público/problema sem evidência",
       SELLER_IDENTITY_EVIDENCE_UNKNOWN:"Identidade do vendedor sem evidência",
       FULFILLMENT_SHIPPING_EVIDENCE_UNKNOWN:"Entrega/frete sem evidência",
       RETURN_POLICY_EVIDENCE_UNKNOWN:"Devolução sem evidência",
@@ -122,9 +136,9 @@
     };
     for(const item of items){
       const tr=document.createElement("tr");
-      const next=item.readiness==="READY_FOR_CONTENT_REVIEW"?"Pronto para revisão de conteúdo":item.gaps.includes("PI_ASSESSMENT_NOT_CREATED")?"Criar avaliação Product Intelligence":item.gaps.includes("PI_ASSESSMENT_STALE")?"Reavaliar após alteração":item.risk_review_status==="INCOMPLETE"?"Documentar vendedor, entrega, devoluções, qualidade e taxas":item.gaps.includes("PRODUCT_OWNER_APPROVAL_REQUIRED")?"Revisar e aprovar cadastro do produto":"Completar evidências e dados";
+      const next=item.readiness==="READY_FOR_CONTENT_REVIEW"?"Pronto para revisão de conteúdo":item.gaps.includes("PI_ASSESSMENT_NOT_CREATED")?"Criar avaliação Product Intelligence":item.gaps.includes("PI_ASSESSMENT_STALE")?"Reavaliar após alteração":item.audience_fit_status==="UNKNOWN"?"Documentar público e problema com fonte":item.risk_review_status==="INCOMPLETE"?"Documentar vendedor, entrega, devoluções, qualidade e taxas":item.gaps.includes("PRODUCT_OWNER_APPROVAL_REQUIRED")?"Revisar e aprovar cadastro do produto":"Completar evidências e dados";
       const evidenceSummary=String(item.evidence_count)+" ("+item.product_evidence_count+" produto / "+item.offer_evidence_count+" oferta) · última observação: "+(item.latest_evidence_observed_at||"UNKNOWN");
-      const assessmentSummary=(item.assessment_decision||"Ainda não avaliado")+" · avaliações: "+String(item.assessment_count||0)+" · riscos: "+(item.risk_review_status||"NOT_REVIEWED");
+      const assessmentSummary=(item.assessment_decision||"Ainda não avaliado")+" · avaliações: "+String(item.assessment_count||0)+" · público: "+(item.audience_fit_status||"NOT_REVIEWED")+" · riscos: "+(item.risk_review_status||"NOT_REVIEWED");
       const gaps=item.gaps.map(value=>gapLabels[value]||value);
       const values=[item.product_name,item.marketplace||"Marketplace UNKNOWN",evidenceSummary,assessmentSummary,gaps.length?gaps.join(", "):"Nenhuma",next];
       values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
@@ -966,6 +980,7 @@
     $("pi-offer").value=selectedOffer;
     populatePiEvidence();
   });
+  $("pi-form").elements.audience_fit_status.addEventListener("change",updatePiAudienceEvidenceControls);
   for(const [factor,prefix] of [
     ["seller_identity","seller"],["fulfillment_shipping","fulfillment"],
     ["return_policy","returns"],["product_quality","quality"],["marketplace_fees","fees"]
@@ -997,6 +1012,18 @@
       }
       if(!criteria.length)throw new Error("Informe ao menos um critério.");
       const priceRef=$("pi-price-evidence").value,reviewRef=$("pi-review-evidence").value;
+      const audience_fit={
+        status:form.elements.audience_fit_status.value,
+        target_segment:form.elements.audience_target_segment.value.trim(),
+        main_customer_problem:form.elements.audience_main_customer_problem.value.trim(),
+        purchase_context:form.elements.audience_purchase_context.value.trim(),
+        demo_concept:form.elements.audience_demo_concept.value.trim(),
+        differentiation:form.elements.audience_differentiation.value.trim(),
+        evidence_ids:selectedValues($("pi-audience-evidence")),
+        note:form.elements.audience_note.value.trim()
+      };
+      if(audience_fit.status==="documented"&&(!audience_fit.target_segment||!audience_fit.main_customer_problem||!audience_fit.evidence_ids.length||!audience_fit.note))throw new Error("Documente público e problema com segmento, fonte e nota.");
+      if(audience_fit.status==="unknown"&&(audience_fit.target_segment||audience_fit.main_customer_problem||audience_fit.purchase_context||audience_fit.demo_concept||audience_fit.differentiation||audience_fit.evidence_ids.length||audience_fit.note))throw new Error("Limpe os campos de público enquanto permanecer UNKNOWN.");
       const risk_review={};
       for(const [factor,prefix] of [
         ["seller_identity","seller"],["fulfillment_shipping","fulfillment"],
@@ -1023,6 +1050,7 @@
         price_evidence_ids:priceRef?[priceRef]:[],
         review_observed_at:reviewRef?context.byId.get(reviewRef)?.observed_at:null,
         review_evidence_ids:reviewRef?[reviewRef]:[],
+        audience_fit,
         risk_review,
         criteria,shortlist_threshold:decimal(form.elements.shortlist_threshold.value,"Nota mínima",true)
       };
@@ -1032,7 +1060,7 @@
       if(!response.ok)throw new Error(result.error||"Não foi possível registrar a avaliação ("+response.status+").");
       const assessment=result.assessment.assessment||{};
       const panel=$("pi-result");panel.hidden=false;
-      panel.textContent="Avaliação registrada: "+String(assessment.decision||"UNKNOWN").toUpperCase()+" · nota "+(assessment.score??"UNKNOWN")+" · cobertura "+(assessment.coverage??"UNKNOWN")+" · revisão de riscos: "+(result.assessment.inputs?.risk_review_status||"INCOMPLETE")+(assessment.blocking_gates?.length?" · bloqueios: "+assessment.blocking_gates.join(", "):"");
+      panel.textContent="Avaliação registrada: "+String(assessment.decision||"UNKNOWN").toUpperCase()+" · nota "+(assessment.score??"UNKNOWN")+" · cobertura "+(assessment.coverage??"UNKNOWN")+" · público: "+(result.assessment.inputs?.audience_fit?.status||"unknown")+" · revisão de riscos: "+(result.assessment.inputs?.risk_review_status||"INCOMPLETE")+(assessment.blocking_gates?.length?" · bloqueios: "+assessment.blocking_gates.join(", "):"");
       await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
