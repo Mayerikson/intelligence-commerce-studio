@@ -181,6 +181,37 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertIsNone(rows[other_offer["id"]]["assessment_id"])
         self.assertIn("PI_ASSESSMENT_NOT_CREATED", rows[other_offer["id"]]["gaps"])
 
+    def test_marketplace_comparison_ranks_only_offers_for_same_product(self):
+        second = self.studio.offer({
+            "product_id": self.product["id"], "marketplace": "Mercado Livre",
+            "external_id": "PI-SKU-LOWER", "url": "https://www.mercadolivre.com.br/PI-SKU-LOWER",
+            "price": 39.90, "commission_percent": 5.0, "available": True,
+            "evidence": EVIDENCE,
+        })
+        groups = self.studio.product_intelligence_comparison()
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["comparison_status"], "COMPARABLE_OFFERS")
+        rows = {row["offer_id"]: row for row in groups[0]["offers"]}
+        self.assertEqual(rows[self.offer["id"]]["price_rank"], 2)
+        self.assertEqual(rows[second["id"]]["price_rank"], 1)
+        self.assertEqual(rows[self.offer["id"]]["commission_rank"], 1)
+        self.assertEqual(rows[second["id"]]["commission_rank"], 2)
+        self.assertEqual(rows[second["id"]]["delta_vs_lowest_brl"], 0.0)
+        self.assertIn("Frete, taxas, devoluções", groups[0]["limitations"][2])
+
+    def test_marketplace_comparison_keeps_unknown_values_unranked(self):
+        second = self.studio.offer({
+            "product_id": self.product["id"], "marketplace": "Shopee",
+            "external_id": "PI-SKU-UNKNOWN", "url": "https://shopee.com.br/PI-SKU-UNKNOWN",
+            "price": None, "commission_percent": None, "available": None,
+            "evidence": EVIDENCE,
+        })
+        groups = self.studio.product_intelligence_comparison()
+        rows = {row["offer_id"]: row for row in groups[0]["offers"]}
+        self.assertIsNone(rows[second["id"]]["price_rank"])
+        self.assertIsNone(rows[second["id"]]["commission_rank"])
+        self.assertIsNone(rows[second["id"]]["price_brl"])
+
     def test_assessment_is_marked_stale_after_product_or_offer_changes(self):
         result = self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
         self.studio.offer(self.offer | {"price": 55})
