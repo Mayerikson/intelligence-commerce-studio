@@ -226,7 +226,11 @@ class PersistentRuntime:
         self.ledger.check_operation(self.project,self.purpose,self.provider.name,operation_id,key)
         if cache_allowed:
             cached=self.ledger.lookup(key)
-            if cached is not None:return cached
+            if cached is not None:
+                if propagate_errors:
+                    cached=dict(cached)
+                    cached['transport_calls']=0
+                return cached
         provider=self.provider; ledger=self.ledger
         owner=self;reservation={};received={}
         class AccountedProvider:
@@ -272,4 +276,6 @@ class PersistentRuntime:
             self.ledger.finish(reservation['id'],'COMPLETED',tokens_actual=usage.get('total_tokens'),
                 result=result if cache_allowed and no_echo else None,
                 cache=(key,self.namespace,self.config_version) if cache_allowed else None)
+        if propagate_errors:
+            result['transport_calls']=runtime.budget.calls
         return result
