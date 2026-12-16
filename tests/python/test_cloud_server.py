@@ -200,6 +200,7 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertIn("code_verifier", body)
         self.assertIn('"openid"', body)
+        self.assertIn("audience:config.audience", body)
         self.assertIn('token_type||"").toLowerCase()!=="bearer', body)
         self.assertIn("sessionStorage", body)
         self.assertIn('endpoint.protocol!=="https:"', body)
@@ -208,7 +209,7 @@ class CloudServerTests(unittest.TestCase):
 
     def test_owner_oidc_configuration_fails_closed_when_missing(self):
         from unittest.mock import patch
-        with patch.dict("os.environ", {"ICS_OIDC_CLIENT_ID": "", "ICS_OIDC_ISSUER": "", "ICS_OIDC_REDIRECT_URI": ""}):
+        with patch.dict("os.environ", {"ICS_OIDC_CLIENT_ID": "", "ICS_OIDC_ISSUER": "", "ICS_OIDC_AUDIENCE": "", "ICS_OIDC_REDIRECT_URI": ""}):
             status, body = self.request("GET", "/app-config")
         self.assertEqual(status, 503)
         self.assertEqual(body["error"], "owner_oidc_client_not_configured")
@@ -218,12 +219,14 @@ class CloudServerTests(unittest.TestCase):
         valid = {
             "ICS_OIDC_CLIENT_ID": "ics-owner-public-client",
             "ICS_OIDC_ISSUER": "https://identity.example/",
+            "ICS_OIDC_AUDIENCE": "https://ics.example/api",
             "ICS_OIDC_REDIRECT_URI": "https://ics.example/app",
         }
         with patch.dict("os.environ", valid):
             status, body = self.request("GET", "/app-config")
         self.assertEqual(status, 200)
         self.assertEqual(body["issuer"], "https://identity.example/")
+        self.assertEqual(body["audience"], "https://ics.example/api")
         self.assertEqual(body["redirect_uri"], "https://ics.example/app")
 
         invalid = valid | {"ICS_OIDC_REDIRECT_URI": "http://ics.example/app"}
