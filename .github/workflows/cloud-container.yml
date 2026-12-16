@@ -1,6 +1,8 @@
 name: ICS cloud container
 
 on:
+  push:
+    branches: [fix/cloud-container-entrypoint-001]
   pull_request:
     branches: [main]
     paths:
