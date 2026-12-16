@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .persistence import label
 
@@ -18,10 +18,13 @@ class DeferredTaskQueue:
     STATUSES = {"DEFERRED", "RUNNING", "COMPLETED", "UNKNOWN"}
     REASONS = {"no_verified_free_capacity", "quota_usage_unknown", "global_limit_reached"}
 
-    def __init__(self, store):
+    def __init__(self, store, *, running_timeout_seconds=120):
         if not callable(getattr(store, "get", None)) or not callable(getattr(store, "put", None)):
             raise ValueError("durable_task_store_required")
+        if type(running_timeout_seconds) is not int or not 30 <= running_timeout_seconds <= 900:
+            raise ValueError("invalid_running_timeout")
         self.store = store
+        self.running_timeout_seconds = running_timeout_seconds
 
     @staticmethod
     def _validate(task_id, purpose, payload_hash, reason=None):
@@ -32,12 +35,43 @@ class DeferredTaskQueue:
         if reason is not None and reason not in DeferredTaskQueue.REASONS:
             raise ValueError("invalid_task_defer_reason")
 
-    def get(self, task_id):
-        label(task_id)
+    def _read(self, task_id):
         try:
             return self.store.get(self.KIND, task_id)
         except ValueError:
             return None
+
+    def get(self, task_id):
+        label(task_id)
+        existing = self._read(task_id)
+        if existing is None or existing.get("status") != "RUNNING":
+            return existing
+        # A process may have died after claiming a task. Never leave RUNNING
+        # indefinitely and never turn a stale/ambiguous attempt back into DEFERRED.
+        try:
+            started = datetime.fromisoformat(existing["started_at"])
+            if started.tzinfo is None:
+                raise ValueError("timezone_required")
+            stale = datetime.now(timezone.utc) - started.astimezone(timezone.utc) >= timedelta(
+                seconds=self.running_timeout_seconds
+            )
+        except (KeyError, TypeError, ValueError, OverflowError):
+            stale = True
+        if not stale:
+            return existing
+        body = {
+            key: value for key, value in existing.items()
+            if key not in ("id", "version")
+        }
+        body.update(
+            status="UNKNOWN", reason="stale_running_recovered",
+            updated_at=utc(), completed_at=None,
+        )
+        try:
+            return self.store.put(self.KIND, task_id, body, existing["version"])
+        except ValueError:
+            # Another worker won the state transition; return its authoritative row.
+            return self._read(task_id)
 
     def defer(self, *, task_id, purpose, payload_hash, reason,
               requested_model=None):
@@ -111,5 +145,8 @@ class DeferredTaskQueue:
         if type(limit) is not int or not 1 <= limit <= 100:
             raise ValueError("invalid_task_page_size")
         items = self.store.list(self.KIND)
+        # Reading through get() also recovers abandoned RUNNING tasks for the owner view.
+        refreshed = [self.get(item["id"]) for item in items]
+        items = [item for item in refreshed if item is not None]
         items.sort(key=lambda item: (item.get("created_at", ""), item.get("id", "")), reverse=True)
         return items[:limit]
