@@ -75,6 +75,12 @@ class FakeStudio:
             "offer_version": payload["offer_version"],
             "assessment": {"decision": "hold", "score": None, "coverage": "0.0000",
                            "blocking_gates": ["AFFILIATE_ELIGIBILITY_UNKNOWN"]},
+            "inputs": {
+                "risk_review_status": "INCOMPLETE",
+                "risk_review": {
+                    "seller_identity": {"status": "unknown"},
+                },
+            },
             "requires_owner_approval": True,
         }
 
