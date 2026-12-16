@@ -201,6 +201,7 @@ class OpenRouter:
             'reserve_percent', 'priority', 'paid_fallbacks', 'base_url', 'api_key_env',
         }
         plans, adapters = [], {}
+        used_credentials = set()
         for raw in self.settings.free_tier_plans:
             if not required.issubset(raw) or set(raw) - allowed:
                 raise ProviderBlocked('Cadastro de provedor gratuito incompleto ou inválido')
@@ -217,6 +218,9 @@ class OpenRouter:
             )
             if not isinstance(key_env, str) or not re.fullmatch(r'ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY', key_env):
                 raise ProviderBlocked('Variável de credencial do provedor inválida')
+            if key_env in used_credentials:
+                raise ProviderBlocked('Cada plano deve representar uma conta OpenRouter com cota independente')
+            used_credentials.add(key_env)
             try:
                 plan = FreeTierPlan(
                     provider=provider_name,
