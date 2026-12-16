@@ -110,3 +110,18 @@ P1 after the vertical slice:
 - #10 measure clicks, attributed/approved/cancelled orders and commissions for 14 days after the first approved publication.
 
 Do not close or mark work DONE based only on documentation. Require implementation evidence and acceptance tests.
+
+
+## P6 — Free Compute Orchestrator (proposta; R$ 0)
+Documento de arquitetura e fases: [docs/ROADMAP.md — Free Compute Orchestrator](../docs/ROADMAP.md#free-compute-orchestrator--infraestrutura-gratuita-e-híbrida-proposta).
+
+| ID | Item | Resultado | Dependência |
+|---|---|---|---|
+| ICS-601 | Validar elegibilidade Oracle Always Free no Brasil | Matriz de região, cadastro, capacidade, cotas, inatividade e storage | — |
+| ICS-602 | Prova de conceito OCI ARM CPU | Worker leve com fila e health check, sem produção | 601 + autorização |
+| ICS-603 | Definir contrato de executor e estados de job | Interface provider-neutral, idempotência, timeout, retry e artefatos | 602 |
+| ICS-604 | Adaptador Kaggle GPU experimental | Execução temporária com quota/artefatos registrados | 603 |
+| ICS-605 | Scheduler quota-aware com fail-closed | Seleção por recurso e pausa ao esgotar cota; sem fallback pago | 603,604 |
+| ICS-606 | Comparar outros free tiers e GPU gratuita | Matriz oficial de compatibilidade/custo/termos | 601,604 |
+
+**Aceite:** execução comprovada CPU+GPU em recursos gratuitos, custo observado R$ 0, artefatos íntegros, limites respeitados e ausência de cobrança automática. Todos os itens permanecem propostos; não provisionar contas/recursos nem ativar trial/upgrade sem autorização separada.
