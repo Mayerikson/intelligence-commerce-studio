@@ -318,6 +318,53 @@ class Studio:
         record["status"] = "approved_for_manual_export"
         return self.store.put("content_package", record["id"], record, record["version"])
 
+    def checked_content_package(self, key):
+        """Revalidate an approved Content Engine package against current commercial sources."""
+        record = self.store.get("content_package", ident(key))
+        package = record.get("package") or {}
+        approval = record.get("approval") or {}
+        brief = package.get("brief") or {}
+        if record.get("status") != "approved_for_manual_export" or not approval:
+            raise ValueError("Pacote Content Engine sem aprovação vigente")
+        if digest(package) != record.get("content_hash") or approval.get("content_hash") != record.get("content_hash"):
+            raise ValueError("Hash do pacote Content Engine não confere")
+        if approval.get("decision") != "approved_for_manual_export":
+            raise ValueError("Decisão de aprovação do pacote inválida")
+        destination = brief.get("channel")
+        if not destination or approval.get("destination") != destination:
+            raise ValueError("Destino do pacote Content Engine não confere")
+        if approval.get("review_hash") != digest({
+            "content_hash": record["content_hash"],
+            "destination": destination,
+            "rights_note": approval.get("rights_note"),
+        }):
+            raise ValueError("Hash da revisão humana do pacote não confere")
+        if any(str(gate).startswith("BLOCKED_") for gate in package.get("quality_gates", ())):
+            raise ValueError("Pacote contém bloqueio de qualidade")
+        product = self.store.get("product", record["product_id"])
+        offer = self.store.get("offer", record["offer_id"])
+        if (product.get("status") != "approved"
+                or product["version"] != record["product_version"]
+                or offer["version"] != record["offer_version"]):
+            raise ValueError("Produto ou oferta mudou; gere novo pacote")
+        if (offer.get("available") is not True or not offer.get("affiliate_url")
+                or offer.get("affiliate_url") != brief.get("affiliate_url")
+                or not offer.get("link_validation")
+                or destination not in offer["link_validation"].get("channels", [])):
+            raise ValueError("Oferta ou destino do pacote não está mais validado")
+        current = [
+            item for item in self.product_intelligence_list(product["id"])
+            if item.get("id") == record.get("product_intelligence_id")
+            and item.get("offer_id") == offer["id"]
+        ]
+        if (not current or current[0].get("stale") is True
+                or current[0].get("version") != record.get("product_intelligence_version")
+                or current[0].get("approval_current") is not True
+                or current[0].get("owner_approved") is not True
+                or (current[0].get("assessment") or {}).get("decision") != "shortlist"):
+            raise ValueError("Product Intelligence do pacote mudou ou perdeu aprovação")
+        return record
+
     def profitability(self, d):
         """Persist a versioned owner scenario against an existing offer revision."""
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -508,18 +555,35 @@ class Studio:
         partners=d.get('partners',list(PARTNERS))
         if not partners or set(partners)-set(PARTNERS):
             raise ValueError('Parceira inválida')
-        contents=[self.store.get('content',ident(c)) for c in content_ids]
-        refs=[dict(id=c['id'],version=c['version']) for c in contents]
+        refs=[]
+        for content_id in content_ids:
+            content_id=ident(content_id)
+            try:
+                content=self.store.get('content',content_id)
+                refs.append(dict(id=content['id'],version=content['version'],kind='content'))
+            except ValueError as exc:
+                if str(exc)!='Registro não encontrado':
+                    raise
+                package=self.store.get('content_package',content_id)
+                refs.append(dict(id=package['id'],version=package['version'],kind='content_package'))
         return self.store.put('campaign',key,dict(name=text(d['name']),contents=refs,
                               partners=partners,approval=None,status='preparing'),d.get('version',0))
 
     def checked_campaign(self,key):
         campaign=self.store.get('campaign',ident(key))
         for ref in campaign['contents']:
-            content=self.store.get('content',ref['id'])
-            if ref['version']!=content['version'] or not content['approval']:
-                raise ValueError('Conteúdo sem aprovação vigente; revise a campanha')
-            self.validate_content(content)
+            kind=ref.get('kind','content')
+            if kind=='content':
+                content=self.store.get('content',ref['id'])
+                if ref['version']!=content['version'] or not content['approval']:
+                    raise ValueError('Conteúdo sem aprovação vigente; revise a campanha')
+                self.validate_content(content)
+            elif kind=='content_package':
+                package=self.checked_content_package(ref['id'])
+                if ref['version']!=package['version']:
+                    raise ValueError('Pacote Content Engine mudou; recrie a campanha')
+            else:
+                raise ValueError('Tipo de conteúdo da campanha inválido')
         return campaign
 
     def approve_campaign(self,d):
