@@ -532,6 +532,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                     "source_of_truth": "verified_free_tier_configuration_and_durable_ledgers",
                     "prompt_storage": "NOT_STORED",
                     "paid_fallback": "DISABLED",
+                    "quota_window_hours": 24,
                     "evidence_verification": "OWNER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED",
                 })
             except Exception:
