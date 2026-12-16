@@ -21,8 +21,8 @@ from affiliate_automation.studio.store import Store
 EVIDENCE = [{
     "url": "https://www.amazon.com.br/dp/EXAMPLE",
     "observed_at": "2026-12-13T00:00:00Z",
-    "fact": "Dado sintético exclusivo do teste",
-    "limitation": "Não é pesquisa comercial",
+    "fact": "Registro sintético para validar preço, comissão, elegibilidade e direitos no teste",
+    "limitation": "Fixture local; não constitui evidência comercial nem deve ser usada em produção",
 }]
 
 
@@ -39,7 +39,8 @@ class OwnerVerifier:
             "ics:campaigns:approve", "ics:campaigns:export",
             "ics:results:read", "ics:results:import",
             "ics:reconciliation:read", "ics:reconciliation:write",
-            "ics:product-intelligence:read", "ics:product-intelligence:approve",
+            "ics:product-intelligence:read", "ics:product-intelligence:write",
+            "ics:product-intelligence:approve",
         }))
 
 
@@ -130,13 +131,31 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(linked["offer"]["link_validation"]["method"], "human_manual")
 
-        assessment = self.store.put("product_intelligence_assessment", "PI-INTEGRATION", {
+        product_evidence_id = f"P-{product['id']}-1"
+        offer_evidence_id = f"O-{offer['id']}-1"
+        status, pi_response = self.request("POST", "/api/product-intelligence", {
             "product_id": product["id"], "product_version": product["version"],
             "offer_id": offer["id"], "offer_version": linked["offer"]["version"],
-            "assessment": {"decision": "shortlist", "score": "4.5", "blocking_gates": []},
-            "requires_owner_approval": True, "created_at": "2026-12-16T12:00:00Z",
-        }, 0)
-        status, pi_approval = self.request("POST", "/api/product-intelligence/PI-INTEGRATION/approve", {
+            "eligibility": "eligible",
+            "eligibility_evidence_ids": [offer_evidence_id],
+            "commission_source": "synthetic-fixture",
+            "commission_evidence_ids": [offer_evidence_id],
+            "media_rights_notes": "Somente roteiro textual sintético; nenhuma mídia de terceiros é utilizada.",
+            "media_rights_evidence_ids": [product_evidence_id],
+            "price_observed_at": "2026-12-13T00:00:00Z",
+            "price_evidence_ids": [offer_evidence_id],
+            "review_observed_at": None, "review_evidence_ids": [],
+            "criteria": [{
+                "name": "utility", "weight": "1", "score": "5",
+                "evidence_ids": [product_evidence_id],
+                "rationale": "Critério sintético para homologação.",
+            }],
+            "shortlist_threshold": "4",
+        })
+        self.assertEqual(status, 201)
+        assessment = pi_response["assessment"]
+        self.assertEqual(pi_response["decision"], "shortlist")
+        status, pi_approval = self.request("POST", f"/api/product-intelligence/{assessment['id']}/approve", {
             "version": assessment["version"], "evidence_checked": True,
             "eligibility_checked": True, "commission_checked": True,
             "media_rights_checked": True, "scoring_checked": True,
