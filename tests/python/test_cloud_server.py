@@ -758,12 +758,13 @@ class CloudServerTests(unittest.TestCase):
             def verify(self, authorization):
                 return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:product-intelligence:read"}))
         self.server.verifier = LimitedVerifier()
-        status, body = self.request("POST", "/api/product-intelligence/PI-TEST/approve", {
-            "version": 1, "evidence_checked": True, "eligibility_checked": True,
-            "commission_checked": True, "media_rights_checked": True,
-            "scoring_checked": True, "unknowns_acknowledged": True,
-            "owner_note": "Fixture.",
-        }, {"Authorization": "Bearer valid"})
+        status, body = self.request("POST", "/api/product-intelligence/PI-TEST/approve",
+            {"Authorization": "Bearer valid"}, {
+                "version": 1, "evidence_checked": True, "eligibility_checked": True,
+                "commission_checked": True, "media_rights_checked": True,
+                "scoring_checked": True, "unknowns_acknowledged": True,
+                "owner_note": "Fixture.",
+            })
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "insufficient_scope")
         self.server.verifier = FakeVerifier()
