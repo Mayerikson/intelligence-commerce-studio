@@ -868,6 +868,7 @@ def _history(studio: Studio, state: dict) -> None:
         'Resultados reportados': 'result', 'Conteúdo': 'content', 'Campanhas': 'campaign',
         'Importações de campanha': 'campaign_import', 'Links-fonte de campanha': 'campaign_product_source',
         'Calendário-fonte de campanha': 'campaign_schedule_source',
+        'Avaliações Product Intelligence': 'product_intelligence_assessment',
     }
     all_records = []
     for kind in kinds.values():
