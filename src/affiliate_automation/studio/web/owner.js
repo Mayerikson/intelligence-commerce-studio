@@ -1087,6 +1087,49 @@
       form.reset();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
+
+  const renderResearchWorkspace = (research) => {
+    const root=$("research-candidates");root.replaceChildren();root.hidden=false;
+    const items=research.items||[],evs=new Map((research.evidences||[]).map(x=>[x.id,x]));
+    const srcs=new Map((research.sources||[]).map(x=>[x.id,x]));
+    if(!items.length){const p=document.createElement("p");p.className="footnote";p.textContent="Nenhum candidato disponível. Estado: "+research.run.status+" · "+(research.run.limitation||"");root.append(p);return;}
+    const heading=document.createElement("h3");heading.textContent="Candidatos para revisão ("+items.length+")";root.append(heading);
+    for(const row of items){
+      const c=row.candidate,fit=row.indicators?.fit||{},obs=c.observations||[],get=f=>obs.find(o=>o.field===f);
+      const card=document.createElement("article");card.className="dialog-card";
+      const title=document.createElement("h3");title.textContent=(get("name")?.value||"Produto sem nome")+" — "+(get("variant")?.value||"variante UNKNOWN");card.append(title);
+      const meta=document.createElement("p");meta.className="footnote";meta.textContent=c.id+" · "+c.marketplace+" · "+fit.state+" · cobertura "+(fit.coverage??0)+" · nota "+(fit.comparison_score??fit.score??"UNKNOWN");card.append(meta);
+      const evidenceList=document.createElement("div");evidenceList.className="stack";
+      for(const o of obs){const e=evs.get(o.evidence_id),src=e?srcs.get(e.source_id):null,line=document.createElement("div");line.className="pi-criterion";
+        const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.name="verified_fields";check.value=o.field;check.checked=o.verified===true;label.append(check,document.createTextNode(" Conferi "+o.field+": "+(o.value===null?"UNKNOWN":String(o.value))));line.append(label);
+        const quote=document.createElement("p");quote.className="footnote";quote.textContent="Trecho: "+(o.quote||"não disponível");line.append(quote);
+        const source=document.createElement("p");source.className="footnote";source.textContent="Fonte: "+(e?.url||"UNKNOWN")+" · "+(src?.title||"")+" · observado: "+(o.observed_at||"UNKNOWN")+" · método: "+(o.method||"UNKNOWN")+" · validade: "+(o.valid_until||"não informada")+" · conflito: "+String(o.conflict===true);line.append(source);evidenceList.append(line);}
+      card.append(evidenceList);
+      const review=document.createElement("div");review.className="stack";
+      const rh=document.createElement("strong");rh.textContent="Revisão humana";review.append(rh);
+      const addCheck=(n,t,v=false)=>{const l=document.createElement("label"),i=document.createElement("input");i.type="checkbox";i.name=n;i.checked=v;l.append(i,document.createTextNode(" "+t));review.append(l);};
+      const addScore=(n,t,v)=>{const l=document.createElement("label");l.textContent=t;const i=document.createElement("input");i.type="number";i.min="0";i.max="100";i.step="1";i.name=n;i.value=v??"";l.append(i);review.append(l);};
+      addCheck("sources_checked","Conferi as fontes originais");
+      for(const k of ["need","identity","delivery"]){addCheck(k+"_checked",k==="need"?"Avaliei aderência à necessidade":k==="identity"?"Confirmei identidade e variante":"Conferi a entrega");addScore(k+"_score","Nota "+k+" (0–100)",c.review?.[k+"_score"]);}
+      addCheck("eligibility_checked","Conferi elegibilidade do programa",c.review?.eligibility_checked===true);
+      addCheck("channel_checked","Conferi canal permitido",c.review?.channel_checked===true);
+      const cl=document.createElement("label");cl.textContent="Canal";const select=document.createElement("select");select.name="channel";
+      for(const v of ["Instagram","Facebook","TikTok","YouTube","WhatsApp"]){const o=document.createElement("option");o.value=v;o.textContent=v;if(c.review?.channel===v)o.selected=true;select.append(o);}cl.append(select);review.append(cl);
+      const nl=document.createElement("label");nl.textContent="Justificativa do proprietário";const note=document.createElement("textarea");note.name="note";note.maxLength=1000;note.required=true;note.value=c.review?.note||"";nl.append(note);review.append(nl);
+      const actions=document.createElement("div");actions.className="dialog-actions";
+      const save=document.createElement("button");save.type="button";save.className="button primary";save.textContent="Salvar revisão";
+      save.addEventListener("click",async()=>{const p={id:c.id,version:c.version,note:note.value.trim(),sources_checked:review.querySelector('[name="sources_checked"]').checked,verified_fields:Array.from(review.querySelectorAll('[name="verified_fields"]:checked')).map(x=>x.value)};
+        for(const k of ["need","identity","delivery"]){const checked=review.querySelector('[name="'+k+'_checked"]').checked,raw=review.querySelector('[name="'+k+'_score"]').value;p[k+"_checked"]=checked;if(checked){if(raw===""){showError("Informe a nota de "+k+".");return;}p[k+"_score"]=Number(raw);}}
+        for(const k of ["eligibility","channel"])p[k+"_checked"]=review.querySelector('[name="'+k+'_checked"]').checked;p.channel=select.value;
+        if(!p.sources_checked||!p.note){showError("Conferência das fontes e justificativa são obrigatórias.");return;}save.disabled=true;
+        try{await apiWrite("/api/research/"+encodeURIComponent(research.brief.id)+"/review","POST",p);const fresh=await api("/api/research/"+encodeURIComponent(research.brief.id));$("research-result").textContent="Revisão salva: "+c.id;renderResearchWorkspace(fresh.research);}catch(e){showError("Falha na revisão: "+e.message);}finally{save.disabled=false;}});actions.append(save);
+      const reject=document.createElement("button");reject.type="button";reject.className="button quiet";reject.textContent="Rejeitar";
+      reject.addEventListener("click",async()=>{if(!note.value.trim()){showError("Informe o motivo da rejeição.");return;}reject.disabled=true;try{await apiWrite("/api/research/"+encodeURIComponent(research.brief.id)+"/reject","POST",{id:c.id,version:c.version,hash:c.record_hash,note:note.value.trim()});const fresh=await api("/api/research/"+encodeURIComponent(research.brief.id));$("research-result").textContent="Candidato rejeitado: "+c.id;renderResearchWorkspace(fresh.research);}catch(e){showError("Falha na rejeição: "+e.message);}finally{reject.disabled=false;}});actions.append(reject);
+      const promote=document.createElement("button");promote.type="button";promote.className="button primary";promote.textContent="Aprovar e promover ao catálogo";promote.disabled=fit.state!=="COMPARABLE"||c.decision?.status==="REJECTED";
+      promote.addEventListener("click",async()=>{if(!window.confirm("Confirma a criação deste produto e oferta no catálogo?"))return;promote.disabled=true;try{const result=await apiWrite("/api/research/"+encodeURIComponent(research.brief.id)+"/promote","POST",{approved:true,candidates:[{id:c.id,version:c.version,hash:c.record_hash}]});$("research-result").textContent="Promoção concluída: "+(result.promotion?.id||c.id);const fresh=await api("/api/research/"+encodeURIComponent(research.brief.id));renderResearchWorkspace(fresh.research);await render();}catch(e){showError("Promoção bloqueada: "+e.message);}finally{promote.disabled=false;}});actions.append(promote);
+      review.append(actions);card.append(review);root.append(card);
+    }
+  };
   $("research-request-form").addEventListener("submit",async(event)=>{
     event.preventDefault();
     const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
@@ -1111,14 +1154,8 @@
       const run=response.research.run||{},items=response.research.items||[],sources=response.research.sources||[];
       $("research-result").textContent="Pesquisa "+String(run.status||"UNKNOWN")+" · fontes: "+sources.length+" · candidatos: "+items.length+
         (run.limitation?" · "+run.limitation:"");
-      $("research-detail").hidden=false;
-      $("research-detail").textContent=JSON.stringify({
-        request_id:requestId,status:run.status,search_calls:run.search_calls||0,
-        evidence_count:(response.research.evidences||[]).length,
-        sources:sources.map(item=>({title:item.title,url:item.url,method:item.method,observed_at:item.observed_at,limitation:item.limitation})),
-        candidates:items.map(item=>({id:item.candidate?.id,name:item.candidate?.observations?.find(o=>o.field==="name")?.value||"UNKNOWN",
-          fit:item.indicators?.fit?.state||"UNKNOWN",score:item.indicators?.fit?.score??null}))
-      },null,2);
+      $("research-detail").hidden=true;
+      renderResearchWorkspace(response.research);
     }catch(error){
       $("research-result").textContent="Pesquisa não concluída: "+error.message;
     }finally{button.disabled=false;}
