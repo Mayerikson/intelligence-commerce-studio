@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "src/affiliate_automation/studio/postgres_store.py"
+      - "src/affiliate_automation/postgres_security.py"
       - "src/affiliate_automation/studio/ports.py"
       - "src/affiliate_automation/studio/store.py"
       - "src/affiliate_automation/studio/service.py"
