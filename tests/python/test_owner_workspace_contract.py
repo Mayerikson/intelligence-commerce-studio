@@ -17,12 +17,12 @@ SERVICE = (ROOT / "src" / "affiliate_automation" / "studio" / "service.py").read
 
 class OwnerWorkspaceContractTests(unittest.TestCase):
     def test_every_form_has_one_submit_handler_and_all_dom_references_exist(self):
-        forms = re.findall(r'<form[^>]*\\bid="([^"]+)"', HTML)
-        handlers = re.findall(r'\\$\\("([^"]+)"\\)\\.addEventListener\\("submit"', JS)
+        forms = re.findall(r'<form[^>]*\bid="([^"]+)"', HTML)
+        handlers = re.findall(r'\$\("([^"]+)"\)\.addEventListener\("submit"', JS)
         self.assertEqual(len(forms), len(set(forms)), "form IDs must be unique")
         self.assertEqual(set(forms), set(handlers), "every screen form must have a submit handler")
-        html_ids = set(re.findall(r'\\bid="([^"]+)"', HTML))
-        js_ids = set(re.findall(r'\\$\\("([^"]+)"\\)', JS))
+        html_ids = set(re.findall(r'\bid="([^"]+)"', HTML))
+        js_ids = set(re.findall(r'\$\("([^"]+)"\)', JS))
         self.assertFalse(js_ids - html_ids, "JavaScript references missing DOM IDs: " + repr(sorted(js_ids - html_ids)))
 
     def test_affiliate_vertical_slice_screens_are_present(self):
@@ -34,7 +34,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
             "campaign-form", "campaign-approve-form", "campaign-source-import-form",
             "result-import-form", "reconciliation-form",
         }
-        forms = set(re.findall(r'<form[^>]*\\bid="([^"]+)"', HTML))
+        forms = set(re.findall(r'<form[^>]*\bid="([^"]+)"', HTML))
         self.assertTrue(required.issubset(forms), "missing forms: " + repr(sorted(required - forms)))
 
     def test_cloud_batch_import_uses_existing_versioned_parsers_and_service(self):
