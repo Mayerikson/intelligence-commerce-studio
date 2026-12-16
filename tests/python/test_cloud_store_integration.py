@@ -44,6 +44,7 @@ class OwnerVerifier:
             "ics:campaigns:approve", "ics:campaigns:export",
             "ics:results:read", "ics:results:import",
             "ics:reconciliation:read", "ics:reconciliation:write",
+            "ics:publications:read", "ics:publications:write",
             "ics:product-intelligence:read", "ics:product-intelligence:write",
             "ics:product-intelligence:approve",
         }))
@@ -280,6 +281,24 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         status, package_export = self.request("GET", f"/api/campaigns/{package_campaign['id']}/export")
         self.assertEqual(status, 200)
         self.assertEqual(package_export["publication"], "NOT_PUBLISHED")
+
+        publication_payload = {
+            "campaign_id": package_campaign["id"], "content_id": package["id"],
+            "channel": "Instagram", "published_at": "2026-12-16T12:00:00Z",
+            "url": "https://www.instagram.com/p/integration-fixture",
+            "responsible": "integration-owner",
+            "source_note": "Registro sintético após publicação manual; nenhuma rede foi acessada.",
+        }
+        status, publication_response = self.request("POST", "/api/publications", publication_payload)
+        self.assertEqual(status, 201)
+        publication_record = publication_response["publication_record"]
+        self.assertEqual(publication_response["publication"], "HUMAN_REPORTED")
+        self.assertEqual(publication_record["method"], "human_reported")
+        self.assertEqual(publication_record["content_kind"], "content_package")
+        status, publication_history = self.request("GET", "/api/publications")
+        self.assertEqual(status, 200)
+        self.assertEqual(publication_history["count"], 1)
+        self.assertEqual(publication_history["items"][0]["id"], publication_record["id"])
 
         status, content_response = self.request("POST", "/api/content", {
             "product_id": product["id"], "offer_id": offer["id"],
