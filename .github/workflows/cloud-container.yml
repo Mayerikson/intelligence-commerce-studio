@@ -17,6 +17,8 @@ on:
       - "tests/python/test_cloud_store_integration.py"
       - "tests/python/test_postgres_store.py"
       - "src/affiliate_automation/studio/postgres_store.py"
+      - "src/affiliate_automation/llm/postgres_persistence.py"
+      - "src/affiliate_automation/postgres_security.py"
       - "src/affiliate_automation/studio/web/owner.js"
       - ".github/workflows/cloud-container.yml"
   workflow_dispatch:
