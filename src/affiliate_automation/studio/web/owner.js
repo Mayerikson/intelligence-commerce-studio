@@ -569,10 +569,10 @@
     return endpoint.toString();
   };
   const login = async () => {
-    const discovery=await fetch((config.issuer.endsWith("/")?config.issuer.slice(0,-1):config.issuer)+"/.well-known/openid-configuration",{cache:"no-store"});
+    const discovery=await fetch((config.issuer.endsWith("/")?config.issuer.slice(0,-1):config.issuer)+"/.well-known/openid-configuration",{cache:"no-store",redirect:"error"});
     if(!discovery.ok) throw new Error("Não foi possível obter a configuração do provedor de identidade.");
     const oidc=await discovery.json();
-    if(oidc.issuer.replace(/\/$/,"")!==config.issuer.replace(/\/$/,"") || !oidc.authorization_endpoint || !oidc.token_endpoint) throw new Error("Metadados OIDC inválidos.");
+    if(oidc.issuer!==config.issuer || !oidc.authorization_endpoint || !oidc.token_endpoint) throw new Error("Metadados OIDC inválidos.");
     const authorizationEndpoint=secureOidcEndpoint(oidc.authorization_endpoint);
     const tokenEndpoint=secureOidcEndpoint(oidc.token_endpoint);
     const verifier=random(48),state=random(24);
@@ -589,7 +589,7 @@
     if(!code) return false;
     const expected=sessionStorage.getItem("ics.pkce.state"),verifier=sessionStorage.getItem("ics.pkce.verifier"),endpoint=sessionStorage.getItem("ics.pkce.token_endpoint");
     if(!expected || state!==expected || !verifier || !endpoint) throw new Error("Resposta de autenticação inválida. Tente entrar novamente.");
-    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",client_id:config.client_id,code,redirect_uri:config.redirect_uri,code_verifier:verifier})});
+    const response=await fetch(endpoint,{method:"POST",redirect:"error",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",client_id:config.client_id,code,redirect_uri:config.redirect_uri,code_verifier:verifier})});
     if(!response.ok) throw new Error("O provedor recusou a autenticação. Verifique a configuração do aplicativo OIDC.");
     const token=await response.json();
     if(typeof token.access_token!=="string" || !token.access_token || String(token.token_type||"").toLowerCase()!=="bearer" || !Number.isFinite(token.expires_in) || token.expires_in<=0) throw new Error("Resposta de token inválida.");
