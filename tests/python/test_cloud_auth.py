@@ -48,10 +48,30 @@ class OIDCVerifierTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeConfigurationError, "oidc_configuration_required"):
                     OIDCVerifier(issuer=values[0], audience=values[1], jwks_url=values[2])
 
-    def test_jwks_must_use_https(self):
-        with self.assertRaisesRegex(RuntimeConfigurationError, "oidc_jwks_https_required"):
-            OIDCVerifier(issuer="https://identity.example", audience="ics-owner",
-                         jwks_url="http://identity.example/jwks")
+    def test_issuer_must_use_https_without_url_credentials_or_query(self):
+        for issuer in (
+            "http://identity.example",
+            "https:///missing-host",
+            "https://user:pass@identity.example",
+            "https://identity.example?tenant=unsafe",
+            "https://identity.example#fragment",
+        ):
+            with self.subTest(issuer=issuer):
+                with self.assertRaisesRegex(RuntimeConfigurationError, "oidc_issuer_https_required"):
+                    OIDCVerifier(issuer=issuer, audience="ics-owner",
+                                 jwks_url="https://identity.example/jwks")
+
+    def test_jwks_must_use_https_without_url_credentials_or_fragment(self):
+        for jwks_url in (
+            "http://identity.example/jwks",
+            "https:///missing-host",
+            "https://user:pass@identity.example/jwks",
+            "https://identity.example/jwks#fragment",
+        ):
+            with self.subTest(jwks_url=jwks_url):
+                with self.assertRaisesRegex(RuntimeConfigurationError, "oidc_jwks_https_required"):
+                    OIDCVerifier(issuer="https://identity.example", audience="ics-owner",
+                                 jwks_url=jwks_url)
 
     def test_only_rs256_is_allowed(self):
         with self.assertRaisesRegex(RuntimeConfigurationError, "oidc_algorithm_not_allowed"):
