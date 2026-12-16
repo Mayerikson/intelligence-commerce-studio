@@ -23,7 +23,7 @@ EVIDENCE=[dict(url='https://www.amazon.com.br/dp/EXAMPLE',observed_at='2026-12-1
 
 def product_data():
     return dict(id='TEST-P',name='Produto de teste',category='Beleza e cuidados pessoais',
-                evidence=EVIDENCE,status='approved')
+                evidence=EVIDENCE,status='candidate')
 
 
 from gate_test_support import authorized_settings,synthetic_environment
@@ -40,6 +40,11 @@ class StudioTests(unittest.TestCase):
 
     def setup_offer(self,market='Amazon',channels=None):
         p=self.s.product(product_data())
+        p=self.s.approve_product({
+            "id": p["id"], "version": p["version"], "identity_checked": True,
+            "evidence_checked": True, "category_checked": True, "rights_checked": True,
+            "owner_note": "Fixture sintética; aprovação explícita do proprietário.",
+        })
         url='https://www.amazon.com.br/dp/EXAMPLE' if market=='Amazon' else 'https://www.mercadolivre.com.br/p/EXAMPLE'
         o=self.s.offer(dict(product_id=p['id'],marketplace=market,external_id='SKU',url=url,
                             price=40,commission_percent=10,available=True,evidence=EVIDENCE))
