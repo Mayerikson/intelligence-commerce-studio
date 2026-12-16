@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 from affiliate_automation.llm.free_tier import (
     FreeTierPlan, FreeTierPolicyError, FreeTierRegistry,
+    FreeTierOrchestrator, PreDispatchCapacityError, NoFreeCapacityError,
 )
 
 
@@ -96,6 +97,57 @@ class FreeTierRegistryTests(unittest.TestCase):
         ), [])
         with self.assertRaisesRegex(FreeTierPolicyError, "no_verified_free_capacity"):
             registry.select({}, {})
+
+
+    def test_orchestrator_fails_over_only_on_proven_pre_dispatch_capacity(self):
+        plans = [
+            self.plan(provider="primary", model="p/free", priority=1),
+            self.plan(provider="backup", model="b/free", priority=2),
+        ]
+        registry = FreeTierRegistry(plans)
+        adapters = {"primary": Adapter("p/free"), "backup": Adapter("b/free")}
+        usage = {name: {"calls": 0, "tokens_est": 0} for name in adapters}
+        orchestrator = FreeTierOrchestrator(registry, adapters, lambda: usage)
+        calls = []
+
+        def dispatch(adapter, messages):
+            calls.append(adapter.model)
+            if adapter.model == "p/free":
+                raise PreDispatchCapacityError("quota_rejected_before_dispatch")
+            return {"model": adapter.model, "ok": True}
+
+        result = orchestrator.execute([{"role": "user", "content": "x"}], dispatch=dispatch,
+                                      today=date(2026, 12, 16))
+        self.assertEqual(result, {"model": "b/free", "ok": True})
+        self.assertEqual(calls, ["p/free", "b/free"])
+
+    def test_orchestrator_never_fails_over_after_ambiguous_error(self):
+        plans = [
+            self.plan(provider="primary", model="p/free", priority=1),
+            self.plan(provider="backup", model="b/free", priority=2),
+        ]
+        registry = FreeTierRegistry(plans)
+        adapters = {"primary": Adapter("p/free"), "backup": Adapter("b/free")}
+        usage = {name: {"calls": 0, "tokens_est": 0} for name in adapters}
+        orchestrator = FreeTierOrchestrator(registry, adapters, lambda: usage)
+        calls = []
+
+        def dispatch(adapter, messages):
+            calls.append(adapter.model)
+            raise TimeoutError("dispatch outcome unknown")
+
+        with self.assertRaises(TimeoutError):
+            orchestrator.execute([{"role": "user", "content": "x"}], dispatch=dispatch,
+                                 today=date(2026, 12, 16))
+        self.assertEqual(calls, ["p/free"])
+
+    def test_orchestrator_defers_when_no_verified_capacity(self):
+        registry = FreeTierRegistry([self.plan()])
+        adapters = {"openrouter": Adapter("example/model:free")}
+        orchestrator = FreeTierOrchestrator(registry, adapters, lambda: {})
+        with self.assertRaisesRegex(NoFreeCapacityError, "no_verified_free_capacity"):
+            orchestrator.execute([], dispatch=lambda adapter, messages: "must-not-run",
+                                 today=date(2026, 12, 16))
 
     def test_duplicate_provider_rejected(self):
         with self.assertRaisesRegex(FreeTierPolicyError, "duplicate_provider"):
