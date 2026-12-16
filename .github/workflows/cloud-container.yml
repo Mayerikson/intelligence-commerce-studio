@@ -13,6 +13,7 @@ on:
       - "src/affiliate_automation/studio/composition.py"
       - "src/affiliate_automation/studio/runtime_factory.py"
       - "tests/python/test_cloud_auth.py"
+      - "src/affiliate_automation/studio/web/owner.js"
       - ".github/workflows/cloud-container.yml"
   workflow_dispatch:
 
@@ -34,6 +35,14 @@ jobs:
 
       - name: Install cloud package dependencies
         run: python -m pip install --no-cache-dir -e ".[cloud]"
+
+      - name: Set up Node.js for browser syntax validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate Owner Workspace JavaScript syntax
+        run: node --check src/affiliate_automation/studio/web/owner.js
 
       - name: Run cloud OIDC verifier unit tests
         run: python -m unittest discover -s tests/python -p "test_cloud_auth.py" -v
