@@ -218,19 +218,13 @@ class FreeTierPersistentRuntime:
 
     def _usage(self):
         try:
-            rows = self.ledger.history(self.project)
+            snapshot = self.ledger.provider_usage(
+                self.project, datetime.now(timezone.utc).date().isoformat()
+            )
         except Exception:
             raise NoFreeCapacityError("quota_usage_unknown") from None
-        today = datetime.now(timezone.utc).date().isoformat()
         usage = {name: {"calls": 0, "tokens_est": 0} for name in self.adapters}
-        for row in rows:
-            if row.get("day") != today:
-                continue
-            provider = row.get("provider")
-            if provider not in usage:
-                continue
-            usage[provider]["calls"] += row.get("calls", 0)
-            usage[provider]["tokens_est"] += row.get("tokens_est", 0)
+        usage.update(snapshot)
         return usage
 
     def complete(self, messages, *, operation_id=None, json_mode=False,
