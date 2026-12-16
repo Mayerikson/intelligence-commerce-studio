@@ -290,6 +290,21 @@ class CloudHandler(BaseHTTPRequestHandler):
             except Exception:
                 return self._send(500, {"error": "template_unavailable"})
 
+        if parsed.path == "/api/research/requests" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:research:run" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                rows = self.server.runtime.studio.research_list({"limit": 30})
+                return self._send(200, {"requests": rows, "source_of_truth": "versioned_research_store"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         research_detail = parsed.path.startswith("/api/research/") and parsed.path != "/api/research/requests" and not parsed.query
         if research_detail:
             request_id = parsed.path[len("/api/research/"):]
