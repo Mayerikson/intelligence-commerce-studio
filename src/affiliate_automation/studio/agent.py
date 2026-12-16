@@ -22,10 +22,18 @@ class MarketIntelligenceAgent:
         except ProviderBlocked:
             run['limitation']='Pesquisa externa bloqueada. Modo manual permanece disponível.'
             return run
+        intelligence=None
         if synthesize:
             try:
                 policy.require_inference('market_analysis')
                 intelligence=self.intelligence.for_purpose('market_analysis') if hasattr(self.intelligence,'for_purpose') else self.intelligence
+                preflight=getattr(intelligence,'preflight',None)
+                if callable(preflight):
+                    preflight()
+            except (ProviderBlocked,ValueError):
+                run['limitation']='Inferência IA sem configuração válida ou credencial disponível. Pesquisa não iniciada.'
+                return run
+            try:
                 if not getattr(intelligence,'manages_quota',False):
                     self.store.reserve('openrouter',self.settings.max_requests)
                 plan=intelligence.complete([
