@@ -13,19 +13,29 @@ class AffiliateProfitabilityTests(unittest.TestCase):
             "commission_rate_bps": 1200,
             "production_cost_cents": 150,
             "promotion_cost_cents": 300,
+            "marketplace_fee_cents": 200,
+            "payment_processing_cost_cents": 50,
+            "shipping_cost_cents": 150,
+            "return_reserve_cents": 100,
+            "tax_cost_cents": 0,
             "other_operating_cost_cents": 50,
         })
         self.assertEqual(result["version"], VERSION)
         self.assertEqual(result["estimated_gross_commission_cents"], 2399)
-        self.assertEqual(result["estimated_operating_costs_cents"], 500)
-        self.assertEqual(result["estimated_net_contribution_cents"], 1899)
-        self.assertEqual(result["estimated_contribution_margin_percent"], 79.16)
+        self.assertEqual(result["estimated_operating_costs_cents"], 950)
+        self.assertEqual(result["estimated_net_contribution_cents"], 1449)
+        self.assertEqual(result["estimated_contribution_margin_percent"], 60.4)
         self.assertFalse(result["actual_payout"])
 
     def test_zero_commission_has_undefined_margin_not_division_error(self):
         result = calculate_affiliate_contribution({
             "sale_price_cents": 10000, "commission_rate_bps": 0,
             "production_cost_cents": 0, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0,
+            "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0,
+            "return_reserve_cents": 0,
+            "tax_cost_cents": 0,
             "other_operating_cost_cents": 0,
         })
         self.assertEqual(result["estimated_gross_commission_cents"], 0)
@@ -35,6 +45,11 @@ class AffiliateProfitabilityTests(unittest.TestCase):
         result = calculate_affiliate_contribution({
             "sale_price_cents": 10000, "commission_rate_bps": 500,
             "production_cost_cents": 100, "promotion_cost_cents": 600,
+            "marketplace_fee_cents": 0,
+            "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0,
+            "return_reserve_cents": 0,
+            "tax_cost_cents": 0,
             "other_operating_cost_cents": 0,
         })
         self.assertEqual(result["estimated_net_contribution_cents"], -200)
@@ -47,6 +62,11 @@ class AffiliateProfitabilityTests(unittest.TestCase):
             calculate_affiliate_contribution({
                 "sale_price_cents": 100.5, "commission_rate_bps": 1000,
                 "production_cost_cents": 0, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0,
+            "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0,
+            "return_reserve_cents": 0,
+            "tax_cost_cents": 0,
                 "other_operating_cost_cents": 0,
             })
 
@@ -56,6 +76,11 @@ class AffiliateProfitabilityTests(unittest.TestCase):
                 calculate_affiliate_contribution({
                     "sale_price_cents": 10000, "commission_rate_bps": rate,
                     "production_cost_cents": 0, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0,
+            "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0,
+            "return_reserve_cents": 0,
+            "tax_cost_cents": 0,
                     "other_operating_cost_cents": 0,
                 })
 
@@ -63,6 +88,11 @@ class AffiliateProfitabilityTests(unittest.TestCase):
         result = calculate_affiliate_contribution({
             "sale_price_cents": 10000, "commission_rate_bps": 1000,
             "production_cost_cents": 0, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0,
+            "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0,
+            "return_reserve_cents": 0,
+            "tax_cost_cents": 0,
             "other_operating_cost_cents": 0,
         })
         self.assertIn("refunds, cancellations and chargebacks", result["excluded_factors"])
