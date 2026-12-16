@@ -91,10 +91,22 @@ class GateHardeningTests(unittest.TestCase):
             for with_store in (False,True):
                 for purpose in ('market_analysis','product_research','content_generation'):
                     with self.subTest(cfg=cfg,store=with_store,purpose=purpose),patch.dict(os.environ,env),patch('urllib.request.build_opener') as transport,patch('affiliate_automation.llm.persistence.Ledger',side_effect=AssertionError('Blocked operation opened ledger')):
-                        before=self.dump();client=OpenRouter(cfg,self.store if with_store else None).for_purpose(purpose)
+                        before=self.dump()
+                        existing_tasks = len(self.store.list('llm_deferred_task'))
+                        client=OpenRouter(cfg,self.store if with_store else None).for_purpose(purpose)
                         with self.assertRaises(ProviderBlocked):client.complete(MSG)
                         with self.assertRaises(ProviderBlocked):client.complete_json(MSG,operation_id='blocked')
-                        transport.assert_not_called();self.assertEqual(before,self.dump())
+                        transport.assert_not_called()
+                        self.assertEqual(self.quota(),[])
+                        if with_store and env:
+                            # Missing credentials are a recoverable capacity state:
+                            # persist metadata only, without opening the ledger or transport.
+                            tasks = self.store.list('llm_deferred_task')
+                            self.assertEqual(len(tasks), existing_tasks + 1)
+                            self.assertEqual(tasks[-1]['status'], 'DEFERRED')
+                            self.assertEqual(tasks[-1]['purpose'], purpose)
+                        else:
+                            self.assertEqual(before,self.dump())
 
     def test_unauthorized_purpose_cannot_bypass_openrouter(self):
         with patch('urllib.request.build_opener') as transport:
