@@ -853,7 +853,7 @@
     sessionStorage.setItem("ics.pkce.token_endpoint",tokenEndpoint);
     sessionStorage.setItem("ics.pkce.issuer",config.issuer);
     const url=new URL(authorizationEndpoint);
-    url.search=new URLSearchParams({response_type:"code",client_id:config.client_id,redirect_uri:config.redirect_uri,scope:scopes.join(" "),state,code_challenge:await digest(verifier),code_challenge_method:"S256"}).toString();
+    url.search=new URLSearchParams({response_type:"code",client_id:config.client_id,redirect_uri:config.redirect_uri,audience:config.audience,scope:scopes.join(" "),state,code_challenge:await digest(verifier),code_challenge_method:"S256"}).toString();
     location.assign(url.toString());
   };
   const callback = async () => {
@@ -874,7 +874,7 @@
     const response=await fetch("/app-config",{cache:"no-store"});
     if(!response.ok) throw new Error("Aplicativo não configurado para autenticação OIDC.");
     config=await response.json();
-    if(!config.issuer || !config.client_id || !config.redirect_uri) throw new Error("Configuração OIDC incompleta. O administrador precisa configurar o cliente público.");
+    if(!config.issuer || !config.client_id || !config.audience || !config.redirect_uri) throw new Error("Configuração OIDC incompleta. O administrador precisa configurar o cliente público e a audiência da API.");
     $("signin").disabled=false; $("signin").textContent="Entrar com acesso seguro";
     $("login-status").textContent="Identidade configurada. Acesso restrito ao proprietário.";
     if(await callback()){
