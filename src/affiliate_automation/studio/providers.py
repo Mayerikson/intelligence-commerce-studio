@@ -303,13 +303,13 @@ class OpenRouter:
             queue = DeferredTaskQueue(self.store)
             existing = queue.get(operation)
             started = False
+            resume_deferred = False
             if existing is not None:
                 if existing.get('payload_hash') != payload_hash or existing.get('purpose') != self.purpose:
                     raise ProviderBlocked('Identificador de tarefa já utilizado com outro conteúdo')
                 status = existing.get('status')
                 if status == 'DEFERRED':
-                    queue.start(operation, payload_hash)
-                    started = True
+                    resume_deferred = True
                 elif status == 'COMPLETED':
                     raise ProviderBlocked('Tarefa já concluída; execução duplicada bloqueada')
                 elif status == 'UNKNOWN':
@@ -317,8 +317,13 @@ class OpenRouter:
                 else:
                     raise ProviderBlocked('Tarefa já está em execução; repetição bloqueada')
 
+            # Validate all local configuration before consuming a deferred task.
+            # A malformed plan or disabled policy must leave it safely DEFERRED.
             runtime = self._build_free_tier_runtime(ledger)
             policy.require_inference(self.purpose)
+            if resume_deferred:
+                queue.start(operation, payload_hash)
+                started = True
             result = runtime.complete(
                 messages,
                 operation_id=operation,
