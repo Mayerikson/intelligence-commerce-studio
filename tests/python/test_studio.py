@@ -274,6 +274,10 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(approved["approval"]["decision"], "approved")
         self.assertEqual(approved["approval"]["actor"], "owner")
         self.assertEqual(approved["approval"]["product_version"], approved["version"])
+        self.assertEqual(approved["approval"]["checks"], {
+            "identity_checked": True, "evidence_checked": True,
+            "category_checked": True, "rights_checked": True,
+        })
         with self.assertRaisesRegex(ValueError, "Somente produtos candidatos"):
             self.s.approve_product({
                 "id": approved["id"], "version": approved["version"],
@@ -292,6 +296,13 @@ class StudioTests(unittest.TestCase):
                 "owner_note": "Sem fonte.",
             })
         evidenced = self.s.product(product_data() | {"id": "TEST-EVIDENCED", "name": "Produto com evidência", "status": "candidate"})
+        with self.assertRaisesRegex(ValueError, "Justificativa do proprietário"):
+            self.s.approve_product({
+                "id": evidenced["id"], "version": evidenced["version"],
+                "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True,
+                "owner_note": "   ",
+            })
         with self.assertRaisesRegex(ValueError, "itens da revisão humana"):
             self.s.approve_product({
                 "id": evidenced["id"], "version": evidenced["version"],
