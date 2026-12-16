@@ -1,0 +1,70 @@
+"""Static contract checks for the private Owner Workspace screen.
+
+These checks prove form/handler/API wiring, not browser rendering or live OIDC E2E.
+"""
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / "src" / "affiliate_automation" / "studio" / "web"
+HTML = (WEB / "owner.html").read_text(encoding="utf-8")
+JS = (WEB / "owner.js").read_text(encoding="utf-8")
+SERVER = (ROOT / "src" / "affiliate_automation" / "studio" / "cloud_server.py").read_text(encoding="utf-8")
+SERVICE = (ROOT / "src" / "affiliate_automation" / "studio" / "service.py").read_text(encoding="utf-8")
+
+
+class OwnerWorkspaceContractTests(unittest.TestCase):
+    def test_every_form_has_one_submit_handler_and_all_dom_references_exist(self):
+        forms = re.findall(r'<form[^>]*\\bid="([^"]+)"', HTML)
+        handlers = re.findall(r'\\$\\("([^"]+)"\\)\\.addEventListener\\("submit"', JS)
+        self.assertEqual(len(forms), len(set(forms)), "form IDs must be unique")
+        self.assertEqual(set(forms), set(handlers), "every screen form must have a submit handler")
+        html_ids = set(re.findall(r'\\bid="([^"]+)"', HTML))
+        js_ids = set(re.findall(r'\\$\\("([^"]+)"\\)', JS))
+        self.assertFalse(js_ids - html_ids, "JavaScript references missing DOM IDs: " + repr(sorted(js_ids - html_ids)))
+
+    def test_affiliate_vertical_slice_screens_are_present(self):
+        required = {
+            "product-form", "product-import-form", "offer-form", "offer-link-form",
+            "product-approve-form", "pi-form", "pi-approve-form",
+            "package-form", "package-approve-form",
+            "content-form", "content-edit-form", "content-approve-form",
+            "campaign-form", "campaign-approve-form", "campaign-source-import-form",
+            "result-import-form", "reconciliation-form",
+        }
+        forms = set(re.findall(r'<form[^>]*\\bid="([^"]+)"', HTML))
+        self.assertTrue(required.issubset(forms), "missing forms: " + repr(sorted(required - forms)))
+
+    def test_cloud_batch_import_uses_existing_versioned_parsers_and_service(self):
+        self.assertIn('/api/products/import', JS)
+        self.assertIn('/api/products/import', SERVER)
+        self.assertIn('parse_products_csv', SERVER)
+        self.assertIn('parse_products_xlsx', SERVER)
+        self.assertIn('studio.import_products({"rows": rows})', SERVER)
+        self.assertIn('confirm:false', JS)
+        self.assertIn('confirm:true', JS)
+
+    def test_campaign_source_intake_uses_existing_cloud_persistence_route(self):
+        self.assertIn('/api/campaign-import', JS)
+        self.assertIn('/api/campaign-import', SERVER)
+        self.assertIn('import_campaign_workbook(workbook)', SERVER)
+        self.assertIn('catalog_promotions', SERVER)
+
+    def test_content_engine_packages_are_selectable_in_campaigns(self):
+        self.assertIn('approvedPackages', JS)
+        self.assertIn('campaignSelect.append(option)', JS)
+        self.assertIn('content_package', SERVICE)
+        self.assertIn('content-package.json', SERVICE)
+
+    def test_reported_commerce_dashboard_is_rendered_without_inventing_unknown_values(self):
+        self.assertIn('api("/api/dashboard")', JS)
+        self.assertIn('renderDashboard(dashboard)', JS)
+        self.assertIn('dashboard.unknown_counts', JS)
+        self.assertIn('dashboard.data_status==="NO_REPORTS"', JS)
+        self.assertIn('ics:dashboard:read', JS)
+
+
+if __name__ == "__main__":
+    unittest.main()
