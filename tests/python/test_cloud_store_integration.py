@@ -276,7 +276,9 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         self.assertEqual(reconciliations["items"][0]["status"], "PENDING")
 
         self.assertEqual(len(self.store.list("content")), 1)
-        self.assertEqual(len(self.store.list("campaign")), 1)
+        persisted_campaigns = self.store.list("campaign")
+        self.assertEqual(len(persisted_campaigns), 2)
+        self.assertEqual({item["contents"][0]["kind"] for item in persisted_campaigns}, {"content", "content_package"})
         self.assertEqual(len(self.store.list("result")), 1)
         self.assertEqual(len(self.store.list("commission_settlement")), 1)
 
