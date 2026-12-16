@@ -75,7 +75,7 @@
     if(!accessToken || Date.now() >= tokenExpiresAt) throw new Error("Sessão expirada. Entre novamente.");
     const response=await fetch(path,{method,headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
     const result=await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error(result.error||"Falha ao salvar no ICS ("+response.status+").");
+    if(!response.ok) throw new Error(result.error==="invalid_request"?"Dados inválidos ou incompatíveis com as regras do ICS. Revise os campos e as evidências.":result.error||"Falha ao salvar no ICS ("+response.status+").");
     return result;
   };
   const render = async () => {
