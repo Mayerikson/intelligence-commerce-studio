@@ -576,3 +576,13 @@ Owner decision: run Kokoro first; defer VoxCPM2 and Qwen3-TTS to the roadmap; re
 - Benchmark execution, WAV/CSV capture, human listening scores and production voice selection remain NOT RUN / NOT DECIDED until operator evidence is supplied. No provider or production runtime is enabled.
 - The roadmap defines a versioned voice registry, content-hash-bound narration requests, private durable audio artifacts, human audio approval, license/provenance gates and disabled-by-default integration.
 - Budget remains R$ 0. No model weights or WAVs are committed.
+
+
+## Day 1 — ICS × Biblr reuse audit (2026-12-16)
+
+- Targeted audit: [docs/validation/BIBLR-REUSE-AUDIT-2026-12-16.md](docs/validation/BIBLR-REUSE-AUDIT-2026-12-16.md).
+- Reuse Biblr stable-main Voice Lab, narration mechanisms, media manifest/license checks, renderer API/registry, FFmpeg and media validation through a versioned contract. Do not duplicate these inside ICS.
+- ICS remains canonical for commercial facts, evidence, ContentPackage, script/CTA and commercial approval. Biblr remains canonical for audiovisual production. No shared database and no blind cherry-pick.
+- **Repository-specific PR numbering:** ICS PR #79 is merged (Kaggle benchmark preparation); Biblr PR #79 is OPEN / NOT MERGED. Biblr #79 must not be treated as stable code; independent review, exact-candidate CI, native Windows and real-provider validation remain NOT_RUN.
+- Day 1 repository reconciliation: PASS. Cross-repository integration: NOT_RUN. Biblr #79 production use: BLOCKED pending gates.
+- The audit is part of Day 1 and does not extend ICS-AFFILIATE-001. Day 2 (17/12) validates the versioned handoff contract; Day 3 (18/12) closes foundation. The remaining schedule remains Product Intelligence 19–21/12, Content Engine 22–24/12, approval/distribution 25–27/12, Commerce Intelligence 28–30/12 and readiness 02/01.
