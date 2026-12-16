@@ -118,6 +118,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('id="llm-provider-list"', HTML)
         self.assertIn('id="llm-task-list"', HTML)
         self.assertIn('api("/api/llm/overview")', JS)
+        self.assertIn('"ics:read"', JS)
         self.assertIn("renderLlmOverview(llmOverview)", JS)
         self.assertIn('/api/llm/overview', SERVER)
         self.assertIn('prompt_storage', SERVER)
