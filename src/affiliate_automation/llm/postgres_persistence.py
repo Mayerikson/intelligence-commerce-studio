@@ -353,7 +353,8 @@ class PostgresLedger:
         providers.update(
             row['provider'][len(prefix):] if prefix else row['provider']
             for row in quota_rows
-            if not prefix or row['provider'].startswith(prefix)
+            if (prefix and row['provider'].startswith(prefix))
+            or (not prefix and '/' not in row['provider'])
         )
         result = {}
         for provider in providers:
