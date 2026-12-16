@@ -101,6 +101,38 @@ class Studio:
             raise ValueError('Produto aprovado exige evidência')
         return self.store.put('product',key,body,d.get('version',0))
 
+    def approve_product(self, d):
+        """Bind explicit owner approval to the current product version and evidence."""
+        product = self.store.get("product", ident(d["id"]))
+        if type(d.get("version")) is not int or d["version"] != product["version"]:
+            raise ValueError("Produto mudou; atualize antes de aprovar")
+        if product.get("status") != "candidate":
+            raise ValueError("Somente produtos candidatos podem ser aprovados")
+        if not product.get("evidence"):
+            raise ValueError("Produto sem evidência verificável não pode ser aprovado")
+        required = ("identity_checked", "evidence_checked", "category_checked", "rights_checked")
+        if not all(d.get(key) is True for key in required):
+            raise ValueError("Todos os itens da revisão humana são obrigatórios")
+        owner_note = text(d.get("owner_note"), 2000)
+        approval_hash = digest({
+            "id": product["id"],
+            "version": product["version"],
+            "name": product["name"],
+            "category": product["category"],
+            "evidence": product["evidence"],
+            "owner_note": owner_note,
+        })
+        product["status"] = "approved"
+        product["approval"] = {
+            "actor": "owner",
+            "at": now(),
+            "product_version": product["version"] + 1,
+            "hash": approval_hash,
+            "decision": "approved",
+            "owner_note": owner_note,
+        }
+        return self.store.put("product", product["id"], product, product["version"])
+
     def import_products(self,d):
         rows=d['rows']
         if not isinstance(rows,list) or not 1<=len(rows)<=50:
