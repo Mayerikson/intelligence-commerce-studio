@@ -28,10 +28,12 @@ class FakeStore:
         self.products = []
         self.offers = []
         self.assessments = []
+        self.settlements = []
 
     def list(self, kind):
         return {"result": self.rows, "product": self.products, "offer": self.offers,
-                "product_intelligence_assessment": self.assessments}.get(kind, [])
+                "product_intelligence_assessment": self.assessments,
+                "commission_settlement": self.settlements}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
@@ -595,6 +597,23 @@ class CloudServerTests(unittest.TestCase):
         self.assertIsNone(body["by_marketplace"]["Amazon"]["orders_attributed"])
         self.assertEqual(body["unknown_counts_by_marketplace"]["Amazon"]["orders_attributed"], 1)
         self.assertIsNone(body["by_marketplace"]["Mercado Livre"]["commission_paid_cents"])
+
+    def test_dashboard_keeps_unobserved_commission_statuses_unknown(self):
+        self.server.runtime.studio.store.rows = []
+        self.server.runtime.studio.store.settlements = [
+            {"status": "PAID", "amount_cents": 500},
+        ]
+        self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        amounts = body["reconciliation"]["amounts_cents_by_status"]
+        observations = body["reconciliation"]["observations_by_status"]
+        self.assertEqual(amounts["PAID"], 500)
+        self.assertEqual(observations["PAID"], 1)
+        self.assertIsNone(amounts["PENDING"])
+        self.assertEqual(observations["PENDING"], 0)
+        self.assertIsNone(amounts["APPROVED"])
 
     def test_dashboard_requires_dedicated_scope(self):
         class LimitedVerifier:
