@@ -23,6 +23,9 @@ class AffiliateProfitabilityTests(unittest.TestCase):
         self.assertEqual(result["version"], VERSION)
         self.assertEqual(result["estimated_gross_commission_cents"], 2399)
         self.assertEqual(result["estimated_operating_costs_cents"], 950)
+        self.assertEqual(result["cost_categories"]["marketplace_fee"], 200)
+        self.assertEqual(result["cost_categories"]["shipping"], 150)
+        self.assertEqual(result["cost_categories"]["return_reserve"], 100)
         self.assertEqual(result["estimated_net_contribution_cents"], 1449)
         self.assertEqual(result["estimated_contribution_margin_percent"], 60.4)
         self.assertFalse(result["actual_payout"])
@@ -95,7 +98,7 @@ class AffiliateProfitabilityTests(unittest.TestCase):
             "tax_cost_cents": 0,
             "other_operating_cost_cents": 0,
         })
-        self.assertIn("refunds, cancellations and chargebacks", result["excluded_factors"])
+        self.assertTrue(any("refunds, cancellations and chargebacks" in item for item in result["excluded_factors"]))
         self.assertFalse(result["independently_verified"])
         self.assertEqual(result["basis"], "scenario_estimate")
 
