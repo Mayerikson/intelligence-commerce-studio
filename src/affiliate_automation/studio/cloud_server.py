@@ -532,7 +532,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             return self._send(400, {"error": "invalid_content_length"})
-        max_body = 2_800_000 if self.path in ("/api/campaign-import", "/api/products/import") else 32768
+        max_body = 2_800_000 if self.path in ("/api/campaign-import", "/api/products/import") or research_action == "material" else 32768
         if length < 2 or length > max_body:
             return self._send(413 if length > max_body else 400, {"error": "invalid_body_size"})
         try:
