@@ -386,10 +386,10 @@ class Studio:
             raise ValueError("Oferta ou destino do pacote não está mais validado")
         current = [
             item for item in self.product_intelligence_list(product["id"])
-            if item.get("id") == record.get("product_intelligence_id")
-            and item.get("offer_id") == offer["id"]
+            if item.get("offer_id") == offer["id"]
         ]
-        if (not current or current[0].get("stale") is True
+        if (not current or current[0].get("id") != record.get("product_intelligence_id")
+                or current[0].get("stale") is True
                 or current[0].get("version") != record.get("product_intelligence_version")
                 or current[0].get("approval_current") is not True
                 or current[0].get("owner_approved") is not True
