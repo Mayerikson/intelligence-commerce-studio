@@ -15,6 +15,8 @@ from uuid import uuid4
 import psycopg
 from psycopg.rows import dict_row
 
+from ..postgres_security import postgres_connect_options
+
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -41,7 +43,8 @@ class PostgresStore:
             raise ValueError("postgresql_url_required")
         self.dsn = dsn
         self.db = psycopg.connect(
-            dsn, connect_timeout=connect_timeout, row_factory=dict_row, autocommit=True
+            dsn, connect_timeout=connect_timeout, row_factory=dict_row, autocommit=True,
+            **postgres_connect_options(dsn),
         )
         try:
             self.migrate()
