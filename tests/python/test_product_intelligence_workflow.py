@@ -110,6 +110,15 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "corresponder"):
             self.studio.product_intelligence_assess(data)
 
+    def test_unknown_or_unavailable_offer_cannot_be_shortlisted(self):
+        data = assessment_data(self.product, self.offer)
+        self.studio.offer(self.offer | {"available": None})
+        current_offer = self.store.get("offer", self.offer["id"])
+        data = assessment_data(self.product, current_offer)
+        result = self.studio.product_intelligence_assess(data)
+        self.assertEqual(result["assessment"]["decision"], "hold")
+        self.assertIn("OFFER_AVAILABILITY_UNKNOWN", result["assessment"]["blocking_gates"])
+
     def test_rejected_catalog_product_cannot_be_shortlisted(self):
         self.studio.product(self.product | {"status": "rejected"})
         refreshed = self.store.get("product", self.product["id"])
