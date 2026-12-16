@@ -2,6 +2,7 @@
 import os
 import time
 import unittest
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 
@@ -69,6 +70,34 @@ class PostgresLedgerContractTests(unittest.TestCase):
             limits=Limits(20, provider_rolling_tokens=25),
         )
         self.assertEqual(backup["status"], "NEW")
+
+    def test_provider_usage_uses_rolling_24h_across_utc_day_boundary(self):
+        provider = "rolling-window-" + uuid4().hex
+        now = datetime.now(timezone.utc)
+        with self.ledger._connect() as c:
+            with c.transaction():
+                for index, (created, tokens) in enumerate((
+                    (now - timedelta(hours=25), 100),
+                    (now - timedelta(hours=23), 10),
+                )):
+                    day = created.date().isoformat()
+                    stamp = created.isoformat(timespec="seconds")
+                    c.execute(
+                        "INSERT INTO quota(day,provider,used) VALUES(%s,%s,1) "
+                        "ON CONFLICT(day,provider) DO UPDATE SET used=quota.used+1",
+                        (day, provider),
+                    )
+                    c.execute(
+                        "INSERT INTO runtime_ledger(id,project,purpose,provider,model,day,run_id,"
+                        "operation_id,request_hash,calls,tokens_est,tokens_actual,state,created_at,finished_at) "
+                        "VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,1,%s,NULL,'COMPLETED',%s,%s)",
+                        (uuid4().hex, "ics", "rolling_window_test", provider,
+                         "test/model:free", day, "seed", f"rolling-{index}",
+                         f"{index:064x}", tokens, stamp, stamp),
+                    )
+        usage = self.ledger.provider_usage("ics")
+        self.assertEqual(usage[provider]["calls"], 1)
+        self.assertEqual(usage[provider]["tokens_est"], 10)
 
     def test_quota_reservation_is_atomic_across_connections(self):
         def attempt(index):
