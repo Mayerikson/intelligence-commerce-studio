@@ -54,7 +54,9 @@ class CloudHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlsplit(self.path)
-        if parsed.path == "/app" and parsed.query == "":
+        if parsed.path == "/app":
+            # OAuth/OIDC authorization-code callbacks return to this same
+            # document with code/state (or error) query parameters.
             try:
                 content = (Path(__file__).with_name("web") / "owner.html").read_bytes()
                 return self._send_static(200, content, "text/html; charset=utf-8")
@@ -71,19 +73,38 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._send(404, {"error": "asset_not_found"})
         if parsed.path == "/app-config" and not parsed.query:
             client_id = os.environ.get("ICS_OIDC_CLIENT_ID", "").strip()
-            issuer = os.environ.get("ICS_OIDC_ISSUER", "").strip().rstrip("/")
+            issuer = os.environ.get("ICS_OIDC_ISSUER", "").strip()
             redirect_uri = os.environ.get("ICS_OIDC_REDIRECT_URI", "").strip()
-            redirect = urlsplit(redirect_uri)
-            issuer_url = urlsplit(issuer)
-            if (not client_id or issuer_url.scheme != "https" or not issuer_url.netloc
-                    or redirect.scheme != "https" or not redirect.netloc
-                    or redirect.path != "/app" or redirect.query or redirect.fragment
-                    or redirect.username or redirect.password):
+            audience = os.environ.get("ICS_OIDC_AUDIENCE", "").strip()
+            try:
+                redirect = urlsplit(redirect_uri)
+                issuer_url = urlsplit(issuer)
+                oidc_config_valid = (
+                    bool(client_id) and bool(audience)
+                    and issuer_url.scheme == "https" and bool(issuer_url.hostname)
+                    and not issuer_url.username and not issuer_url.password
+                    and not issuer_url.query and not issuer_url.fragment
+                    and redirect.scheme == "https" and bool(redirect.hostname)
+                    and not redirect.username and not redirect.password
+                    and redirect.path == "/app" and not redirect.query and not redirect.fragment
+                )
+            except ValueError:
+                oidc_config_valid = False
+            if not oidc_config_valid:
                 return self._send(503, {"error": "owner_oidc_client_not_configured"})
             return self._send(200, {"client_id": client_id, "issuer": issuer,
-                                    "redirect_uri": redirect_uri})
+                                    "audience": audience, "redirect_uri": redirect_uri})
         if self.path == "/health":
             return self._send(200, {"status": "ok"})
+        if self.path == "/readyz":
+            store = getattr(getattr(self.server.runtime, "studio", None), "store", None)
+            if getattr(store, "backend", None) != "postgresql":
+                return self._send(503, {"status": "not_ready"})
+            try:
+                store.ping()
+            except Exception:
+                return self._send(503, {"status": "not_ready"})
+            return self._send(200, {"status": "ready"})
         export_prefix = "/api/campaigns/"
         export_suffix = "/export"
         if self.path.startswith(export_prefix) and self.path.endswith(export_suffix):
@@ -123,20 +144,46 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._send(403, {"error": "owner_access_required"})
             try:
                 rows = self.server.runtime.studio.store.list("result")
-                totals = {key: 0 for key in ("clicks", "orders_attributed", "orders_approved", "cancelled", "commission_pending_cents", "commission_approved_cents", "commission_paid_cents")}
+                metric_keys = ("clicks", "orders_attributed", "orders_approved", "cancelled",
+                               "commission_pending_cents", "commission_approved_cents",
+                               "commission_paid_cents")
+                totals = {key: 0 for key in metric_keys}
+                unknown_counts = {key: 0 for key in metric_keys}
                 by_marketplace = {}
+                unknown_by_marketplace = {}
                 for row in rows:
                     market = row["marketplace"]
                     metrics = row["metrics"]
-                    bucket = by_marketplace.setdefault(market, {key: 0 for key in totals})
-                    for key in totals:
-                        value = metrics.get(key) or 0
-                        totals[key] += value
-                        bucket[key] += value
+                    bucket = by_marketplace.setdefault(market, {key: 0 for key in metric_keys})
+                    unknown_bucket = unknown_by_marketplace.setdefault(
+                        market, {key: 0 for key in metric_keys}
+                    )
+                    for key in metric_keys:
+                        value = metrics.get(key)
+                        if value is None:
+                            unknown_counts[key] += 1
+                            unknown_bucket[key] += 1
+                        else:
+                            totals[key] += value
+                            bucket[key] += value
+                # Missing report fields remain UNKNOWN; they are never silently summed as zero.
+                for key in metric_keys:
+                    if not rows or unknown_counts[key]:
+                        totals[key] = None
+                    for market, bucket in by_marketplace.items():
+                        if unknown_by_marketplace[market][key]:
+                            bucket[key] = None
                 settlements = self.server.runtime.studio.store.list("commission_settlement")
-                reconciled = {key: 0 for key in ("PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED")}
+                settlement_statuses = ("PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED")
+                reconciled = {key: 0 for key in settlement_statuses}
+                reconciliation_counts = {key: 0 for key in settlement_statuses}
                 for settlement in settlements:
-                    reconciled[settlement["status"]] += settlement["amount_cents"]
+                    status = settlement["status"]
+                    reconciled[status] += settlement["amount_cents"]
+                    reconciliation_counts[status] += 1
+                for status in settlement_statuses:
+                    if reconciliation_counts[status] == 0:
+                        reconciled[status] = None
                 return self._send(200, {
                     "period": "all_imported_reports",
                     "attribution": "reported_only",
@@ -145,11 +192,15 @@ class CloudHandler(BaseHTTPRequestHandler):
                         "independently_verified": False,
                         "currency": "BRL",
                         "amounts_cents_by_status": reconciled,
+                        "observations_by_status": reconciliation_counts,
                         "records": len(settlements),
                     },
                     "independently_verified": False,
                     "totals": totals,
+                    "data_status": "REPORTED" if rows else "NO_REPORTS",
+                    "unknown_counts": unknown_counts,
                     "by_marketplace": by_marketplace,
+                    "unknown_counts_by_marketplace": unknown_by_marketplace,
                     "rows": len(rows),
                     "financial_unit": "BRL_cents",
                     "publication": "DISABLED",
@@ -212,6 +263,97 @@ class CloudHandler(BaseHTTPRequestHandler):
                 })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/products/template":
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:products:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            query = parse_qs(parsed.query)
+            template_format = query.get("format", [""])[0]
+            try:
+                if template_format == "csv" and set(query) == {"format"}:
+                    from .csv_import import template_csv
+                    filename, content = "ics-products-v1.csv", template_csv()
+                elif template_format == "xlsx" and set(query) == {"format"}:
+                    from .xlsx_import import template_xlsx
+                    filename, content = "ics-products-v1.xlsx", template_xlsx()
+                else:
+                    return self._send(400, {"error": "invalid_template_format"})
+                return self._send(200, {
+                    "filename": filename,
+                    "content_base64": base64.b64encode(content).decode("ascii"),
+                })
+            except Exception:
+                return self._send(500, {"error": "template_unavailable"})
+
+        if parsed.path == "/api/research/requests" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:research:run" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                rows = self.server.runtime.studio.research_list({"limit": 30})
+                return self._send(200, {"requests": rows, "source_of_truth": "versioned_research_store"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
+        research_detail = parsed.path.startswith("/api/research/") and parsed.path != "/api/research/requests" and not parsed.query
+        if research_detail:
+            request_id = parsed.path[len("/api/research/"):]
+            if not request_id or "/" in request_id or len(request_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:research:run" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                result = self.server.runtime.studio.research_detail({"request_id": request_id})
+                return self._send(200, {"research": result, "source_of_truth": "versioned_research_store"})
+            except ValueError:
+                return self._send(404, {"error": "research_not_found"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
+        collection_scopes = {
+            "/api/content": ("content", "ics:content:read"),
+            "/api/content-packages": ("content_package", "ics:content:read"),
+            "/api/campaigns": ("campaign", "ics:campaigns:read"),
+            "/api/results": ("result", "ics:results:read"),
+            "/api/reconciliation": ("commission_settlement", "ics:reconciliation:read"),
+            "/api/publications": ("publication", "ics:publications:read"),
+        }
+        if parsed.path in collection_scopes and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            kind, required_scope = collection_scopes[parsed.path]
+            if required_scope not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                items = self.server.runtime.studio.store.list(kind)
+                return self._send(200, {
+                    "items": items,
+                    "count": len(items),
+                    "source_of_truth": "versioned_studio_store",
+                    "publication": "DISABLED" if kind in ("content", "campaign") else None,
+                })
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
         if parsed.path == "/api/profitability" and not parsed.query:
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -224,6 +366,42 @@ class CloudHandler(BaseHTTPRequestHandler):
             try:
                 rows = self.server.runtime.studio.store.list("profitability_analysis")
                 return self._send(200, {"items": rows, "count": len(rows), "basis": "owner_scenario_estimates"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/product-intelligence/comparison" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                groups = self.server.runtime.studio.product_intelligence_comparison()
+                return self._send(200, {
+                    "items": groups, "count": len(groups),
+                    "source_of_truth": "versioned_catalog_offers",
+                    "comparison_policy": "same_product_identity_only_no_profitability_inference",
+                })
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/product-intelligence/readiness" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                rows = self.server.runtime.studio.product_intelligence_readiness()
+                return self._send(200, {
+                    "items": rows, "count": len(rows),
+                    "source_of_truth": "versioned_products_offers_and_assessments",
+                    "decision_policy": "readiness_only_no_automatic_score_or_approval",
+                })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
         if parsed.path == "/api/product-intelligence" and not parsed.query:
@@ -278,20 +456,102 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import", "/api/product-intelligence")
+        allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/research/requests", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/publications", "/api/campaign-import", "/api/product-intelligence")
+        research_parts = self.path.split("/")
+        research_action = None
+        research_request_id = None
+        if self.path == "/api/research/requests":
+            research_action = "request"
+        elif len(research_parts) == 4 and research_parts[1:3] == ["api", "research"] and research_parts[3] and "/" not in research_parts[3]:
+            research_action = "detail"
+            research_request_id = research_parts[3]
+        elif len(research_parts) == 5 and research_parts[1:3] == ["api", "research"] and research_parts[3] and research_parts[4] in ("run", "material", "review", "reject", "promote"):
+            research_action = research_parts[4]
+            research_request_id = research_parts[3]
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
+        product_approval = self.path.startswith("/api/products/") and self.path.endswith("/approve")
+        pi_approval = self.path.startswith("/api/product-intelligence/") and self.path.endswith("/approve")
+        if product_approval:
+            product_id = self.path[len("/api/products/"):-len("/approve")]
+            if not product_id or "/" in product_id or len(product_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:products:approve" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 32768:
+                return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+            try:
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    return self._send(400, {"error": "json_object_required"})
+                payload["id"] = product_id
+                result = self.server.runtime.studio.approve_product(payload)
+                return self._send(200, {"product": result, "approval": "owner_evidence_bound"})
+            except (ValueError, KeyError, TypeError):
+                return self._send(400, {"error": "invalid_product_approval"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
+        if pi_approval:
+            assessment_id = self.path[len("/api/product-intelligence/"):-len("/approve")]
+            if not assessment_id or "/" in assessment_id or len(assessment_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:approve" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 32768:
+                return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+            try:
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    return self._send(400, {"error": "json_object_required"})
+                payload["id"] = assessment_id
+                result = self.server.runtime.studio.approve_product_intelligence(payload)
+                return self._send(200, {"assessment": result})
+            except (ValueError, KeyError, TypeError):
+                return self._send(400, {"error": "invalid_request"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         content_approval = self.path.startswith("/api/content/") and self.path.endswith("/approve")
+        package_approval = self.path.startswith("/api/content-packages/") and self.path.endswith("/approve")
         source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
         source_candidate = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/candidate")
-        if self.path not in allowed_paths and not campaign_approval and not content_approval and not source_verify and not source_candidate:
+        if self.path not in allowed_paths and research_action not in ("request", "run", "material", "review", "reject", "promote") and not campaign_approval and not product_approval and not content_approval and not package_approval and not source_verify and not source_candidate:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
         except Exception:
             return self._send(401, {"error": "unauthorized"})
-        if campaign_approval:
+        if research_action in ("request", "run", "material", "review", "reject", "promote"):
+            required_scope = "ics:research:run"
+        elif campaign_approval:
             required_scope = "ics:campaigns:approve"
-        elif content_approval:
+        elif product_approval:
+            required_scope = "ics:products:approve"
+        elif content_approval or package_approval:
             required_scope = "ics:content:approve"
         elif source_verify:
             required_scope = "ics:campaigns:verify"
@@ -300,13 +560,16 @@ class CloudHandler(BaseHTTPRequestHandler):
         else:
             required_scope = {
                 "/api/products": "ics:products:write",
+                "/api/products/import": "ics:products:write",
                 "/api/offers": "ics:offers:write",
                 "/api/profitability": "ics:profitability:write",
                 "/api/research": "ics:research:run",
                 "/api/content": "ics:content:generate",
+                "/api/content-packages": "ics:content:generate",
                 "/api/campaigns": "ics:campaigns:write",
                 "/api/results": "ics:results:import",
                 "/api/reconciliation": "ics:reconciliation:write",
+                "/api/publications": "ics:publications:write",
                 "/api/campaign-import": "ics:campaigns:import",
                 "/api/product-intelligence": "ics:product-intelligence:write",
             }[self.path]
@@ -320,13 +583,76 @@ class CloudHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             return self._send(400, {"error": "invalid_content_length"})
-        max_body = 2_800_000 if self.path == "/api/campaign-import" else 32768
+        max_body = 2_800_000 if self.path in ("/api/campaign-import", "/api/products/import") or research_action == "material" else 32768
         if length < 2 or length > max_body:
             return self._send(413 if length > max_body else 400, {"error": "invalid_body_size"})
         try:
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 return self._send(400, {"error": "json_object_required"})
+            if research_action == "request":
+                result = self.server.runtime.studio.research_brief(payload)
+                return self._send(201, {"research": result})
+            if research_action == "run":
+                payload["request_id"] = research_request_id
+                result = self.server.runtime.studio.research_run(payload)
+                return self._send(200, {"research": result})
+            if research_action == "material":
+                payload["request_id"] = research_request_id
+                result = self.server.runtime.studio.research_material(payload)
+                return self._send(201, {"research": result, "mode": "AUTHORIZED_IMPORT"})
+            if research_action == "review":
+                result = self.server.runtime.studio.research_review(payload)
+                return self._send(200, {"research": result})
+            if research_action == "reject":
+                result = self.server.runtime.studio.research_reject(payload)
+                return self._send(200, {"research": result})
+            if research_action == "promote":
+                payload["approved"] = payload.get("approved") is True
+                result = self.server.runtime.studio.research_promote(payload)
+                return self._send(201, {"promotion": result, "approval": "OWNER_APPROVED"})
+            if self.path == "/api/products/import":
+                filename = payload.get("filename")
+                encoded = payload.get("content_base64")
+                confirm = payload.get("confirm", False)
+                if (not isinstance(filename, str) or len(filename) > 255
+                        or filename != filename.strip() or "/" in filename or "\\" in filename
+                        or not isinstance(encoded, str) or type(confirm) is not bool):
+                    return self._send(400, {"error": "invalid_product_import"})
+                try:
+                    raw_file = base64.b64decode(encoded, validate=True)
+                except (ValueError, TypeError):
+                    return self._send(400, {"error": "invalid_product_import"})
+                if not raw_file or len(raw_file) > 2_000_000:
+                    return self._send(413, {"error": "invalid_product_import_size"})
+                try:
+                    if filename.lower().endswith(".csv"):
+                        from .csv_import import parse_products_csv
+                        rows = parse_products_csv(raw_file)
+                    elif filename.lower().endswith(".xlsx"):
+                        from .xlsx_import import parse_products_xlsx
+                        rows = parse_products_xlsx(raw_file)
+                    else:
+                        return self._send(400, {"error": "unsupported_product_import_format"})
+                    preview = [{
+                        "id": row["id"], "name": row["name"], "category": row["category"],
+                        "audience": row["audience"], "evidence_count": len(row.get("evidence") or []),
+                        "status": "candidate",
+                    } for row in rows]
+                    if not confirm:
+                        return self._send(200, {
+                            "persisted": False, "requires_confirmation": True,
+                            "filename": filename, "count": len(rows), "items": preview,
+                        })
+                    result = self.server.runtime.studio.import_products({"rows": rows})
+                    return self._send(201, {
+                        "persisted": True, "approval": "NOT_APPROVED",
+                        "imported": result["imported"], "products": preview,
+                    })
+                except (ValueError, KeyError, TypeError) as exc:
+                    return self._send(400, {"error": "invalid_product_import", "detail": str(exc)})
+                except Exception:
+                    return self._send(500, {"error": "product_import_failed"})
             if source_verify or source_candidate:
                 suffix = "/verify" if source_verify else "/candidate"
                 source_id = self.path[len("/api/campaign-sources/"):-len(suffix)]
@@ -363,6 +689,8 @@ class CloudHandler(BaseHTTPRequestHandler):
                     "publication": "DISABLED",
                 })
             if self.path == "/api/products":
+                if payload.get("status", "candidate") == "approved":
+                    return self._send(403, {"error": "explicit_product_approval_required"})
                 result = self.server.runtime.studio.product(payload)
                 return self._send(201, {"product": result})
             if self.path == "/api/offers":
@@ -377,12 +705,18 @@ class CloudHandler(BaseHTTPRequestHandler):
             if self.path == "/api/content":
                 result = self.server.runtime.studio.generate(payload)
                 return self._send(201, {"content": result, "publication": "DISABLED"})
+            if self.path == "/api/content-packages":
+                result = self.server.runtime.studio.generate_content_package(payload)
+                return self._send(201, {"content_package": result, "publication": "DISABLED"})
             if self.path == "/api/results":
                 result = self.server.runtime.studio.results(payload)
                 return self._send(200, {"results": result, "attribution": "reported_only"})
             if self.path == "/api/reconciliation":
                 result = self.server.runtime.studio.reconcile_commission(payload)
                 return self._send(201, {"reconciliation": result, "verification": "operator_evidence_only"})
+            if self.path == "/api/publications":
+                result = self.server.runtime.studio.publication(payload)
+                return self._send(201, {"publication_record": result, "publication": "HUMAN_REPORTED"})
             if campaign_approval:
                 campaign_id = self.path[len("/api/campaigns/"):-len("/approve")]
                 if not campaign_id or "/" in campaign_id or len(campaign_id) > 80:
@@ -397,14 +731,60 @@ class CloudHandler(BaseHTTPRequestHandler):
                 payload["id"] = content_id
                 result = self.server.runtime.studio.approve_content(payload)
                 return self._send(200, {"content": result, "publication": "DISABLED"})
+            if package_approval:
+                package_id = self.path[len("/api/content-packages/"):-len("/approve")]
+                if not package_id or "/" in package_id or len(package_id) > 80:
+                    return self._send(404, {"error": "not_found"})
+                payload["id"] = package_id
+                result = self.server.runtime.studio.approve_content_package(payload)
+                return self._send(200, {"content_package": result, "publication": "DISABLED"})
             result = self.server.runtime.studio.campaign(payload)
             return self._send(201, {"campaign": result, "publication": "DISABLED"})
         except (ValueError, KeyError, TypeError):
-            return self._send(400, {"error": "invalid_product"})
+            return self._send(400, {"error": "invalid_request"})
         except Exception:
             return self._send(500, {"error": "internal_error"})
 
     def do_PUT(self):
+        content_prefix = "/api/content/"
+        if self.path.startswith(content_prefix) and not self.path.endswith("/approve"):
+            content_id = self.path[len(content_prefix):]
+            if not content_id or "/" in content_id or len(content_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:content:write" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 32768:
+                return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+            try:
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    return self._send(400, {"error": "json_object_required"})
+                current = self.server.runtime.studio.store.get("content", content_id)
+                approval_state = "INVALIDATED" if current.get("approval") else "NOT_APPROVED"
+                payload["id"] = content_id
+                result = self.server.runtime.studio.edit_content(payload)
+                return self._send(200, {
+                    "content": result,
+                    "approval": approval_state,
+                    "publication": "DISABLED",
+                })
+            except (ValueError, KeyError, TypeError):
+                return self._send(400, {"error": "invalid_content_edit"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         prefix = "/api/offers/"
         if not self.path.startswith(prefix) or not self.path.endswith("/link"):
             return self._send(404, {"error": "not_found"})

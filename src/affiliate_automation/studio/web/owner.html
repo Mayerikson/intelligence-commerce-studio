@@ -27,9 +27,104 @@
         <article class="metric"><span>Itens no calendário</span><strong id="schedule-count">—</strong><small>Registros preservados</small></article>
       </div>
       <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">WHATSAPP AFFILIATE PILOT</p><h2>Calendário operacional da campanha</h2></div><span id="schedule-status" class="pill">Aguardando calendário</span></div>
+        <p class="footnote">Acompanhamento dos 17 registros originais da campanha. O calendário é preservado como fonte de planejamento; ele não comprova que uma publicação foi realizada nem que houve clique ou venda.</p>
+        <div class="table-wrap schedule-table-wrap"><table class="schedule-table" aria-label="Calendário operacional da campanha WhatsApp"><thead><tr><th>Data</th><th>Responsável</th><th>Perfil</th><th>Produto</th><th>Marketplace</th><th>Formato</th><th>Horário</th><th>Tarefa principal</th><th>Ação das outras duas</th><th>Status</th></tr></thead><tbody id="schedule-list"><tr><td colspan="10" class="empty">Nenhum calendário importado.</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">COMMERCE INTELLIGENCE</p><h2>Resultados de afiliados</h2></div><span id="dashboard-period" class="pill">Aguardando relatórios</span></div>
+        <p id="dashboard-status" class="footnote">Métricas atribuídas somente conforme os relatórios importados. Ausência de dados permanece UNKNOWN.</p>
+        <div class="metrics">
+          <article class="metric"><span>Cliques reportados</span><strong id="dashboard-clicks">UNKNOWN</strong><small id="dashboard-clicks-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Pedidos atribuídos</span><strong id="dashboard-orders">UNKNOWN</strong><small id="dashboard-orders-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Pedidos aprovados</span><strong id="dashboard-approved-orders">UNKNOWN</strong><small id="dashboard-approved-orders-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Pedidos cancelados</span><strong id="dashboard-cancelled">UNKNOWN</strong><small id="dashboard-cancelled-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Comissão pendente</span><strong id="dashboard-pending">UNKNOWN</strong><small id="dashboard-pending-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Comissão aprovada</span><strong id="dashboard-approved">UNKNOWN</strong><small id="dashboard-approved-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Comissão paga</span><strong id="dashboard-paid">UNKNOWN</strong><small id="dashboard-paid-unknown">Sem relatório</small></article>
+        </div>
+        <h3>Resultados por marketplace</h3>
+        <div class="table-wrap"><table><thead><tr><th>Marketplace</th><th>Cliques</th><th>Pedidos</th><th>Aprovados</th><th>Cancelados</th><th>Pendente</th><th>Aprovada</th><th>Paga</th></tr></thead><tbody id="dashboard-marketplaces"><tr><td colspan="8" class="empty">Nenhum relatório importado.</td></tr></tbody></table></div>
+        <p id="dashboard-reconciliation" class="footnote">Conciliação: UNKNOWN até existirem observações registradas. Valores reportados não equivalem a pagamento bancário confirmado.</p>
+      </section>
+      <section class="panel">
         <div class="section-head"><div><p class="eyebrow">COMMERCIAL INTELLIGENCE</p><h2>Ranking de oportunidades</h2></div><span class="pill">Pontuação baseada em evidências</span></div>
         <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Marketplace</th><th>Pontuação</th><th>Cobertura</th><th>Classificação</th></tr></thead><tbody id="ranking"><tr><td colspan="5" class="empty">Carregando ofertas avaliadas…</td></tr></tbody></table></div>
         <p class="footnote">Ranking apenas de ofertas com critérios e evidências registrados. Dados ausentes não são tratados como nota zero nem como oportunidade confirmada. Pontuação não é previsão de vendas ou renda.</p>
+      </section>
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">CATALOG OPERATIONS</p><h2>Cadastro e aprovação de produtos e ofertas</h2></div><span class="pill">Evidência obrigatória · revisão do proprietário</span></div>
+        <form id="product-form" class="dialog-card">
+          <h3>Novo produto candidato</h3>
+          <label>Nome do produto<input name="name" maxlength="240" required></label>
+          <label>Categoria<select name="category" required><option value="">Selecione</option><option>Beleza e cuidados pessoais</option><option>Casa e organização</option><option>Limpeza e utilidades</option><option>Moda e acessórios</option><option>Eletrônicos e complementares</option></select></label>
+          <label>Público-alvo<input name="audience" maxlength="500" required></label>
+          <label>Imagem oficial (URL HTTPS, opcional)<input name="image" type="url" maxlength="2048"></label>
+          <label>Fonte primária do produto<input name="evidence_url" type="url" maxlength="2048" required></label>
+          <label>Data/hora da observação (UTC)<input name="observed_at" required placeholder="2026-12-16T12:00:00Z"></label>
+          <label>Fato observado na fonte<textarea name="fact" maxlength="2000" required></textarea></label>
+          <label>Limitações da fonte<textarea name="limitation" maxlength="1000" required></textarea></label>
+          <p class="footnote">O cadastro cria um candidato. Não aprova o produto, não presume teste pessoal e não cria oferta automaticamente.</p>
+          <div class="dialog-actions"><button type="submit" class="button primary">Cadastrar candidato</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Versão</th><th>Evidências</th><th>Estado</th><th>Ação</th></tr></thead><tbody id="product-list"><tr><td colspan="6" class="empty">Nenhum produto cadastrado.</td></tr></tbody></table></div>
+        <div class="dialog-card">
+          <h3>Importação em lote — CSV ou Excel</h3>
+          <p class="footnote">Use o template ics-products-v1. A validação mostra uma prévia; nada é gravado até a confirmação. Cada linha entra como candidato, nunca como produto aprovado. Limite: 50 registros por arquivo.</p>
+          <div class="dialog-actions">
+            <button type="button" id="download-product-csv" class="button secondary">Baixar template CSV</button>
+            <button type="button" id="download-product-xlsx" class="button secondary">Baixar template Excel</button>
+          </div>
+          <form id="product-import-form">
+            <label>Arquivo de candidatos<input id="product-import-file" name="file" type="file" accept=".csv,.xlsx" required></label>
+            <div class="dialog-actions"><button type="submit" class="button secondary">Validar arquivo</button></div>
+          </form>
+          <div id="product-import-preview" hidden>
+            <p id="product-import-summary" class="notice" role="status"></p>
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>Produto</th><th>Categoria</th><th>Público</th><th>Evidências</th><th>Estado</th></tr></thead><tbody id="product-import-preview-list"></tbody></table></div>
+            <label><input type="checkbox" id="product-import-confirm"> Revisei a prévia e autorizo gravar estes registros como candidatos.</label>
+            <div class="dialog-actions"><button type="button" id="confirm-product-import" class="button primary" disabled>Confirmar importação</button><button type="button" id="cancel-product-import" class="button quiet">Cancelar</button></div>
+          </div>
+        </div>
+        <form id="offer-form" class="dialog-card">
+          <h3>Nova oferta / anúncio</h3>
+          <label>Produto<select name="product_id" id="offer-product" required><option value="">Selecione um produto</option></select></label>
+          <label>Marketplace<select name="marketplace" required><option value="Amazon">Amazon</option><option value="Mercado Livre">Mercado Livre</option></select></label>
+          <label>Identificador do anúncio / SKU<input name="external_id" maxlength="100" required></label>
+          <label>URL direta do anúncio<input name="url" type="url" maxlength="2048" required></label>
+          <label>Vendedor (se confirmado)<input name="seller" maxlength="240"></label>
+          <label>Preço observado (R$; vazio = UNKNOWN)<input name="price" type="number" min="0" max="1000000" step="0.01"></label>
+          <label>Comissão (%) (vazio = UNKNOWN)<input name="commission_percent" type="number" min="0" max="100" step="0.01"></label>
+          <label>Disponibilidade<select name="available"><option value="">UNKNOWN</option><option value="true">Disponível — conferido</option><option value="false">Indisponível — conferido</option></select></label>
+          <label>Entrega (se confirmada)<input name="delivery" maxlength="500"></label>
+          <label>Fonte oficial da oferta<input name="evidence_url" type="url" maxlength="2048" required></label>
+          <label>Data/hora da observação (UTC)<input name="observed_at" required placeholder="2026-12-16T12:00:00Z"></label>
+          <label>Fato observado<textarea name="fact" maxlength="2000" required></textarea></label>
+          <label>Limitações da fonte<textarea name="limitation" maxlength="1000" required></textarea></label>
+          <p class="footnote">Preço, comissão e disponibilidade ausentes permanecem UNKNOWN. Criar oferta não valida link de afiliado nem aprova Product Intelligence.</p>
+          <div class="dialog-actions"><button type="submit" class="button primary">Cadastrar oferta</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Oferta</th><th>Produto</th><th>Preço</th><th>Comissão</th><th>Disponibilidade</th><th>Link</th></tr></thead><tbody id="offer-list"><tr><td colspan="6" class="empty">Nenhuma oferta cadastrada.</td></tr></tbody></table></div>
+        <form id="offer-link-form" class="dialog-card">
+          <h3>Conferência humana do link de afiliado</h3>
+          <label>Oferta<select id="link-offer" name="offer_id" required><option value="">Selecione uma oferta</option></select></label>
+          <label>Link de afiliado gerado oficialmente<input name="affiliate_url" type="url" maxlength="2048" required></label>
+          <label>Destino final após redirecionamento<input name="resolved_url" type="url" maxlength="2048" required></label>
+          <label>Nota de conferência<textarea name="note" maxlength="1000" required></textarea></label>
+          <fieldset><legend>Canais autorizados no link</legend>
+            <label><input type="checkbox" name="link_channels" value="Instagram"> Instagram</label>
+            <label><input type="checkbox" name="link_channels" value="Facebook"> Facebook</label>
+            <label><input type="checkbox" name="link_channels" value="TikTok"> TikTok</label>
+            <label><input type="checkbox" name="link_channels" value="YouTube"> YouTube</label>
+            <label><input type="checkbox" name="link_channels" value="WhatsApp"> WhatsApp</label>
+          </fieldset>
+          <label><input type="checkbox" name="destination_matches" required> O destino final corresponde ao anúncio conferido</label>
+          <label><input type="checkbox" name="official_generator" required> O link foi gerado no recurso oficial do programa</label>
+          <label><input type="checkbox" name="tag_preserved" required> A identificação/tag de afiliado foi preservada</label>
+          <label><input type="checkbox" name="channel_allowed" required> Os canais selecionados são permitidos pelo programa</label>
+          <p class="footnote">A conferência é manual e vinculada à versão da oferta. Alterar a oferta invalida a validação anterior. Nenhum link é testado por automação externa.</p>
+          <div class="dialog-actions"><button type="submit" class="button primary">Registrar validação do link</button></div>
+        </form>
       </section>
       <section class="panel">
         <div class="section-head"><div><p class="eyebrow">PRODUCT INTELLIGENCE</p><h2>Avaliar produto com evidências</h2></div><span class="pill">Decisão assistida · sem score presumido</span></div>
@@ -72,15 +167,72 @@
           <div class="dialog-actions"><button type="submit" class="button primary">Calcular e registrar avaliação</button></div>
         </form>
         <div id="pi-result" class="notice" hidden role="status"></div>
-        <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Oferta</th><th>Decisão</th><th>Nota</th><th>Cobertura</th><th>Estado</th></tr></thead><tbody id="pi-history"><tr><td colspan="6" class="empty">Nenhuma avaliação registrada.</td></tr></tbody></table></div>
+        <div class="dialog-card">
+          <div class="section-head"><div><strong>Comparação de ofertas por produto</strong><p class="footnote">Compara somente ofertas vinculadas ao mesmo produto do catálogo. Ranking de preço e comissão não representa lucro líquido nem substitui a validação de frete, taxas e devoluções.</p></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Marketplace</th><th>Preço (R$)</th><th>Posição preço</th><th>Comissão</th><th>Posição comissão</th><th>Disponibilidade</th><th>Link</th></tr></thead><tbody id="pi-comparison"><tr><td colspan="8" class="empty">Carregando comparação…</td></tr></tbody></table></div>
+        </div>
+        <div class="dialog-card">
+          <div class="section-head"><div><strong>Prontidão automática dos produtos</strong><p class="footnote">O sistema cruza o catálogo, as ofertas, as evidências e as avaliações versionadas. Não inventa notas nem aprova produtos.</p></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Marketplace</th><th>Evidências</th><th>Avaliação</th><th>Pendências</th><th>Próxima etapa</th></tr></thead><tbody id="pi-readiness"><tr><td colspan="6" class="empty">Carregando prontidão…</td></tr></tbody></table></div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Oferta</th><th>Decisão</th><th>Nota</th><th>Cobertura</th><th>Estado</th><th>Ação</th></tr></thead><tbody id="pi-history"><tr><td colspan="7" class="empty">Nenhuma avaliação registrada.</td></tr></tbody></table></div>
       </section>
+      <dialog id="pi-approve-dialog" class="source-dialog">
+        <form id="pi-approve-form" class="dialog-card">
+          <div class="section-head"><div><p class="eyebrow">PRODUCT INTELLIGENCE</p><h2>Aprovar shortlist</h2></div><button type="button" id="close-pi-approve" class="button quiet">Fechar</button></div>
+          <p id="pi-approve-label" class="muted"></p>
+          <pre id="pi-approve-preview" class="evidence-preview"></pre>
+          <p class="footnote">A aprovação é vinculada à versão e ao hash desta avaliação. Qualquer alteração no produto, oferta ou avaliação invalida a aprovação vigente.</p>
+          <label><input type="checkbox" name="evidence_checked" required> Evidências e limitações foram conferidas</label>
+          <label><input type="checkbox" name="eligibility_checked" required> Elegibilidade do programa foi conferida</label>
+          <label><input type="checkbox" name="commission_checked" required> Comissão e fonte foram conferidas; UNKNOWN foi mantido quando necessário</label>
+          <label><input type="checkbox" name="media_rights_checked" required> Direitos e limitações de mídia foram conferidos</label>
+          <label><input type="checkbox" name="scoring_checked" required> Critérios, pesos, notas e decisão foram conferidos</label>
+          <label><input type="checkbox" name="unknowns_acknowledged" required> Campos desconhecidos e riscos foram reconhecidos</label>
+          <label>Justificativa do proprietário<textarea name="owner_note" maxlength="2000" required></textarea></label>
+          <div class="dialog-actions"><button type="submit" class="button primary">Aprovar shortlist</button></div>
+        </form>
+      </dialog>
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">CONTENT ENGINE</p><h2>Gerar pacote evidence-first</h2></div><span class="pill">Exige shortlist aprovada</span></div>
+        <form id="package-form" class="dialog-card">
+          <label>Produto com shortlist aprovada<select name="product_id" id="package-product" required><option value="">Selecione um produto</option></select></label>
+          <label>Oferta validada<select name="offer_id" id="package-offer" required><option value="">Selecione uma oferta</option></select></label>
+          <label>Canal<select name="channel" required><option value="Instagram">Instagram</option><option value="TikTok">TikTok</option><option value="YouTube">YouTube Shorts</option></select></label>
+          <label>Duração (segundos)<input name="duration_seconds" type="number" min="15" max="90" step="1" value="30" required></label>
+          <label>Problema / necessidade documentada<input name="problem" maxlength="240" required></label>
+          <label>Objetivo do conteúdo<textarea name="objective" maxlength="500" required></textarea></label>
+          <div class="dialog-actions"><button type="submit" class="button primary">Gerar pacote versionado</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Pacote</th><th>Produto / oferta</th><th>Versão</th><th>Canal</th><th>Estado</th><th>Hash</th><th>Ação</th></tr></thead><tbody id="package-history"><tr><td colspan="7" class="empty">Nenhum pacote Content Engine registrado.</td></tr></tbody></table></div>
+        <p class="footnote">O pacote é imutável e versionado. Para revisar o briefing, gere uma nova versão. A aprovação exige revisão humana de alegações, direitos, divulgação de afiliado e destino. O ZIP é exportação manual, nunca publicação automática.</p>
+      </section>
+      <dialog id="package-approve-dialog" class="source-dialog">
+        <form id="package-approve-form" class="dialog-card">
+          <div class="section-head"><div><p class="eyebrow">CONTENT ENGINE</p><h2>Aprovar pacote para exportação manual</h2></div><button type="button" id="close-package-approve" class="button quiet">Fechar</button></div>
+          <p id="package-approve-label" class="muted"></p>
+          <pre id="package-preview" class="evidence-preview"></pre>
+          <label>Destino<select name="destination" required><option value="Instagram">Instagram</option><option value="TikTok">TikTok</option><option value="YouTube">YouTube Shorts</option></select></label>
+          <label><input type="checkbox" name="claims_checked" required> Alegações e evidências foram conferidas</label>
+          <label><input type="checkbox" name="rights_checked" required> Direitos e permissões de mídia foram conferidos</label>
+          <label><input type="checkbox" name="disclosure_checked" required> Divulgação de afiliado está correta</label>
+          <label><input type="checkbox" name="destination_checked" required> Canal e destino foram conferidos</label>
+          <label>Nota sobre direitos e limitações<textarea name="rights_note" maxlength="1000" required></textarea></label>
+          <div class="dialog-actions"><button type="submit" class="button primary">Aprovar pacote</button></div>
+        </form>
+      </dialog>
       <section class="panel">
         <div class="section-head"><div><p class="eyebrow">PROFITABILITY INTELLIGENCE</p><h2>Simular contribuição por oferta</h2></div><span class="pill">Estimativa · BRL</span></div>
         <form id="profitability-form" class="dialog-card">
           <label>Oferta<select name="offer_id" id="profit-offer" required><option value="">Selecione uma oferta</option></select></label>
-          <label>Custo de produção (R$)<input name="production_cost" type="number" min="0" step="0.01" required value="0"></label>
-          <label>Custo de promoção (R$)<input name="promotion_cost" type="number" min="0" step="0.01" required value="0"></label>
-          <label>Outros custos operacionais (R$)<input name="other_cost" type="number" min="0" step="0.01" required value="0"></label>
+          <label>Custo de produção (R$)<input name="production_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Custo de promoção (R$)<input name="promotion_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Taxas do marketplace suportadas por você (R$)<input name="marketplace_fee" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Taxas de pagamento/transação (R$)<input name="payment_processing_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Frete ou subsídio de entrega suportado por você (R$)<input name="shipping_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Reserva estimada para devoluções/cancelamentos (R$)<input name="return_reserve" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Impostos estimados (R$)<input name="tax_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Outros custos operacionais (R$)<input name="other_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
           <div class="dialog-actions"><button type="submit" class="button primary">Calcular cenário</button></div>
         </form>
         <div id="profitability-result" class="notice" hidden role="status"></div>
@@ -89,10 +241,168 @@
       </section>
       <section class="panel">
         <div class="section-head"><div><p class="eyebrow">PRODUCT INTELLIGENCE</p><h2>Fontes da campanha</h2></div><button id="refresh" class="button secondary">Atualizar</button></div>
+        <div class="dialog-card">
+          <h3>Preservar workbook de planejamento (opcional)</h3>
+          <p class="footnote">Importa somente os registros-fonte e o calendário para o Store cloud. Não cria produtos no catálogo, não aprova ofertas e não é requisito para operar o ICS. Use apenas o arquivo original com o nome esperado.</p>
+          <form id="campaign-source-import-form">
+            <label>Workbook original<input id="campaign-source-file" type="file" accept=".xlsx" required></label>
+            <label><input type="checkbox" name="source_import_confirm" required> Confirmo que este é o workbook de planejamento original e autorizo preservar seus registros-fonte no ICS cloud.</label>
+            <div class="dialog-actions"><button type="submit" class="button secondary">Importar fontes e calendário</button></div>
+          </form>
+          <p id="campaign-source-import-status" class="footnote" role="status"></p>
+        </div>
         <div class="table-wrap"><table><thead><tr><th>Identificador</th><th>Marketplace</th><th>Produto</th><th>Identidade</th><th>Origem</th><th>Ação</th></tr></thead><tbody id="sources"><tr><td colspan="5" class="empty">Carregando registros…</td></tr></tbody></table></div>
         <p class="footnote">Registros sem identidade e evidência verificadas permanecem fora do catálogo. Este painel não publica conteúdo nem altera contas externas.</p>
       </section>
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">PRODUCT DISCOVERY</p><h2>Pesquisar oportunidades</h2></div><span class="pill">Pesquisa com evidências · revisão humana</span></div>
+        <p class="footnote">Crie uma solicitação de pesquisa usando os critérios comerciais definidos. O motor existente consulta somente provedores autorizados, preserva fontes e limitações e não aprova nem cadastra produtos automaticamente. Se a pesquisa online estiver bloqueada por configuração, o estado será exibido sem simular resultados.</p>
+        <div class="dialog-card"><div class="dialog-actions"><button id="research-history-load" type="button" class="button quiet">Carregar pesquisas anteriores</button></div><div id="research-history" class="stack" hidden></div></div>
+        <form id="research-request-form" class="dialog-card">
+          <label>Necessidade / problema do cliente<input name="need" maxlength="500" required placeholder="Ex.: organizar pequenos espaços"></label>
+          <label>Categoria<select name="category" required>
+            <option value="Casa e organização">Casa e organização</option>
+            <option value="Limpeza e utilidades">Limpeza e utilidades</option>
+            <option value="Beleza e cuidados pessoais">Beleza e cuidados pessoais</option>
+            <option value="Moda e acessórios">Moda e acessórios</option>
+            <option value="Eletrônicos e complementares">Eletrônicos e complementares</option>
+          </select></label>
+          <label>Público-alvo<input name="audience" maxlength="240" required value="Público geral"></label>
+          <label>Segmento<select name="segment"><option value="A/B">A/B</option><option value="A">A</option><option value="B">B</option><option value="B/C">B/C</option><option value="C">C</option></select></label>
+          <div class="pi-criterion">
+            <label>Preço mínimo (R$)<input name="min_price" type="number" min="0" step="0.01" value="0" required></label>
+            <label>Preço máximo (R$)<input name="max_price" type="number" min="0" step="0.01" required></label>
+          </div>
+          <fieldset><legend>Marketplaces a pesquisar</legend>
+            <label><input type="checkbox" name="research_marketplaces" value="Amazon" checked> Amazon</label>
+            <label><input type="checkbox" name="research_marketplaces" value="Mercado Livre" checked> Mercado Livre</label>
+          </fieldset>
+          <div class="dialog-actions"><button type="submit" class="button primary">Criar solicitação e pesquisar</button></div>
+        </form>
+        <div id="research-result" class="notice" hidden role="status"></div>
+        <pre id="research-detail" class="evidence-preview" hidden></pre>
+        <div id="research-candidates" class="stack" hidden></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">CONTENT OPERATIONS</p><h2>Conteúdo e revisão</h2></div><span class="pill">Rascunho · aprovação humana</span></div>
+        <form id="content-form" class="dialog-card">
+          <label>Produto aprovado<select id="content-product" required><option value="">Selecione um produto</option></select></label>
+          <label>Oferta vinculada<select id="content-offer" required><option value="">Selecione uma oferta</option></select></label>
+          <fieldset><legend>Canais para o rascunho</legend>
+            <label><input type="checkbox" name="content_channels" value="Instagram" checked> Instagram</label>
+            <label><input type="checkbox" name="content_channels" value="Facebook"> Facebook</label>
+            <label><input type="checkbox" name="content_channels" value="TikTok"> TikTok</label>
+            <label><input type="checkbox" name="content_channels" value="YouTube"> YouTube</label>
+            <label><input type="checkbox" name="content_channels" value="WhatsApp"> WhatsApp</label>
+          </fieldset>
+          <div class="dialog-actions"><button type="submit" class="button primary">Gerar rascunho</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Conteúdo</th><th>Produto</th><th>Versão</th><th>Estado</th><th>Ações</th></tr></thead><tbody id="content-list"><tr><td colspan="5" class="empty">Carregando conteúdos…</td></tr></tbody></table></div>
+        <p class="footnote">Toda edição cria uma nova versão e invalida a aprovação anterior. A aprovação exige revisão de alegações, direitos, publicidade e link. Nenhum conteúdo é publicado pelo ICS.</p>
+      </section>
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">CAMPAIGN OPERATIONS</p><h2>Campanhas e exportação</h2></div><span class="pill">Distribuição manual</span></div>
+        <form id="campaign-form" class="dialog-card">
+          <label>Nome da campanha<input name="name" maxlength="240" required></label>
+          <label>Conteúdos aprovados<select id="campaign-contents" multiple size="4" required></select></label>
+          <fieldset><legend>Parceiras</legend>
+            <label><input type="checkbox" name="partners" value="parceira-1" checked> Parceira 1</label>
+            <label><input type="checkbox" name="partners" value="parceira-2"> Parceira 2</label>
+          </fieldset>
+          <div class="dialog-actions"><button type="submit" class="button primary">Criar campanha</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Campanha</th><th>Versão</th><th>Estado</th><th>Ações</th></tr></thead><tbody id="campaign-list"><tr><td colspan="4" class="empty">Carregando campanhas…</td></tr></tbody></table></div>
+        <p class="footnote">Exportar gera um ZIP para divulgação manual. A exportação não publica, não envia mensagens e não comprova vendas.</p>
+      </section>
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">DISTRIBUTION CONTROL</p><h2>Registrar publicação manual</h2></div><span class="pill">Somente registro informado pelo proprietário</span></div>
+        <p class="footnote">Este formulário não publica, não acessa redes sociais e não confirma alcance. Registre somente depois de publicar manualmente um conteúdo aprovado. O registro fica vinculado à campanha, ao conteúdo e à versão vigentes.</p>
+        <form id="publication-form" class="dialog-card">
+          <label>Campanha aprovada<select id="publication-campaign" name="campaign_id" required><option value="">Selecione uma campanha aprovada</option></select></label>
+          <label>Conteúdo da campanha<select id="publication-content" name="content_id" required><option value="">Selecione um conteúdo</option></select></label>
+          <label>Canal de publicação<select id="publication-channel" name="channel" required><option value="">Selecione um canal</option></select></label>
+          <label>URL pública da publicação<input name="url" type="url" maxlength="2048" placeholder="https://" required></label>
+          <label>Data e hora da publicação<input name="published_at" type="datetime-local" required></label>
+          <label>Responsável pelo registro<input name="responsible" maxlength="100" required></label>
+          <label>Observação / evidência do operador<textarea name="source_note" maxlength="1000" required></textarea></label>
+          <div class="dialog-actions"><button type="submit" class="button primary">Registrar publicação realizada</button></div>
+        </form>
+        <h3>Histórico de publicações informadas</h3>
+        <div class="table-wrap"><table><thead><tr><th>Data</th><th>Canal</th><th>Campanha</th><th>Conteúdo</th><th>Responsável</th><th>URL</th></tr></thead><tbody id="publication-list"><tr><td colspan="6" class="empty">Nenhuma publicação manual registrada.</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">COMMERCE INTELLIGENCE</p><h2>Importar resultados autorizados</h2></div><span class="pill">Relatórios nativos</span></div>
+        <form id="result-import-form" class="dialog-card">
+          <label>Arquivo CSV do programa de afiliados<input id="result-csv" type="file" accept=".csv,text/csv" required></label>
+          <p class="footnote">Cabeçalho exigido: marketplace, report_id, row_id, period, source, clicks, orders_attributed, orders_approved, cancelled, commission_pending_cents, commission_approved_cents, commission_paid_cents. Valores monetários devem estar em centavos. Não importe dados estimados como vendas confirmadas.</p>
+          <div class="dialog-actions"><button type="submit" class="button primary">Importar relatório</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Programa</th><th>Relatório</th><th>Período</th><th>Cliques</th><th>Pedidos atribuídos</th><th>Comissão pendente</th></tr></thead><tbody id="result-list"><tr><td colspan="6" class="empty">Nenhum relatório importado.</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">COMMISSION RECONCILIATION</p><h2>Conciliação de comissões</h2></div><span class="pill">Evidência do operador</span></div>
+        <form id="reconciliation-form" class="dialog-card">
+          <label>Linha de resultado importada<select id="reconciliation-result" required><option value="">Selecione uma linha</option></select></label>
+          <label>Status observado<select name="status" required><option>PENDING</option><option>APPROVED</option><option>PAID</option><option>CANCELLED</option><option>REVERSED</option></select></label>
+          <label>Valor observado (centavos)<input name="amount_cents" type="number" min="0" step="1" required></label>
+          <label>Data/hora da observação (ISO 8601 UTC)<input name="observed_at" required placeholder="2026-12-16T12:00:00Z"></label>
+          <label>URL da evidência oficial<input name="evidence_url" type="url" required></label>
+          <label>Referência externa do pagamento<input name="external_reference" maxlength="120" required></label>
+          <label>Nota de conferência<textarea name="evidence_note" maxlength="1000" required></textarea></label>
+          <div class="dialog-actions"><button type="submit" class="button primary">Registrar conciliação</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Programa</th><th>Relatório</th><th>Referência</th><th>Status</th><th>Valor (centavos)</th></tr></thead><tbody id="reconciliation-list"><tr><td colspan="5" class="empty">Nenhuma conciliação registrada.</td></tr></tbody></table></div>
+      </section>
     </section>
+    <dialog id="product-approve-dialog" class="source-dialog">
+      <form id="product-approve-form" class="dialog-card">
+        <div class="section-head"><div><p class="eyebrow">APROVAÇÃO DE PRODUTO</p><h2>Aprovar candidato</h2></div><button type="button" id="close-product-approve" class="button quiet">Fechar</button></div>
+        <p id="product-approve-label" class="muted"></p>
+        <div id="product-approve-evidence" class="evidence-list" aria-live="polite"></div>
+        <p class="footnote">A aprovação fica vinculada à versão e às evidências atuais. Qualquer edição do produto cria nova versão e exige nova aprovação.</p>
+        <label><input type="checkbox" name="identity_checked" required> Identidade do produto conferida no anúncio oficial</label>
+        <label><input type="checkbox" name="evidence_checked" required> Evidências, datas e limitações conferidas</label>
+        <label><input type="checkbox" name="category_checked" required> Categoria e público-alvo conferidos</label>
+        <label><input type="checkbox" name="rights_checked" required> Direitos de uso verificados ou não há mídia de terceiros neste produto</label>
+        <label>Justificativa do proprietário<textarea name="owner_note" maxlength="2000" required></textarea></label>
+        <div class="dialog-actions"><button type="submit" class="button primary">Aprovar produto</button></div>
+      </form>
+    </dialog>
+    <dialog id="content-edit-dialog" class="source-dialog">
+      <form id="content-edit-form" class="dialog-card">
+        <div class="section-head"><div><p class="eyebrow">VERSÃO DE CONTEÚDO</p><h2>Editar rascunho</h2></div><button type="button" id="close-content-edit" class="button quiet">Fechar</button></div>
+        <p id="content-edit-label" class="muted"></p>
+        <label>Canal<select name="channel" id="content-edit-channel" required></select></label>
+        <label>Título<input name="title" maxlength="12000" required></label>
+        <label>Descrição<textarea name="description" maxlength="12000"></textarea></label>
+        <label>Roteiro<textarea name="script" maxlength="12000" required></textarea></label>
+        <label>Legenda<textarea name="caption" maxlength="12000" required></textarea></label>
+        <label>Chamada para ação<textarea name="cta" maxlength="12000" required></textarea></label>
+        <label>Orientação visual<textarea name="visual" maxlength="12000" required></textarea></label>
+        <label>Divulgação de afiliado<textarea name="disclosure" maxlength="12000" required></textarea></label>
+        <div class="dialog-actions"><button type="submit" class="button primary">Salvar nova versão</button></div>
+      </form>
+    </dialog>
+    <dialog id="content-approve-dialog" class="source-dialog">
+      <form id="content-approve-form" class="dialog-card">
+        <div class="section-head"><div><p class="eyebrow">APROVAÇÃO HUMANA</p><h2>Revisar conteúdo</h2></div><button type="button" id="close-content-approve" class="button quiet">Fechar</button></div>
+        <p id="content-approve-label" class="muted"></p>
+        <label><input type="checkbox" name="claims_checked" required> Alegações conferidas contra as evidências</label>
+        <label><input type="checkbox" name="rights_checked" required> Direitos de mídia conferidos</label>
+        <label><input type="checkbox" name="disclosure_checked" required> Divulgação de publicidade/afiliado conferida</label>
+        <label><input type="checkbox" name="link_checked" required> Link e destino conferidos</label>
+        <label>Nota de direitos e limitações<textarea name="rights_note" maxlength="2000" required></textarea></label>
+        <div class="dialog-actions"><button type="submit" class="button primary">Aprovar versão</button></div>
+      </form>
+    </dialog>
+    <dialog id="campaign-approve-dialog" class="source-dialog">
+      <form id="campaign-approve-form" class="dialog-card">
+        <div class="section-head"><div><p class="eyebrow">APROVAÇÃO DE CAMPANHA</p><h2>Confirmar destinos</h2></div><button type="button" id="close-campaign-approve" class="button quiet">Fechar</button></div>
+        <p id="campaign-approve-label" class="muted"></p>
+        <label><input type="checkbox" name="destinations_checked" required> Todos os conteúdos, parceiras e destinos desta versão foram conferidos</label>
+        <div class="dialog-actions"><button type="submit" class="button primary">Aprovar para exportação manual</button></div>
+      </form>
+    </dialog>
     <dialog id="source-dialog" class="source-dialog">
       <form id="verify-form" class="dialog-card">
         <div class="section-head"><div><p class="eyebrow">CONFERÊNCIA HUMANA</p><h2>Verificar anúncio</h2></div><button type="button" id="close-dialog" class="button quiet">Fechar</button></div>

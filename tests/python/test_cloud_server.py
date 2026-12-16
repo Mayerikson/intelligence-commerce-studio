@@ -4,6 +4,7 @@ import hashlib
 import json
 import threading
 import unittest
+from pathlib import Path
 from http.client import HTTPConnection
 from types import SimpleNamespace
 
@@ -14,19 +15,26 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:products:approve", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:publications:write", "ics:publications:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve"}))
 
 
 class FakeStore:
+    backend = "postgresql"
+
+    def ping(self):
+        return None
+
     def __init__(self):
         self.rows = []
         self.products = []
         self.offers = []
         self.assessments = []
+        self.settlements = []
 
     def list(self, kind):
         return {"result": self.rows, "product": self.products, "offer": self.offers,
-                "product_intelligence_assessment": self.assessments}.get(kind, [])
+                "product_intelligence_assessment": self.assessments,
+                "commission_settlement": self.settlements}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
@@ -43,7 +51,10 @@ class FakeStudio:
     def product(self, payload):
         if not isinstance(payload.get("name"), str) or not payload["name"].strip():
             raise ValueError("invalid")
-        return {"id": "P-test", "name": payload["name"]}
+        return {"id": "P-test", "name": payload["name"], "status": "candidate"}
+
+    def approve_product(self, payload):
+        return {"id": payload["id"], "status": "approved"}
 
     def offer(self, payload):
         return {"id": "O-test", "product_id": payload["product_id"]}
@@ -93,6 +104,11 @@ class FakeStudio:
     def reconcile_commission(self, payload):
         return {"settlement_id": "SET-test", "status": payload["status"], "amount_cents": payload["amount_cents"]}
 
+    def publication(self, payload):
+        return {"id": "PUB-test", "campaign_id": payload["campaign_id"],
+                "content_id": payload["content_id"], "channel": payload["channel"],
+                "method": "human_reported"}
+
     def import_campaign_workbook(self, payload):
         if payload != b"verified-xlsx-bytes":
             raise ValueError("invalid")
@@ -135,6 +151,132 @@ class CloudServerTests(unittest.TestCase):
         body = response.read()
         return response.status, json.loads(body) if body else {}
 
+    def test_cloud_research_routes_expose_existing_versioned_workflow(self):
+        studio = self.server.runtime.studio
+        calls = []
+        studio.research_brief = lambda payload: calls.append(("request", payload)) or {"run": {"status": "DRAFT"}}
+        studio.research_list = lambda payload: [{"request_id": "R-1", "status": "REVIEW_REQUIRED"}]
+        studio.research_run = lambda payload: calls.append(("run", payload)) or {"run": {"status": "BLOCKED"}}
+        studio.research_detail = lambda payload: calls.append(("detail", payload)) or {"run": {"status": "REVIEW_REQUIRED"}}
+        studio.research_material = lambda payload: calls.append(("material", payload)) or {"run": {"mode": "AUTHORIZED_IMPORT"}}
+        studio.research_review = lambda payload: calls.append(("review", payload)) or {"reviewed": True}
+        studio.research_reject = lambda payload: calls.append(("reject", payload)) or {"rejected": True}
+        studio.research_promote = lambda payload: calls.append(("promote", payload)) or {"status": "COMPLETED"}
+
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        status, body = self.request("POST", "/api/research/requests", headers, {"request_id": "R-1"})
+        self.assertEqual(status, 201)
+        status, body = self.request("POST", "/api/research/R-1/run", headers, {})
+        self.assertEqual(status, 200)
+        self.assertEqual(calls[-1], ("run", {"request_id": "R-1"}))
+        status, body = self.request("POST", "/api/research/R-1/material", headers,
+                                    {"authorized": True, "sources": [], "extraction": {}})
+        self.assertEqual(status, 201)
+        self.assertEqual(body["mode"], "AUTHORIZED_IMPORT")
+        status, history = self.request("GET", "/api/research/requests", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(history["requests"][0]["request_id"], "R-1")
+        status, body = self.request("GET", "/api/research/R-1", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["source_of_truth"], "versioned_research_store")
+        status, body = self.request("POST", "/api/research/R-1/review", headers, {"id": "C-1"})
+        self.assertEqual(status, 200)
+        status, body = self.request("POST", "/api/research/R-1/reject", headers, {"id": "C-1"})
+        self.assertEqual(status, 200)
+        status, body = self.request("POST", "/api/research/R-1/promote", headers, {
+            "approved": True, "candidates": [{"id": "C-1", "version": 1, "hash": "abc"}]
+        })
+        self.assertEqual(status, 201)
+        self.assertEqual(calls[-1][0], "promote")
+        self.assertEqual(calls[-1][1]["approved"], True)
+        self.assertEqual(calls[-1][1]["candidates"][0]["id"], "C-1")
+
+    def test_cloud_research_routes_require_research_scope_and_owner(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/research/requests", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+        status, body = self.request("POST", "/api/research/requests",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, {"request_id": "R-1"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner", scopes=frozenset({"ics:research:run"}))
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request("GET", "/api/research/R-1", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+
+    def test_manual_publication_endpoint_is_owner_scoped_and_human_reported(self):
+        payload = {
+            "campaign_id": "K-test", "content_id": "C-test", "channel": "Instagram",
+            "published_at": "2026-12-16T12:00:00Z",
+            "url": "https://www.instagram.com/p/example",
+            "responsible": "owner", "source_note": "Registro informado após publicação manual",
+        }
+        status, body = self.request("POST", "/api/publications",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["publication"], "HUMAN_REPORTED")
+        self.assertEqual(body["publication_record"]["method"], "human_reported")
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:reconciliation:write"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/publications",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+        self.server.verifier = FakeVerifier()
+        status, body = self.request("GET", "/api/publications",
+            {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["source_of_truth"], "versioned_studio_store")
+
+    def test_health_is_process_liveness_only(self):
+        status, body = self.request("GET", "/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"status": "ok"})
+
+    def test_readyz_requires_postgresql_and_successful_database_ping(self):
+        status, body = self.request("GET", "/readyz")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"status": "ready"})
+
+        class UnavailableStore(FakeStore):
+            def ping(self):
+                raise OSError("private database connection detail")
+
+        self.server.runtime.studio.store = UnavailableStore()
+        status, body = self.request("GET", "/readyz")
+        self.assertEqual(status, 503)
+        self.assertEqual(body, {"status": "not_ready"})
+        self.assertNotIn("private", json.dumps(body))
+
+    def test_readyz_rejects_non_postgresql_backend(self):
+        class LocalStore(FakeStore):
+            backend = "sqlite"
+
+        self.server.runtime.studio.store = LocalStore()
+        status, body = self.request("GET", "/readyz")
+        self.assertEqual(status, 503)
+        self.assertEqual(body, {"status": "not_ready"})
+
+    def test_owner_workspace_serves_oidc_authorization_code_callback(self):
+        self.connection.request("GET", "/app?code=authorization-code&state=csrf-state")
+        response = self.connection.getresponse()
+        body = response.read().decode("utf-8")
+        self.assertEqual(response.status, 200)
+        self.assertIn("<title>ICS", body)
+        self.assertEqual(response.getheader("Content-Type"), "text/html; charset=utf-8")
+        self.assertEqual(response.getheader("Cache-Control"), "no-store")
+
     def test_owner_workspace_is_served_with_restrictive_content_security_policy(self):
         self.connection.request("GET", "/app")
         response = self.connection.getresponse()
@@ -150,12 +292,38 @@ class CloudServerTests(unittest.TestCase):
         body = response.read().decode("utf-8")
         self.assertEqual(response.status, 200)
         self.assertIn("code_verifier", body)
+        self.assertIn('"openid"', body)
+        self.assertIn("audience:config.audience", body)
+        self.assertIn('token_type||"").toLowerCase()!=="bearer', body)
         self.assertIn("sessionStorage", body)
+        self.assertIn('endpoint.protocol!=="https:"', body)
+        self.assertIn('endpoint.username || endpoint.password', body)
         self.assertNotIn("localStorage", body)
 
     def test_owner_oidc_configuration_fails_closed_when_missing(self):
         from unittest.mock import patch
-        with patch.dict("os.environ", {"ICS_OIDC_CLIENT_ID": "", "ICS_OIDC_ISSUER": "", "ICS_OIDC_REDIRECT_URI": ""}):
+        with patch.dict("os.environ", {"ICS_OIDC_CLIENT_ID": "", "ICS_OIDC_ISSUER": "", "ICS_OIDC_AUDIENCE": "", "ICS_OIDC_REDIRECT_URI": ""}):
+            status, body = self.request("GET", "/app-config")
+        self.assertEqual(status, 503)
+        self.assertEqual(body["error"], "owner_oidc_client_not_configured")
+
+    def test_owner_oidc_configuration_preserves_exact_issuer_and_requires_https_redirect(self):
+        from unittest.mock import patch
+        valid = {
+            "ICS_OIDC_CLIENT_ID": "ics-owner-public-client",
+            "ICS_OIDC_ISSUER": "https://identity.example/",
+            "ICS_OIDC_AUDIENCE": "https://ics.example/api",
+            "ICS_OIDC_REDIRECT_URI": "https://ics.example/app",
+        }
+        with patch.dict("os.environ", valid):
+            status, body = self.request("GET", "/app-config")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["issuer"], "https://identity.example/")
+        self.assertEqual(body["audience"], "https://ics.example/api")
+        self.assertEqual(body["redirect_uri"], "https://ics.example/app")
+
+        invalid = valid | {"ICS_OIDC_REDIRECT_URI": "http://ics.example/app"}
+        with patch.dict("os.environ", invalid):
             status, body = self.request("GET", "/app-config")
         self.assertEqual(status, 503)
         self.assertEqual(body["error"], "owner_oidc_client_not_configured")
@@ -173,6 +341,48 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('ics:products:write', js)
         self.assertIn('identity_status', js)
         self.assertNotIn("localStorage", js)
+
+    def test_product_intelligence_comparison_is_owner_scoped_and_returns_catalog_groups(self):
+        self.server.runtime.studio.product_intelligence_comparison = lambda: [{
+            "product_id": "P-1", "offer_count": 2,
+            "comparison_status": "COMPARABLE_OFFERS", "offers": [],
+        }]
+        status, body = self.request("GET", "/api/product-intelligence/comparison",
+                                    {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["items"][0]["offer_count"], 2)
+        self.assertEqual(body["comparison_policy"], "same_product_identity_only_no_profitability_inference")
+
+    def test_product_intelligence_comparison_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:offers:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/product-intelligence/comparison",
+                                    {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_product_intelligence_readiness_is_owner_scoped_and_reports_gaps(self):
+        self.server.runtime.studio.product_intelligence_readiness = lambda: [{
+            "product_id": "P-1", "offer_id": "O-1", "gaps": ["PRICE_UNKNOWN"],
+            "readiness": "ACTION_REQUIRED",
+        }]
+        status, body = self.request("GET", "/api/product-intelligence/readiness",
+                                    {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["items"][0]["gaps"], ["PRICE_UNKNOWN"])
+        self.assertEqual(body["decision_policy"], "readiness_only_no_automatic_score_or_approval")
+
+    def test_product_intelligence_readiness_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:offers:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/product-intelligence/readiness",
+                                    {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
 
     def test_product_intelligence_read_returns_persisted_assessments(self):
         self.server.runtime.studio.store.assessments = [{
@@ -291,7 +501,7 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["error"], "insufficient_scope")
 
     def test_profitability_scenario_is_owner_scoped_and_not_a_payout(self):
-        payload = {"offer_id": "O-test", "offer_version": 1, "production_cost_cents": 100, "promotion_cost_cents": 200, "other_operating_cost_cents": 50}
+        payload = {"offer_id": "O-test", "offer_version": 1, "production_cost_cents": 100, "promotion_cost_cents": 200, "marketplace_fee_cents": 30, "payment_processing_cost_cents": 20, "shipping_cost_cents": 40, "return_reserve_cents": 10, "tax_cost_cents": 15, "other_operating_cost_cents": 50}
         self.connection.request("POST", "/api/profitability", body=json.dumps(payload), headers={"Authorization": "Bearer valid", "Content-Type": "application/json"})
         response = self.connection.getresponse()
         body = json.loads(response.read())
@@ -328,6 +538,9 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn("ics:profitability:write", js)
         self.assertIn("ics:profitability:read", js)
         self.assertIn("estimated_net_contribution_cents", js)
+        for field in ("marketplace_fee", "payment_processing_cost", "shipping_cost", "return_reserve", "tax_cost"):
+            self.assertIn('name="'+field+'"', html)
+            self.assertIn(field+"_cents", js)
     def test_health_is_public_and_contains_no_application_data(self):
         status, body = self.request("GET", "/health")
         self.assertEqual(status, 200)
@@ -477,6 +690,18 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertEqual(body["results"]["imported"], 1)
         self.assertEqual(body["attribution"], "reported_only")
+    def test_dashboard_without_reports_returns_unknown_not_zero(self):
+        self.server.runtime.studio.store.rows = []
+        self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["data_status"], "NO_REPORTS")
+        self.assertEqual(body["rows"], 0)
+        self.assertIsNone(body["totals"]["clicks"])
+        self.assertIsNone(body["totals"]["orders_attributed"])
+        self.assertEqual(body["by_marketplace"], {})
+
     def test_dashboard_aggregates_reported_metrics_only(self):
         self.server.runtime.studio.store.rows = [
             {"marketplace": "Amazon", "metrics": {"clicks": 12, "orders_attributed": 3, "orders_approved": 2, "cancelled": 1, "commission_pending_cents": 100, "commission_approved_cents": 200, "commission_paid_cents": 300}},
@@ -491,6 +716,49 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["by_marketplace"]["Amazon"]["orders_approved"], 3)
         self.assertEqual(body["attribution"], "reported_only")
         self.assertFalse(body["independently_verified"])
+
+    def test_dashboard_preserves_unknown_metrics_instead_of_coercing_to_zero(self):
+        self.server.runtime.studio.store.rows = [
+            {"marketplace": "Amazon", "metrics": {
+                "clicks": 10, "orders_attributed": None, "orders_approved": 1,
+                "cancelled": 0, "commission_pending_cents": None,
+                "commission_approved_cents": 0, "commission_paid_cents": 0,
+            }},
+            {"marketplace": "Mercado Livre", "metrics": {
+                "clicks": 5, "orders_attributed": 2, "orders_approved": None,
+                "cancelled": 0, "commission_pending_cents": 0,
+                "commission_approved_cents": 0, "commission_paid_cents": None,
+            }},
+        ]
+        self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["totals"]["clicks"], 15)
+        self.assertIsNone(body["totals"]["orders_attributed"])
+        self.assertEqual(body["unknown_counts"]["orders_attributed"], 1)
+        self.assertIsNone(body["totals"]["orders_approved"])
+        self.assertEqual(body["unknown_counts"]["orders_approved"], 1)
+        self.assertIsNone(body["by_marketplace"]["Amazon"]["orders_attributed"])
+        self.assertEqual(body["unknown_counts_by_marketplace"]["Amazon"]["orders_attributed"], 1)
+        self.assertIsNone(body["by_marketplace"]["Mercado Livre"]["commission_paid_cents"])
+
+    def test_dashboard_keeps_unobserved_commission_statuses_unknown(self):
+        self.server.runtime.studio.store.rows = []
+        self.server.runtime.studio.store.settlements = [
+            {"status": "PAID", "amount_cents": 500},
+        ]
+        self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        amounts = body["reconciliation"]["amounts_cents_by_status"]
+        observations = body["reconciliation"]["observations_by_status"]
+        self.assertEqual(amounts["PAID"], 500)
+        self.assertEqual(observations["PAID"], 1)
+        self.assertIsNone(amounts["PENDING"])
+        self.assertEqual(observations["PENDING"], 0)
+        self.assertIsNone(amounts["APPROVED"])
 
     def test_dashboard_requires_dedicated_scope(self):
         class LimitedVerifier:
@@ -629,6 +897,122 @@ class CloudServerTests(unittest.TestCase):
             {"Authorization": "Bearer valid"})
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_product_approval_is_owner_scoped_and_explicit(self):
+        payload = {
+            "version": 1, "identity_checked": True, "evidence_checked": True,
+            "category_checked": True, "rights_checked": True, "owner_note": "Produto conferido.",
+        }
+        status, body = self.request("POST", "/api/products/P-test/approve",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["product"]["status"], "approved")
+        self.assertEqual(body["approval"], "owner_evidence_bound")
+
+    def test_product_approval_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:write"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/products/P-test/approve",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, {
+                "version": 1, "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True, "owner_note": "Fixture.",
+            })
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+        self.server.verifier = FakeVerifier()
+
+    def test_product_approval_rejects_wrong_owner(self):
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner", scopes=frozenset({"ics:products:approve"}))
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request("POST", "/api/products/P-test/approve",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, {
+                "version": 1, "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True, "owner_note": "Fixture.",
+            })
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+        self.server.verifier = FakeVerifier()
+
+    def test_product_intelligence_approval_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:product-intelligence:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/product-intelligence/PI-TEST/approve",
+            {"Authorization": "Bearer valid"}, {
+                "version": 1, "evidence_checked": True, "eligibility_checked": True,
+                "commission_checked": True, "media_rights_checked": True,
+                "scoring_checked": True, "unknowns_acknowledged": True,
+                "owner_note": "Fixture.",
+            })
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+        self.server.verifier = FakeVerifier()
+
+    def test_owner_collection_reads_are_scoped_and_persisted(self):
+        for path in ("/api/content", "/api/campaigns", "/api/results", "/api/reconciliation"):
+            with self.subTest(path=path):
+                status, body = self.request("GET", path, {"Authorization": "Bearer valid"})
+                self.assertEqual(status, 200)
+                self.assertEqual(body["items"], [])
+                self.assertEqual(body["source_of_truth"], "versioned_studio_store")
+
+    def test_owner_collection_reads_require_dedicated_scopes(self):
+        cases = (
+            ("/api/content", "ics:campaigns:read"),
+            ("/api/campaigns", "ics:content:read"),
+            ("/api/results", "ics:reconciliation:read"),
+            ("/api/reconciliation", "ics:results:read"),
+        )
+        for path, wrong_scope in cases:
+            class LimitedVerifier:
+                def verify(self, authorization):
+                    return SimpleNamespace(subject="test-owner", scopes=frozenset({wrong_scope}))
+            self.server.verifier = LimitedVerifier()
+            status, body = self.request("GET", path, {"Authorization": "Bearer valid"})
+            self.assertEqual(status, 403)
+            self.assertEqual(body["error"], "insufficient_scope")
+        self.server.verifier = FakeVerifier()
+
+    def test_owner_workspace_exposes_catalog_authoring_and_approval_controls(self):
+        root = Path(__file__).resolve().parents[2]
+        html = (root / "src/affiliate_automation/studio/web/owner.html").read_text(encoding="utf-8")
+        script = (root / "src/affiliate_automation/studio/web/owner.js").read_text(encoding="utf-8")
+        for element_id in (
+            "product-form", "product-list", "product-approve-dialog", "product-approve-evidence",
+            "offer-form", "offer-list", "offer-link-form", "link-offer",
+        ):
+            with self.subTest(element_id=element_id):
+                self.assertIn(f'id="{element_id}"', html)
+        for required in (
+            "ics:products:approve", "evidenceList", "evidence.url", "evidence.fact", "evidence.limitation",
+            "/api/products",
+            "/api/products/\"+encodeURIComponent(selectedProduct.id)+\"/approve",
+            "/api/offers",
+            "/api/offers/\"+encodeURIComponent(offer.id)+\"/link",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, script)
+
+    def test_owner_workspace_uses_current_product_intelligence_and_valid_selection_state(self):
+        root = Path(__file__).resolve().parents[2]
+        script = (root / "src/affiliate_automation/studio/web/owner.js").read_text(encoding="utf-8")
+        self.assertIn(
+            'fillOptions($("content-product"),approvedProducts,item=>item.name+" · v"+item.version,previousProduct);',
+            script,
+        )
+        self.assertNotIn(
+            'fillOptions($("content-product"),approvedProducts,item=>item.name+" · v"+item.version,previous);',
+            script,
+        )
+        self.assertIn(
+            "ownerOffers.filter(item=>Boolean(currentPiForPackage(item.product_id,item.id)))",
+            script,
+        )
 
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})

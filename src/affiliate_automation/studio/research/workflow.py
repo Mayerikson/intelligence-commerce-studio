@@ -199,6 +199,22 @@ class Research:
             status='REJECTED',by='owner',at=now(),note=note))),c['version'])
         return self.state(c['brief_id'])
 
+    def list_requests(self,limit=30):
+        """Return bounded request summaries; detailed evidence remains behind the owner-scoped detail route."""
+        rows=[]
+        for brief_record in self.store.list('research_brief'):
+            history=self.store.history('research_brief',brief_record['id'])
+            created=history[0]['at'] if history else ''
+            run=self.store.get('research_run',brief_record['id'])
+            verify(brief_record);verify(run)
+            rows.append(dict(request_id=brief_record['id'],created_at=created,
+                need=brief_record['brief']['need'],category=brief_record['brief']['category'],
+                marketplaces=brief_record['brief']['marketplaces'],status=run['status'],
+                candidate_count=len(run.get('candidate_ids',[])),
+                evidence_count=len(run.get('evidence_refs',[])),limitation=run.get('limitation')))
+        rows.sort(key=lambda row:(row['created_at'],row['request_id']),reverse=True)
+        return rows[:max(1,min(int(limit),30))]
+
     def state(self,key):
         b=self.store.get('research_brief',identifier(key));run=self.store.get('research_run',key)
         verify(b);verify(run)

@@ -3,6 +3,8 @@ import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
+from affiliate_automation.postgres_security import postgres_connect_options
+
 try:
     from affiliate_automation.studio.postgres_store import PostgresStore, digest
 except ModuleNotFoundError:
@@ -11,6 +13,43 @@ except ModuleNotFoundError:
 
 
 DSN = os.environ.get("ICS_TEST_POSTGRES_DSN")
+
+
+class PostgresSecurityPolicyTests(unittest.TestCase):
+    def test_remote_database_defaults_to_encrypted_transport(self):
+        self.assertEqual(
+            postgres_connect_options("postgresql://user:secret@db.example.net:5432/ics"),
+            {"sslmode": "require"},
+        )
+
+    def test_remote_database_rejects_plaintext_or_downgrade_modes(self):
+        for mode in ("disable", "allow", "prefer", ""):
+            with self.subTest(mode=mode):
+                dsn = f"postgresql://user:secret@db.example.net:5432/ics?sslmode={mode}"
+                with self.assertRaisesRegex(ValueError, "postgresql_tls_required"):
+                    postgres_connect_options(dsn)
+
+    def test_remote_database_preserves_verified_tls_modes(self):
+        for mode in ("require", "verify-ca", "verify-full"):
+            with self.subTest(mode=mode):
+                dsn = f"postgresql://user:secret@db.example.net:5432/ics?sslmode={mode}"
+                self.assertEqual(postgres_connect_options(dsn), {"sslmode": mode})
+
+    def test_loopback_service_database_remains_compatible_with_local_ci(self):
+        self.assertEqual(
+            postgres_connect_options("postgresql://ics_test:ics_test_only@localhost:5432/ics_test"),
+            {},
+        )
+        self.assertEqual(
+            postgres_connect_options("postgresql://ics_test:ics_test_only@127.0.0.1:5432/ics_test?sslmode=disable"),
+            {"sslmode": "disable"},
+        )
+
+    def test_duplicate_sslmode_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "postgresql_sslmode_invalid"):
+            postgres_connect_options(
+                "postgresql://user:secret@db.example.net:5432/ics?sslmode=require&sslmode=disable"
+            )
 
 
 @unittest.skipUnless(DSN and PostgresStore is not None, "PostgreSQL DSN/driver not configured")
@@ -27,6 +66,9 @@ class PostgresStoreContractTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.store.close()
+
+    def test_ping_checks_database_connectivity(self):
+        self.assertIsNone(self.store.ping())
 
     def test_migrations_are_idempotent_and_non_destructive(self):
         before = self.store.db.execute(

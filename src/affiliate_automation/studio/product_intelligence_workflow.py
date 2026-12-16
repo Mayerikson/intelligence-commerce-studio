@@ -252,6 +252,152 @@ def assess_product_intelligence(studio, data: dict) -> dict:
         return studio.store.put("product_intelligence_assessment", assessment_id, payload)
 
 
+def approve_product_intelligence(studio, data: dict) -> dict:
+    """Record an explicit owner approval bound to the current PI assessment snapshot."""
+    if not isinstance(data, dict):
+        raise ValueError("Aprovação deve ser um objeto")
+    assessment_id = data.get("id")
+    if not isinstance(assessment_id, str) or not assessment_id:
+        raise ValueError("ID da avaliação é obrigatório")
+    if len(assessment_id) > 80 or any(not (char.isalnum() or char in "_-") for char in assessment_id):
+        raise ValueError("ID da avaliação inválido")
+    record = studio.store.get("product_intelligence_assessment", assessment_id)
+    if type(data.get("version")) is not int or data["version"] != record["version"]:
+        raise ValueError("Avaliação mudou; atualize antes de aprovar")
+    if record.get("requires_owner_approval") is not True:
+        raise ValueError("Avaliação não exige ou não permite aprovação manual")
+    if record.get("approval"):
+        raise ValueError("Avaliação Product Intelligence já foi aprovada")
+    product = studio.store.get("product", record["product_id"])
+    offer = studio.store.get("offer", record["offer_id"])
+    if (product["version"] != record["product_version"]
+            or offer["version"] != record["offer_version"]):
+        raise ValueError("Produto ou oferta mudou; reavalie antes de aprovar")
+    if product.get("status") != "approved":
+        raise ValueError("Aprovação humana do produto é obrigatória")
+    if (offer.get("available") is not True or not offer.get("affiliate_url")
+            or not offer.get("link_validation")):
+        raise ValueError("Oferta e link precisam estar validados antes da aprovação")
+    assessment = record.get("assessment") or {}
+    if assessment.get("decision") != "shortlist" or assessment.get("blocking_gates"):
+        raise ValueError("Somente shortlist sem bloqueios pode ser aprovada")
+    checks = (
+        "evidence_checked", "eligibility_checked", "commission_checked",
+        "media_rights_checked", "scoring_checked", "unknowns_acknowledged",
+    )
+    if not all(data.get(key) is True for key in checks):
+        raise ValueError("Todos os itens da revisão humana são obrigatórios")
+    note = data.get("owner_note")
+    if not isinstance(note, str) or not note.strip() or len(note) > 2000:
+        raise ValueError("Nota de aprovação do proprietário é obrigatória")
+    record["owner_approved"] = True
+    snapshot = {key: value for key, value in record.items()
+                if key not in ("id", "version", "approval")}
+    record["approval"] = {
+        "assessment_hash": digest(snapshot),
+        "approved_at": now(),
+        "approved_by": "owner",
+        "owner_note": note.strip(),
+        "checks": {key: True for key in checks},
+    }
+    return studio.store.put(
+        "product_intelligence_assessment", assessment_id, record, record["version"]
+    )
+
+
+
+def product_intelligence_readiness(studio) -> list[dict]:
+    """Summarize per-offer evidence, assessment and approval gaps without guessing."""
+    products = studio.store.list("product")
+    offers = studio.store.list("offer")
+    assessments = list_product_intelligence_assessments(studio)
+    by_offer = {}
+    for row in assessments:
+        by_offer.setdefault(row["offer_id"], []).append(row)
+
+    rows = []
+    for product in products:
+        product_offers = [offer for offer in offers if offer.get("product_id") == product["id"]]
+        for offer in product_offers:
+            offer_assessments = by_offer.get(offer["id"], [])
+            latest = offer_assessments[0] if offer_assessments else None
+            product_evidence = list(product.get("evidence") or [])
+            offer_evidence = list(offer.get("evidence") or [])
+            evidence = product_evidence + offer_evidence
+            gaps = []
+
+            if not product.get("category"):
+                gaps.append("PRODUCT_CATEGORY_UNKNOWN")
+            if not product.get("audience"):
+                gaps.append("PRODUCT_AUDIENCE_UNKNOWN")
+            if not product_evidence:
+                gaps.append("PRODUCT_EVIDENCE_MISSING")
+            if not offer_evidence:
+                gaps.append("OFFER_EVIDENCE_MISSING")
+            if offer.get("price") is None:
+                gaps.append("PRICE_UNKNOWN")
+            if offer.get("commission_percent") is None:
+                gaps.append("COMMISSION_UNKNOWN")
+            if offer.get("available") is not True:
+                gaps.append("AVAILABILITY_UNKNOWN" if offer.get("available") is None else "OFFER_UNAVAILABLE")
+            if offer.get("rating") is None:
+                gaps.append("RATING_UNKNOWN")
+            if not offer.get("affiliate_url") or not offer.get("link_validation"):
+                gaps.append("AFFILIATE_LINK_NOT_VALIDATED")
+            if product.get("status") != "approved":
+                gaps.append("PRODUCT_OWNER_APPROVAL_REQUIRED")
+
+            if latest is None:
+                gaps.append("PI_ASSESSMENT_NOT_CREATED")
+            elif latest.get("stale"):
+                gaps.append("PI_ASSESSMENT_STALE")
+            else:
+                inputs = latest.get("inputs") or {}
+                if inputs.get("eligibility") != "eligible":
+                    gaps.append("AFFILIATE_ELIGIBILITY_NOT_CONFIRMED")
+                if not inputs.get("eligibility_evidence_ids"):
+                    gaps.append("ELIGIBILITY_EVIDENCE_MISSING")
+                if offer.get("commission_percent") is not None and not inputs.get("commission_evidence_ids"):
+                    gaps.append("COMMISSION_EVIDENCE_MISSING")
+                if not inputs.get("commission_source") and offer.get("commission_percent") is not None:
+                    gaps.append("COMMISSION_SOURCE_MISSING")
+                if not inputs.get("media_rights_notes"):
+                    gaps.append("MEDIA_RIGHTS_UNKNOWN")
+                if not inputs.get("media_rights_evidence_ids"):
+                    gaps.append("MEDIA_RIGHTS_EVIDENCE_MISSING")
+                if offer.get("price") is not None and not inputs.get("price_evidence_ids"):
+                    gaps.append("PRICE_EVIDENCE_MISSING")
+                if offer.get("rating") is not None and not inputs.get("review_evidence_ids"):
+                    gaps.append("REVIEW_EVIDENCE_MISSING")
+                decision = (latest.get("assessment") or {}).get("decision")
+                if decision != "shortlist":
+                    gaps.append("PI_DECISION_NOT_SHORTLIST")
+                elif not latest.get("approval_current"):
+                    gaps.append("PI_OWNER_APPROVAL_REQUIRED")
+
+            observed_values = [item.get("observed_at") for item in evidence if item.get("observed_at")]
+            rows.append({
+                "product_id": product["id"], "product_name": product["name"],
+                "product_version": product["version"], "product_status": product.get("status"),
+                "offer_id": offer["id"], "offer_version": offer["version"],
+                "marketplace": offer.get("marketplace"),
+                "offer_status": "AVAILABLE" if offer.get("available") is True else "UNAVAILABLE" if offer.get("available") is False else "UNKNOWN",
+                "evidence_count": len(evidence), "product_evidence_count": len(product_evidence),
+                "offer_evidence_count": len(offer_evidence),
+                "latest_evidence_observed_at": max(observed_values) if observed_values else None,
+                "assessment_count": len(offer_assessments),
+                "assessment_id": latest.get("id") if latest else None,
+                "assessment_version": latest.get("version") if latest else None,
+                "assessment_decision": (latest.get("assessment") or {}).get("decision") if latest else None,
+                "assessment_stale": latest.get("stale") if latest else None,
+                "approval_current": latest.get("approval_current") if latest else False,
+                "gaps": sorted(set(gaps)),
+                "readiness": "READY_FOR_CONTENT_REVIEW" if not gaps else "ACTION_REQUIRED",
+            })
+    return sorted(rows, key=lambda row: (len(row["gaps"]), row["product_name"].casefold(), row["marketplace"] or "", row["offer_id"]))
+
+
+
 def list_product_intelligence_assessments(studio, product_id: str | None = None) -> list[dict]:
     rows = studio.store.list("product_intelligence_assessment")
     if product_id is not None:
@@ -266,4 +412,11 @@ def list_product_intelligence_assessments(studio, product_id: str | None = None)
             )
         except ValueError:
             row["stale"] = True
+        approval = row.get("approval")
+        snapshot = {key: value for key, value in row.items()
+                    if key not in ("id", "version", "approval", "stale", "approval_current")}
+        row["approval_current"] = bool(
+            not row["stale"] and approval
+            and approval.get("assessment_hash") == digest(snapshot)
+        )
     return sorted(rows, key=lambda row: (row.get("created_at", ""), row["id"]), reverse=True)

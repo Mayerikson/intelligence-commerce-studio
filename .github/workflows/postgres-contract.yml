@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "src/affiliate_automation/studio/postgres_store.py"
+      - "src/affiliate_automation/postgres_security.py"
       - "src/affiliate_automation/studio/ports.py"
       - "src/affiliate_automation/studio/store.py"
       - "src/affiliate_automation/studio/service.py"
@@ -31,7 +32,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16-alpine
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_DB: ics_test
           POSTGRES_USER: ics_test

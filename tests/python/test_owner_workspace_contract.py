@@ -1,0 +1,125 @@
+"""Static contract checks for the private Owner Workspace screen.
+
+These checks prove form/handler/API wiring, not browser rendering or live OIDC E2E.
+"""
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / "src" / "affiliate_automation" / "studio" / "web"
+HTML = (WEB / "owner.html").read_text(encoding="utf-8")
+JS = (WEB / "owner.js").read_text(encoding="utf-8")
+SERVER = (ROOT / "src" / "affiliate_automation" / "studio" / "cloud_server.py").read_text(encoding="utf-8")
+SERVICE = (ROOT / "src" / "affiliate_automation" / "studio" / "service.py").read_text(encoding="utf-8")
+
+
+class OwnerWorkspaceContractTests(unittest.TestCase):
+    def test_every_form_has_one_submit_handler_and_all_dom_references_exist(self):
+        forms = re.findall(r'<form[^>]*\bid="([^"]+)"', HTML)
+        handlers = re.findall(r'\$\("([^"]+)"\)\.addEventListener\("submit"', JS)
+        self.assertEqual(len(forms), len(set(forms)), "form IDs must be unique")
+        self.assertEqual(set(forms), set(handlers), "every screen form must have a submit handler")
+        html_ids = set(re.findall(r'\bid="([^"]+)"', HTML))
+        js_ids = set(re.findall(r'\$\("([^"]+)"\)', JS))
+        self.assertFalse(js_ids - html_ids, "JavaScript references missing DOM IDs: " + repr(sorted(js_ids - html_ids)))
+
+    def test_affiliate_vertical_slice_screens_are_present(self):
+        required = {
+            "product-form", "product-import-form", "offer-form", "offer-link-form",
+            "product-approve-form", "pi-form", "pi-approve-form",
+            "package-form", "package-approve-form",
+            "content-form", "content-edit-form", "content-approve-form",
+            "campaign-form", "campaign-approve-form", "campaign-source-import-form",
+            "result-import-form", "reconciliation-form", "publication-form", "research-request-form",
+        }
+        forms = set(re.findall(r'<form[^>]*\bid="([^"]+)"', HTML))
+        self.assertTrue(required.issubset(forms), "missing forms: " + repr(sorted(required - forms)))
+
+    def test_cloud_batch_import_uses_existing_versioned_parsers_and_service(self):
+        self.assertIn('/api/products/import', JS)
+        self.assertIn('/api/products/import', SERVER)
+        self.assertIn('parse_products_csv', SERVER)
+        self.assertIn('parse_products_xlsx', SERVER)
+        self.assertIn('studio.import_products({"rows": rows})', SERVER)
+        self.assertIn('confirm:false', JS)
+        self.assertIn('confirm:true', JS)
+
+    def test_campaign_source_intake_uses_existing_cloud_persistence_route(self):
+        self.assertIn('/api/research/requests', JS)
+        self.assertIn('research-request-form', HTML)
+        self.assertIn('id="research-candidates"', HTML)
+        self.assertIn('id="research-history-load"', HTML)
+        self.assertIn('id="research-history"', HTML)
+        self.assertIn('"/api/research/requests"', JS)
+        self.assertIn("loadResearchHistory", JS)
+        self.assertIn('"/review"', JS)
+        self.assertIn('"/reject"', JS)
+        self.assertIn('"/promote"', JS)
+        self.assertIn("renderResearchWorkspace", JS)
+        self.assertIn('name="promotion_candidate"', JS)
+        self.assertIn("Promoção conjunta", JS)
+        self.assertIn("candidates});", JS)
+        self.assertIn('/api/campaign-import', JS)
+        self.assertIn('/api/campaign-import', SERVER)
+        self.assertIn('import_campaign_workbook(workbook)', SERVER)
+        self.assertIn('catalog_promotions', SERVER)
+
+    def test_product_intelligence_readiness_panel_is_wired_to_cloud_api(self):
+        self.assertIn('id="pi-readiness"', HTML)
+        self.assertIn('/api/product-intelligence/readiness', JS)
+        self.assertIn('renderPiReadiness', JS)
+        self.assertIn('readiness_only_no_automatic_score_or_approval', SERVER)
+
+    def test_product_intelligence_comparison_is_rendered_in_owner_workspace(self):
+        self.assertIn('id="pi-comparison"', HTML)
+        self.assertIn('/api/product-intelligence/comparison', JS)
+        self.assertIn("renderPiComparison", JS)
+        self.assertIn("delta_vs_lowest_brl", SERVICE)
+        self.assertIn("same_product_identity_only_no_profitability_inference", SERVER)
+
+    def test_content_engine_packages_are_selectable_in_campaigns(self):
+        self.assertIn('approvedPackages', JS)
+        self.assertIn('campaignSelect.append(option)', JS)
+        self.assertIn('content_package', SERVICE)
+        self.assertIn('content-package.json', SERVICE)
+
+    def test_whatsapp_campaign_schedule_is_rendered_from_cloud_source_records(self):
+        self.assertIn('id="schedule-list"', HTML)
+        self.assertIn('id="schedule-status"', HTML)
+        self.assertIn('data.schedule_sources', JS)
+        self.assertIn('Responsável principal', JS)
+        self.assertIn('Ação das outras duas', JS)
+        self.assertIn('scheduleRows.length', JS)
+        self.assertIn('não comprova que uma publicação foi realizada', HTML)
+
+    def test_whatsapp_schedule_keeps_simple_semantic_table(self):
+        self.assertIn('class="schedule-table"', HTML)
+        self.assertIn('aria-label="Calendário operacional da campanha WhatsApp"', HTML)
+        self.assertIn('data.schedule_sources', JS)
+        self.assertIn('scheduleRows.length', JS)
+        css = (WEB / "owner.css").read_text(encoding="utf-8")
+        self.assertNotIn('.schedule-table td::before', css)
+        self.assertNotIn('schedule-table tr{display:block', css)
+
+    def test_manual_publication_registry_is_owner_scoped_and_non_automating(self):
+        self.assertIn('/api/publications', JS)
+        self.assertIn('/api/publications', SERVER)
+        self.assertIn('ics:publications:read', JS)
+        self.assertIn('ics:publications:write', JS)
+        self.assertIn('HUMAN_REPORTED', SERVER)
+        self.assertIn('campaignHasStaleContent', JS)
+        self.assertIn('publication-form', HTML)
+        self.assertIn('Registrar publicação realizada', HTML)
+
+    def test_reported_commerce_dashboard_is_rendered_without_inventing_unknown_values(self):
+        self.assertIn('api("/api/dashboard")', JS)
+        self.assertIn('renderDashboard(dashboard)', JS)
+        self.assertIn('dashboard.unknown_counts', JS)
+        self.assertIn('dashboard.data_status==="NO_REPORTS"', JS)
+        self.assertIn('ics:dashboard:read', JS)
+
+
+if __name__ == "__main__":
+    unittest.main()

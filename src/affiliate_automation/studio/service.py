@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import re
+from decimal import Decimal
 from dataclasses import asdict
 from uuid import uuid4
 
@@ -97,9 +98,45 @@ class Studio:
             raise ValueError('Segmento histórico inválido')
         if key.startswith('LAB') or d.get('synthetic'):
             raise ValueError('Produtos sintéticos não entram no catálogo comercial')
-        if body['status']=='approved' and not body['evidence']:
-            raise ValueError('Produto aprovado exige evidência')
         return self.store.put('product',key,body,d.get('version',0))
+
+    def approve_product(self, d):
+        """Bind explicit owner approval to the current product version and evidence."""
+        product = self.store.get("product", ident(d["id"]))
+        if type(d.get("version")) is not int or d["version"] != product["version"]:
+            raise ValueError("Produto mudou; atualize antes de aprovar")
+        if product.get("status") != "candidate":
+            raise ValueError("Somente produtos candidatos podem ser aprovados")
+        if not product.get("evidence"):
+            raise ValueError("Produto sem evidência verificável não pode ser aprovado")
+        required = ("identity_checked", "evidence_checked", "category_checked", "rights_checked")
+        if not all(d.get(key) is True for key in required):
+            raise ValueError("Todos os itens da revisão humana são obrigatórios")
+        raw_owner_note = d.get("owner_note")
+        if not isinstance(raw_owner_note, str) or not raw_owner_note.strip():
+            raise ValueError("Justificativa do proprietário é obrigatória")
+        owner_note = text(raw_owner_note, 2000)
+        checks = {key: True for key in required}
+        approval_hash = digest({
+            "id": product["id"],
+            "version": product["version"],
+            "name": product["name"],
+            "category": product["category"],
+            "evidence": product["evidence"],
+            "checks": checks,
+            "owner_note": owner_note,
+        })
+        product["status"] = "approved"
+        product["approval"] = {
+            "actor": "owner",
+            "at": now(),
+            "product_version": product["version"] + 1,
+            "hash": approval_hash,
+            "decision": "approved",
+            "checks": checks,
+            "owner_note": owner_note,
+        }
+        return self.store.put("product", product["id"], product, product["version"])
 
     def import_products(self,d):
         rows=d['rows']
@@ -149,6 +186,8 @@ class Studio:
 
     def offer(self,d):
         product=self.store.get('product',ident(d['product_id']))
+        if product.get('status') == 'rejected':
+            raise ValueError('Produto rejeitado não pode receber novas ofertas')
         market=d['marketplace']
         url=marketplace_url(market,d['url'])
         external=text(d['external_id'],100)
@@ -186,6 +225,79 @@ class Studio:
             product_id = ident(product_id)
         return list_product_intelligence_assessments(self, product_id)
 
+    def product_intelligence_readiness(self):
+        from .product_intelligence_workflow import product_intelligence_readiness
+        return product_intelligence_readiness(self)
+
+    def product_intelligence_comparison(self):
+        """Compare existing offers only within the same canonical product identity."""
+        products = {item["id"]: item for item in self.store.list("product")}
+        grouped = {}
+        for offer in self.store.list("offer"):
+            product = products.get(offer.get("product_id"))
+            if product is None:
+                continue
+            grouped.setdefault(product["id"], []).append(offer)
+
+        result = []
+        for product_id, offers in grouped.items():
+            priced = sorted(
+                ((Decimal(str(item["price"])), item["id"]) for item in offers if item.get("price") is not None),
+                key=lambda value: (value[0], value[1]),
+            )
+            commissioned = sorted(
+                ((Decimal(str(item["commission_percent"])), item["id"]) for item in offers if item.get("commission_percent") is not None),
+                key=lambda value: (-value[0], value[1]),
+            )
+            price_ranks = {}
+            commission_ranks = {}
+            previous = None
+            rank = 0
+            for position, (value, offer_id) in enumerate(priced, start=1):
+                if value != previous:
+                    rank = position
+                    previous = value
+                price_ranks[offer_id] = rank
+            previous = None
+            rank = 0
+            for position, (value, offer_id) in enumerate(commissioned, start=1):
+                if value != previous:
+                    rank = position
+                    previous = value
+                commission_ranks[offer_id] = rank
+            lowest = priced[0][0] if priced else None
+            product = products[product_id]
+            rows = []
+            for offer in sorted(offers, key=lambda item: (item.get("marketplace") or "", item["id"])):
+                price = Decimal(str(offer["price"])) if offer.get("price") is not None else None
+                rows.append({
+                    "offer_id": offer["id"], "offer_version": offer["version"],
+                    "marketplace": offer.get("marketplace"), "seller": offer.get("seller"),
+                    "price_brl": float(price) if price is not None else None, "price_rank": price_ranks.get(offer["id"]),
+                    "delta_vs_lowest_brl": float((price - lowest).quantize(Decimal("0.01"))) if price is not None and lowest is not None else None,
+                    "commission_percent": offer.get("commission_percent"),
+                    "commission_rank": commission_ranks.get(offer["id"]),
+                    "rating": offer.get("rating"), "review_count": offer.get("review_count"),
+                    "available": offer.get("available"), "delivery": offer.get("delivery"),
+                    "affiliate_link_validated": bool(offer.get("affiliate_url") and offer.get("link_validation")),
+                    "evidence_count": len(offer.get("evidence") or []),
+                })
+            result.append({
+                "product_id": product_id, "product_name": product["name"],
+                "product_version": product["version"], "offer_count": len(rows),
+                "comparison_status": "COMPARABLE_OFFERS" if len(rows) > 1 else "SINGLE_OFFER",
+                "price_basis": "BRL" if priced else "UNKNOWN",
+                "offers": rows,
+                "limitations": ["Comparação restrita ao mesmo product_id do catálogo.",
+                                "Preço e comissão são dados registrados; não equivalem a lucro líquido.",
+                                "Frete, taxas, devoluções e custos operacionais não são inferidos."],
+            })
+        return sorted(result, key=lambda item: (item["product_name"].casefold(), item["product_id"]))
+
+    def approve_product_intelligence(self, d):
+        from .product_intelligence_workflow import approve_product_intelligence
+        return approve_product_intelligence(self, d)
+
     def generate_content_package(self, d):
         """Persist an evidence-first script package for a current, approved PI shortlist."""
         from ..content_engine import ClaimEvidence, ContentBrief, ContentEngine
@@ -221,6 +333,8 @@ class Studio:
                 or assessment.get("offer_version") != offer["version"]
                 or (assessment.get("assessment") or {}).get("decision") != "shortlist"):
             raise ValueError("Product Intelligence não está atual ou não aprovou shortlist")
+        if assessment.get("approval_current") is not True or assessment.get("owner_approved") is not True:
+            raise ValueError("Aprovação humana do Product Intelligence é obrigatória antes do Content Engine")
 
         evidence_records = []
         for scope, entity in (("P", product), ("O", offer)):
@@ -288,8 +402,10 @@ class Studio:
         if (not current or current[0].get("stale") is True
                 or current[0].get("id") != record["product_intelligence_id"]
                 or current[0].get("version") != record["product_intelligence_version"]
-                or (current[0].get("assessment") or {}).get("decision") != "shortlist"):
-            raise ValueError("Product Intelligence mudou; gere novo pacote")
+                or (current[0].get("assessment") or {}).get("decision") != "shortlist"
+                or current[0].get("approval_current") is not True
+                or current[0].get("owner_approved") is not True):
+            raise ValueError("Product Intelligence mudou ou perdeu aprovação; gere novo pacote")
         if digest(package) != record.get("content_hash"):
             raise ValueError("Hash do pacote não confere")
         if not all(d.get(key) is True for key in (
@@ -310,6 +426,53 @@ class Studio:
         record["status"] = "approved_for_manual_export"
         return self.store.put("content_package", record["id"], record, record["version"])
 
+    def checked_content_package(self, key):
+        """Revalidate an approved Content Engine package against current commercial sources."""
+        record = self.store.get("content_package", ident(key))
+        package = record.get("package") or {}
+        approval = record.get("approval") or {}
+        brief = package.get("brief") or {}
+        if record.get("status") != "approved_for_manual_export" or not approval:
+            raise ValueError("Pacote Content Engine sem aprovação vigente")
+        if digest(package) != record.get("content_hash") or approval.get("content_hash") != record.get("content_hash"):
+            raise ValueError("Hash do pacote Content Engine não confere")
+        if approval.get("decision") != "approved_for_manual_export":
+            raise ValueError("Decisão de aprovação do pacote inválida")
+        destination = brief.get("channel")
+        if not destination or approval.get("destination") != destination:
+            raise ValueError("Destino do pacote Content Engine não confere")
+        if approval.get("review_hash") != digest({
+            "content_hash": record["content_hash"],
+            "destination": destination,
+            "rights_note": approval.get("rights_note"),
+        }):
+            raise ValueError("Hash da revisão humana do pacote não confere")
+        if any(str(gate).startswith("BLOCKED_") for gate in package.get("quality_gates", ())):
+            raise ValueError("Pacote contém bloqueio de qualidade")
+        product = self.store.get("product", record["product_id"])
+        offer = self.store.get("offer", record["offer_id"])
+        if (product.get("status") != "approved"
+                or product["version"] != record["product_version"]
+                or offer["version"] != record["offer_version"]):
+            raise ValueError("Produto ou oferta mudou; gere novo pacote")
+        if (offer.get("available") is not True or not offer.get("affiliate_url")
+                or offer.get("affiliate_url") != brief.get("affiliate_url")
+                or not offer.get("link_validation")
+                or destination not in offer["link_validation"].get("channels", [])):
+            raise ValueError("Oferta ou destino do pacote não está mais validado")
+        current = [
+            item for item in self.product_intelligence_list(product["id"])
+            if item.get("offer_id") == offer["id"]
+        ]
+        if (not current or current[0].get("id") != record.get("product_intelligence_id")
+                or current[0].get("stale") is True
+                or current[0].get("version") != record.get("product_intelligence_version")
+                or current[0].get("approval_current") is not True
+                or current[0].get("owner_approved") is not True
+                or (current[0].get("assessment") or {}).get("decision") != "shortlist"):
+            raise ValueError("Product Intelligence do pacote mudou ou perdeu aprovação")
+        return record
+
     def profitability(self, d):
         """Persist a versioned owner scenario against an existing offer revision."""
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -329,6 +492,11 @@ class Studio:
             "commission_rate_bps": commission_bps,
             "production_cost_cents": d.get("production_cost_cents"),
             "promotion_cost_cents": d.get("promotion_cost_cents"),
+            "marketplace_fee_cents": d.get("marketplace_fee_cents"),
+            "payment_processing_cost_cents": d.get("payment_processing_cost_cents"),
+            "shipping_cost_cents": d.get("shipping_cost_cents"),
+            "return_reserve_cents": d.get("return_reserve_cents"),
+            "tax_cost_cents": d.get("tax_cost_cents"),
             "other_operating_cost_cents": d.get("other_operating_cost_cents"),
         })
         key = "PA-" + uuid4().hex[:16]
@@ -377,6 +545,10 @@ class Studio:
     def research_reject(self,d):
         from .research.workflow import Research
         return Research(self).reject(d)
+
+    def research_list(self,d=None):
+        from .research.workflow import Research
+        return Research(self).list_requests((d or {}).get('limit',30))
 
     def research_detail(self,d):
         from .research.workflow import Research
@@ -500,18 +672,35 @@ class Studio:
         partners=d.get('partners',list(PARTNERS))
         if not partners or set(partners)-set(PARTNERS):
             raise ValueError('Parceira inválida')
-        contents=[self.store.get('content',ident(c)) for c in content_ids]
-        refs=[dict(id=c['id'],version=c['version']) for c in contents]
+        refs=[]
+        for content_id in content_ids:
+            content_id=ident(content_id)
+            try:
+                content=self.store.get('content',content_id)
+                refs.append(dict(id=content['id'],version=content['version'],kind='content'))
+            except ValueError as exc:
+                if str(exc)!='Registro não encontrado':
+                    raise
+                package=self.store.get('content_package',content_id)
+                refs.append(dict(id=package['id'],version=package['version'],kind='content_package'))
         return self.store.put('campaign',key,dict(name=text(d['name']),contents=refs,
                               partners=partners,approval=None,status='preparing'),d.get('version',0))
 
     def checked_campaign(self,key):
         campaign=self.store.get('campaign',ident(key))
         for ref in campaign['contents']:
-            content=self.store.get('content',ref['id'])
-            if ref['version']!=content['version'] or not content['approval']:
-                raise ValueError('Conteúdo sem aprovação vigente; revise a campanha')
-            self.validate_content(content)
+            kind=ref.get('kind','content')
+            if kind=='content':
+                content=self.store.get('content',ref['id'])
+                if ref['version']!=content['version'] or not content['approval']:
+                    raise ValueError('Conteúdo sem aprovação vigente; revise a campanha')
+                self.validate_content(content)
+            elif kind=='content_package':
+                package=self.checked_content_package(ref['id'])
+                if ref['version']!=package['version']:
+                    raise ValueError('Pacote Content Engine mudou; recrie a campanha')
+            else:
+                raise ValueError('Tipo de conteúdo da campanha inválido')
         return campaign
 
     def approve_campaign(self,d):
@@ -536,11 +725,35 @@ class Studio:
                        'A exportação não publica nem comprova recebimento ou venda.\n')
             for partner in campaign['partners']:
                 for ref in campaign['contents']:
-                    c=self.store.get('content',ref['id'])
-                    for channel,v in c['channels'].items():
-                        if not v['blocked']:
-                            z.writestr(f'{partner}/{c["id"]}/{channel}.txt',
-                                       '\n\n'.join(str(v[k]) for k in ('title','script','caption','cta','disclosure','link','visual')))
+                    kind=ref.get('kind','content')
+                    if kind=='content':
+                        c=self.store.get('content',ref['id'])
+                        for channel,v in c['channels'].items():
+                            if not v['blocked']:
+                                z.writestr(f'{partner}/{c["id"]}/{channel}.txt',
+                                           '\n\n'.join(str(v[k]) for k in ('title','script','caption','cta','disclosure','link','visual')))
+                    elif kind=='content_package':
+                        record=self.checked_content_package(ref['id'])
+                        package=record['package']
+                        channel=package['brief']['channel']
+                        scenes='\n\n'.join(
+                            f"Cena {scene['order']} — {scene['visual_direction']}\n{scene['voice_over']}\nTexto: {scene['on_screen_text']}"
+                            for scene in package.get('scenes', [])
+                        )
+                        content_text='\n\n'.join((
+                            'Ganchos:\n'+'\n'.join(package.get('hooks', [])),
+                            'Roteiro:\n'+package['script'],
+                            'Cenas:\n'+scenes,
+                            'Legenda:\n'+package['caption'],
+                            'CTA:\n'+package['call_to_action'],
+                            'Divulgação de afiliado:\n'+package['affiliate_disclosure'],
+                            'Link de afiliado:\n'+package['brief']['affiliate_url'],
+                        ))
+                        z.writestr(f'{partner}/{record["id"]}/{channel}.txt',content_text)
+                        z.writestr(f'{partner}/{record["id"]}/content-package.json',
+                                   json.dumps(package,ensure_ascii=False,sort_keys=True,allow_nan=False))
+                    else:
+                        raise ValueError('Tipo de conteúdo da campanha inválido')
             z.writestr('manifest.json',json.dumps(dict(campaign_id=key,version=campaign['version'],
                         content_refs=campaign['contents'],partners=campaign['partners'],
                         publication='NOT_PUBLISHED',attribution='Somente conforme relatório nativo'),ensure_ascii=False))
@@ -606,7 +819,16 @@ class Studio:
         report_id = text(d["report_id"], 120)
         row_id = text(d["row_id"], 120)
         source_key = "M-" + digest([marketplace, report_id, row_id])[:24]
-        source = self.store.get("result", source_key)
+        try:
+            source = self.store.get("result", source_key)
+        except ValueError as exc:
+            # Both SQLite and PostgreSQL stores signal a missing revision with ValueError.
+            # Translate that storage-level detail into the domain error used by this service.
+            if str(exc) != "Registro não encontrado":
+                raise
+            raise ValueError("Resultado de origem não encontrado; importe a linha antes da conciliação") from exc
+        if source is None:
+            raise ValueError("Resultado de origem não encontrado; importe a linha antes da conciliação")
         status = d["status"]
         allowed = {"PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED"}
         if status not in allowed:
@@ -642,15 +864,29 @@ class Studio:
         if not campaign['approval']:
             raise ValueError('Campanha não aprovada')
         channel=d['channel']
-        content=self.store.get('content',ident(d['content_id']))
-        if (content['id'] not in [r['id'] for r in campaign['contents']]
-                or channel not in content['channels'] or content['channels'][channel]['blocked']):
-            raise ValueError('Destino inválido')
+        content_id=ident(d['content_id'])
+        ref=next((item for item in campaign['contents'] if item['id']==content_id),None)
+        if ref is None:
+            raise ValueError('Conteúdo não pertence à campanha')
+        kind=ref.get('kind','content')
+        if kind=='content':
+            content=self.store.get('content',content_id)
+            if channel not in content['channels'] or content['channels'][channel]['blocked']:
+                raise ValueError('Destino inválido')
+            content_version=content['version']
+        elif kind=='content_package':
+            content=self.checked_content_package(content_id)
+            if channel!=content['package']['brief']['channel']:
+                raise ValueError('Destino inválido')
+            content_version=content['version']
+        else:
+            raise ValueError('Tipo de conteúdo inválido')
         from ..models import validate_timestamp
         validate_timestamp(d['published_at'],'published_at')
         url=https(d['url'])
-        key='PUB-'+digest([campaign['id'],content['id'],channel,url])[:20]
-        body=dict(campaign_id=campaign['id'],content_id=content['id'],channel=channel,
+        key='PUB-'+digest([campaign['id'],content_id,channel,url])[:20]
+        body=dict(campaign_id=campaign['id'],content_id=content_id,content_kind=kind,
+                  content_version=content_version,channel=channel,
                   responsible=text(d['responsible'],100),url=url,published_at=d['published_at'],
                   method='human_reported',source_note=text(d['source_note'],1000))
         history=self.store.history('publication',key)

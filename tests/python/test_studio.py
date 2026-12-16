@@ -23,7 +23,7 @@ EVIDENCE=[dict(url='https://www.amazon.com.br/dp/EXAMPLE',observed_at='2026-12-1
 
 def product_data():
     return dict(id='TEST-P',name='Produto de teste',category='Beleza e cuidados pessoais',
-                evidence=EVIDENCE,status='approved')
+                evidence=EVIDENCE,status='candidate')
 
 
 from gate_test_support import authorized_settings,synthetic_environment
@@ -40,6 +40,11 @@ class StudioTests(unittest.TestCase):
 
     def setup_offer(self,market='Amazon',channels=None):
         p=self.s.product(product_data())
+        p=self.s.approve_product({
+            "id": p["id"], "version": p["version"], "identity_checked": True,
+            "evidence_checked": True, "category_checked": True, "rights_checked": True,
+            "owner_note": "Fixture sintética; aprovação explícita do proprietário.",
+        })
         url='https://www.amazon.com.br/dp/EXAMPLE' if market=='Amazon' else 'https://www.mercadolivre.com.br/p/EXAMPLE'
         o=self.s.offer(dict(product_id=p['id'],marketplace=market,external_id='SKU',url=url,
                             price=40,commission_percent=10,available=True,evidence=EVIDENCE))
@@ -55,13 +60,22 @@ class StudioTests(unittest.TestCase):
                 rights_checked=True,disclosure_checked=True,link_checked=True,rights_note='Ativo sintético do teste'))
         return p,o,c
 
-    def _add_product_intelligence_shortlist(self, product, offer, decision="shortlist"):
-        self.store.put("product_intelligence_assessment", "PI-CONTENT-TEST", {
+    def _add_product_intelligence_shortlist(self, product, offer, decision="shortlist", approve=True):
+        assessment = self.store.put("product_intelligence_assessment", "PI-CONTENT-TEST", {
             "product_id": product["id"], "product_version": product["version"],
             "offer_id": offer["id"], "offer_version": offer["version"],
-            "assessment": {"decision": decision, "score": "4.5"},
+            "assessment": {"decision": decision, "score": "4.5", "blocking_gates": []},
             "requires_owner_approval": True, "created_at": "2026-12-15T12:00:00Z",
         }, 0)
+        if approve and decision == "shortlist":
+            return self.s.approve_product_intelligence({
+                "id": assessment["id"], "version": assessment["version"],
+                "evidence_checked": True, "eligibility_checked": True,
+                "commission_checked": True, "media_rights_checked": True,
+                "scoring_checked": True, "unknowns_acknowledged": True,
+                "owner_note": "Shortlist conferida na fixture de teste.",
+            })
+        return assessment
 
     def test_content_engine_package_is_persisted_and_human_approved_by_hash(self):
         product, offer = self.setup_offer(channels=["Instagram"])
@@ -88,6 +102,78 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(approved["approval"]["content_hash"], package["content_hash"])
         self.assertEqual(approved["approval"]["destination"], "Instagram")
 
+    def test_content_engine_requires_explicit_owner_approved_product_intelligence(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        assessment = self._add_product_intelligence_shortlist(product, offer, approve=False)
+        payload = {
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        }
+        with self.assertRaisesRegex(ValueError, "Aprovação humana do Product Intelligence"):
+            self.s.generate_content_package(payload)
+        with self.assertRaisesRegex(ValueError, "Todos os itens da revisão humana"):
+            self.s.approve_product_intelligence({
+                "id": assessment["id"], "version": assessment["version"],
+                "evidence_checked": True, "eligibility_checked": True,
+                "commission_checked": True, "media_rights_checked": True,
+                "scoring_checked": True, "unknowns_acknowledged": False,
+                "owner_note": "Revisão incompleta.",
+            })
+        approved = self.s.approve_product_intelligence({
+            "id": assessment["id"], "version": assessment["version"],
+            "evidence_checked": True, "eligibility_checked": True,
+            "commission_checked": True, "media_rights_checked": True,
+            "scoring_checked": True, "unknowns_acknowledged": True,
+            "owner_note": "Todos os dados e limitações foram conferidos.",
+        })
+        self.assertTrue(approved["owner_approved"])
+        current = self.s.product_intelligence_list(product["id"])[0]
+        self.assertTrue(current["approval_current"])
+        package = self.s.generate_content_package(payload)
+        self.assertEqual(package["status"], "draft")
+        self.assertEqual(package["product_intelligence_version"], approved["version"])
+
+    def test_campaign_accepts_approved_content_engine_package_and_exports_manually(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Dificuldade para organizar pequenos espaços",
+            "objective": "Apresentar fatos documentados para comparação",
+            "channel": "Instagram", "duration_seconds": 30,
+        })
+        approved_package = self.s.approve_content_package({
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram", "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "destination_checked": True, "rights_note": "Direitos conferidos na fixture.",
+        })
+        campaign = self.s.campaign({
+            "name": "Campanha Content Engine", "content_ids": [package["id"]],
+            "partners": ["parceira-1"],
+        })
+        self.assertEqual(campaign["contents"][0]["kind"], "content_package")
+        approved_campaign = self.s.approve_campaign({
+            "id": campaign["id"], "version": campaign["version"],
+            "destinations_checked": True,
+        })
+        self.assertEqual(approved_campaign["status"], "approved_for_manual_export")
+        archive = self.s.export(campaign["id"])
+        with zipfile.ZipFile(io.BytesIO(archive)) as exported:
+            names = exported.namelist()
+            prefix = "parceira-1/" + package["id"] + "/"
+            self.assertIn(prefix + "Instagram.txt", names)
+            self.assertIn(prefix + "content-package.json", names)
+            script = exported.read(prefix + "Instagram.txt").decode("utf-8")
+            self.assertIn(package["package"]["script"], script)
+            self.assertIn(package["package"]["affiliate_disclosure"], script)
+            manifest = json.loads(exported.read("manifest.json"))
+            self.assertEqual(manifest["publication"], "NOT_PUBLISHED")
+            self.assertEqual(manifest["content_refs"][0]["kind"], "content_package")
+
     def test_content_engine_requires_current_product_intelligence_shortlist(self):
         product, offer = self.setup_offer(channels=["Instagram"])
         payload = {
@@ -101,6 +187,28 @@ class StudioTests(unittest.TestCase):
         self._add_product_intelligence_shortlist(product, offer, decision="hold")
         with self.assertRaisesRegex(ValueError, "não está atual ou não aprovou shortlist"):
             self.s.generate_content_package(payload)
+
+    def test_content_engine_uses_latest_product_intelligence_assessment_not_old_approval(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        self.store.put("product_intelligence_assessment", "PI-CONTENT-TEST-LATEST", {
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "assessment": {"decision": "hold", "score": None,
+                           "blocking_gates": ["ELIGIBILITY_NOT_CONFIRMED"]},
+            "requires_owner_approval": True,
+            "created_at": "2026-12-16T12:00:00Z",
+        }, 0)
+        latest = self.s.product_intelligence_list(product["id"])[0]
+        self.assertEqual(latest["id"], "PI-CONTENT-TEST-LATEST")
+        self.assertEqual(latest["assessment"]["decision"], "hold")
+        with self.assertRaisesRegex(ValueError, "não está atual ou não aprovou shortlist"):
+            self.s.generate_content_package({
+                "product_id": product["id"], "product_version": product["version"],
+                "offer_id": offer["id"], "offer_version": offer["version"],
+                "problem": "Necessidade", "objective": "Comparar fatos",
+                "channel": "Instagram",
+            })
 
     def test_content_engine_package_approval_rejects_stale_offer_revision(self):
         product, offer = self.setup_offer(channels=["Instagram"])
@@ -153,6 +261,73 @@ class StudioTests(unittest.TestCase):
         self.assertIsNone(updated['affiliate_url'])
         self.assertEqual(updated['positioning'],'Custo-benefício')
         self.assertEqual(self.store.history('offer',o['id'])[0]['body']['price'],40)
+
+    def test_product_approval_is_explicit_evidence_bound_and_versioned(self):
+        product = self.s.product(product_data() | {"status": "candidate"})
+        approved = self.s.approve_product({
+            "id": product["id"], "version": product["version"],
+            "identity_checked": True, "evidence_checked": True,
+            "category_checked": True, "rights_checked": True,
+            "owner_note": "Identidade e fonte conferidas.",
+        })
+        self.assertEqual(approved["status"], "approved")
+        self.assertEqual(approved["approval"]["decision"], "approved")
+        self.assertEqual(approved["approval"]["actor"], "owner")
+        self.assertEqual(approved["approval"]["product_version"], approved["version"])
+        self.assertEqual(approved["approval"]["checks"], {
+            "identity_checked": True, "evidence_checked": True,
+            "category_checked": True, "rights_checked": True,
+        })
+        with self.assertRaisesRegex(ValueError, "Somente produtos candidatos"):
+            self.s.approve_product({
+                "id": approved["id"], "version": approved["version"],
+                "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True,
+                "owner_note": "Repetição.",
+            })
+
+    def test_product_approval_rejects_missing_evidence_checks_and_stale_version(self):
+        product = self.s.product(product_data() | {"id": "TEST-NO-EVIDENCE", "name": "Produto sem evidência", "status": "candidate", "evidence": []})
+        with self.assertRaisesRegex(ValueError, "sem evidência"):
+            self.s.approve_product({
+                "id": product["id"], "version": product["version"],
+                "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True,
+                "owner_note": "Sem fonte.",
+            })
+        evidenced = self.s.product(product_data() | {"id": "TEST-EVIDENCED", "name": "Produto com evidência", "status": "candidate"})
+        with self.assertRaisesRegex(ValueError, "Justificativa do proprietário"):
+            self.s.approve_product({
+                "id": evidenced["id"], "version": evidenced["version"],
+                "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True,
+                "owner_note": "   ",
+            })
+        with self.assertRaisesRegex(ValueError, "itens da revisão humana"):
+            self.s.approve_product({
+                "id": evidenced["id"], "version": evidenced["version"],
+                "identity_checked": True, "evidence_checked": True,
+                "category_checked": False, "rights_checked": True,
+                "owner_note": "Revisão incompleta.",
+            })
+        with self.assertRaisesRegex(ValueError, "Produto mudou"):
+            self.s.approve_product({
+                "id": evidenced["id"], "version": evidenced["version"] + 1,
+                "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True,
+                "owner_note": "Versão antiga.",
+            })
+
+    def test_rejected_product_cannot_receive_new_offer(self):
+        product = self.s.product(product_data())
+        self.s.product(product | {"status": "rejected"})
+        with self.assertRaisesRegex(ValueError, "Produto rejeitado"):
+            self.s.offer({
+                "product_id": product["id"], "marketplace": "Amazon",
+                "external_id": "REJECTED-SKU",
+                "url": "https://www.amazon.com.br/dp/REJECTED",
+                "evidence": EVIDENCE,
+            })
 
     def test_historical_classification_cannot_be_silently_replaced(self):
         p=self.s.product(product_data()|dict(historical_segment='B'))
@@ -211,6 +386,11 @@ class StudioTests(unittest.TestCase):
 
     def test_missing_link_and_evidence_prevent_approval(self):
         p=self.s.product(product_data())
+        p=self.s.approve_product({
+            "id": p["id"], "version": p["version"], "identity_checked": True,
+            "evidence_checked": True, "category_checked": True, "rights_checked": True,
+            "owner_note": "Fixture sintética; aprovação explícita do proprietário.",
+        })
         o=self.s.offer(dict(product_id=p['id'],marketplace='Amazon',external_id='x',url=EVIDENCE[0]['url']))
         c=self.s.generate(dict(product_id=p['id']))
         with self.assertRaises(ValueError):
@@ -282,6 +462,33 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(len(self.store.list('result')),1)
         with self.assertRaises(ValueError):
             self.s.results(dict(rows=[row|dict(origin='parceira-1')]))
+
+    def test_commission_reconciliation_is_idempotent_and_rejects_conflicts(self):
+        row=dict(marketplace='Amazon',report_id='commission-report',row_id='line-1',
+                 period='2026-12',source='https://associados.amazon.com.br/',clicks=1)
+        self.s.results(dict(rows=[row]))
+        settlement=dict(marketplace='Amazon',report_id='commission-report',row_id='line-1',
+                        status='PAID',amount_cents=1250,observed_at='2026-12-15T12:00:00Z',
+                        evidence_url='https://associados.amazon.com.br/reports/commission-report',
+                        external_reference='payment-001',evidence_note='Synthetic test evidence')
+        first=self.s.reconcile_commission(settlement)
+        second=self.s.reconcile_commission(settlement)
+        self.assertFalse(first['idempotent'])
+        self.assertTrue(second['idempotent'])
+        self.assertEqual(first['settlement_id'],second['settlement_id'])
+        self.assertEqual(len(self.store.list('commission_settlement')),1)
+        with self.assertRaisesRegex(ValueError,'dados diferentes'):
+            self.s.reconcile_commission(settlement|dict(amount_cents=1300))
+        self.assertEqual(len(self.store.list('commission_settlement')),1)
+
+    def test_commission_reconciliation_requires_imported_result(self):
+        settlement=dict(marketplace='Amazon',report_id='missing-report',row_id='missing-line',
+                        status='PAID',amount_cents=1250,observed_at='2026-12-15T12:00:00Z',
+                        evidence_url='https://associados.amazon.com.br/reports/missing-report',
+                        external_reference='payment-missing')
+        with self.assertRaisesRegex(ValueError,'Resultado de origem não encontrado'):
+            self.s.reconcile_commission(settlement)
+        self.assertEqual(self.store.list('commission_settlement'),[])
 
     def test_sqlite_backup_and_restore(self):
         self.setup_offer()

@@ -125,6 +125,117 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Produto rejeitado"):
             self.studio.product_intelligence_assess(assessment_data(refreshed, self.offer))
 
+    def test_readiness_report_lists_missing_inputs_without_inventing_score(self):
+        rows = self.studio.product_intelligence_readiness()
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["product_id"], self.product["id"])
+        self.assertEqual(row["offer_id"], self.offer["id"])
+        self.assertEqual(row["readiness"], "ACTION_REQUIRED")
+        self.assertIn("PI_ASSESSMENT_NOT_CREATED", row["gaps"])
+        self.assertIn("AFFILIATE_LINK_NOT_VALIDATED", row["gaps"])
+        self.assertIsNone(row["assessment_decision"])
+        self.assertNotIn("score", row)
+
+    def test_readiness_report_tracks_assessment_and_current_versions(self):
+        self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
+        rows = self.studio.product_intelligence_readiness()
+        self.assertEqual(rows[0]["assessment_decision"], "shortlist")
+        self.assertFalse(rows[0]["assessment_stale"])
+        self.assertFalse(rows[0]["approval_current"])
+        self.assertIn("PI_OWNER_APPROVAL_REQUIRED", rows[0]["gaps"])
+        self.studio.offer(self.offer | {"price": 51.0})
+        refreshed = self.studio.product_intelligence_readiness()[0]
+        self.assertTrue(refreshed["assessment_stale"])
+        self.assertIn("PI_ASSESSMENT_STALE", refreshed["gaps"])
+
+    def test_readiness_checks_claim_specific_evidence_and_reports_latest_observation(self):
+        data = assessment_data(self.product, self.offer)
+        data["eligibility"] = "unknown"
+        data["eligibility_evidence_ids"] = []
+        data["media_rights_notes"] = None
+        data["media_rights_evidence_ids"] = []
+        result = self.studio.product_intelligence_assess(data)
+        row = self.studio.product_intelligence_readiness()[0]
+        self.assertEqual(row["assessment_id"], result["id"])
+        self.assertEqual(row["assessment_count"], 1)
+        self.assertEqual(row["latest_evidence_observed_at"], "2026-12-14T12:10:00Z")
+        self.assertIn("AFFILIATE_ELIGIBILITY_NOT_CONFIRMED", row["gaps"])
+        self.assertIn("ELIGIBILITY_EVIDENCE_MISSING", row["gaps"])
+        self.assertIn("MEDIA_RIGHTS_UNKNOWN", row["gaps"])
+        self.assertIn("MEDIA_RIGHTS_EVIDENCE_MISSING", row["gaps"])
+
+    def test_assessment_rejects_known_commission_without_source_evidence(self):
+        data = assessment_data(self.product, self.offer)
+        data["commission_evidence_ids"] = []
+        with self.assertRaisesRegex(ValueError, "commission_evidence_ids exige ao menos uma evidência"):
+            self.studio.product_intelligence_assess(data)
+
+    def test_readiness_assessment_is_scoped_to_each_offer_not_only_product(self):
+        other_offer = self.studio.offer({
+            "product_id": self.product["id"], "marketplace": "Mercado Livre",
+            "external_id": "PI-SKU-2", "url": "https://www.mercadolivre.com.br/PI-SKU-2",
+            "price": 59.90, "commission_percent": 6.0, "available": True,
+            "evidence": EVIDENCE,
+        })
+        self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
+        rows = {row["offer_id"]: row for row in self.studio.product_intelligence_readiness()}
+        self.assertEqual(rows[self.offer["id"]]["assessment_decision"], "shortlist")
+        self.assertEqual(rows[self.offer["id"]]["assessment_count"], 1)
+        self.assertIsNone(rows[other_offer["id"]]["assessment_id"])
+        self.assertIn("PI_ASSESSMENT_NOT_CREATED", rows[other_offer["id"]]["gaps"])
+
+    def test_marketplace_comparison_ranks_only_offers_for_same_product(self):
+        second = self.studio.offer({
+            "product_id": self.product["id"], "marketplace": "Mercado Livre",
+            "external_id": "PI-SKU-LOWER", "url": "https://www.mercadolivre.com.br/PI-SKU-LOWER",
+            "price": 39.90, "commission_percent": 5.0, "available": True,
+            "evidence": EVIDENCE,
+        })
+        groups = self.studio.product_intelligence_comparison()
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["comparison_status"], "COMPARABLE_OFFERS")
+        rows = {row["offer_id"]: row for row in groups[0]["offers"]}
+        self.assertEqual(rows[self.offer["id"]]["price_rank"], 2)
+        self.assertEqual(rows[second["id"]]["price_rank"], 1)
+        self.assertEqual(rows[self.offer["id"]]["commission_rank"], 1)
+        self.assertEqual(rows[second["id"]]["commission_rank"], 2)
+        self.assertEqual(rows[second["id"]]["delta_vs_lowest_brl"], 0.0)
+        self.assertIn("Frete, taxas, devoluções", groups[0]["limitations"][2])
+
+    def test_marketplace_comparison_assigns_equal_values_equal_ranks(self):
+        second = self.studio.offer({
+            "product_id": self.product["id"], "marketplace": "Mercado Livre",
+            "external_id": "PI-SKU-TIE-1", "url": "https://www.mercadolivre.com.br/PI-SKU-TIE-1",
+            "price": 39.90, "commission_percent": 5.0, "available": True,
+            "evidence": EVIDENCE,
+        })
+        third = self.studio.offer({
+            "product_id": self.product["id"], "marketplace": "Shopee",
+            "external_id": "PI-SKU-TIE-2", "url": "https://shopee.com.br/PI-SKU-TIE-2",
+            "price": 39.90, "commission_percent": 5.0, "available": True,
+            "evidence": EVIDENCE,
+        })
+        groups = self.studio.product_intelligence_comparison()
+        rows = {row["offer_id"]: row for row in groups[0]["offers"]}
+        self.assertEqual(rows[second["id"]]["price_rank"], 1)
+        self.assertEqual(rows[third["id"]]["price_rank"], 1)
+        self.assertEqual(rows[second["id"]]["commission_rank"], 2)
+        self.assertEqual(rows[third["id"]]["commission_rank"], 2)
+
+    def test_marketplace_comparison_keeps_unknown_values_unranked(self):
+        second = self.studio.offer({
+            "product_id": self.product["id"], "marketplace": "Shopee",
+            "external_id": "PI-SKU-UNKNOWN", "url": "https://shopee.com.br/PI-SKU-UNKNOWN",
+            "price": None, "commission_percent": None, "available": None,
+            "evidence": EVIDENCE,
+        })
+        groups = self.studio.product_intelligence_comparison()
+        rows = {row["offer_id"]: row for row in groups[0]["offers"]}
+        self.assertIsNone(rows[second["id"]]["price_rank"])
+        self.assertIsNone(rows[second["id"]]["commission_rank"])
+        self.assertIsNone(rows[second["id"]]["price_brl"])
+
     def test_assessment_is_marked_stale_after_product_or_offer_changes(self):
         result = self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
         self.studio.offer(self.offer | {"price": 55})

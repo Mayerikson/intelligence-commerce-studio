@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from typing import Mapping
+from urllib.parse import urlsplit
 
 from .runtime_factory import RuntimeConfigurationError
 
@@ -26,7 +27,24 @@ class OIDCVerifier:
                  algorithms: tuple[str, ...] = ("RS256",)):
         if not all(isinstance(v, str) and v.strip() for v in (issuer, audience, jwks_url)):
             raise RuntimeConfigurationError("oidc_configuration_required")
-        if not jwks_url.startswith("https://"):
+        try:
+            issuer_parts = urlsplit(issuer)
+            jwks_parts = urlsplit(jwks_url)
+            issuer_valid = (
+                issuer_parts.scheme == "https" and bool(issuer_parts.hostname)
+                and not issuer_parts.username and not issuer_parts.password
+                and not issuer_parts.query and not issuer_parts.fragment
+            )
+            jwks_valid = (
+                jwks_parts.scheme == "https" and bool(jwks_parts.hostname)
+                and not jwks_parts.username and not jwks_parts.password
+                and not jwks_parts.fragment
+            )
+        except ValueError:
+            issuer_valid = jwks_valid = False
+        if not issuer_valid:
+            raise RuntimeConfigurationError("oidc_issuer_https_required")
+        if not jwks_valid:
             raise RuntimeConfigurationError("oidc_jwks_https_required")
         if not algorithms or any(a != "RS256" for a in algorithms):
             raise RuntimeConfigurationError("oidc_algorithm_not_allowed")
@@ -37,7 +55,7 @@ class OIDCVerifier:
             raise RuntimeConfigurationError("oidc_dependency_unavailable") from None
         self._jwt = jwt
         self._client = PyJWKClient(jwks_url, cache_jwk_set=True, lifespan=300)
-        self.issuer, self.audience = issuer.rstrip("/"), audience
+        self.issuer, self.audience = issuer, audience
         self.algorithms = list(algorithms)
 
     @classmethod
