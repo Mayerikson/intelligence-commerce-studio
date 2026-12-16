@@ -66,7 +66,7 @@ def render_content(studio: Studio) -> None:
                 st.error("Selecione ao menos um canal.")
             else:
                 _run(
-                    "Rascunho criado; nenhuma publicação foi realizada.",
+                    "Rascunho legado criado; nenhuma publicação foi realizada.",
                     lambda: studio.generate({
                         "product_id": product_id,
                         "offer_id": offer_id,
@@ -75,7 +75,129 @@ def render_content(studio: Studio) -> None:
                     }),
                 )
 
+        st.subheader("Content Engine · roteiro comercial fundamentado")
+        st.caption(
+            "Gera um pacote por canal a partir de uma oferta atual, Product Intelligence em SHORTLIST, "
+            "produto aprovado e evidências persistidas. A geração é local; não chama IA nem publica."
+        )
+        with st.form("content_engine_package_form"):
+            audience = st.text_input(
+                "Público-alvo", value=product_by_id[product_id].get("audience") or ""
+            )
+            problem = st.text_area("Necessidade / problema do público", max_chars=1000)
+            objective = st.text_input(
+                "Objetivo comercial do roteiro",
+                value="Apresentar informações verificáveis para apoiar uma decisão consciente",
+                max_chars=500,
+            )
+            engine_channel = st.selectbox(
+                "Canal do roteiro", options=list(CHANNELS), key="content_engine_channel"
+            )
+            duration = st.slider(
+                "Duração estimada (segundos)", min_value=10, max_value=180,
+                value=30, step=5, key="content_engine_duration",
+            )
+            generate_package = st.form_submit_button(
+                "Gerar roteiro com evidências", type="primary"
+            )
+        if generate_package:
+            try:
+                saved = studio.generate_content_package({
+                    "product_id": product_id,
+                    "product_version": product_by_id[product_id]["version"],
+                    "offer_id": offer_id,
+                    "offer_version": offer_by_id[offer_id]["version"],
+                    "audience": audience,
+                    "problem": problem,
+                    "objective": objective,
+                    "channel": engine_channel,
+                    "duration_seconds": duration,
+                })
+            except Exception as exc:
+                st.error(f"Content Engine: {str(exc)[:400]}")
+            else:
+                st.success(
+                    f"Pacote {saved['id']} criado como DRAFT · hash {saved['content_hash'][:16]}. "
+                    "Nenhuma publicação foi realizada."
+                )
+                st.rerun()
+
     st.divider()
+    st.subheader("Pacotes Content Engine · revisão e aprovação")
+    packages = sorted(
+        studio.store.list("content_package"),
+        key=lambda item: (item.get("created_at", ""), item["id"]),
+        reverse=True,
+    )
+    if not packages:
+        st.info("Nenhum pacote Content Engine foi gerado.")
+    for record in packages:
+        package = record["package"]
+        brief = package["brief"]
+        with st.expander(
+            f'{brief["product_name"]} · {brief["channel"]} · {record["id"]} · '
+            f'{record["status"].upper()}',
+            expanded=False,
+        ):
+            st.caption(
+                f'Produto {record["product_id"]} v{record["product_version"]} · '
+                f'Oferta {record["offer_id"]} v{record["offer_version"]} · '
+                f'PI {record["product_intelligence_id"]} · SHA-256 {record["content_hash"]}'
+            )
+            if package.get("quality_gates"):
+                st.warning("Pontos obrigatórios de revisão: " + ", ".join(package["quality_gates"]))
+            st.markdown("**Hooks**")
+            for hook in package["hooks"]:
+                st.write(f"• {hook}")
+            st.markdown("**Roteiro comercial**")
+            st.text(package["script"])
+            st.markdown("**Plano de cenas**")
+            for scene in package["scenes"]:
+                st.markdown(f'**Cena {scene["order"]}** — {scene["visual_direction"]}')
+                st.write(scene["voice_over"])
+                st.caption(scene["on_screen_text"])
+            st.markdown("**Legenda, CTA e divulgação**")
+            st.write(package["caption"])
+            st.write(package["call_to_action"])
+            st.write(package["affiliate_disclosure"])
+            st.markdown("**Proveniência das alegações**")
+            for item in brief["evidence"]:
+                st.write(f'{item["evidence_id"]} · {item["fact"]}')
+                st.caption(
+                    f'{item["source_url"]} · observado: {item["observed_at"]} · '
+                    f'limitação: {item["limitation"]}'
+                )
+            if record.get("approval"):
+                st.success(
+                    f'Aprovado para exportação manual · destino {record["approval"]["destination"]} · '
+                    f'{record["approval"]["at"]}'
+                )
+            elif record["status"] == "draft":
+                with st.form(f'content_engine_approve_{record["id"]}'):
+                    st.caption(
+                        "A aprovação vincula o hash e o destino desta versão. "
+                        "Ela não envia o conteúdo nem autoriza publicação."
+                    )
+                    claims_checked = st.checkbox("Conferi cada alegação contra as fontes")
+                    rights_checked = st.checkbox("Tenho direitos de uso dos ativos de mídia")
+                    disclosure_checked = st.checkbox("Conferi a divulgação publicitária/afiliado")
+                    destination_checked = st.checkbox("Confirmei o canal e suas regras")
+                    rights_note = st.text_area("Registro de direitos e revisão", max_chars=2000)
+                    approve_package = st.form_submit_button("Aprovar para exportação manual")
+                if approve_package:
+                    _run(
+                        "Pacote aprovado para exportação manual; nada foi publicado.",
+                        lambda item=record: studio.approve_content_package({
+                            "id": item["id"], "version": item["version"],
+                            "destination": brief["channel"],
+                            "claims_checked": claims_checked,
+                            "rights_checked": rights_checked,
+                            "disclosure_checked": disclosure_checked,
+                            "destination_checked": destination_checked,
+                            "rights_note": rights_note,
+                        }),
+                    )
+
     st.subheader("Rascunhos e revisão humana")
     contents = sorted(
         studio.store.list("content"),
