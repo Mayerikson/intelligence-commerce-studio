@@ -45,8 +45,8 @@
   const populatePiEvidence = () => {
     const offerId=$("pi-offer").value,context=evidenceForOffer(offerId),records=context.records;
     for(const id of ["pi-eligibility-evidence","pi-commission-evidence","pi-media-evidence","pi-criterion-evidence-1","pi-criterion-evidence-2","pi-criterion-evidence-3"])setEvidenceOptions(id,records,true);
-    setEvidenceOptions("pi-price-evidence",context.offer&&context.offer.price!==null?records:[]);
-    setEvidenceOptions("pi-review-evidence",context.offer&&context.offer.rating!==null?records:[]);
+    setEvidenceOptions("pi-price-evidence",context.offer&&context.offer.price!=null?records:[]);
+    setEvidenceOptions("pi-review-evidence",context.offer&&context.offer.rating!=null?records:[]);
   };
   const renderPiHistory = (items) => {
     const body=$("pi-history");body.replaceChildren();
@@ -207,11 +207,11 @@
         product_id:context.product.id,product_version:context.product.version,
         offer_id:context.offer.id,offer_version:context.offer.version,
         eligibility:form.elements.eligibility.value,
-        eligibility_evidence_ids:selectedValues($("pi-eligibility-evidence")),
+        eligibility_evidence_ids:form.elements.eligibility.value==="unknown"?[]:selectedValues($("pi-eligibility-evidence")),
         commission_source:form.elements.commission_source.value.trim()||null,
-        commission_evidence_ids:selectedValues($("pi-commission-evidence")),
+        commission_evidence_ids:context.offer.commission_percent==null?[]:selectedValues($("pi-commission-evidence")),
         media_rights_notes:form.elements.media_rights_notes.value.trim()||null,
-        media_rights_evidence_ids:selectedValues($("pi-media-evidence")),
+        media_rights_evidence_ids:form.elements.media_rights_notes.value.trim()?selectedValues($("pi-media-evidence")):[],
         price_observed_at:priceRef?context.byId.get(priceRef)?.observed_at:null,
         price_evidence_ids:priceRef?[priceRef]:[],
         review_observed_at:reviewRef?context.byId.get(reviewRef)?.observed_at:null,
