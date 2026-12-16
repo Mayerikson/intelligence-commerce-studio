@@ -111,9 +111,10 @@ class Studio:
         required = ("identity_checked", "evidence_checked", "category_checked", "rights_checked")
         if not all(d.get(key) is True for key in required):
             raise ValueError("Todos os itens da revisão humana são obrigatórios")
-        owner_note = text(d.get("owner_note"), 2000)
-        if not owner_note:
+        raw_owner_note = d.get("owner_note")
+        if not isinstance(raw_owner_note, str) or not raw_owner_note.strip():
             raise ValueError("Justificativa do proprietário é obrigatória")
+        owner_note = text(raw_owner_note, 2000)
         checks = {key: True for key in required}
         approval_hash = digest({
             "id": product["id"],
