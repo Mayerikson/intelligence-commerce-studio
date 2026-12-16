@@ -235,6 +235,51 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(updated['positioning'],'Custo-benefício')
         self.assertEqual(self.store.history('offer',o['id'])[0]['body']['price'],40)
 
+    def test_product_approval_is_explicit_evidence_bound_and_versioned(self):
+        product = self.s.product(product_data() | {"status": "candidate"})
+        approved = self.s.approve_product({
+            "id": product["id"], "version": product["version"],
+            "identity_checked": True, "evidence_checked": True,
+            "category_checked": True, "rights_checked": True,
+            "owner_note": "Identidade e fonte conferidas.",
+        })
+        self.assertEqual(approved["status"], "approved")
+        self.assertEqual(approved["approval"]["decision"], "approved")
+        self.assertEqual(approved["approval"]["actor"], "owner")
+        self.assertEqual(approved["approval"]["product_version"], approved["version"])
+        with self.assertRaisesRegex(ValueError, "Somente produtos candidatos"):
+            self.s.approve_product({
+                "id": approved["id"], "version": approved["version"],
+                "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True,
+                "owner_note": "Repetição.",
+            })
+
+    def test_product_approval_rejects_missing_evidence_checks_and_stale_version(self):
+        product = self.s.product(product_data() | {"status": "candidate", "evidence": []})
+        with self.assertRaisesRegex(ValueError, "sem evidência"):
+            self.s.approve_product({
+                "id": product["id"], "version": product["version"],
+                "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True,
+                "owner_note": "Sem fonte.",
+            })
+        evidenced = self.s.product(product_data() | {"status": "candidate"})
+        with self.assertRaisesRegex(ValueError, "itens da revisão humana"):
+            self.s.approve_product({
+                "id": evidenced["id"], "version": evidenced["version"],
+                "identity_checked": True, "evidence_checked": True,
+                "category_checked": False, "rights_checked": True,
+                "owner_note": "Revisão incompleta.",
+            })
+        with self.assertRaisesRegex(ValueError, "Produto mudou"):
+            self.s.approve_product({
+                "id": evidenced["id"], "version": evidenced["version"] + 1,
+                "identity_checked": True, "evidence_checked": True,
+                "category_checked": True, "rights_checked": True,
+                "owner_note": "Versão antiga.",
+            })
+
     def test_historical_classification_cannot_be_silently_replaced(self):
         p=self.s.product(product_data()|dict(historical_segment='B'))
         with self.assertRaises(ValueError):
