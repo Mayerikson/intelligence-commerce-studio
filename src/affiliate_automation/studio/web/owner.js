@@ -214,7 +214,7 @@
             const url=new URL(item.evidence_url);
             if(url.protocol==="https:"){
               const link=document.createElement("a");link.href=url.href;link.target="_blank";
-              link.rel="noopener noreferrer";link.textContent="Abrir evidência";evidence.append(link);
+              link.rel="noopener noreferrer";link.textContent="Abrir fonte declarada";evidence.append(link);
             }else{evidence.textContent="Não verificada";}
           }catch{evidence.textContent="Não cadastrada";}
           tr.append(evidence);providerBody.append(tr);
