@@ -223,6 +223,32 @@ class CloudHandler(BaseHTTPRequestHandler):
                 })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        collection_scopes = {
+            "/api/content": ("content", "ics:content:read"),
+            "/api/campaigns": ("campaign", "ics:campaigns:read"),
+            "/api/results": ("result", "ics:results:read"),
+            "/api/reconciliation": ("commission_settlement", "ics:reconciliation:read"),
+        }
+        if parsed.path in collection_scopes and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            kind, required_scope = collection_scopes[parsed.path]
+            if required_scope not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                items = self.server.runtime.studio.store.list(kind)
+                return self._send(200, {
+                    "items": items,
+                    "count": len(items),
+                    "source_of_truth": "versioned_studio_store",
+                    "publication": "DISABLED" if kind in ("content", "campaign") else None,
+                })
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
         if parsed.path == "/api/profitability" and not parsed.query:
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -416,6 +442,43 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_PUT(self):
+        content_prefix = "/api/content/"
+        if self.path.startswith(content_prefix) and not self.path.endswith("/approve"):
+            content_id = self.path[len(content_prefix):]
+            if not content_id or "/" in content_id or len(content_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:content:write" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 32768:
+                return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+            try:
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    return self._send(400, {"error": "json_object_required"})
+                payload["id"] = content_id
+                result = self.server.runtime.studio.edit_content(payload)
+                return self._send(200, {
+                    "content": result,
+                    "approval": "INVALIDATED",
+                    "publication": "DISABLED",
+                })
+            except (ValueError, KeyError, TypeError):
+                return self._send(400, {"error": "invalid_content_edit"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         prefix = "/api/offers/"
         if not self.path.startswith(prefix) or not self.path.endswith("/link"):
             return self._send(404, {"error": "not_found"})
