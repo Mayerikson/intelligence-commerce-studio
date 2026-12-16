@@ -414,7 +414,18 @@
   };
   const openProductApproval = (item) => {
     selectedProduct=item;
-    $("product-approve-label").textContent=item.name+" · "+item.id+" · versão "+item.version+" · "+(item.evidence||[]).length+" evidência(s)";
+    const evidenceItems=item.evidence||[];
+    $("product-approve-label").textContent=item.name+" · "+item.id+" · versão "+item.version+" · "+evidenceItems.length+" evidência(s)";
+    const evidenceList=$("product-approve-evidence");evidenceList.replaceChildren();
+    evidenceItems.forEach((evidence,index)=>{
+      const section=document.createElement("section");
+      const heading=document.createElement("strong");heading.textContent="Evidência "+(index+1);section.append(heading);
+      const source=document.createElement("a");source.href=evidence.url;source.target="_blank";source.rel="noopener noreferrer";source.textContent=evidence.url;section.append(source);
+      const observed=document.createElement("p");observed.textContent="Observado em: "+(evidence.observed_at||"UNKNOWN");section.append(observed);
+      const fact=document.createElement("p");fact.textContent="Fato: "+(evidence.fact||"UNKNOWN");section.append(fact);
+      const limitation=document.createElement("p");limitation.textContent="Limitação: "+(evidence.limitation||"UNKNOWN");section.append(limitation);
+      evidenceList.append(section);
+    });
     $("product-approve-dialog").showModal();
   };
   const openPiApproval = (item) => {
