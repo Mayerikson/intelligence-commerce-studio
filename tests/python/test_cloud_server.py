@@ -558,6 +558,32 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["attribution"], "reported_only")
         self.assertFalse(body["independently_verified"])
 
+    def test_dashboard_preserves_unknown_metrics_instead_of_coercing_to_zero(self):
+        self.server.runtime.studio.store.rows = [
+            {"marketplace": "Amazon", "metrics": {
+                "clicks": 10, "orders_attributed": None, "orders_approved": 1,
+                "cancelled": 0, "commission_pending_cents": None,
+                "commission_approved_cents": 0, "commission_paid_cents": 0,
+            }},
+            {"marketplace": "Mercado Livre", "metrics": {
+                "clicks": 5, "orders_attributed": 2, "orders_approved": None,
+                "cancelled": 0, "commission_pending_cents": 0,
+                "commission_approved_cents": 0, "commission_paid_cents": None,
+            }},
+        ]
+        self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["totals"]["clicks"], 15)
+        self.assertIsNone(body["totals"]["orders_attributed"])
+        self.assertEqual(body["unknown_counts"]["orders_attributed"], 1)
+        self.assertIsNone(body["totals"]["orders_approved"])
+        self.assertEqual(body["unknown_counts"]["orders_approved"], 1)
+        self.assertIsNone(body["by_marketplace"]["Amazon"]["orders_attributed"])
+        self.assertEqual(body["unknown_counts_by_marketplace"]["Amazon"]["orders_attributed"], 1)
+        self.assertIsNone(body["by_marketplace"]["Mercado Livre"]["commission_paid_cents"])
+
     def test_dashboard_requires_dedicated_scope(self):
         class LimitedVerifier:
             def verify(self, authorization):
