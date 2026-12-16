@@ -1,7 +1,8 @@
 """Shared Studio composition root for explicitly selected runtime modes.
 
-The current Streamlit interface remains local-only. Cloud composition is available
-to a future authenticated server entrypoint, but this module does not expose it.
+The Streamlit interface remains a local developer tool. The authenticated cloud
+HTTP entrypoint composes this runtime with OIDC and PostgreSQL; this module only
+constructs services and adapters and does not expose a network listener.
 """
 from __future__ import annotations
 
