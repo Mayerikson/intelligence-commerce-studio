@@ -5,7 +5,7 @@
   let accessToken = null;
   let tokenExpiresAt = 0;
   let selectedSource = null;
-  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write","ics:products:read","ics:offers:read","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write"];
+  const scopes = ["openid","ics:campaigns:read","ics:campaigns:verify","ics:products:write","ics:products:read","ics:offers:read","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
@@ -291,7 +291,7 @@
     const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",client_id:config.client_id,code,redirect_uri:config.redirect_uri,code_verifier:verifier})});
     if(!response.ok) throw new Error("O provedor recusou a autenticação. Verifique a configuração do aplicativo OIDC.");
     const token=await response.json();
-    if(typeof token.access_token!=="string" || !Number.isFinite(token.expires_in)) throw new Error("Resposta de token inválida.");
+    if(typeof token.access_token!=="string" || !token.access_token || String(token.token_type||"").toLowerCase()!=="bearer" || !Number.isFinite(token.expires_in) || token.expires_in<=0) throw new Error("Resposta de token inválida.");
     accessToken=token.access_token; tokenExpiresAt=Date.now()+Math.max(0,token.expires_in-30)*1000;
     ["ics.pkce.verifier","ics.pkce.state","ics.pkce.token_endpoint","ics.pkce.issuer"].forEach(k=>sessionStorage.removeItem(k));
     history.replaceState(null,"",config.redirect_uri);
