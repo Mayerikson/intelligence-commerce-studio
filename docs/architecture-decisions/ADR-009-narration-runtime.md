@@ -102,7 +102,7 @@ Approved ContentPackage
 
 **Decision:** select Piper 1.9.2 as the local POC engine and `pt_BR-cadu-medium` as the first voice candidate. The official commercial-use list identifies Cadu's training chain as CC0 through rdh; the exact model card and hashes must be captured before synthesis. The engine remains GPL-3.0-or-later. Do not add Piper to mandatory dependencies, bundle model files, or activate a cloud provider. Production deployment remains blocked pending GPL distribution review, audio quality, runtime, persistence and security gates.
 
-**Next engineering task:** execute the reproducible local POC in [PIPER-PTBR-POC-PLAN.md](../narration/PIPER-PTBR-POC-PLAN.md), using the dedicated Windows environment and pinned model revision. Only after listening, runtime and licensing evidence pass should a separate implementation PR add a provider adapter and hash-bound audio artifact persistence.
+**Superseding next task:** execute the Kaggle comparison in [KAGGLE-VOICE-BENCHMARK.md](../narration/KAGGLE-VOICE-BENCHMARK.md) with [ICS-Voice-Benchmark.ipynb](../../notebooks/kaggle/ICS-Voice-Benchmark.ipynb). This cloud GPU benchmark supersedes the operator-local Windows POC as the active path because the owner workstation has no dedicated GPU. Keep Piper's local test as historical evidence only. After benchmark results, choose a provider and separately implement the provider adapter and hash-bound audio artifact persistence. Kaggle is not production hosting.
 
 
 ## 8. Reassessment — 2026-12-16
@@ -114,3 +114,10 @@ PyPI published Piper `1.9.2` on 2026-12-15 and provides a Windows x86-64 CPython
 **POC configuration:** Piper `1.9.2`, first voice `pt_BR-cadu-medium`, model file outside the repository, immutable upstream revision, saved MODEL_CARD, model/config SHA-256, and a generated WAV whose header and audio quality are checked. Compare Cadu with Faber only if the attribution notice can be retained. No model is downloaded by application startup or a Streamlit rerun.
 
 The POC can establish local feasibility and voice quality. It cannot establish that Streamlit Community Cloud has enough memory, CPU time, persistent disk or request limits. A separate deployment decision is required for cloud execution.
+
+
+## 9. Cloud-first evaluation decision — 2026-12-16
+
+The owner approved moving model comparison off the Windows workstation. The workstation has Ryzen 5 2400G, 16 GB RAM and integrated Radeon Vega 11 only; it is not a suitable target for large-model inference. A Kaggle GPU notebook is selected for temporary benchmarking, subject to account quota and accelerator availability. No paid cloud GPU, inference endpoint or always-on VM is authorized.
+
+The comparison covers VoxCPM2 2B Voice Design, Qwen3-TTS 1.7B VoiceDesign and Kokoro-82M baseline. The same pt-BR product script and three voice personas are used where text-driven voice design exists. Kokoro's pf_dora is a fixed female voice and only speed variants are compared; do not present those as distinct designed personas. Collect actual GPU/VRAM, runtime, audio duration, RTF, peak allocated VRAM, WAV integrity and human listening scores. No benchmark result is claimed until the notebook is executed.
