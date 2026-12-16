@@ -131,6 +131,39 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(pi_history["items"][0]["approval_current"])
 
+        status, package_response = self.request("POST", "/api/content-packages", {
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": linked["offer"]["version"],
+            "problem": "Dificuldade para organizar pequenos espaços",
+            "objective": "Apresentar fatos documentados para comparação",
+            "channel": "Instagram", "duration_seconds": 30,
+        })
+        self.assertEqual(status, 201)
+        package = package_response["content_package"]
+        status, package_approval = self.request("POST", f"/api/content-packages/{package['id']}/approve", {
+            "version": package["version"], "destination": "Instagram",
+            "claims_checked": True, "rights_checked": True,
+            "disclosure_checked": True, "destination_checked": True,
+            "rights_note": "Direitos e limitações conferidos na fixture.",
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(package_approval["content_package"]["status"], "approved_for_manual_export")
+
+        status, package_campaign_response = self.request("POST", "/api/campaigns", {
+            "name": "Campanha com Content Engine", "content_ids": [package["id"]],
+            "partners": ["parceira-1"],
+        })
+        self.assertEqual(status, 201)
+        package_campaign = package_campaign_response["campaign"]
+        self.assertEqual(package_campaign["contents"][0]["kind"], "content_package")
+        status, package_campaign_approval = self.request("POST", f"/api/campaigns/{package_campaign['id']}/approve", {
+            "version": package_campaign["version"], "destinations_checked": True,
+        })
+        self.assertEqual(status, 200)
+        status, package_export = self.request("GET", f"/api/campaigns/{package_campaign['id']}/export")
+        self.assertEqual(status, 200)
+        self.assertEqual(package_export["publication"], "NOT_PUBLISHED")
+
         status, content_response = self.request("POST", "/api/content", {
             "product_id": product["id"], "offer_id": offer["id"],
             "channels": ["Instagram"],
