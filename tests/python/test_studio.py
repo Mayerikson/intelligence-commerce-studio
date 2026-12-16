@@ -283,6 +283,33 @@ class StudioTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.s.results(dict(rows=[row|dict(origin='parceira-1')]))
 
+    def test_commission_reconciliation_is_idempotent_and_rejects_conflicts(self):
+        row=dict(marketplace='Amazon',report_id='commission-report',row_id='line-1',
+                 period='2026-12',source='https://associados.amazon.com.br/',clicks=1)
+        self.s.results(dict(rows=[row]))
+        settlement=dict(marketplace='Amazon',report_id='commission-report',row_id='line-1',
+                        status='PAID',amount_cents=1250,observed_at='2026-12-15T12:00:00Z',
+                        evidence_url='https://associados.amazon.com.br/reports/commission-report',
+                        external_reference='payment-001',evidence_note='Synthetic test evidence')
+        first=self.s.reconcile_commission(settlement)
+        second=self.s.reconcile_commission(settlement)
+        self.assertFalse(first['idempotent'])
+        self.assertTrue(second['idempotent'])
+        self.assertEqual(first['settlement_id'],second['settlement_id'])
+        self.assertEqual(len(self.store.list('commission_settlement')),1)
+        with self.assertRaisesRegex(ValueError,'dados diferentes'):
+            self.s.reconcile_commission(settlement|dict(amount_cents=1300))
+        self.assertEqual(len(self.store.list('commission_settlement')),1)
+
+    def test_commission_reconciliation_requires_imported_result(self):
+        settlement=dict(marketplace='Amazon',report_id='missing-report',row_id='missing-line',
+                        status='PAID',amount_cents=1250,observed_at='2026-12-15T12:00:00Z',
+                        evidence_url='https://associados.amazon.com.br/reports/missing-report',
+                        external_reference='payment-missing')
+        with self.assertRaisesRegex(ValueError,'Resultado de origem não encontrado'):
+            self.s.reconcile_commission(settlement)
+        self.assertEqual(self.store.list('commission_settlement'),[])
+
     def test_sqlite_backup_and_restore(self):
         self.setup_offer()
         connections=[]
