@@ -51,13 +51,6 @@ class FakeStudio:
         )
 
 
-class FakeLedger:
-    def __init__(self):
-        self.usage = {}
-
-    def provider_usage(self, project="ics", day=None):
-        return self.usage
-
     def state(self):
         return {"products": [], "offers": []}
 
@@ -140,6 +133,14 @@ class FakeLedger:
                 "approved": False, "offer_created": False}
 
 
+
+
+class FakeLedger:
+    def __init__(self):
+        self.usage = {}
+
+    def provider_usage(self, project="ics", day=None):
+        return self.usage
 
 
 class CloudServerTests(unittest.TestCase):
