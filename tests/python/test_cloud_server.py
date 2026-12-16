@@ -155,6 +155,7 @@ class CloudServerTests(unittest.TestCase):
         studio = self.server.runtime.studio
         calls = []
         studio.research_brief = lambda payload: calls.append(("request", payload)) or {"run": {"status": "DRAFT"}}
+        studio.research_list = lambda payload: [{"request_id": "R-1", "status": "REVIEW_REQUIRED"}]
         studio.research_run = lambda payload: calls.append(("run", payload)) or {"run": {"status": "BLOCKED"}}
         studio.research_detail = lambda payload: calls.append(("detail", payload)) or {"run": {"status": "REVIEW_REQUIRED"}}
         studio.research_material = lambda payload: calls.append(("material", payload)) or {"run": {"mode": "AUTHORIZED_IMPORT"}}
@@ -172,6 +173,9 @@ class CloudServerTests(unittest.TestCase):
                                     {"authorized": True, "sources": [], "extraction": {}})
         self.assertEqual(status, 201)
         self.assertEqual(body["mode"], "AUTHORIZED_IMPORT")
+        status, history = self.request("GET", "/api/research/requests", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(history["requests"][0]["request_id"], "R-1")
         status, body = self.request("GET", "/api/research/R-1", {"Authorization": "Bearer valid"})
         self.assertEqual(status, 200)
         self.assertEqual(body["source_of_truth"], "versioned_research_store")
@@ -192,6 +196,9 @@ class CloudServerTests(unittest.TestCase):
             def verify(self, authorization):
                 return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:read"}))
         self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/research/requests", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
         status, body = self.request("POST", "/api/research/requests",
             {"Authorization": "Bearer valid", "Content-Type": "application/json"}, {"request_id": "R-1"})
         self.assertEqual(status, 403)
