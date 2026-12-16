@@ -200,7 +200,7 @@ def _radar(studio: Studio) -> None:
     selection_rows = radar_rows(studio)
     with st.container(border=True):
         st.subheader('Seleção automática de oportunidades')
-        st.caption('A classificação usa apenas notas comerciais registradas e evidências persistidas. Não é previsão de vendas nem aprovação automática.')
+        st.caption('A seleção exige uma avaliação Product Intelligence atual com decisão SHORTLIST, além dos gates comerciais e de evidência existentes. A pontuação commercial-v1 permanece separada. É uma fila de revisão, não previsão de vendas nem aprovação automática.')
         freshness_days = st.number_input(
             'Atualidade máxima das evidências (dias)', min_value=1, max_value=365,
             value=30, step=1, key='radar_freshness_days')
@@ -218,6 +218,7 @@ def _radar(studio: Studio) -> None:
                 'Marketplace': item['marketplace'],
                 'Classificação': item['classification'],
                 'Score': item['commercial_score'],
+                'Product Intelligence (1–5)': item['product_intelligence_score'],
                 'Preço (R$)': item['price'],
                 'Comissão bruta estimada/venda aprovada (R$)': item['estimated_gross_commission_per_approved_sale'],
                 'Evidência mais antiga': item['oldest_evidence_at'],
