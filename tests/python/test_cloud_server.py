@@ -14,7 +14,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve"}))
 
 
 class FakeStore:
