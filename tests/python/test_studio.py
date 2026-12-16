@@ -283,7 +283,7 @@ class StudioTests(unittest.TestCase):
             })
 
     def test_product_approval_rejects_missing_evidence_checks_and_stale_version(self):
-        product = self.s.product(product_data() | {"id": "TEST-NO-EVIDENCE", "status": "candidate", "evidence": []})
+        product = self.s.product(product_data() | {"name": "Produto sem evidência", "status": "candidate", "evidence": []})
         with self.assertRaisesRegex(ValueError, "sem evidência"):
             self.s.approve_product({
                 "id": product["id"], "version": product["version"],
@@ -291,7 +291,7 @@ class StudioTests(unittest.TestCase):
                 "category_checked": True, "rights_checked": True,
                 "owner_note": "Sem fonte.",
             })
-        evidenced = self.s.product(product_data() | {"id": "TEST-EVIDENCED", "status": "candidate"})
+        evidenced = self.s.product(product_data() | {"name": "Produto com evidência", "status": "candidate"})
         with self.assertRaisesRegex(ValueError, "itens da revisão humana"):
             self.s.approve_product({
                 "id": evidenced["id"], "version": evidenced["version"],
