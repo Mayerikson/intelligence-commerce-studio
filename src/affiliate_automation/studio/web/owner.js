@@ -248,7 +248,7 @@
       }
     }
     const previousOfferProduct=$("offer-product").value;
-    fillOptions($("offer-product"),ownerProducts,item=>(item.name||item.id)+" · "+item.status+" · v"+item.version,previousOfferProduct);
+    fillOptions($("offer-product"),ownerProducts.filter(item=>item.status!=="rejected"),item=>(item.name||item.id)+" · "+item.status+" · v"+item.version,previousOfferProduct);
     const offerBody=$("offer-list");offerBody.replaceChildren();
     if(!ownerOffers.length){
       const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma oferta cadastrada.";tr.append(td);offerBody.append(tr);
