@@ -66,6 +66,7 @@ Configure:
    - `ics:content:read`, `ics:content:write`, `ics:content:generate`, `ics:content:approve`
    - `ics:results:read`, `ics:results:import`
    - `ics:reconciliation:read`, `ics:reconciliation:write`
+   - `ics:publications:read`, `ics:publications:write`
    - `ics:dashboard:read`, `ics:audit:read`
 4. Allow only the exact Render callback URL `https://<render-service>.onrender.com/app` and the matching web origin.
 5. Create one test owner account. Read its exact `sub` claim and set `ICS_CLOUD_OWNER_SUBJECT` to that value.
