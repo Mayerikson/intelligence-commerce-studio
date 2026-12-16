@@ -102,7 +102,7 @@ Approved ContentPackage
 
 **Decision:** select Piper 1.9.2 as the local POC engine and `pt_BR-cadu-medium` as the first voice candidate. The official commercial-use list identifies Cadu's training chain as CC0 through rdh; the exact model card and hashes must be captured before synthesis. The engine remains GPL-3.0-or-later. Do not add Piper to mandatory dependencies, bundle model files, or activate a cloud provider. Production deployment remains blocked pending GPL distribution review, audio quality, runtime, persistence and security gates.
 
-**Next engineering task:** prepare a reproducible local proof-of-concept plan with pinned engine/model revisions and a licensing checklist. Only after the licensing and runtime gates pass should a separate implementation PR add a provider adapter and hash-bound audio artifact persistence.
+**Next engineering task:** execute the reproducible local POC in [PIPER-PTBR-POC-PLAN.md](../narration/PIPER-PTBR-POC-PLAN.md), using the dedicated Windows environment and pinned model revision. Only after listening, runtime and licensing evidence pass should a separate implementation PR add a provider adapter and hash-bound audio artifact persistence.
 
 
 ## 8. Reassessment — 2026-12-16
