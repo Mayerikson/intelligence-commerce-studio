@@ -449,7 +449,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             if not self.server.owner_subject or principal.subject != self.server.owner_subject:
                 return self._send(403, {"error": "owner_access_required"})
             try:
-                from datetime import date
+                from datetime import datetime, timezone
                 from ..llm.free_tier import FreeTierPlan
                 from ..llm.runtime import OpenAICompatible
                 runtime = self.server.runtime
@@ -457,6 +457,24 @@ class CloudHandler(BaseHTTPRequestHandler):
                 usage = runtime.ledger.provider_usage("ics")
                 providers = []
                 configured_fingerprints = []
+                provider_names = [raw.get("provider") for raw in settings.free_tier_plans]
+                duplicate_providers = {
+                    name for name in provider_names
+                    if provider_names.count(name) > 1
+                }
+                configured_models = {
+                    raw.get("model") for raw in settings.free_tier_plans
+                    if isinstance(raw.get("model"), str)
+                }
+                configured_model = getattr(settings, "model", "")
+                model_configuration_valid = (
+                    isinstance(configured_model, str)
+                    and bool(configured_model)
+                    and configured_model in configured_models
+                )
+                inference_authorized = (
+                    getattr(settings, "inference_external_authorized", False) is True
+                )
                 for raw in settings.free_tier_plans:
                     key_env = raw.get("api_key_env") or (
                         "ICS_OPENROUTER_KEY" if raw.get("provider") == "openrouter" else ""
@@ -495,7 +513,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                         )
                         internal_calls = plan.internal_call_ceiling()
                         internal_tokens = plan.internal_token_ceiling()
-                        age = (date.today() - plan.verified_on).days
+                        age = (datetime.now(timezone.utc).date() - plan.verified_on).days
                         key_env = raw.get(
                             "api_key_env",
                             "ICS_OPENROUTER_KEY" if provider == "openrouter" else "",
@@ -515,12 +533,16 @@ class CloudHandler(BaseHTTPRequestHandler):
                             enabled=settings.external_enabled, base_url=base_url,
                             project="ics", provider_name=provider,
                         )
-                        if age < 0 or age > settings.free_tier_max_age_days:
+                        if provider in duplicate_providers or not model_configuration_valid:
+                            status = "INVALID_CONFIGURATION"
+                        elif age < 0 or age > settings.free_tier_max_age_days:
                             status = "STALE_EVIDENCE"
                         elif consumed.get("tokens_est") is None:
                             status = "USAGE_UNKNOWN"
                         elif not settings.external_enabled:
                             status = "DISABLED"
+                        elif not inference_authorized:
+                            status = "AUTHORIZATION_REQUIRED"
                         elif not adapter.available:
                             status = "CREDENTIAL_MISSING"
                         elif (consumed.get("calls", 0) >= internal_calls
