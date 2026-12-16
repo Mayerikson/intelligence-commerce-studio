@@ -83,16 +83,16 @@ class FreeTierRegistryTests(unittest.TestCase):
 
     def test_fallback_order_contains_only_verified_free_capacity(self):
         plans = [
-            self.plan(provider="primary", model="p/free", priority=1),
-            self.plan(provider="backup", model="b/free", priority=2),
-            self.plan(provider="stale", model="s/free", priority=0,
+            self.plan(provider="primary", model="p/model:free", priority=1),
+            self.plan(provider="backup", model="b/model:free", priority=2),
+            self.plan(provider="stale", model="s/model:free", priority=0,
                       verified_on=date(2026, 12, 1)),
         ]
         registry = FreeTierRegistry(plans)
         adapters = {
-            "primary": Adapter("p/free"),
-            "backup": Adapter("b/free"),
-            "stale": Adapter("s/free"),
+            "primary": Adapter("p/model:free"),
+            "backup": Adapter("b/model:free"),
+            "stale": Adapter("s/model:free"),
         }
         usage = {name: {"calls": 0, "tokens_est": 0} for name in adapters}
         eligible = registry.eligible(adapters, usage, today=date(2026, 12, 16))
@@ -111,33 +111,33 @@ class FreeTierRegistryTests(unittest.TestCase):
 
     def test_orchestrator_fails_over_only_on_proven_pre_dispatch_capacity(self):
         plans = [
-            self.plan(provider="primary", model="p/free", priority=1),
-            self.plan(provider="backup", model="b/free", priority=2),
+            self.plan(provider="primary", model="p/model:free", priority=1),
+            self.plan(provider="backup", model="b/model:free", priority=2),
         ]
         registry = FreeTierRegistry(plans)
-        adapters = {"primary": Adapter("p/free"), "backup": Adapter("b/free")}
+        adapters = {"primary": Adapter("p/model:free"), "backup": Adapter("b/model:free")}
         usage = {name: {"calls": 0, "tokens_est": 0} for name in adapters}
         orchestrator = FreeTierOrchestrator(registry, adapters, lambda: usage)
         calls = []
 
         def dispatch(adapter, messages):
             calls.append(adapter.model)
-            if adapter.model == "p/free":
+            if adapter.model == "p/model:free":
                 raise PreDispatchCapacityError("quota_rejected_before_dispatch")
             return {"model": adapter.model, "ok": True}
 
         result = orchestrator.execute([{"role": "user", "content": "x"}], dispatch=dispatch,
                                       today=date(2026, 12, 16))
-        self.assertEqual(result, {"model": "b/free", "ok": True})
-        self.assertEqual(calls, ["p/free", "b/free"])
+        self.assertEqual(result, {"model": "b/model:free", "ok": True})
+        self.assertEqual(calls, ["p/model:free", "b/model:free"])
 
     def test_orchestrator_never_fails_over_after_ambiguous_error(self):
         plans = [
-            self.plan(provider="primary", model="p/free", priority=1),
-            self.plan(provider="backup", model="b/free", priority=2),
+            self.plan(provider="primary", model="p/model:free", priority=1),
+            self.plan(provider="backup", model="b/model:free", priority=2),
         ]
         registry = FreeTierRegistry(plans)
-        adapters = {"primary": Adapter("p/free"), "backup": Adapter("b/free")}
+        adapters = {"primary": Adapter("p/model:free"), "backup": Adapter("b/model:free")}
         usage = {name: {"calls": 0, "tokens_est": 0} for name in adapters}
         orchestrator = FreeTierOrchestrator(registry, adapters, lambda: usage)
         calls = []
@@ -149,7 +149,7 @@ class FreeTierRegistryTests(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             orchestrator.execute([{"role": "user", "content": "x"}], dispatch=dispatch,
                                  today=date(2026, 12, 16))
-        self.assertEqual(calls, ["p/free"])
+        self.assertEqual(calls, ["p/model:free"])
 
     def test_orchestrator_defers_when_no_verified_capacity(self):
         registry = FreeTierRegistry([self.plan()])
