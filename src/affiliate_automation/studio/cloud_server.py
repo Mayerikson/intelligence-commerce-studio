@@ -496,7 +496,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "unauthorized"})
         if research_action in ("request", "run", "material", "review", "reject", "promote"):
             required_scope = "ics:research:run"
-        if campaign_approval:
+        elif campaign_approval:
             required_scope = "ics:campaigns:approve"
         elif product_approval:
             required_scope = "ics:products:approve"
