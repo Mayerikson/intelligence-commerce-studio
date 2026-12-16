@@ -6,6 +6,7 @@ import os
 import sqlite3
 import tempfile
 import time
+from datetime import datetime, timedelta, timezone
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -132,6 +133,34 @@ class PersistenceTests(unittest.TestCase):
         sent = json.loads(request.data)
         self.assertEqual(sent['provider']['max_price'], {'prompt': 0, 'completion': 0})
         self.assertFalse(sent['provider']['allow_fallbacks'])
+
+    def test_provider_usage_uses_rolling_24h_across_utc_day_boundary(self):
+        provider = "rolling-window-provider"
+        now = datetime.now(timezone.utc)
+        records = [
+            (now - timedelta(hours=25), 100),
+            (now - timedelta(hours=23), 10),
+        ]
+        for index, (created, tokens) in enumerate(records):
+            day = created.date().isoformat()
+            self.store.db.execute(
+                "INSERT INTO quota(day,provider,used) VALUES(?,?,1) "
+                "ON CONFLICT(day,provider) DO UPDATE SET used=used+1",
+                (day, provider),
+            )
+            stamp = created.isoformat(timespec="seconds")
+            self.store.db.execute(
+                "INSERT INTO runtime_ledger(id,project,purpose,provider,model,day,run_id,"
+                "operation_id,request_hash,calls,tokens_est,tokens_actual,state,created_at,finished_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,1,?,NULL,'COMPLETED',?,?)",
+                (f"rolling-{index}", "ics", "contract_test", provider,
+                 "test/model:free", day, "seed", f"rolling-{index}",
+                 f"{index:064x}", tokens, stamp, stamp),
+            )
+        self.store.db.commit()
+        usage = self.l.provider_usage()
+        self.assertEqual(usage[provider]["calls"], 1)
+        self.assertEqual(usage[provider]["tokens_est"], 10)
 
     def test_provider_usage_marks_unreconciled_legacy_quota_unknown(self):
         self.store.reserve("legacy-provider", 1)
