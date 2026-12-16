@@ -1,0 +1,95 @@
+# ICS — Free-tier runtime, provider evidence and deferred tasks
+
+## Purpose
+
+The LLM dispatch path is fail-closed and operates under a zero-incremental-cost policy. It does not discover, infer or assume provider quotas. A provider is eligible only when its free-tier plan, official evidence reference, account region and account eligibility have been explicitly configured and are still fresh.
+
+The configuration records an operator attestation and an evidence pointer. The application does **not** independently certify that the linked page is official or that an account remains eligible. The owner must inspect the source and confirm the actual account terms before enabling a plan.
+
+## Configuration
+
+Add one entry per provider to `Settings.free_tier_plans`:
+
+```json
+{
+  "free_tier_plans": [
+    {
+      "provider": "<unique-provider-slug>",
+      "model": "<provider/model:free>",
+      "billing_mode": "free_tier",
+      "verified_on": "YYYY-MM-DD",
+      "evidence_url": "https://<official-provider-domain>/<pricing-or-limits-page>",
+      "evidence_kind": "official_pricing",
+      "account_region": "<actual-account-region>",
+      "eligibility_verified": true,
+      "max_daily_calls": 0,
+      "max_daily_tokens": 0,
+      "reserve_percent": 20,
+      "priority": 10,
+      "paid_fallbacks": false,
+      "base_url": "https://<provider-api-host>/v1",
+      "api_key_env": "ICS_<PROVIDER>_KEY"
+    }
+  ],
+  "free_tier_max_age_days": 7
+}
+```
+
+The numeric quota values above are placeholders, not provider recommendations. Replace them only with values supported by the cited official evidence and confirmed for the actual account. A zero quota is intentionally ineligible. The API credential itself must exist only in the named environment variable; never put the secret in settings, source control, logs or provider evidence records.
+
+Required controls:
+- `billing_mode` must be exactly `free_tier`.
+- `model` must identify a free model (the adapter rejects models without the `:free` suffix).
+- `evidence_kind` must be `official_pricing`, `official_limits` or `official_account_dashboard`.
+- `evidence_url` must be HTTPS.
+- `account_region` must match the account actually used.
+- `eligibility_verified` must be explicitly true.
+- `paid_fallbacks` must be false.
+- Evidence older than `free_tier_max_age_days`, future-dated evidence, missing credentials or unreconciled usage makes the provider ineligible.
+
+## Dispatch and quota semantics
+
+1. The registry orders only providers with fresh evidence, an available credential, a zero-cost model and known remaining capacity.
+2. The existing `PersistentRuntime` reserves quota in the durable SQLite or PostgreSQL Ledger before transport dispatch.
+3. Provider-specific daily call and token ceilings are enforced atomically. The configured reserve is withheld from the published quota.
+4. A typed `PreDispatchCapacityError` is emitted only when the durable reservation proves that no request was sent. Only this condition can select the next eligible provider.
+5. A timeout, transport error, HTTP response, malformed completion or other ambiguous outcome does not trigger another provider. The reservation remains `UNKNOWN` or `FAILED` as appropriate.
+6. Global purpose/model/token limits are not treated as provider capacity failures and do not trigger fallback.
+7. If no verified free capacity exists, the task is deferred. Paid routing and paid provider fallbacks are disabled.
+
+Quota reconciliation compares the shared quota counter with durable runtime ledger rows. If the counts do not match, token consumption is unknown and the provider is blocked rather than treated as having zero usage.
+
+## Deferred task queue
+
+The durable `llm_deferred_task` store contains only:
+- operation/task identifier;
+- purpose;
+- SHA-256 hash of the request payload;
+- requested model label;
+- state, reason, attempt count and timestamps.
+
+It never stores prompts, completions, API keys or credentials. A deferred task can be resumed only by explicitly resubmitting the identical payload with the same `operation_id`. A changed payload conflicts. `UNKNOWN` and `COMPLETED` tasks cannot be replayed. There is no automatic retry worker and no automatic paid fallback.
+
+## Owner Workspace
+
+The owner-only `GET /api/llm/overview` endpoint (scope `ics:read`) reports:
+- configured providers and their evidence references;
+- verification dates, region and eligibility attestation;
+- internal call/token ceilings and reconciled usage;
+- blocked/unknown capacity states;
+- deferred task metadata.
+
+The endpoint is read-only. It does not add or approve providers, change quotas, dispatch work or authorize paid usage.
+
+## Verification required before production enablement
+
+- Confirm each evidence URL and account eligibility manually.
+- Confirm that quota values are current for the provider, model and region.
+- Confirm the environment variable is configured in the deployment secret store.
+- Run the Linux, Windows and PostgreSQL contracts on the exact PR head SHA.
+- Verify that no provider request occurs after a failed pre-dispatch reservation.
+- Verify that timeout/HTTP errors do not dispatch to another provider.
+- Verify that the deferred queue survives process restart and does not contain prompt text.
+- Inspect Owner Workspace indicators and confirm unknown usage remains unknown.
+
+A green offline suite is necessary but is not evidence of live provider eligibility or production integration.
