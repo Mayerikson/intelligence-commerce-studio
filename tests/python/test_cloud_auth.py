@@ -100,12 +100,12 @@ class OIDCVerifierTests(unittest.TestCase):
             principal = verifier.verify("Bearer valid-token")
 
         self.assertEqual(principal.subject, "owner-123")
-        self.assertEqual(principal.issuer, "https://identity.example")
+        self.assertEqual(principal.issuer, "https://identity.example/")
         self.assertEqual(principal.audience, "ics-owner")
         self.assertEqual(principal.scopes, frozenset({"ics:products:read", "ics:offers:read"}))
         kwargs = fake_jwt.decode_calls[0][2]
         self.assertEqual(kwargs["algorithms"], ["RS256"])
-        self.assertEqual(kwargs["issuer"], "https://identity.example")
+        self.assertEqual(kwargs["issuer"], "https://identity.example/")
         self.assertEqual(kwargs["audience"], "ics-owner")
         self.assertTrue(kwargs["options"]["verify_signature"])
         self.assertTrue(kwargs["options"]["verify_exp"])
