@@ -6,7 +6,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Protocol
 from urllib import request, error
 from urllib.parse import urlencode, urlparse
@@ -290,7 +290,7 @@ class OpenRouter:
                 or not model[:-5].strip()):
             raise ProviderBlocked('Modelo gratuito configurado inválido ou ausente')
         runtime = self._build_free_tier_runtime(None)
-        today = date.today()
+        today = datetime.now(timezone.utc).date()
         configured = [
             plan for plan in runtime.registry.plans
             if (0 <= (today - plan.verified_on).days <= runtime.registry.max_age_days
@@ -313,16 +313,35 @@ class OpenRouter:
         return runtime
 
     def preflight(self):
-        """Public no-I/O gate used before a research workflow reserves search quota."""
+        """Validate a real free route and its reconciled quota before other work is dispatched."""
         from ..llm.free_tier import NoFreeCapacityError
+        from .runtime_factory import build_ledger, RuntimeConfigurationError
 
         AuthorizationPolicy(self.settings).require_inference(self.purpose)
         try:
-            self._prepare_free_tier_runtime()
+            runtime = self._prepare_free_tier_runtime()
         except NoFreeCapacityError:
             raise ProviderBlocked(
                 'Nenhum provedor gratuito verificado e com credencial disponível'
             ) from None
+        if self.store is None:
+            raise ProviderBlocked('Ledger persistente obrigatório; execução bloqueada')
+        ledger = self.ledger
+        if ledger is None:
+            try:
+                ledger = build_ledger(self.store)
+            except RuntimeConfigurationError:
+                raise ProviderBlocked('Ledger persistente não configurado; execução bloqueada') from None
+            self.ledger = ledger
+        runtime.ledger = ledger
+        try:
+            usage = runtime._usage()
+        except NoFreeCapacityError:
+            raise ProviderBlocked('Uso de cotas não reconciliado; inferência bloqueada') from None
+        if not runtime.registry.eligible(
+            runtime.adapters, usage, today=datetime.now(timezone.utc).date()
+        ):
+            raise ProviderBlocked('Sem capacidade gratuita verificada disponível')
         return True
 
     def _complete(self, messages, *, operation_id=None, json_mode=False):
