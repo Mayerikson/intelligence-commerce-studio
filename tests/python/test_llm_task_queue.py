@@ -1,6 +1,7 @@
 """Offline tests for durable deferred inference task metadata."""
 import hashlib
 import tempfile
+from datetime import datetime, timedelta, timezone
 import unittest
 from pathlib import Path
 
@@ -76,6 +77,34 @@ class DeferredTaskQueueTests(unittest.TestCase):
                 task_id="task-004", purpose="market_analysis",
                 payload_hash="a" * 64, reason="no_verified_free_capacity",
             )
+
+    def test_stale_running_task_recovers_as_unknown_and_never_replays(self):
+        queue = DeferredTaskQueue(self.store, running_timeout_seconds=30)
+        queue.defer(
+            task_id="task-stale", purpose="market_analysis",
+            payload_hash=self.payload_hash, reason="no_verified_free_capacity",
+        )
+        running = queue.start("task-stale", self.payload_hash)
+        stale_started = (datetime.now(timezone.utc) - timedelta(seconds=31)).isoformat()
+        body = {
+            key: value for key, value in running.items()
+            if key not in ("id", "version")
+        }
+        body.update(started_at=stale_started, updated_at=stale_started)
+        self.store.put("llm_deferred_task", "task-stale", body, running["version"])
+
+        recovered = queue.get("task-stale")
+        self.assertEqual(recovered["status"], "UNKNOWN")
+        self.assertEqual(recovered["reason"], "stale_running_recovered")
+        with self.assertRaisesRegex(ValueError, "not_replayable"):
+            queue.defer(
+                task_id="task-stale", purpose="market_analysis",
+                payload_hash=self.payload_hash, reason="no_verified_free_capacity",
+            )
+
+    def test_invalid_running_timeout_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "invalid_running_timeout"):
+            DeferredTaskQueue(self.store, running_timeout_seconds=10)
 
     def test_list_returns_only_bounded_metadata(self):
         for index in range(3):
