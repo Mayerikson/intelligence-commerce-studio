@@ -87,8 +87,8 @@ class CloudStoreIntegrationTests(unittest.TestCase):
             "category": "Beleza e cuidados pessoais",
             "audience": "Fixture", "status": "approved", "evidence": EVIDENCE,
         })
-        self.assertEqual(status, 400)
-        self.assertEqual(direct_approval["error"], "invalid_request")
+        self.assertEqual(status, 403)
+        self.assertEqual(direct_approval["error"], "explicit_product_approval_required")
 
         status, product_response = self.request("POST", "/api/products", {
             "id": "TEST-P", "name": "Produto de teste",
