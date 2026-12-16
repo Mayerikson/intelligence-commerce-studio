@@ -186,6 +186,10 @@ class Studio:
             product_id = ident(product_id)
         return list_product_intelligence_assessments(self, product_id)
 
+    def approve_product_intelligence(self, d):
+        from .product_intelligence_workflow import approve_product_intelligence
+        return approve_product_intelligence(self, d)
+
     def generate_content_package(self, d):
         """Persist an evidence-first script package for a current, approved PI shortlist."""
         from ..content_engine import ClaimEvidence, ContentBrief, ContentEngine
@@ -221,6 +225,8 @@ class Studio:
                 or assessment.get("offer_version") != offer["version"]
                 or (assessment.get("assessment") or {}).get("decision") != "shortlist"):
             raise ValueError("Product Intelligence não está atual ou não aprovou shortlist")
+        if assessment.get("approval_current") is not True or assessment.get("owner_approved") is not True:
+            raise ValueError("Aprovação humana do Product Intelligence é obrigatória antes do Content Engine")
 
         evidence_records = []
         for scope, entity in (("P", product), ("O", offer)):
@@ -288,8 +294,10 @@ class Studio:
         if (not current or current[0].get("stale") is True
                 or current[0].get("id") != record["product_intelligence_id"]
                 or current[0].get("version") != record["product_intelligence_version"]
-                or (current[0].get("assessment") or {}).get("decision") != "shortlist"):
-            raise ValueError("Product Intelligence mudou; gere novo pacote")
+                or (current[0].get("assessment") or {}).get("decision") != "shortlist"
+                or current[0].get("approval_current") is not True
+                or current[0].get("owner_approved") is not True):
+            raise ValueError("Product Intelligence mudou ou perdeu aprovação; gere novo pacote")
         if digest(package) != record.get("content_hash"):
             raise ValueError("Hash do pacote não confere")
         if not all(d.get(key) is True for key in (
