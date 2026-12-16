@@ -608,11 +608,35 @@ class Studio:
                        'A exportação não publica nem comprova recebimento ou venda.\n')
             for partner in campaign['partners']:
                 for ref in campaign['contents']:
-                    c=self.store.get('content',ref['id'])
-                    for channel,v in c['channels'].items():
-                        if not v['blocked']:
-                            z.writestr(f'{partner}/{c["id"]}/{channel}.txt',
-                                       '\n\n'.join(str(v[k]) for k in ('title','script','caption','cta','disclosure','link','visual')))
+                    kind=ref.get('kind','content')
+                    if kind=='content':
+                        c=self.store.get('content',ref['id'])
+                        for channel,v in c['channels'].items():
+                            if not v['blocked']:
+                                z.writestr(f'{partner}/{c["id"]}/{channel}.txt',
+                                           '\n\n'.join(str(v[k]) for k in ('title','script','caption','cta','disclosure','link','visual')))
+                    elif kind=='content_package':
+                        record=self.checked_content_package(ref['id'])
+                        package=record['package']
+                        channel=package['brief']['channel']
+                        scenes='\n\n'.join(
+                            f"Cena {scene['number']} — {scene['visual']}\n{scene['narration']}\nTexto: {scene['on_screen_text']}"
+                            for scene in package.get('scenes', [])
+                        )
+                        content_text='\n\n'.join((
+                            'Ganchos:\n'+'\n'.join(package.get('hooks', [])),
+                            'Roteiro:\n'+package['script'],
+                            'Cenas:\n'+scenes,
+                            'Legenda:\n'+package['caption'],
+                            'CTA:\n'+package['call_to_action'],
+                            'Divulgação de afiliado:\n'+package['affiliate_disclosure'],
+                            'Link de afiliado:\n'+package['brief']['affiliate_url'],
+                        ))
+                        z.writestr(f'{partner}/{record["id"]}/{channel}.txt',content_text)
+                        z.writestr(f'{partner}/{record["id"]}/content-package.json',
+                                   json.dumps(package,ensure_ascii=False,sort_keys=True,allow_nan=False))
+                    else:
+                        raise ValueError('Tipo de conteúdo da campanha inválido')
             z.writestr('manifest.json',json.dumps(dict(campaign_id=key,version=campaign['version'],
                         content_refs=campaign['contents'],partners=campaign['partners'],
                         publication='NOT_PUBLISHED',attribution='Somente conforme relatório nativo'),ensure_ascii=False))
@@ -723,15 +747,29 @@ class Studio:
         if not campaign['approval']:
             raise ValueError('Campanha não aprovada')
         channel=d['channel']
-        content=self.store.get('content',ident(d['content_id']))
-        if (content['id'] not in [r['id'] for r in campaign['contents']]
-                or channel not in content['channels'] or content['channels'][channel]['blocked']):
-            raise ValueError('Destino inválido')
+        content_id=ident(d['content_id'])
+        ref=next((item for item in campaign['contents'] if item['id']==content_id),None)
+        if ref is None:
+            raise ValueError('Conteúdo não pertence à campanha')
+        kind=ref.get('kind','content')
+        if kind=='content':
+            content=self.store.get('content',content_id)
+            if channel not in content['channels'] or content['channels'][channel]['blocked']:
+                raise ValueError('Destino inválido')
+            content_version=content['version']
+        elif kind=='content_package':
+            content=self.checked_content_package(content_id)
+            if channel!=content['package']['brief']['channel']:
+                raise ValueError('Destino inválido')
+            content_version=content['version']
+        else:
+            raise ValueError('Tipo de conteúdo inválido')
         from ..models import validate_timestamp
         validate_timestamp(d['published_at'],'published_at')
         url=https(d['url'])
-        key='PUB-'+digest([campaign['id'],content['id'],channel,url])[:20]
-        body=dict(campaign_id=campaign['id'],content_id=content['id'],channel=channel,
+        key='PUB-'+digest([campaign['id'],content_id,channel,url])[:20]
+        body=dict(campaign_id=campaign['id'],content_id=content_id,content_kind=kind,
+                  content_version=content_version,channel=channel,
                   responsible=text(d['responsible'],100),url=url,published_at=d['published_at'],
                   method='human_reported',source_note=text(d['source_note'],1000))
         history=self.store.history('publication',key)
