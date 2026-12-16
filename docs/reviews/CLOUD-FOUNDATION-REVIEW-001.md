@@ -9,7 +9,7 @@ Decision: **KEEP DRAFT — DO NOT MERGE OR DEPLOY YET.**
 - PR: https://github.com/Mayerikson/intelligence-commerce-studio/pull/87
 - Branch: `fix/cloud-container-entrypoint-001`
 - Base: `main`
-- Latest branch HEAD after review documentation updates: `05c712a9f4a37e8819498fea6038645a56b58240`
+- Current exact HEAD is maintained by the PR metadata; always validate the latest head SHA before merge.
 - The PR changes the Docker entrypoint to `ics-cloud-api`, installs the `[cloud]` optional dependencies, selects cloud runtime mode, adds an OCI feasibility note, updates the composition-root docstring, adds OIDC verifier unit tests, and adds cloud/browser validation to GitHub Actions.
 
 ## 2. Confirmed CI evidence on the previous verified HEAD
@@ -38,9 +38,9 @@ Commits:
 - `b888216bfadc8ba1c32b3143a03254c4aad6c1fc` — issuer normalization fix.
 - `2786b0ba24b992abc04b3889acfc1266ec23babe` — browser syntax CI gate.
 - `0d729d9fe7b238fca6c9519e86f9148b9b71588e` — this review record.
-- `05c712a9f4a37e8819498fea6038645a56b58240` — OCI evaluation deferred.
+- OCI evaluation was explicitly deferred after the owner confirmed the available educational offer is not eligible for business hosting.
 
-The syntax fix and Node gate are committed. The latest branch HEAD `05c712a...` still requires fresh CI evidence; do not reuse the prior green status as evidence for this commit.
+The syntax fix and Node gate are committed. Fresh CI must complete on the latest PR head SHA; do not reuse prior green status as evidence for a later commit.
 
 ### Confirmed in static source review, but not production-tested
 
