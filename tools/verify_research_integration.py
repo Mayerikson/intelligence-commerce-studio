@@ -60,7 +60,7 @@ def fake_server(path,port=0):
                                 'priority': 1, 'paid_fallbacks': False,
                                 'base_url': 'https://openrouter.ai/api/v1',
                                 'api_key_env': 'ICS_OPENROUTER_KEY',
-                            }))
+                            }])
         http.studio.search=Search()
         http.studio.intelligence=OpenRouter(http.studio.settings,http.studio.store)
         with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':'SYNTHETIC_RESEARCH_KEY','ICS_SEARCH_KEY':'SYNTHETIC_SEARCH_ONLY','ICS_SEARCH_ZERO_COST_CONFIRMED':'1'}),patch('urllib.request.build_opener') as build:
