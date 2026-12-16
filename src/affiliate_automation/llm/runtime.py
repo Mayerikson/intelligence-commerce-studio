@@ -139,9 +139,10 @@ class OpenAICompatible:
                  base_url='https://openrouter.ai/api/v1', project='ics',
                  provider_name=None):
         parsed = urlsplit(base_url)
-        if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
-                or parsed.query or parsed.fragment or parsed.port not in (None,443)):
-            raise ValueError('invalid_provider_endpoint')
+        if (parsed.scheme != 'https' or parsed.hostname not in ('openrouter.ai','api.openrouter.ai')
+                or parsed.username or parsed.password or parsed.query or parsed.fragment
+                or parsed.port not in (None,443)):
+            raise ValueError('verified_openrouter_endpoint_required')
         if type(enabled) is not bool or not re.fullmatch(r'[a-z0-9_-]{1,40}',project):
             raise ValueError('invalid_provider_config')
         if model and (not isinstance(model,str) or not model.endswith(':free') or len(model)>120):
