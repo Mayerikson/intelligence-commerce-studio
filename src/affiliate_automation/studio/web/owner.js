@@ -86,7 +86,9 @@
     for(const item of items){
       const tr=document.createElement("tr");
       const next=item.readiness==="READY_FOR_CONTENT_REVIEW"?"Pronto para revisão de conteúdo":item.gaps.includes("PI_ASSESSMENT_NOT_CREATED")?"Criar avaliação Product Intelligence":item.gaps.includes("PI_ASSESSMENT_STALE")?"Reavaliar após alteração":item.gaps.includes("PRODUCT_OWNER_APPROVAL_REQUIRED")?"Revisar e aprovar cadastro do produto":"Completar evidências e dados";
-      const values=[item.product_name,item.marketplace||"Marketplace UNKNOWN",String(item.evidence_count)+" ("+item.product_evidence_count+" produto / "+item.offer_evidence_count+" oferta)",item.assessment_decision||"Ainda não avaliado",item.gaps.length?item.gaps.join(", "):"Nenhuma",next];
+      const evidenceSummary=String(item.evidence_count)+" ("+item.product_evidence_count+" produto / "+item.offer_evidence_count+" oferta) · última observação: "+(item.latest_evidence_observed_at||"UNKNOWN");
+      const assessmentSummary=(item.assessment_decision||"Ainda não avaliado")+" · avaliações: "+String(item.assessment_count||0);
+      const values=[item.product_name,item.marketplace||"Marketplace UNKNOWN",evidenceSummary,assessmentSummary,item.gaps.length?item.gaps.join(", "):"Nenhuma",next];
       values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
       body.append(tr);
     }
