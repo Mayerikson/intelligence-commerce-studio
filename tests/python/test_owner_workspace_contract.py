@@ -32,7 +32,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
             "package-form", "package-approve-form",
             "content-form", "content-edit-form", "content-approve-form",
             "campaign-form", "campaign-approve-form", "campaign-source-import-form",
-            "result-import-form", "reconciliation-form", "publication-form",
+            "result-import-form", "reconciliation-form", "publication-form", "research-request-form",
         }
         forms = set(re.findall(r'<form[^>]*\bid="([^"]+)"', HTML))
         self.assertTrue(required.issubset(forms), "missing forms: " + repr(sorted(required - forms)))
@@ -47,6 +47,8 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('confirm:true', JS)
 
     def test_campaign_source_intake_uses_existing_cloud_persistence_route(self):
+        self.assertIn('/api/research/requests', JS)
+        self.assertIn('research-request-form', HTML)
         self.assertIn('/api/campaign-import', JS)
         self.assertIn('/api/campaign-import', SERVER)
         self.assertIn('import_campaign_workbook(workbook)', SERVER)
