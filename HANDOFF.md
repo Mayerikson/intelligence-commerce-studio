@@ -10,9 +10,9 @@ PRs #73, #74, #75 and #76 are merged. PR #76 corrected the Piper licensing asses
 
 **Narration reassessment:** the current official Piper commercial-use list explicitly includes `pt_BR-cadu-medium` as CC0 in the rdh group and `pt_BR-faber-medium` as CC0 in the hifi_tts_92 group (the latter requires attribution to the CC BY 4.0 base). The exact MODEL_CARD from a pinned immutable model revision must be checked; same-named pre-retraining copies may be based on Lessac. Piper engine is GPL-3.0-or-later. PyPI 1.9.2 has a Windows x64 abi3 wheel. No Piper dependency or voice model has been added to ICS.
 
-**Next action:** execute [the isolated Windows CMD POC](docs/narration/PIPER-PTBR-POC-PLAN.md) with Piper 1.9.2 and pinned Cadu model. The plan contains installation, model-card/license checks, SHA-256 capture, WAV validation and human listening criteria. Local POC is not cloud validation. No automatic model downloads, cloud TTS, audio generation in the app, video rendering, OpenPost draft, deployment or publication has been enabled.
+**Next action:** execute [the Kaggle Voice Benchmark](docs/narration/KAGGLE-VOICE-BENCHMARK.md) using [the prepared notebook](notebooks/kaggle/ICS-Voice-Benchmark.ipynb). Compare VoxCPM2, Qwen3-TTS VoiceDesign and Kokoro with the same Brazilian Portuguese commercial sample, recording the actual GPU, VRAM, generation time, real-time factor and human listening scores. Kaggle is a temporary evaluation environment, not production hosting. The earlier local Piper plan remains historical and is not the active next step. No paid API, VM, provider activation, video rendering, OpenPost draft, deployment or publication is enabled.
 
-**Still unestablished:** operator-local workbook import; marketplace LIVE01 validation; audio generation; video rendering; OpenPost live draft/deployment; public publication; real affiliate outcome reconciliation. Preserve the R$ 0 incremental budget and all authorization gates.
+**Still unestablished:** Kaggle voice benchmark execution and model selection; production narration adapter; durable audio artifact storage; video rendering; OpenPost live draft/deployment; public publication; real affiliate outcome reconciliation. Preserve the R$ 0 incremental budget and all authorization gates.
 
 
 ## Affiliate Profitability Intelligence — 15/12/2026
