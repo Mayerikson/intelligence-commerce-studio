@@ -3,12 +3,14 @@
 This is a local integration test, not evidence of a hosted PostgreSQL deployment.
 """
 import json
+import sqlite3
 import tempfile
 import threading
 import unittest
 from http.client import HTTPConnection
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from affiliate_automation.studio.cloud_server import create_server
 from affiliate_automation.studio.providers import Settings
@@ -44,7 +46,12 @@ class CloudStoreIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.store = Store(Path(self.temp.name) / "studio.sqlite3")
+        # The real HTTP server handles requests on worker threads. Allow the
+        # temporary SQLite connection to cross that test-only thread boundary.
+        real_connect = sqlite3.connect
+        with patch("sqlite3.connect", side_effect=lambda *args, **kwargs:
+                   real_connect(*args, check_same_thread=False, **kwargs)):
+            self.store = Store(Path(self.temp.name) / "studio.sqlite3")
         self.addCleanup(self.store.close)
         self.studio = Studio(self.store, settings=Settings())
         runtime = SimpleNamespace(studio=self.studio)
