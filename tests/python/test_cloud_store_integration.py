@@ -1,0 +1,206 @@
+"""End-to-end cloud HTTP handler integration against a real temporary Store.
+
+This is a local integration test, not evidence of a hosted PostgreSQL deployment.
+"""
+import json
+import tempfile
+import threading
+import unittest
+from http.client import HTTPConnection
+from pathlib import Path
+from types import SimpleNamespace
+
+from affiliate_automation.studio.cloud_server import create_server
+from affiliate_automation.studio.providers import Settings
+from affiliate_automation.studio.service import Studio
+from affiliate_automation.studio.store import Store
+
+
+EVIDENCE = [{
+    "url": "https://www.amazon.com.br/dp/EXAMPLE",
+    "observed_at": "2026-12-13T00:00:00Z",
+    "fact": "Dado sintético exclusivo do teste",
+    "limitation": "Não é pesquisa comercial",
+}]
+
+
+class OwnerVerifier:
+    def verify(self, authorization):
+        if authorization != "Bearer integration-test":
+            raise ValueError("invalid")
+        return SimpleNamespace(subject="integration-owner", scopes=frozenset({
+            "ics:products:read", "ics:products:write",
+            "ics:offers:read", "ics:offers:write",
+            "ics:content:read", "ics:content:write",
+            "ics:content:generate", "ics:content:approve",
+            "ics:campaigns:read", "ics:campaigns:write",
+            "ics:campaigns:approve", "ics:campaigns:export",
+            "ics:results:read", "ics:results:import",
+            "ics:reconciliation:read", "ics:reconciliation:write",
+        }))
+
+
+class CloudStoreIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.store = Store(Path(self.temp.name) / "studio.sqlite3")
+        self.addCleanup(self.store.close)
+        self.studio = Studio(self.store, settings=Settings())
+        runtime = SimpleNamespace(studio=self.studio)
+        self.server = create_server(runtime, OwnerVerifier(), "127.0.0.1", 0)
+        self.server.owner_subject = "integration-owner"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.addCleanup(self._stop_server)
+        self.connection = HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        self.addCleanup(self.connection.close)
+
+    def _stop_server(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=3)
+
+    def request(self, method, path, payload=None):
+        headers = {"Authorization": "Bearer integration-test"}
+        body = None
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            body = json.dumps(payload)
+        self.connection.request(method, path, body=body, headers=headers)
+        response = self.connection.getresponse()
+        raw = response.read()
+        return response.status, json.loads(raw) if raw else {}
+
+    def test_owner_commercial_vertical_slice_persists_through_real_store(self):
+        status, product_response = self.request("POST", "/api/products", {
+            "id": "TEST-P", "name": "Produto de teste",
+            "category": "Beleza e cuidados pessoais",
+            "audience": "Público sintético de teste",
+            "status": "approved", "evidence": EVIDENCE,
+        })
+        self.assertEqual(status, 201)
+        product = product_response["product"]
+        self.assertEqual(self.store.get("product", "TEST-P")["version"], 1)
+
+        status, offer_response = self.request("POST", "/api/offers", {
+            "product_id": product["id"], "marketplace": "Amazon",
+            "external_id": "SKU-INTEGRATION",
+            "url": "https://www.amazon.com.br/dp/EXAMPLE",
+            "price": 40, "commission_percent": 10, "available": True,
+            "evidence": EVIDENCE,
+        })
+        self.assertEqual(status, 201)
+        offer = offer_response["offer"]
+
+        status, linked = self.request("PUT", f"/api/offers/{offer['id']}/link", {
+            "version": offer["version"],
+            "affiliate_url": "https://www.amazon.com.br/dp/EXAMPLE",
+            "resolved_url": "https://www.amazon.com.br/dp/EXAMPLE",
+            "note": "Fixture sintética; sem validação externa",
+            "channels": ["Instagram"], "destination_matches": True,
+            "official_generator": True, "tag_preserved": True,
+            "channel_allowed": True,
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(linked["offer"]["link_validation"]["method"], "human_manual")
+
+        status, content_response = self.request("POST", "/api/content", {
+            "product_id": product["id"], "offer_id": offer["id"],
+            "channels": ["Instagram"],
+        })
+        self.assertEqual(status, 201)
+        content = content_response["content"]
+
+        status, approved_content = self.request("POST", f"/api/content/{content['id']}/approve", {
+            "version": content["version"], "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "link_checked": True, "rights_note": "Fixture sintética.",
+        })
+        self.assertEqual(status, 200)
+        self.assertIsNotNone(approved_content["content"]["approval"])
+
+        status, edited = self.request("PUT", f"/api/content/{content['id']}", {
+            "version": content["version"], "channel": "Instagram",
+            "changes": {"title": "Título revisado no teste"},
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(edited["content"]["version"], 3)
+        self.assertIsNone(edited["content"]["approval"])
+        self.assertEqual(edited["approval"], "INVALIDATED")
+
+        status, content_list = self.request("GET", "/api/content")
+        self.assertEqual(status, 200)
+        self.assertEqual(content_list["items"][0]["channels"]["Instagram"]["title"],
+                         "Título revisado no teste")
+
+        status, reapproved = self.request("POST", f"/api/content/{content['id']}/approve", {
+            "version": edited["content"]["version"], "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "link_checked": True, "rights_note": "Revisão sintética após edição.",
+        })
+        self.assertEqual(status, 200)
+        self.assertIsNotNone(reapproved["content"]["approval"])
+
+        status, campaign_response = self.request("POST", "/api/campaigns", {
+            "name": "Campanha de integração", "content_ids": [content["id"]],
+            "partners": ["parceira-1"],
+        })
+        self.assertEqual(status, 201)
+        campaign = campaign_response["campaign"]
+
+        status, campaign_approved = self.request("POST", f"/api/campaigns/{campaign['id']}/approve", {
+            "version": campaign["version"], "destinations_checked": True,
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(campaign_approved["campaign"]["status"], "approved_for_manual_export")
+
+        status, campaigns = self.request("GET", "/api/campaigns")
+        self.assertEqual(status, 200)
+        self.assertEqual(campaigns["items"][0]["id"], campaign["id"])
+
+        status, exported = self.request("GET", f"/api/campaigns/{campaign['id']}/export")
+        self.assertEqual(status, 200)
+        self.assertEqual(exported["publication"], "NOT_PUBLISHED")
+        self.assertTrue(exported["content_base64"])
+
+        status, imported = self.request("POST", "/api/results", {"rows": [{
+            "marketplace": "Amazon", "report_id": "integration-report",
+            "row_id": "line-1", "period": "2026-12",
+            "source": "https://associados.amazon.com.br/",
+            "clicks": 5, "orders_attributed": 1, "orders_approved": 0,
+            "cancelled": 0, "commission_pending_cents": 1250,
+            "commission_approved_cents": 0, "commission_paid_cents": 0,
+        }]})
+        self.assertEqual(status, 200)
+        self.assertEqual(imported["results"]["imported"], 1)
+
+        status, results = self.request("GET", "/api/results")
+        self.assertEqual(status, 200)
+        self.assertEqual(results["count"], 1)
+        self.assertEqual(results["items"][0]["metrics"]["clicks"], 5)
+
+        status, settlement = self.request("POST", "/api/reconciliation", {
+            "marketplace": "Amazon", "report_id": "integration-report",
+            "row_id": "line-1", "status": "PENDING",
+            "amount_cents": 1250, "observed_at": "2026-12-16T12:00:00Z",
+            "evidence_url": "https://associados.amazon.com.br/reports/integration-report",
+            "external_reference": "integration-payment-1",
+            "evidence_note": "Registro sintético de homologação",
+        })
+        self.assertEqual(status, 201)
+        self.assertFalse(settlement["reconciliation"]["idempotent"])
+
+        status, reconciliations = self.request("GET", "/api/reconciliation")
+        self.assertEqual(status, 200)
+        self.assertEqual(reconciliations["count"], 1)
+        self.assertEqual(reconciliations["items"][0]["status"], "PENDING")
+
+        self.assertEqual(len(self.store.list("content")), 1)
+        self.assertEqual(len(self.store.list("campaign")), 1)
+        self.assertEqual(len(self.store.list("result")), 1)
+        self.assertEqual(len(self.store.list("commission_settlement")), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
