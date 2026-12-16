@@ -368,14 +368,42 @@
   const openPiApproval = (item) => {
     selectedPiAssessment=item;
     $("pi-approve-label").textContent=item.product_id+" · "+item.offer_id+" · versão "+item.version;
+    const assessment=item.assessment||{},policy=item.policy||{};
+    const criteria=(policy.criteria||[]).map(value=>value.name+" (peso "+value.weight+")").join(", ")||"Não informado";
+    const observations=(assessment.observations||[]).map(value=>value.criterion_name+": nota "+(value.score??"UNKNOWN")+"; evidências "+(value.evidence_ids||[]).join(", ")).join("\n");
+    const evidence=(item.evidence||[]).map(value=>value.evidence_id+" · "+value.source+" · "+value.observed_at+"\n"+value.excerpt_or_value+"\nLimitação: "+(value.limitation||"UNKNOWN")).join("\n\n");
+    $("pi-approve-preview").textContent=[
+      "Decisão: "+(assessment.decision||"UNKNOWN")+" · nota "+(assessment.score??"UNKNOWN")+" · cobertura "+(assessment.coverage??"UNKNOWN"),
+      "Critérios: "+criteria,
+      "Bloqueios: "+((assessment.blocking_gates||[]).join(", ")||"Nenhum registrado"),
+      "Observações:\n"+observations,
+      "Evidências:\n"+(evidence||"Nenhuma evidência registrada"),
+      "Entradas: "+JSON.stringify(item.inputs||{})
+    ].join("\n\n");
     $("pi-approve-form").reset();
     $("pi-approve-dialog").showModal();
   };
   const openPackageApproval = (item) => {
     selectedPackage=item;
-    $("package-approve-label").textContent=item.id+" · "+item.package?.brief?.channel+" · versão "+item.version;
+    const packageData=item.package||{},brief=packageData.brief||{};
+    $("package-approve-label").textContent=item.id+" · "+brief.channel+" · versão "+item.version;
+    const scenes=(packageData.scenes||[]).map(scene=>"Cena "+scene.order+" — "+scene.visual_direction+"\n"+scene.voice_over+"\nTexto: "+scene.on_screen_text).join("\n\n");
+    const evidence=(brief.evidence||[]).map(value=>value.evidence_id+" · "+value.source+" · "+value.observed_at+"\n"+value.excerpt_or_value+"\nLimitação: "+(value.limitation||"UNKNOWN")).join("\n\n");
+    $("package-preview").textContent=[
+      "Problema: "+brief.problem,
+      "Objetivo: "+brief.objective,
+      "Ganchos:\n"+(packageData.hooks||[]).join("\n"),
+      "Roteiro:\n"+(packageData.script||""),
+      "Cenas:\n"+scenes,
+      "Legenda:\n"+(packageData.caption||""),
+      "CTA:\n"+(packageData.call_to_action||""),
+      "Divulgação: "+(packageData.affiliate_disclosure||""),
+      "Link: "+(brief.affiliate_url||"UNKNOWN"),
+      "Quality gates: "+(packageData.quality_gates||[]).join(", "),
+      "Evidências:\n"+(evidence||"Nenhuma evidência registrada")
+    ].join("\n\n");
     const form=$("package-approve-form");form.reset();
-    form.elements.destination.value=item.package?.brief?.channel||"Instagram";
+    form.elements.destination.value=brief.channel||"Instagram";
     $("package-approve-dialog").showModal();
   };
   const openContentEdit = (item) => {
