@@ -66,6 +66,12 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('import_campaign_workbook(workbook)', SERVER)
         self.assertIn('catalog_promotions', SERVER)
 
+    def test_product_intelligence_readiness_panel_is_wired_to_cloud_api(self):
+        self.assertIn('id="pi-readiness"', HTML)
+        self.assertIn('/api/product-intelligence/readiness', JS)
+        self.assertIn('renderPiReadiness', JS)
+        self.assertIn('readiness_only_no_automatic_score_or_approval', SERVER)
+
     def test_content_engine_packages_are_selectable_in_campaigns(self):
         self.assertIn('approvedPackages', JS)
         self.assertIn('campaignSelect.append(option)', JS)
