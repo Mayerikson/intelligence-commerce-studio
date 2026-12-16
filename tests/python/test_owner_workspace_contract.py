@@ -58,6 +58,15 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('content_package', SERVICE)
         self.assertIn('content-package.json', SERVICE)
 
+    def test_whatsapp_campaign_schedule_is_rendered_from_cloud_source_records(self):
+        self.assertIn('id="schedule-list"', HTML)
+        self.assertIn('id="schedule-status"', HTML)
+        self.assertIn('data.schedule_sources', JS)
+        self.assertIn('Responsável principal', JS)
+        self.assertIn('Ação das outras duas', JS)
+        self.assertIn('scheduleRows.length', JS)
+        self.assertIn('não comprova que uma publicação foi realizada', HTML)
+
     def test_manual_publication_registry_is_owner_scoped_and_non_automating(self):
         self.assertIn('/api/publications', JS)
         self.assertIn('/api/publications', SERVER)
