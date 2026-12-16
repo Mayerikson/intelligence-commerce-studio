@@ -4,6 +4,7 @@ import hashlib
 import json
 import threading
 import unittest
+from pathlib import Path
 from http.client import HTTPConnection
 from types import SimpleNamespace
 
@@ -835,6 +836,26 @@ class CloudServerTests(unittest.TestCase):
             self.assertEqual(status, 403)
             self.assertEqual(body["error"], "insufficient_scope")
         self.server.verifier = FakeVerifier()
+
+    def test_owner_workspace_exposes_catalog_authoring_and_approval_controls(self):
+        root = Path(__file__).resolve().parents[2]
+        html = (root / "src/affiliate_automation/studio/web/owner.html").read_text(encoding="utf-8")
+        script = (root / "src/affiliate_automation/studio/web/owner.js").read_text(encoding="utf-8")
+        for element_id in (
+            "product-form", "product-list", "product-approve-dialog",
+            "offer-form", "offer-list", "offer-link-form", "link-offer",
+        ):
+            with self.subTest(element_id=element_id):
+                self.assertIn(f'id="{element_id}"', html)
+        for required in (
+            "ics:products:approve",
+            "/api/products",
+            "/api/products/\"+encodeURIComponent(selectedProduct.id)+\"/approve",
+            "/api/offers",
+            "/api/offers/\"+encodeURIComponent(offer.id)+\"/link",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, script)
 
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
