@@ -1087,6 +1087,42 @@
       form.reset();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
+  $("research-request-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const marketplaces=Array.from(form.querySelectorAll('input[name="research_marketplaces"]:checked')).map(item=>item.value);
+    const minPrice=Number(form.elements.min_price.value),maxPrice=Number(form.elements.max_price.value);
+    if(!marketplaces.length){showError("Selecione ao menos um marketplace.");return;}
+    if(!Number.isFinite(minPrice)||!Number.isFinite(maxPrice)||minPrice<0||maxPrice<minPrice){showError("Revise a faixa de preços informada.");return;}
+    const requestId="RI-"+random(12);
+    button.disabled=true;
+    $("research-result").hidden=false;
+    $("research-result").textContent="Registrando solicitação de pesquisa…";
+    $("research-detail").hidden=true;
+    try{
+      await apiWrite("/api/research/requests","POST",{
+        request_id:requestId,need:form.elements.need.value.trim(),category:form.elements.category.value,
+        audience:form.elements.audience.value.trim(),segment:form.elements.segment.value,
+        min_price:minPrice,max_price:maxPrice,currency:"BRL",marketplaces,locality:"Brasil"
+      });
+      $("research-result").textContent="Solicitação "+requestId+" registrada. Executando pesquisa autorizada…";
+      await apiWrite("/api/research/"+encodeURIComponent(requestId)+"/run","POST",{});
+      const response=await api("/api/research/"+encodeURIComponent(requestId));
+      const run=response.research.run||{},items=response.research.items||[],sources=response.research.sources||[];
+      $("research-result").textContent="Pesquisa "+String(run.status||"UNKNOWN")+" · fontes: "+sources.length+" · candidatos: "+items.length+
+        (run.limitation?" · "+run.limitation:"");
+      $("research-detail").hidden=false;
+      $("research-detail").textContent=JSON.stringify({
+        request_id:requestId,status:run.status,search_calls:run.search_calls||0,
+        evidence_count:(response.research.evidences||[]).length,
+        sources:sources.map(item=>({title:item.title,url:item.url,method:item.method,observed_at:item.observed_at,limitation:item.limitation})),
+        candidates:items.map(item=>({id:item.candidate?.id,name:item.candidate?.observations?.find(o=>o.field==="name")?.value||"UNKNOWN",
+          fit:item.indicators?.fit?.state||"UNKNOWN",score:item.indicators?.fit?.score??null}))
+      },null,2);
+    }catch(error){
+      $("research-result").textContent="Pesquisa não concluída: "+error.message;
+    }finally{button.disabled=false;}
+  });
   const secureOidcEndpoint = (value) => {
     let endpoint;
     try { endpoint=new URL(value); } catch (_) { throw new Error("Metadados OIDC inválidos."); }
