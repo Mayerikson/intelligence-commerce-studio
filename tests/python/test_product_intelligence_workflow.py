@@ -155,7 +155,6 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         data["eligibility_evidence_ids"] = []
         data["media_rights_notes"] = None
         data["media_rights_evidence_ids"] = []
-        data["commission_evidence_ids"] = []
         result = self.studio.product_intelligence_assess(data)
         row = self.studio.product_intelligence_readiness()[0]
         self.assertEqual(row["assessment_id"], result["id"])
@@ -163,9 +162,14 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertEqual(row["latest_evidence_observed_at"], "2026-12-14T12:10:00Z")
         self.assertIn("AFFILIATE_ELIGIBILITY_NOT_CONFIRMED", row["gaps"])
         self.assertIn("ELIGIBILITY_EVIDENCE_MISSING", row["gaps"])
-        self.assertIn("COMMISSION_EVIDENCE_MISSING", row["gaps"])
         self.assertIn("MEDIA_RIGHTS_UNKNOWN", row["gaps"])
         self.assertIn("MEDIA_RIGHTS_EVIDENCE_MISSING", row["gaps"])
+
+    def test_assessment_rejects_known_commission_without_source_evidence(self):
+        data = assessment_data(self.product, self.offer)
+        data["commission_evidence_ids"] = []
+        with self.assertRaisesRegex(ValueError, "commission_evidence_ids exige ao menos uma evidência"):
+            self.studio.product_intelligence_assess(data)
 
     def test_readiness_assessment_is_scoped_to_each_offer_not_only_product(self):
         other_offer = self.studio.offer({
