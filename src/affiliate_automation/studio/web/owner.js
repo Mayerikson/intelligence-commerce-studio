@@ -7,10 +7,13 @@
   let selectedSource = null;
   let selectedContent = null;
   let selectedPiAssessment = null;
+  let selectedPackage = null;
   let selectedCampaign = null;
   let ownerProducts = [];
   let ownerOffers = [];
   let ownerContents = [];
+  let ownerPackages = [];
+  let ownerAssessments = [];
   let ownerCampaigns = [];
   let ownerResults = [];
   let ownerReconciliations = [];
@@ -90,15 +93,17 @@
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi,contents,campaigns,results,reconciliations]=await Promise.all([
+    const [data,products,offers,profitability,pi,contents,packages,campaigns,results,reconciliations]=await Promise.all([
       api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),
-      api("/api/content"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation")
+      api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation")
     ]);
     piProducts=products.items;
     piOffers=offers.items;
     ownerProducts=products.items;
     ownerOffers=offers.items;
     ownerContents=contents.items;
+    ownerPackages=packages.items;
+    ownerAssessments=pi.items;
     ownerCampaigns=campaigns.items;
     ownerResults=results.items;
     ownerReconciliations=reconciliations.items;
