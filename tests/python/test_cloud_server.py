@@ -170,9 +170,13 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body, {"status": "not_ready"})
 
     def test_owner_workspace_serves_oidc_authorization_code_callback(self):
-        status, body = self.request("GET", "/app?code=authorization-code&state=csrf-state")
-        self.assertEqual(status, 200)
-        self.assertIn("<title>ICS", body if isinstance(body, str) else str(body))
+        self.connection.request("GET", "/app?code=authorization-code&state=csrf-state")
+        response = self.connection.getresponse()
+        body = response.read().decode("utf-8")
+        self.assertEqual(response.status, 200)
+        self.assertIn("<title>ICS", body)
+        self.assertEqual(response.getheader("Content-Type"), "text/html; charset=utf-8")
+        self.assertEqual(response.getheader("Cache-Control"), "no-store")
 
     def test_owner_workspace_is_served_with_restrictive_content_security_policy(self):
         self.connection.request("GET", "/app")
