@@ -281,6 +281,36 @@ class OpenRouter:
             model_daily_calls=self.settings.model_daily_calls,
         )
 
+    def _prepare_free_tier_runtime(self):
+        """Validate model, evidence and credentials without opening a ledger or transport."""
+        from ..llm.free_tier import NoFreeCapacityError
+
+        model = self.settings.model
+        if (not isinstance(model, str) or not model.endswith(':free')
+                or not model[:-5].strip()):
+            raise ProviderBlocked('Modelo gratuito configurado inválido ou ausente')
+        runtime = self._build_free_tier_runtime(None)
+        empty_usage = {
+            name: {'calls': 0, 'tokens_est': 0}
+            for name in runtime.adapters
+        }
+        if not runtime.registry.eligible(runtime.adapters, empty_usage):
+            raise NoFreeCapacityError('no_verified_free_capacity')
+        return runtime
+
+    def preflight(self):
+        """Public no-I/O gate used before a research workflow reserves search quota."""
+        from ..llm.free_tier import NoFreeCapacityError
+
+        AuthorizationPolicy(self.settings).require_inference(self.purpose)
+        try:
+            self._prepare_free_tier_runtime()
+        except NoFreeCapacityError:
+            raise ProviderBlocked(
+                'Nenhum provedor gratuito verificado e com credencial disponível'
+            ) from None
+        return True
+
     def _complete(self, messages, *, operation_id=None, json_mode=False):
         from ..llm.free_tier import FreeTierPolicyError, NoFreeCapacityError
         from ..llm.runtime import LLMError, PreDispatchPolicyError, canonical
@@ -291,14 +321,6 @@ class OpenRouter:
         policy.require_inference(self.purpose)
         if self.store is None:
             raise ProviderBlocked('Ledger persistente obrigatório; execução bloqueada')
-        ledger = self.ledger
-        if ledger is None:
-            from .runtime_factory import build_ledger, RuntimeConfigurationError
-            try:
-                ledger = build_ledger(self.store)
-            except RuntimeConfigurationError:
-                raise ProviderBlocked('Ledger persistente não configurado; execução bloqueada') from None
-            self.ledger = ledger
 
         operation = operation_id or uuid4().hex
         try:
@@ -323,10 +345,19 @@ class OpenRouter:
                 else:
                     raise ProviderBlocked('Tarefa já está em execução; repetição bloqueada')
 
-            # Validate all local configuration before consuming a deferred task.
-            # A malformed plan or disabled policy must leave it safely DEFERRED.
-            runtime = self._build_free_tier_runtime(ledger)
+            # Validate model, provider evidence and credentials before touching
+            # the persistent ledger or consuming a deferred task.
+            runtime = self._prepare_free_tier_runtime()
             policy.require_inference(self.purpose)
+            ledger = self.ledger
+            if ledger is None:
+                from .runtime_factory import build_ledger, RuntimeConfigurationError
+                try:
+                    ledger = build_ledger(self.store)
+                except RuntimeConfigurationError:
+                    raise ProviderBlocked('Ledger persistente não configurado; execução bloqueada') from None
+                self.ledger = ledger
+            runtime.ledger = ledger
             if resume_deferred:
                 queue.start(operation, payload_hash)
                 started = True
