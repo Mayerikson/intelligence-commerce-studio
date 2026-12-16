@@ -55,7 +55,7 @@ class OIDCVerifier:
             raise RuntimeConfigurationError("oidc_dependency_unavailable") from None
         self._jwt = jwt
         self._client = PyJWKClient(jwks_url, cache_jwk_set=True, lifespan=300)
-        self.issuer, self.audience = issuer.rstrip("/"), audience
+        self.issuer, self.audience = issuer, audience
         self.algorithms = list(algorithms)
 
     @classmethod
