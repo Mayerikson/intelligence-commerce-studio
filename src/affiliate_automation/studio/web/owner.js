@@ -170,6 +170,7 @@
       }
     }
     renderOwnerWorkflows(productNames);
+  };
   const fillOptions = (select, items, label, previous="") => {
     select.replaceChildren();
     const empty=document.createElement("option");empty.value="";empty.textContent="Selecione";select.append(empty);
