@@ -561,3 +561,8 @@ PR state audit: GitHub reports #49 merged at 21:01:53 UTC (merge commit `0dfe646
 - Approval requires explicit claim, media-rights, disclosure and destination checks, and binds the exact package hash and destination. Any stale product/offer/PI revision prevents approval.
 - Streamlit now exposes package generation, script/scenes/evidence inspection and owner approval for manual export. This does not create an OpenPost draft, audio file, video, schedule or publication.
 - Next: narration adapter design and provider/license/runtime evaluation. Do not add paid cloud TTS or external calls without explicit owner approval. Keep audio generation downstream of the approved package hash.
+
+
+## ICS voice benchmark — priority reset, 2026-12-15
+
+Owner decision: run Kokoro first; defer VoxCPM2 and Qwen3-TTS to the roadmap; retain Piper pt_BR-helena-medium as a separate candidate for a same-text comparison. VoxCPM2 loaded on Kaggle Tesla T4 (14.56 GB) but failed during inference with CUDA OOM; do not spend more Kaggle quota on it now. Notebook default ENGINE changed to kokoro, with a fixed Brazilian Portuguese pf_dora voice and three speed settings. These are speed variants, not three distinct voice designs. Piper Helena was previously downloaded to the user's local Windows POC; assess separately using the same commercial test text. No paid API/cloud service is approved. The active notebook is a benchmark only; production voice choice requires human listening and explicit review.
