@@ -532,6 +532,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                     "source_of_truth": "verified_free_tier_configuration_and_durable_ledgers",
                     "prompt_storage": "NOT_STORED",
                     "paid_fallback": "DISABLED",
+                    "evidence_verification": "OWNER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED",
                 })
             except Exception:
                 return self._send(500, {"error": "llm_overview_unavailable"})
