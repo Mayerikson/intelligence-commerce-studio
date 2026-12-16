@@ -471,6 +471,10 @@ class Studio:
         from .research.workflow import Research
         return Research(self).reject(d)
 
+    def research_list(self,d=None):
+        from .research.workflow import Research
+        return Research(self).list_requests((d or {}).get('limit',30))
+
     def research_detail(self,d):
         from .research.workflow import Research
         return Research(self).state(d['request_id'])
