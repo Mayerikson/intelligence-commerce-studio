@@ -268,10 +268,10 @@
 
     const approvedProducts=ownerProducts.filter(item=>item.status==="approved");
     const previousProduct=$("content-product").value;
-    fillOptions($("content-product"),approvedProducts,item=>item.name+" · v"+item.version,previous);
+    fillOptions($("content-product"),approvedProducts,item=>item.name+" · v"+item.version,previousProduct);
     updateContentOffers();
-    const piProductIds=new Set(ownerAssessments.filter(item=>!item.stale&&item.approval_current&&item.owner_approved&&
-      (item.assessment||{}).decision==="shortlist").map(item=>item.product_id));
+    const piProductIds=new Set(ownerOffers.filter(item=>Boolean(currentPiForPackage(item.product_id,item.id)))
+      .map(item=>item.product_id));
     const packageProducts=approvedProducts.filter(item=>piProductIds.has(item.id));
     const previousPackageProduct=$("package-product").value;
     fillOptions($("package-product"),packageProducts,item=>item.name+" · shortlist aprovada · v"+item.version,previousPackageProduct);
