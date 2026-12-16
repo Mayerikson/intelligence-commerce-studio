@@ -32,6 +32,62 @@
         <p class="footnote">Ranking apenas de ofertas com critérios e evidências registrados. Dados ausentes não são tratados como nota zero nem como oportunidade confirmada. Pontuação não é previsão de vendas ou renda.</p>
       </section>
       <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">CATALOG OPERATIONS</p><h2>Cadastro e aprovação de produtos e ofertas</h2></div><span class="pill">Evidência obrigatória · revisão do proprietário</span></div>
+        <form id="product-form" class="dialog-card">
+          <h3>Novo produto candidato</h3>
+          <label>Nome do produto<input name="name" maxlength="240" required></label>
+          <label>Categoria<select name="category" required><option value="">Selecione</option><option>Beleza e cuidados pessoais</option><option>Casa e organização</option><option>Limpeza e utilidades</option><option>Moda e acessórios</option><option>Eletrônicos e complementares</option></select></label>
+          <label>Público-alvo<input name="audience" maxlength="500" required></label>
+          <label>Imagem oficial (URL HTTPS, opcional)<input name="image" type="url" maxlength="2048"></label>
+          <label>Fonte primária do produto<input name="evidence_url" type="url" maxlength="2048" required></label>
+          <label>Data/hora da observação (UTC)<input name="observed_at" required placeholder="2026-12-16T12:00:00Z"></label>
+          <label>Fato observado na fonte<textarea name="fact" maxlength="2000" required></textarea></label>
+          <label>Limitações da fonte<textarea name="limitation" maxlength="1000" required></textarea></label>
+          <p class="footnote">O cadastro cria um candidato. Não aprova o produto, não presume teste pessoal e não cria oferta automaticamente.</p>
+          <div class="dialog-actions"><button type="submit" class="button primary">Cadastrar candidato</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Versão</th><th>Evidências</th><th>Estado</th><th>Ação</th></tr></thead><tbody id="product-list"><tr><td colspan="6" class="empty">Nenhum produto cadastrado.</td></tr></tbody></table></div>
+        <form id="offer-form" class="dialog-card">
+          <h3>Nova oferta / anúncio</h3>
+          <label>Produto<select name="product_id" id="offer-product" required><option value="">Selecione um produto</option></select></label>
+          <label>Marketplace<select name="marketplace" required><option value="Amazon">Amazon</option><option value="Mercado Livre">Mercado Livre</option></select></label>
+          <label>Identificador do anúncio / SKU<input name="external_id" maxlength="100" required></label>
+          <label>URL direta do anúncio<input name="url" type="url" maxlength="2048" required></label>
+          <label>Vendedor (se confirmado)<input name="seller" maxlength="240"></label>
+          <label>Preço observado (R$; vazio = UNKNOWN)<input name="price" type="number" min="0" max="1000000" step="0.01"></label>
+          <label>Comissão (%) (vazio = UNKNOWN)<input name="commission_percent" type="number" min="0" max="100" step="0.01"></label>
+          <label>Disponibilidade<select name="available"><option value="">UNKNOWN</option><option value="true">Disponível — conferido</option><option value="false">Indisponível — conferido</option></select></label>
+          <label>Entrega (se confirmada)<input name="delivery" maxlength="500"></label>
+          <label>Fonte oficial da oferta<input name="evidence_url" type="url" maxlength="2048" required></label>
+          <label>Data/hora da observação (UTC)<input name="observed_at" required placeholder="2026-12-16T12:00:00Z"></label>
+          <label>Fato observado<textarea name="fact" maxlength="2000" required></textarea></label>
+          <label>Limitações da fonte<textarea name="limitation" maxlength="1000" required></textarea></label>
+          <p class="footnote">Preço, comissão e disponibilidade ausentes permanecem UNKNOWN. Criar oferta não valida link de afiliado nem aprova Product Intelligence.</p>
+          <div class="dialog-actions"><button type="submit" class="button primary">Cadastrar oferta</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Oferta</th><th>Produto</th><th>Preço</th><th>Comissão</th><th>Disponibilidade</th><th>Link</th></tr></thead><tbody id="offer-list"><tr><td colspan="6" class="empty">Nenhuma oferta cadastrada.</td></tr></tbody></table></div>
+        <form id="offer-link-form" class="dialog-card">
+          <h3>Conferência humana do link de afiliado</h3>
+          <label>Oferta<select id="link-offer" name="offer_id" required><option value="">Selecione uma oferta</option></select></label>
+          <label>Link de afiliado gerado oficialmente<input name="affiliate_url" type="url" maxlength="2048" required></label>
+          <label>Destino final após redirecionamento<input name="resolved_url" type="url" maxlength="2048" required></label>
+          <label>Nota de conferência<textarea name="note" maxlength="1000" required></textarea></label>
+          <fieldset><legend>Canais autorizados no link</legend>
+            <label><input type="checkbox" name="link_channels" value="Instagram"> Instagram</label>
+            <label><input type="checkbox" name="link_channels" value="Facebook"> Facebook</label>
+            <label><input type="checkbox" name="link_channels" value="TikTok"> TikTok</label>
+            <label><input type="checkbox" name="link_channels" value="YouTube"> YouTube</label>
+            <label><input type="checkbox" name="link_channels" value="WhatsApp"> WhatsApp</label>
+          </fieldset>
+          <label><input type="checkbox" name="destination_matches" required> O destino final corresponde ao anúncio conferido</label>
+          <label><input type="checkbox" name="official_generator" required> O link foi gerado no recurso oficial do programa</label>
+          <label><input type="checkbox" name="tag_preserved" required> A identificação/tag de afiliado foi preservada</label>
+          <label><input type="checkbox" name="channel_allowed" required> Os canais selecionados são permitidos pelo programa</label>
+          <p class="footnote">A conferência é manual e vinculada à versão da oferta. Alterar a oferta invalida a validação anterior. Nenhum link é testado por automação externa.</p>
+          <div class="dialog-actions"><button type="submit" class="button primary">Registrar validação do link</button></div>
+        </form>
+      </section>
+      <section class="panel">
         <div class="section-head"><div><p class="eyebrow">PRODUCT INTELLIGENCE</p><h2>Avaliar produto com evidências</h2></div><span class="pill">Decisão assistida · sem score presumido</span></div>
         <p class="footnote">Registre critérios, pesos, notas e fontes após conferir os dados. O sistema não deriva Product Intelligence do commercial-v1. Campos desconhecidos permanecem UNKNOWN; SHORTLIST não aprova produto nem autoriza publicação.</p>
         <form id="pi-form" class="dialog-card">
@@ -191,6 +247,19 @@
         <div class="table-wrap"><table><thead><tr><th>Programa</th><th>Relatório</th><th>Referência</th><th>Status</th><th>Valor (centavos)</th></tr></thead><tbody id="reconciliation-list"><tr><td colspan="5" class="empty">Nenhuma conciliação registrada.</td></tr></tbody></table></div>
       </section>
     </section>
+    <dialog id="product-approve-dialog" class="source-dialog">
+      <form id="product-approve-form" class="dialog-card">
+        <div class="section-head"><div><p class="eyebrow">APROVAÇÃO DE PRODUTO</p><h2>Aprovar candidato</h2></div><button type="button" id="close-product-approve" class="button quiet">Fechar</button></div>
+        <p id="product-approve-label" class="muted"></p>
+        <p class="footnote">A aprovação fica vinculada à versão e às evidências atuais. Qualquer edição do produto cria nova versão e exige nova aprovação.</p>
+        <label><input type="checkbox" name="identity_checked" required> Identidade do produto conferida no anúncio oficial</label>
+        <label><input type="checkbox" name="evidence_checked" required> Evidências, datas e limitações conferidas</label>
+        <label><input type="checkbox" name="category_checked" required> Categoria e público-alvo conferidos</label>
+        <label><input type="checkbox" name="rights_checked" required> Direitos e permissões de imagem/mídia conferidos ou mantidos como pendência</label>
+        <label>Justificativa do proprietário<textarea name="owner_note" maxlength="2000" required></textarea></label>
+        <div class="dialog-actions"><button type="submit" class="button primary">Aprovar produto</button></div>
+      </form>
+    </dialog>
     <dialog id="content-edit-dialog" class="source-dialog">
       <form id="content-edit-form" class="dialog-card">
         <div class="section-head"><div><p class="eyebrow">VERSÃO DE CONTEÚDO</p><h2>Editar rascunho</h2></div><button type="button" id="close-content-edit" class="button quiet">Fechar</button></div>
