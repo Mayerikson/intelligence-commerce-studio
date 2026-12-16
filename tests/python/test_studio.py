@@ -130,6 +130,45 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(package["status"], "draft")
         self.assertEqual(package["product_intelligence_version"], approved["version"])
 
+    def test_campaign_accepts_approved_content_engine_package_and_exports_manually(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Dificuldade para organizar pequenos espaços",
+            "objective": "Apresentar fatos documentados para comparação",
+            "channel": "Instagram", "duration_seconds": 30,
+        })
+        approved_package = self.s.approve_content_package({
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram", "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "destination_checked": True, "rights_note": "Direitos conferidos na fixture.",
+        })
+        campaign = self.s.campaign({
+            "name": "Campanha Content Engine", "content_ids": [package["id"]],
+            "partners": ["parceira-1"],
+        })
+        self.assertEqual(campaign["contents"][0]["kind"], "content_package")
+        approved_campaign = self.s.approve_campaign({
+            "id": campaign["id"], "version": campaign["version"],
+            "destinations_checked": True,
+        })
+        self.assertEqual(approved_campaign["status"], "approved_for_manual_export")
+        archive = self.s.export(campaign["id"])
+        with zipfile.ZipFile(io.BytesIO(archive)) as exported:
+            names = exported.namelist()
+            prefix = "parceira-1/" + package["id"] + "/"
+            self.assertIn(prefix + "Instagram.txt", names)
+            self.assertIn(prefix + "content-package.json", names)
+            script = exported.read(prefix + "Instagram.txt").decode("utf-8")
+            self.assertIn(package["package"]["script"], script)
+            self.assertIn(package["package"]["affiliate_disclosure"], script)
+            manifest = json.loads(exported.read("manifest.json"))
+            self.assertEqual(manifest["publication"], "NOT_PUBLISHED")
+            self.assertEqual(manifest["content_refs"][0]["kind"], "content_package")
+
     def test_content_engine_requires_current_product_intelligence_shortlist(self):
         product, offer = self.setup_offer(channels=["Instagram"])
         payload = {
