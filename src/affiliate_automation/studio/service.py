@@ -290,7 +290,7 @@ class Studio:
                 or current[0].get("version") != record["product_intelligence_version"]
                 or (current[0].get("assessment") or {}).get("decision") != "shortlist"):
             raise ValueError("Product Intelligence mudou; gere novo pacote")
-        if record.get("content_hash") != package.get("content_hash", record.get("content_hash")):
+        if digest(package) != record.get("content_hash"):
             raise ValueError("Hash do pacote não confere")
         if not all(d.get(key) is True for key in (
             "claims_checked", "rights_checked", "disclosure_checked", "destination_checked"
