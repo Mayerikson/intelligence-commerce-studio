@@ -224,6 +224,10 @@ class Studio:
             product_id = ident(product_id)
         return list_product_intelligence_assessments(self, product_id)
 
+    def product_intelligence_readiness(self):
+        from .product_intelligence_workflow import product_intelligence_readiness
+        return product_intelligence_readiness(self)
+
     def approve_product_intelligence(self, d):
         from .product_intelligence_workflow import approve_product_intelligence
         return approve_product_intelligence(self, d)
