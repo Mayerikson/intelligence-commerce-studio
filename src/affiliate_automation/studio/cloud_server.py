@@ -296,6 +296,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             "/api/campaigns": ("campaign", "ics:campaigns:read"),
             "/api/results": ("result", "ics:results:read"),
             "/api/reconciliation": ("commission_settlement", "ics:reconciliation:read"),
+            "/api/publications": ("publication", "ics:publications:read"),
         }
         if parsed.path in collection_scopes and not parsed.query:
             try:
@@ -383,7 +384,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import", "/api/product-intelligence")
+        allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/publications", "/api/campaign-import", "/api/product-intelligence")
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         product_approval = self.path.startswith("/api/products/") and self.path.endswith("/approve")
         pi_approval = self.path.startswith("/api/product-intelligence/") and self.path.endswith("/approve")
@@ -483,6 +484,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                 "/api/campaigns": "ics:campaigns:write",
                 "/api/results": "ics:results:import",
                 "/api/reconciliation": "ics:reconciliation:write",
+                "/api/publications": "ics:publications:write",
                 "/api/campaign-import": "ics:campaigns:import",
                 "/api/product-intelligence": "ics:product-intelligence:write",
             }[self.path]
@@ -606,6 +608,9 @@ class CloudHandler(BaseHTTPRequestHandler):
             if self.path == "/api/reconciliation":
                 result = self.server.runtime.studio.reconcile_commission(payload)
                 return self._send(201, {"reconciliation": result, "verification": "operator_evidence_only"})
+            if self.path == "/api/publications":
+                result = self.server.runtime.studio.publication(payload)
+                return self._send(201, {"publication_record": result, "publication": "HUMAN_REPORTED"})
             if campaign_approval:
                 campaign_id = self.path[len("/api/campaigns/"):-len("/approve")]
                 if not campaign_id or "/" in campaign_id or len(campaign_id) > 80:
