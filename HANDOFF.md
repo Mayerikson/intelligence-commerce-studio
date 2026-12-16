@@ -2,9 +2,9 @@
 
 Use this file and [the main technical inventory](docs/validation/MAIN-INVENTORY-2026-12-15.md) as the continuity baseline for ICS. The inventory retains its historical dated snapshot and is superseded by this current pointer where noted.
 
-**Current main SHA:** pending merge of the Piper reassessment documentation PR.
+**Current main SHA:** `3b046239f7fdd281ad9e605c439149dbb4d57d38` (PR #76).
 
-PRs #73, #74 and #75 are merged. PR #73 integrated the persisted evidence-first ContentEngine and passed all five required checks (PostgreSQL, Linux Studio, Linux complete baseline, Windows Studio, Windows complete baseline). PR #74 reconciled the handoff/inventory. PR #75 introduced ADR-009.
+PRs #73, #74, #75 and #76 are merged. PR #76 corrected the Piper licensing assessment and added the reproducible local POC plan. PR #73 integrated the persisted evidence-first ContentEngine and passed all five required checks (PostgreSQL, Linux Studio, Linux complete baseline, Windows Studio, Windows complete baseline). PR #74 reconciled the handoff/inventory. PR #75 introduced ADR-009.
 
 **Current ContentEngine status:** generation is tied to approved product, current offer and Product Intelligence SHORTLIST; source facts/provenance and package SHA-256 are persisted. Human approval binds the package hash and destination; stale source revisions block approval. The legacy template workflow remains for compatibility.
 
