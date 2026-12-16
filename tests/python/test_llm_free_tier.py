@@ -237,6 +237,26 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(len(backup_rows), 1)
         self.assertEqual(backup_rows[0]["state"], "COMPLETED")
 
+    def test_global_purpose_limit_does_not_trigger_provider_fallback(self):
+        primary = PersistentAdapter("primary", "primary/model:free")
+        backup = PersistentAdapter("backup", "backup/model:free")
+        registry = FreeTierRegistry([
+            self.plan("primary", primary.model, 1),
+            self.plan("backup", backup.model, 2),
+        ])
+        runtime = FreeTierPersistentRuntime(
+            registry, {"primary": primary, "backup": backup}, self.ledger,
+            Limits(6, purpose_calls=0), purpose="contract_test", max_tokens=100,
+        )
+        with self.assertRaises(LLMError):
+            runtime.complete(
+                [{"role": "user", "content": "safe test"}],
+                operation_id="global-purpose-limit",
+            )
+        self.assertEqual(primary.calls, 0)
+        self.assertEqual(backup.calls, 0)
+        self.assertEqual(self.ledger.history(), [])
+
     def test_timeout_is_unknown_and_never_fails_over(self):
         primary = PersistentAdapter("primary", "primary/model:free", fail=True)
         backup = PersistentAdapter("backup", "backup/model:free")
