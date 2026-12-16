@@ -214,12 +214,14 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
     def test_atomic_pre_dispatch_rejection_uses_next_verified_provider(self):
         primary = PersistentAdapter("primary", "primary/model:free")
         backup = PersistentAdapter("backup", "backup/model:free")
-        today = date.today().isoformat()
-        self.store.db.execute(
-            "INSERT INTO quota(day,provider,used) VALUES(?,?,?)",
-            (today, "primary", 6),
-        )
-        self.store.db.commit()
+        for index in range(6):
+            reservation = self.ledger.reserve(
+                project="ics", purpose="contract_test", provider="primary",
+                model="primary/model:free", run_id="seed",
+                operation_id=f"seed-{index}", request_hash=f"{index:064x}",
+                tokens_est=1, limits=Limits(6),
+            )
+            self.ledger.finish(reservation["id"], "FAILED")
 
         result = self.runtime({"primary": primary, "backup": backup}).complete(
             [{"role": "user", "content": "safe test"}],
