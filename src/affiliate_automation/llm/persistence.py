@@ -198,6 +198,36 @@ class Ledger:
     def history(self,project='ics'):
         with self.connection() as c:return [dict(r) for r in c.execute('SELECT * FROM runtime_ledger WHERE project=? ORDER BY created_at,id',(project,))]
 
+    def provider_usage(self, project='ics', day=None):
+        """Return reconciled provider usage; unmatched quota rows make tokens unknown."""
+        day = day or utc()[:10]
+        with self.connection() as c:
+            quota_rows = c.execute(
+                'SELECT provider,used FROM quota WHERE day=?', (day,)
+            ).fetchall()
+            ledger_rows = c.execute(
+                'SELECT provider,COUNT(*) AS calls,COALESCE(SUM(tokens_est),0) AS tokens_est '
+                'FROM runtime_ledger WHERE project=? AND day=? GROUP BY provider',
+                (project, day),
+            ).fetchall()
+        quota = {row['provider']: row['used'] for row in quota_rows}
+        ledger = {row['provider']: dict(calls=row['calls'], tokens_est=row['tokens_est'])
+                  for row in ledger_rows}
+        providers = set(ledger)
+        prefix = project + '/' if project != 'ics' else ''
+        providers.update(
+            name[len(prefix):] if prefix and name.startswith(prefix) else name
+            for name in quota if not prefix or name.startswith(prefix)
+        )
+        result = {}
+        for provider in providers:
+            quota_calls = quota.get(prefix + provider, 0)
+            record = ledger.get(provider, {'calls': 0, 'tokens_est': 0})
+            calls = max(quota_calls, record['calls'])
+            tokens = record['tokens_est'] if quota_calls == record['calls'] else None
+            result[provider] = {'calls': calls, 'tokens_est': tokens}
+        return result
+
 
 class PersistentRuntime:
     """Evolves Runtime through its provider port, with no business-domain coupling."""
