@@ -11,7 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from .runtime import Budget, BudgetExceeded, Completion, LLMError, Runtime, canonical
+from .runtime import (Budget, BudgetExceeded, Completion, LLMError, Runtime,
+                      PreDispatchCapacityError, canonical)
 
 
 def utc():
@@ -209,9 +210,11 @@ class PersistentRuntime:
         self.project,self.purpose,self.namespace,self.config_version=project,purpose,namespace,config_version
         self.max_tokens,self.budget=max_tokens,budget
 
-    def complete(self,messages,*,operation_id,json_mode=False,cache_allowed=False):
+    def complete(self,messages,*,operation_id,json_mode=False,cache_allowed=False,
+                 propagate_errors=False):
         label(operation_id)
         if type(cache_allowed) is not bool:raise ValueError('cache_opt_in_required')
+        if type(propagate_errors) is not bool:raise ValueError('invalid_error_propagation')
         # Validate the exact same bounded message contract as Runtime, without reserving yet.
         if not isinstance(messages,list) or len(messages)>20 or any(not isinstance(m,dict) or set(m)!={'role','content'} or m['role'] not in ('system','user','assistant') or not isinstance(m['content'],str) for m in messages):
             raise LLMError('invalid_messages')
@@ -230,11 +233,18 @@ class PersistentRuntime:
             name=provider.name;model=provider.model;scope=provider.scope
             project=owner.project;zero_cost=provider.zero_cost
             def complete(self,msgs,**kwargs):
-                reservation.update(ledger.reserve(project=owner.project,purpose=owner.purpose,
-                    provider=provider.name,model=provider.model,run_id=runtime.run_id,
-                    operation_id=operation_id,request_hash=key,
-                    tokens_est=len(serialized.encode())+owner.max_tokens,limits=owner.limits,
-                    key=key if cache_allowed else None))
+                try:
+                    reservation.update(ledger.reserve(project=owner.project,purpose=owner.purpose,
+                        provider=provider.name,model=provider.model,run_id=runtime.run_id,
+                        operation_id=operation_id,request_hash=key,
+                        tokens_est=len(serialized.encode())+owner.max_tokens,limits=owner.limits,
+                        key=key if cache_allowed else None))
+                except LLMError as exc:
+                    if propagate_errors and str(exc) in (
+                        'daily_call_limit', 'provider_daily_token_limit'
+                    ):
+                        raise PreDispatchCapacityError('quota_rejected_before_dispatch') from None
+                    raise
                 if reservation['status']=='CACHE':
                     r=reservation['result'];return Completion(r['text'],r['model'],r['usage'])
                 if reservation['status']!='NEW':raise LLMError('operation_'+reservation['status'].lower())
@@ -246,7 +256,8 @@ class PersistentRuntime:
                     ledger.finish(reservation['id'],'UNKNOWN')
                     raise
         runtime=Runtime([AccountedProvider()],project=self.project,purpose=self.purpose,
-                        budget=self.budget,max_tokens=self.max_tokens,max_cache_entries=0)
+                        budget=self.budget,max_tokens=self.max_tokens,max_cache_entries=0,
+                        propagate_errors=propagate_errors)
         try:
             result=runtime.complete(messages,json_mode=json_mode)
         except BaseException as exc:
