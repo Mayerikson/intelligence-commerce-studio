@@ -267,7 +267,7 @@ class OpenRouter:
 
     def _complete(self, messages, *, operation_id=None, json_mode=False):
         from ..llm.free_tier import FreeTierPolicyError, NoFreeCapacityError
-        from ..llm.runtime import LLMError, canonical
+        from ..llm.runtime import LLMError, PreDispatchPolicyError, canonical
         from ..llm.task_queue import DeferredTaskQueue
         from uuid import uuid4
 
@@ -319,6 +319,15 @@ class OpenRouter:
             if json_mode:
                 output['transport_calls'] = result.get('transport_calls', 0)
             return output
+        except PreDispatchPolicyError:
+            task = DeferredTaskQueue(self.store).defer(
+                task_id=operation, purpose=self.purpose, payload_hash=payload_hash,
+                reason='global_limit_reached', requested_model=self.settings.model or None,
+            )
+            raise ProviderBlocked(
+                f'Limite global de execução atingido antes do envio. Tarefa {task["id"]} '
+                'persistida para adiamento; nenhum provedor alternativo foi chamado.'
+            ) from None
         except NoFreeCapacityError as exc:
             reason = str(exc) if str(exc) in DeferredTaskQueue.REASONS else 'no_verified_free_capacity'
             task = DeferredTaskQueue(self.store).defer(
