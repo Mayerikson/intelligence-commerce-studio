@@ -456,15 +456,22 @@ class CloudHandler(BaseHTTPRequestHandler):
                 settings = runtime.studio.settings
                 usage = runtime.ledger.provider_usage("ics")
                 providers = []
-                configured_keys = [
-                    raw.get("api_key_env") or (
+                configured_fingerprints = []
+                for raw in settings.free_tier_plans:
+                    key_env = raw.get("api_key_env") or (
                         "ICS_OPENROUTER_KEY" if raw.get("provider") == "openrouter" else ""
                     )
-                    for raw in settings.free_tier_plans
-                ]
-                duplicate_keys = {
-                    key for key in configured_keys
-                    if isinstance(key, str) and key and configured_keys.count(key) > 1
+                    if isinstance(key_env, str) and re.fullmatch(
+                        r"ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY", key_env
+                    ):
+                        credential = os.getenv(key_env, "").strip()
+                        if credential:
+                            configured_fingerprints.append(
+                                hashlib.sha256(credential.encode()).hexdigest()
+                            )
+                duplicate_fingerprints = {
+                    fingerprint for fingerprint in configured_fingerprints
+                    if configured_fingerprints.count(fingerprint) > 1
                 }
                 for raw in settings.free_tier_plans:
                     provider = str(raw.get("provider", "UNKNOWN"))
@@ -493,9 +500,11 @@ class CloudHandler(BaseHTTPRequestHandler):
                             "api_key_env",
                             "ICS_OPENROUTER_KEY" if provider == "openrouter" else "",
                         )
+                        credential = os.getenv(key_env, "").strip() if isinstance(key_env, str) else ""
+                        fingerprint = hashlib.sha256(credential.encode()).hexdigest() if credential else None
                         if (not isinstance(key_env, str) or not re.fullmatch(
                             r"ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY", key_env
-                        ) or key_env in duplicate_keys):
+                        ) or (fingerprint and fingerprint in duplicate_fingerprints)):
                             raise ValueError("invalid_provider_credential_binding")
                         base_url = raw.get(
                             "base_url",
