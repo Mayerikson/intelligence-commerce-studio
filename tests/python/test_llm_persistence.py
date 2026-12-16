@@ -140,12 +140,12 @@ class PersistenceTests(unittest.TestCase):
         self.assertIsNone(usage["legacy-provider"]["tokens_est"])
 
     def test_provider_daily_token_ceiling_is_atomic_and_provider_scoped(self):
-        self.reserve(limits=Limits(6, provider_daily_tokens=100))
+        self.reserve(limits=Limits(6, provider_rolling_tokens=100))
         with self.assertRaisesRegex(LLMError, "provider_daily_token_limit"):
             self.reserve(operation_id='provider-over-cap', key='provider-over-cap',
-                         limits=Limits(6, provider_daily_tokens=100))
+                         limits=Limits(6, provider_rolling_tokens=100))
         self.reserve(provider='backup', operation_id='backup-cap',
-                     key='backup-cap', limits=Limits(6, provider_daily_tokens=100))
+                     key='backup-cap', limits=Limits(6, provider_rolling_tokens=100))
 
     def test_purpose_model_and_token_limits(self):
         for cap in (Limits(6,purpose_calls=0),Limits(6,model_calls=0),Limits(6,daily_tokens=0)):
