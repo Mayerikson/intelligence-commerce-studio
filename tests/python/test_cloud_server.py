@@ -30,11 +30,13 @@ class FakeStore:
         self.offers = []
         self.assessments = []
         self.settlements = []
+        self.deferred_tasks = []
 
     def list(self, kind):
         return {"result": self.rows, "product": self.products, "offer": self.offers,
                 "product_intelligence_assessment": self.assessments,
-                "commission_settlement": self.settlements}.get(kind, [])
+                "commission_settlement": self.settlements,
+                "llm_deferred_task": self.deferred_tasks}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
@@ -44,6 +46,17 @@ class FakeStore:
 class FakeStudio:
     def __init__(self):
         self.store = FakeStore()
+        self.settings = SimpleNamespace(
+            free_tier_plans=[], free_tier_max_age_days=7, external_enabled=False
+        )
+
+
+class FakeLedger:
+    def __init__(self):
+        self.usage = {}
+
+    def provider_usage(self, project="ics", day=None):
+        return self.usage
 
     def state(self):
         return {"products": [], "offers": []}
@@ -131,7 +144,7 @@ class FakeStudio:
 
 class CloudServerTests(unittest.TestCase):
     def setUp(self):
-        runtime = SimpleNamespace(studio=FakeStudio())
+        runtime = SimpleNamespace(studio=FakeStudio(), ledger=FakeLedger())
         self.server = create_server(runtime, FakeVerifier(), "127.0.0.1", 0)
         self.server.owner_subject = "test-owner"
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -690,6 +703,66 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertEqual(body["results"]["imported"], 1)
         self.assertEqual(body["attribution"], "reported_only")
+    def test_llm_overview_is_owner_scoped_and_requires_read_scope(self):
+        status, body = self.request(
+            "GET", "/api/llm/overview", {"Authorization": "Bearer valid"}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["providers"], [])
+        self.assertEqual(body["prompt_storage"], "NOT_STORED")
+        self.assertEqual(body["paid_fallback"], "DISABLED")
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request(
+            "GET", "/api/llm/overview", {"Authorization": "Bearer valid"}
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner", scopes=frozenset({"ics:read"}))
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request(
+            "GET", "/api/llm/overview", {"Authorization": "Bearer valid"}
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+
+    def test_llm_overview_keeps_unreconciled_provider_tokens_unknown(self):
+        self.server.runtime.studio.settings.free_tier_plans = [{
+            "provider": "openrouter", "model": "vendor/model:free",
+            "billing_mode": "free_tier", "verified_on": "2026-12-16",
+            "evidence_url": "https://openrouter.ai/docs/limits",
+            "evidence_kind": "official_limits", "account_region": "BR",
+            "eligibility_verified": True, "max_daily_calls": 100,
+            "max_daily_tokens": 100000, "reserve_percent": 20,
+            "api_key_env": "ICS_OPENROUTER_KEY",
+        }]
+        self.server.runtime.studio.settings.external_enabled = True
+        self.server.runtime.ledger.usage = {
+            "openrouter": {"calls": 3, "tokens_est": None}
+        }
+        self.server.runtime.studio.store.deferred_tasks = [{
+            "id": "deferred-1", "purpose": "market_analysis",
+            "payload_hash": "a" * 64, "status": "DEFERRED",
+            "attempt_count": 0, "created_at": "2026-12-16T12:00:00Z",
+            "reason": "quota_usage_unknown",
+        }]
+        status, body = self.request(
+            "GET", "/api/llm/overview", {"Authorization": "Bearer valid"}
+        )
+        self.assertEqual(status, 200)
+        provider = body["providers"][0]
+        self.assertEqual(provider["status"], "USAGE_UNKNOWN")
+        self.assertIsNone(provider["tokens_est_used"])
+        self.assertIsNone(provider["remaining_tokens"])
+        self.assertEqual(body["deferred_count"], 1)
+        self.assertNotIn("prompt", str(body["deferred_tasks"][0]))
+
     def test_dashboard_without_reports_returns_unknown_not_zero(self):
         self.server.runtime.studio.store.rows = []
         self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
