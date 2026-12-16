@@ -5,7 +5,7 @@
   let accessToken = null;
   let tokenExpiresAt = 0;
   let selectedSource = null;
-  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write","ics:products:read","ics:offers:read","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write"];
+  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write","ics:products:read","ics:offers:read","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:campaigns:import"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
@@ -225,6 +225,42 @@
       const assessment=result.assessment.assessment||{};
       const panel=$("pi-result");panel.hidden=false;
       panel.textContent="Avaliação registrada: "+String(assessment.decision||"UNKNOWN").toUpperCase()+" · nota "+(assessment.score??"UNKNOWN")+" · cobertura "+(assessment.coverage??"UNKNOWN")+(assessment.blocking_gates?.length?" · bloqueios: "+assessment.blocking_gates.join(", "):"");
+      await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("campaign-import-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),file=$("campaign-workbook").files[0];
+    if(!file)return;
+    if(file.name!=="ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx"){
+      showError("Selecione o workbook original ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx.");
+      return;
+    }
+    if(file.size<1||file.size>2_000_000){
+      showError("O workbook deve ter até 2 MB.");
+      return;
+    }
+    button.disabled=true;
+    try{
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      let binary="";
+      for(let offset=0;offset<bytes.length;offset+=0x8000){
+        binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+      }
+      const response=await fetch("/api/campaign-import",{
+        method:"POST",
+        headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},
+        body:JSON.stringify({filename:file.name,content_base64:btoa(binary)}),
+        cache:"no-store"
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||"Não foi possível importar o workbook ("+response.status+").");
+      const imported=result.campaign_import||{},reconciliation=imported.reconciliation||{};
+      const panel=$("campaign-import-result");panel.hidden=false;
+      panel.textContent=(imported.idempotent?"Workbook já importado; nenhum duplicado criado. ":"Importação registrada. ")+
+        (reconciliation.selected_affiliate_links??imported.products??"UNKNOWN")+" links preservados · "+
+        (reconciliation.schedule_rows??imported.schedule_rows??"UNKNOWN")+" linhas de calendário · "+
+        (result.catalog_promotions??0)+" promoções de catálogo · identidade pendente exige conferência humana.";
       await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
