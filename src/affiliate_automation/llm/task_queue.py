@@ -38,8 +38,12 @@ class DeferredTaskQueue:
     def _read(self, task_id):
         try:
             return self.store.get(self.KIND, task_id)
-        except ValueError:
-            return None
+        except ValueError as exc:
+            # Only the store's explicit not-found sentinel is absence. Corrupt
+            # JSON or malformed persisted metadata must fail closed, not look new.
+            if str(exc) == "Registro não encontrado":
+                return None
+            raise
 
     def get(self, task_id):
         label(task_id)
