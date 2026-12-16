@@ -28,6 +28,9 @@ class PostgresStoreContractTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.store.close()
 
+    def test_ping_checks_database_connectivity(self):
+        self.assertIsNone(self.store.ping())
+
     def test_migrations_are_idempotent_and_non_destructive(self):
         before = self.store.db.execute(
             "SELECT COUNT(*) AS n FROM ics_schema_migrations"
