@@ -247,7 +247,7 @@
           item["Ação das outras duas"]||"UNKNOWN",item["Status"]||"UNKNOWN"
         ];
         values.forEach((value,index)=>{
-          const td=document.createElement("td");td.textContent=String(value);td.dataset.label=["Data","Responsável","Perfil","Produto","Marketplace","Formato","Horário","Tarefa principal","Ação das outras duas","Status"][index];
+          const td=document.createElement("td");td.textContent=String(value);
           if(index===9){const tag=document.createElement("span");tag.className="tag";tag.textContent=String(value);td.replaceChildren(tag);}
           tr.append(td);
         });
