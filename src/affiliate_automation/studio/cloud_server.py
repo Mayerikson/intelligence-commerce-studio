@@ -11,6 +11,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -450,6 +451,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             try:
                 from datetime import date
                 from ..llm.free_tier import FreeTierPlan
+                from ..llm.runtime import OpenAICompatible
                 runtime = self.server.runtime
                 settings = runtime.studio.settings
                 usage = runtime.ledger.provider_usage("ics")
@@ -481,13 +483,26 @@ class CloudHandler(BaseHTTPRequestHandler):
                             "api_key_env",
                             "ICS_OPENROUTER_KEY" if provider == "openrouter" else "",
                         )
+                        if not isinstance(key_env, str) or not re.fullmatch(
+                            r"ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY", key_env
+                        ):
+                            raise ValueError("invalid_provider_credential_binding")
+                        base_url = raw.get(
+                            "base_url",
+                            "https://openrouter.ai/api/v1" if provider == "openrouter" else "",
+                        )
+                        adapter = OpenAICompatible(
+                            model=plan.model, api_key=os.getenv(key_env, ""),
+                            enabled=settings.external_enabled, base_url=base_url,
+                            project="ics", provider_name=provider,
+                        )
                         if age < 0 or age > settings.free_tier_max_age_days:
                             status = "STALE_EVIDENCE"
                         elif consumed.get("tokens_est") is None:
                             status = "USAGE_UNKNOWN"
                         elif not settings.external_enabled:
                             status = "DISABLED"
-                        elif not key_env or not os.getenv(key_env):
+                        elif not adapter.available:
                             status = "CREDENTIAL_MISSING"
                         elif (consumed.get("calls", 0) >= internal_calls
                               or consumed.get("tokens_est", 0) >= internal_tokens):
