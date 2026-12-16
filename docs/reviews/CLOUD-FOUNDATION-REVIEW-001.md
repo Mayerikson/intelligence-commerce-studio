@@ -224,3 +224,44 @@ Fixed in `5002687f3417345f027ebbda617e61c8777f895d` by checking blank/non-string
 - Independent human review remains outstanding.
 
 **Decision: KEEP DRAFT — DO NOT MERGE OR DEPLOY.** Continue provider-neutral development and exact-head CI. Only proceed to the disposable staging experiment after the CI gate is green and the owner confirms the free accounts can be used without a card or paid commitment.
+
+
+## 10. Final exact-head CI checkpoint — 2026-12-16
+
+Exact PR HEAD: `07f4444c57f86b4bf48874b515879404dd4d1869`.
+
+All four required PR workflows completed successfully on this exact SHA:
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| ICS cloud container | 49898068283 | SUCCESS |
+| PostgreSQL Store contract | 49898067918 | SUCCESS |
+| Market Intelligence Pilot offline | 49898067921 | SUCCESS |
+| MVP complete offline homologation | 49898068064 | SUCCESS |
+
+Matching cloud push run: 49898058124 — SUCCESS.
+
+The code-bearing SHA immediately before the final documentation-only scope-list update was `90581a44c3e1f54f5d75c7e9e2024f07a181c7e9`. GitHub comparison confirms that the only subsequent change to reach `07f4444...` is `docs/deployment/ZERO-COST-STAGING-001.md`; no runtime or test code changed.
+
+### Test summaries
+
+- Cloud container: Node.js Owner Workspace syntax check; 9 OIDC verifier tests; 66 authenticated HTTP boundary tests; real Store cloud HTTP integration; 30 Studio service regressions; Docker image build; mandatory OIDC and PostgreSQL fail-closed startup checks — all PASS.
+- PostgreSQL Store contract and concurrency suite — PASS, including remote TLS policy coverage.
+- Market Intelligence Pilot: Ubuntu 347 tests, Windows 154 tests — zero failures/errors/skips.
+- Full MVP baseline: Ubuntu 347 tests, Windows 350 tests — zero failures/errors/skips/resource warnings.
+- Windows baseline also passed cross-process commercial runtime restart, backup/restore, research discovery restart/restore and Streamlit loopback smoke.
+
+### Final interpretation
+
+The PR has a green exact-head CI and offline homologation foundation. This is a material engineering milestone, not a deployment-readiness claim.
+
+Still NOT_RUN:
+1. Independent human code review.
+2. Real Auth0 browser login and live token/scope/owner checks.
+3. Disposable Render/Neon hosted staging with HTTPS ingress.
+4. Persistence verification after a hosted service restart.
+5. Isolated provider-managed restore drill and teardown evidence.
+
+No provider account, tenant, database, service, DNS record, paid trial, payment method or production resource has been provisioned. The PR remains Draft and must not be merged or deployed until the live staging and independent review gates are satisfied.
+
+**Decision: KEEP DRAFT — DO NOT MERGE OR DEPLOY.**
