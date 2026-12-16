@@ -50,6 +50,16 @@ jobs:
       - name: Run cloud OIDC verifier unit tests
         run: python -m unittest discover -s tests/python -p "test_cloud_auth.py" -v
 
+      - name: Run authenticated cloud HTTP boundary tests
+        env:
+          PYTHONPATH: src:tests/python
+        run: python -m unittest discover -s tests/python -p "test_cloud_server.py" -v
+
+      - name: Run studio service regression tests
+        env:
+          PYTHONPATH: src:tests/python
+        run: python -m unittest discover -s tests/python -p "test_studio.py" -v
+
       - name: Build cloud API image
         run: docker build --pull --tag ics-cloud-api:ci .
 
