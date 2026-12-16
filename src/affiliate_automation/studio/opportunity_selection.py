@@ -109,9 +109,15 @@ def _evaluate(row: dict[str, Any], *, as_of: datetime,
             blockers.append("PRODUCT_INTELLIGENCE_VERSION_MISMATCH")
         if pi_result.get("decision") != "shortlist":
             blockers.append("PRODUCT_INTELLIGENCE_NOT_SHORTLISTED")
-        pi_score = _money(pi_result.get("score"))
-        if pi_score is None or pi_score > 5:
+        raw_pi_score = pi_result.get("score")
+        try:
+            pi_score = (Decimal(str(raw_pi_score))
+                        if type(raw_pi_score) in (str, int, float, Decimal) else None)
+        except Exception:
+            pi_score = None
+        if pi_score is None or not pi_score.is_finite() or not Decimal("0") <= pi_score <= Decimal("5"):
             blockers.append("PRODUCT_INTELLIGENCE_SCORE_UNKNOWN_OR_INVALID")
+            pi_score = None
         if pi.get("requires_owner_approval") is not True:
             blockers.append("PRODUCT_INTELLIGENCE_APPROVAL_POLICY_INVALID")
 
