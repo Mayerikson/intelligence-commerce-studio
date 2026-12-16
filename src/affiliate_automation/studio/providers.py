@@ -290,11 +290,25 @@ class OpenRouter:
                 or not model[:-5].strip()):
             raise ProviderBlocked('Modelo gratuito configurado inválido ou ausente')
         runtime = self._build_free_tier_runtime(None)
+        today = date.today()
+        configured = [
+            plan for plan in runtime.registry.plans
+            if (0 <= (today - plan.verified_on).days <= runtime.registry.max_age_days
+                and (adapter := runtime.adapters.get(plan.provider)) is not None
+                and getattr(adapter, 'available', False) is True
+                and getattr(adapter, 'zero_cost', None) is True
+                and getattr(adapter, 'model', None) == plan.model
+                and getattr(adapter, 'paid_fallbacks', True) is False)
+        ]
+        if not configured:
+            raise ProviderBlocked(
+                'Provedor gratuito sem credencial ativa ou evidência vigente'
+            )
         empty_usage = {
             name: {'calls': 0, 'tokens_est': 0}
             for name in runtime.adapters
         }
-        if not runtime.registry.eligible(runtime.adapters, empty_usage):
+        if not runtime.registry.eligible(runtime.adapters, empty_usage, today=today):
             raise NoFreeCapacityError('no_verified_free_capacity')
         return runtime
 
