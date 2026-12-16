@@ -5,11 +5,58 @@
   let accessToken = null;
   let tokenExpiresAt = 0;
   let selectedSource = null;
-  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write","ics:products:read","ics:offers:read","ics:profitability:read","ics:profitability:write"];
+  const scopes = ["ics:campaigns:read","ics:campaigns:verify","ics:products:write","ics:products:read","ics:offers:read","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
   const showError = (message) => { $("error").hidden=false; $("error").textContent=message; };
+  let piProducts = [];
+  let piOffers = [];
+  const selectedValues = (select) => Array.from(select.selectedOptions).map(option=>option.value).filter(Boolean);
+  const evidenceForOffer = (offerId) => {
+    const offer=piOffers.find(item=>item.id===offerId);
+    if(!offer)return {offer:null,product:null,records:[],byId:new Map()};
+    const product=piProducts.find(item=>item.id===offer.product_id);
+    if(!product)return {offer,product:null,records:[],byId:new Map()};
+    const records=[];
+    for(const [scope,entity] of [["P",product],["O",offer]]){
+      (entity.evidence||[]).forEach((item,index)=>{
+        const id=scope+"-"+entity.id+"-"+(index+1);
+        records.push({id,item});
+      });
+    }
+    return {offer,product,records,byId:new Map(records.map(row=>[row.id,row.item]))};
+  };
+  const setEvidenceOptions = (selectId, records, multiple=false) => {
+    const select=$(selectId),previous=multiple?selectedValues(select):select.value;
+    select.replaceChildren();
+    if(!multiple){
+      const option=document.createElement("option");option.value="";option.textContent="UNKNOWN / não selecionado";select.append(option);
+    }
+    for(const row of records){
+      const option=document.createElement("option");option.value=row.id;
+      option.textContent=row.id+" · "+(row.item.observed_at||"data UNKNOWN")+" · "+String(row.item.fact||"").slice(0,100);
+      select.append(option);
+    }
+    if(multiple && previous.length){
+      for(const option of select.options)option.selected=previous.includes(option.value);
+    }else if(!multiple && previous)select.value=previous;
+  };
+  const populatePiEvidence = () => {
+    const offerId=$("pi-offer").value,context=evidenceForOffer(offerId),records=context.records;
+    for(const id of ["pi-eligibility-evidence","pi-commission-evidence","pi-media-evidence","pi-criterion-evidence-1","pi-criterion-evidence-2","pi-criterion-evidence-3"])setEvidenceOptions(id,records,true);
+    setEvidenceOptions("pi-price-evidence",context.offer&&context.offer.price!=null?records:[]);
+    setEvidenceOptions("pi-review-evidence",context.offer&&context.offer.rating!=null?records:[]);
+  };
+  const renderPiHistory = (items) => {
+    const body=$("pi-history");body.replaceChildren();
+    if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma avaliação Product Intelligence registrada.";tr.append(td);body.append(tr);return;}
+    for(const item of items){
+      const assessment=item.assessment||{},tr=document.createElement("tr");
+      const values=[item.product_id,item.offer_id,String(assessment.decision||"UNKNOWN").toUpperCase(),assessment.score??"UNKNOWN",assessment.coverage??"UNKNOWN",item.stale?"OBSOLETA":"ATUAL"];
+      values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});body.append(tr);
+    }
+  };
   const api = async (path) => {
     if(!accessToken || Date.now() >= tokenExpiresAt) throw new Error("Sessão expirada. Entre novamente.");
     const response=await fetch(path,{headers:{Authorization:"Bearer "+accessToken,Accept:"application/json"},cache:"no-store"});
@@ -19,9 +66,11 @@
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability]=await Promise.all([
-      api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability")
+    const [data,products,offers,profitability,pi]=await Promise.all([
+      api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence")
     ]);
+    piProducts=products.items;
+    piOffers=offers.items;
     const productNames=new Map(products.items.map(item=>[item.id,item.name]));
     const ranking=$("ranking");ranking.replaceChildren();
     const ranked=offers.items.map(item=>({offer:item,score:item.score||{}}))
@@ -42,6 +91,17 @@
         ranking.append(tr);
       }
     }
+    const piSelect=$("pi-offer"),previousPiOffer=piSelect.value;
+    piSelect.replaceChildren();
+    const piEmpty=document.createElement("option");piEmpty.value="";piEmpty.textContent="Selecione uma oferta";piSelect.append(piEmpty);
+    for(const offer of offers.items){
+      const option=document.createElement("option");option.value=offer.id;
+      option.textContent=(productNames.get(offer.product_id)||offer.product_id)+" · "+offer.marketplace+" · v"+offer.version;
+      piSelect.append(option);
+    }
+    if(offers.items.some(item=>item.id===previousPiOffer))piSelect.value=previousPiOffer;
+    populatePiEvidence();
+    renderPiHistory(pi.items);
     const offerSelect=$("profit-offer"),previousOffer=offerSelect.value;
     offerSelect.replaceChildren();
     const emptyOption=document.createElement("option");emptyOption.value="";emptyOption.textContent="Selecione uma oferta";offerSelect.append(emptyOption);
@@ -115,6 +175,57 @@
       const response=await fetch("/api/campaign-sources/"+encodeURIComponent(sourceId)+"/candidate",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
       if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(response.status===409?"O registro foi alterado. Atualize a lista antes de tentar novamente.":result.error||"Não foi possível criar o candidato ("+response.status+").");}
       $("candidate-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("pi-offer").addEventListener("change",populatePiEvidence);
+  $("pi-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const offerId=$("pi-offer").value,context=evidenceForOffer(offerId);
+    if(!context.offer||!context.product){showError("Selecione uma oferta vinculada a um produto.");return;}
+    const decimal=(value,label,required=false)=>{
+      const raw=String(value||"").trim().replace(",",".");
+      if(!raw){if(required)throw new Error(label+" é obrigatório.");return null;}
+      const parsed=Number(raw);if(!Number.isFinite(parsed))throw new Error(label+" deve ser numérico.");
+      return raw;
+    };
+    try{
+      const criteria=[];
+      for(let index=1;index<=3;index++){
+        const name=form.elements["criterion_name_"+index].value.trim();
+        const weight=form.elements["criterion_weight_"+index].value;
+        const score=form.elements["criterion_score_"+index].value;
+        const refs=selectedValues($("pi-criterion-evidence-"+index));
+        if(name||String(weight).trim()||String(score).trim()||refs.length){
+          if(!name)throw new Error("Informe o nome do critério "+index+".");
+          criteria.push({name,weight:decimal(weight,"Peso do critério "+index,true),score:decimal(score,"Nota do critério "+index),evidence_ids:refs,rationale:""});
+        }
+      }
+      if(!criteria.length)throw new Error("Informe ao menos um critério.");
+      const priceRef=$("pi-price-evidence").value,reviewRef=$("pi-review-evidence").value;
+      const payload={
+        product_id:context.product.id,product_version:context.product.version,
+        offer_id:context.offer.id,offer_version:context.offer.version,
+        eligibility:form.elements.eligibility.value,
+        eligibility_evidence_ids:form.elements.eligibility.value==="unknown"?[]:selectedValues($("pi-eligibility-evidence")),
+        commission_source:form.elements.commission_source.value.trim()||null,
+        commission_evidence_ids:context.offer.commission_percent==null?[]:selectedValues($("pi-commission-evidence")),
+        media_rights_notes:form.elements.media_rights_notes.value.trim()||null,
+        media_rights_evidence_ids:form.elements.media_rights_notes.value.trim()?selectedValues($("pi-media-evidence")):[],
+        price_observed_at:priceRef?context.byId.get(priceRef)?.observed_at:null,
+        price_evidence_ids:priceRef?[priceRef]:[],
+        review_observed_at:reviewRef?context.byId.get(reviewRef)?.observed_at:null,
+        review_evidence_ids:reviewRef?[reviewRef]:[],
+        criteria,shortlist_threshold:decimal(form.elements.shortlist_threshold.value,"Nota mínima",true)
+      };
+      button.disabled=true;
+      const response=await fetch("/api/product-intelligence",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||"Não foi possível registrar a avaliação ("+response.status+").");
+      const assessment=result.assessment.assessment||{};
+      const panel=$("pi-result");panel.hidden=false;
+      panel.textContent="Avaliação registrada: "+String(assessment.decision||"UNKNOWN").toUpperCase()+" · nota "+(assessment.score??"UNKNOWN")+" · cobertura "+(assessment.coverage??"UNKNOWN")+(assessment.blocking_gates?.length?" · bloqueios: "+assessment.blocking_gates.join(", "):"");
+      await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   $("profitability-form").addEventListener("submit",async(event)=>{
