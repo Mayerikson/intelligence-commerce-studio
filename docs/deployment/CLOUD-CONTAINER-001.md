@@ -17,6 +17,7 @@ The repository Docker image must start the authenticated ICS cloud HTTP service,
 - Listen port: PORT, default 8080 in the application.
 - TLS must terminate at a managed HTTPS ingress/reverse proxy. Do not expose the container's plain HTTP port directly to the public internet.
 - Cloud mode requires PostgreSQL and OIDC configuration. Missing configuration must fail closed; no SQLite fallback is permitted.
+- Remote PostgreSQL connections require encrypted transport (`sslmode=require` by default, or `verify-ca` / `verify-full`); plaintext modes are rejected. Loopback-only disposable CI databases remain permitted for local contract tests.
 
 ## Required runtime configuration
 
