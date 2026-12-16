@@ -205,20 +205,21 @@
       if(whatsapp.disabled)whatsapp.checked=false;
     }
   };
-  const currentPiForPackage = (productId, offerId) => ownerAssessments.find(item=>
-    item.product_id===productId&&item.offer_id===offerId&&!item.stale&&item.approval_current===true&&
-    item.owner_approved===true&&(item.assessment||{}).decision==="shortlist"
-  );
+  const currentPiForPackage = (productId, offerId) => {
+    const latest=ownerAssessments.find(item=>item.product_id===productId&&item.offer_id===offerId);
+    return latest&&!latest.stale&&latest.approval_current===true&&latest.owner_approved===true&&
+      (latest.assessment||{}).decision==="shortlist"?latest:null;
+  };
   const packageIsStale = (item) => {
     const product=ownerProducts.find(value=>value.id===item.product_id);
     const offer=ownerOffers.find(value=>value.id===item.offer_id);
-    const pi=ownerAssessments.find(value=>value.id===item.product_intelligence_id&&value.offer_id===item.offer_id);
+    const pi=ownerAssessments.find(value=>value.product_id===item.product_id&&value.offer_id===item.offer_id);
     const channel=item.package?.brief?.channel;
     return !product||product.status!=="approved"||product.version!==item.product_version||
       !offer||offer.version!==item.offer_version||offer.available!==true||
       offer.affiliate_url!==item.package?.brief?.affiliate_url||
       !offer.link_validation||!(offer.link_validation.channels||[]).includes(channel)||
-      !pi||pi.stale||pi.approval_current!==true||pi.owner_approved!==true||
+      !pi||pi.id!==item.product_intelligence_id||pi.stale||pi.approval_current!==true||pi.owner_approved!==true||
       pi.version!==item.product_intelligence_version||(pi.assessment||{}).decision!=="shortlist";
   };
   const updatePackageOffers = () => {
