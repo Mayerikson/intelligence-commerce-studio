@@ -18,6 +18,11 @@ class FakeVerifier:
 
 
 class FakeStore:
+    backend = "postgresql"
+
+    def ping(self):
+        return None
+
     def __init__(self):
         self.rows = []
         self.products = []
@@ -134,6 +139,35 @@ class CloudServerTests(unittest.TestCase):
         response = self.connection.getresponse()
         body = response.read()
         return response.status, json.loads(body) if body else {}
+
+    def test_health_is_process_liveness_only(self):
+        status, body = self.request("GET", "/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"status": "ok"})
+
+    def test_readyz_requires_postgresql_and_successful_database_ping(self):
+        status, body = self.request("GET", "/readyz")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"status": "ready"})
+
+        class UnavailableStore(FakeStore):
+            def ping(self):
+                raise OSError("private database connection detail")
+
+        self.server.runtime.studio.store = UnavailableStore()
+        status, body = self.request("GET", "/readyz")
+        self.assertEqual(status, 503)
+        self.assertEqual(body, {"status": "not_ready"})
+        self.assertNotIn("private", json.dumps(body))
+
+    def test_readyz_rejects_non_postgresql_backend(self):
+        class LocalStore(FakeStore):
+            backend = "sqlite"
+
+        self.server.runtime.studio.store = LocalStore()
+        status, body = self.request("GET", "/readyz")
+        self.assertEqual(status, 503)
+        self.assertEqual(body, {"status": "not_ready"})
 
     def test_owner_workspace_is_served_with_restrictive_content_security_policy(self):
         self.connection.request("GET", "/app")
