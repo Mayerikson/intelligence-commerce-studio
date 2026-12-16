@@ -10,7 +10,7 @@ EVIDENCE = [
     {"url": "https://seller.example.org/product", "observed_at": "2026-12-14T12:00:00Z",
      "fact": "Preço observado R$ 49,90", "limitation": "Preço pode mudar"},
     {"url": "https://affiliate.example.org/panel", "observed_at": "2026-12-14T12:05:00Z",
-     "fact": "Comissão informada 8,5%", "limitation": "Elegibilidade depende do programa"},
+     "fact": "Painel informa elegibilidade aprovada e comissão de 8,5%", "limitation": "Fixture sintética; validar no programa real"},
     {"url": "https://seller.example.org/media-terms", "observed_at": "2026-12-14T12:10:00Z",
      "fact": "Termos de mídia consultados", "limitation": "Confirmar licença para cada canal"},
 ]
@@ -109,6 +109,12 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         data["price_evidence_ids"] = ["O-" + self.offer["id"] + "-2"]
         with self.assertRaisesRegex(ValueError, "corresponder"):
             self.studio.product_intelligence_assess(data)
+
+    def test_rejected_catalog_product_cannot_be_shortlisted(self):
+        self.studio.product(self.product | {"status": "rejected"})
+        refreshed = self.store.get("product", self.product["id"])
+        with self.assertRaisesRegex(ValueError, "Produto rejeitado"):
+            self.studio.product_intelligence_assess(assessment_data(refreshed, self.offer))
 
     def test_assessment_is_marked_stale_after_product_or_offer_changes(self):
         result = self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
