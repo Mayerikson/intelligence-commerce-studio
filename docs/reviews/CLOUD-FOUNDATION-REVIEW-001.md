@@ -1,0 +1,71 @@
+# Cloud foundation review 001 — PR #87
+
+Review date: 2026-12-16
+Scope: PR #87, cloud container startup, owner browser authentication boundary, CI evidence and deployment readiness.
+Decision: **KEEP DRAFT — DO NOT MERGE OR DEPLOY YET.**
+
+## 1. Pull request state and scope
+
+- PR: https://github.com/Mayerikson/intelligence-commerce-studio/pull/87
+- Branch: `fix/cloud-container-entrypoint-001`
+- Base: `main`
+- Current reviewed commit at time of writing: `2786b0ba24b992abc04b3889acfc1266ec23babe`
+- The PR changes the Docker entrypoint to `ics-cloud-api`, installs the `[cloud]` optional dependencies, selects cloud runtime mode, adds an OCI feasibility note, updates the composition-root docstring, adds OIDC verifier unit tests, and adds cloud/browser validation to GitHub Actions.
+
+## 2. Confirmed CI evidence on the previous verified HEAD
+
+Commit `c8f60ce8de387c0971f5527f6b7090b02a84fd06` had all five workflow runs complete successfully:
+
+- Cloud container workflow: run 49819362415 — SUCCESS.
+- Cloud container PR workflow: run 49819376875 — SUCCESS.
+- PostgreSQL Store contract: run 49819376887 — SUCCESS.
+- Market Intelligence Pilot offline: run 49819376943 — SUCCESS (Ubuntu and Windows).
+- MVP complete offline homologation: run 49819376879 — SUCCESS (Ubuntu and Windows).
+
+The cloud workflow executed the dedicated OIDC verifier suite (8 tests), built the Docker image, and passed both fail-closed startup checks. These results apply to `c8f60ce...`, **not** automatically to later commits.
+
+## 3. Static review findings
+
+### Fixed during this review
+
+**Owner Workspace JavaScript issuer normalization**
+
+The browser login code contained an invalid JavaScript regular-expression literal in the OIDC discovery issuer comparison. Python tests and Docker build did not parse the browser JavaScript, so this defect was not caught by the existing CI. The expression was corrected to strip one trailing slash safely.
+
+A Node.js 22 `node --check` step was added to the cloud workflow, and the workflow path filter now includes `src/affiliate_automation/studio/web/owner.js`.
+
+Commits:
+- `b888216bfadc8ba1c32b3143a03254c4aad6c1fc` — issuer normalization fix.
+- `2786b0ba24b992abc04b3889acfc1266ec23babe` — browser syntax CI gate.
+
+The new HEAD still requires a fresh CI result. Do not reuse the prior green status as evidence for this commit.
+
+### Confirmed in static source review, but not production-tested
+
+- Docker image installs the cloud extra and runs as UID 10001.
+- Cloud runtime requires a PostgreSQL DSN and does not fall back to SQLite.
+- API data routes validate bearer JWTs, require endpoint-specific scopes and enforce the configured owner subject.
+- Owner browser workspace uses Authorization Code + PKCE and stores the short-lived access token in memory; PKCE transaction values use sessionStorage.
+- HTTP service expects TLS termination at a trusted HTTPS ingress. The container port must not be publicly exposed directly.
+- `/health` is a process check only, not a readiness or data-durability proof.
+
+## 4. Remaining risks and acceptance gates
+
+1. Execute CI against exact current HEAD `2786b0ba...`, including the new Node syntax gate and all baseline workflows.
+2. Add/verify browser E2E for discovery metadata, authorization redirect, state/PKCE callback, token exchange, session expiry and sign-out.
+3. Validate the real OIDC provider's discovery document and HTTPS authorization/token endpoints; test issuer/audience, owner subject and each required scope.
+4. Validate ingress HTTPS, host allow-list/network restrictions, and that PostgreSQL is not publicly reachable.
+5. Verify PostgreSQL persistence across restart and migration behavior on a disposable database.
+6. Execute encrypted backup and isolated restore, then document retention and recovery.
+7. Select a hosting provider only after checking current free-tier terms, regional eligibility, resource limits, suspension behavior, egress, persistent disk and actual cost.
+8. Do not connect production data, enable publishing or connect external marketplace accounts before all gates are accepted.
+
+## 5. Hosting decision
+
+No hosting provider is selected. No OCI account or resource was created. The educational Oracle offer described by the owner is explicitly unsuitable for ICS hosting because its terms prohibit business use and state that the account is closed after 30 days without Always Free conversion. OCI is therefore **deferred**, not an active deployment dependency.
+
+No paid plan, upgrade, cloud resource, domain, DNS record, external identity tenant or production database has been created or modified.
+
+## 6. Merge recommendation
+
+**Do not merge PR #87 yet.** First obtain fresh CI on the current HEAD, then complete a disposable staging acceptance run with HTTPS, real test OIDC and PostgreSQL plus a successful isolated restore. Until those tests exist, keep the PR Draft and continue only provider-neutral development and CI work.
