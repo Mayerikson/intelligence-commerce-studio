@@ -27,6 +27,22 @@
         <article class="metric"><span>Itens no calendário</span><strong id="schedule-count">—</strong><small>Registros preservados</small></article>
       </div>
       <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">COMMERCE INTELLIGENCE</p><h2>Resultados de afiliados</h2></div><span id="dashboard-period" class="pill">Aguardando relatórios</span></div>
+        <p id="dashboard-status" class="footnote">Métricas atribuídas somente conforme os relatórios importados. Ausência de dados permanece UNKNOWN.</p>
+        <div class="metrics">
+          <article class="metric"><span>Cliques reportados</span><strong id="dashboard-clicks">UNKNOWN</strong><small id="dashboard-clicks-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Pedidos atribuídos</span><strong id="dashboard-orders">UNKNOWN</strong><small id="dashboard-orders-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Pedidos aprovados</span><strong id="dashboard-approved-orders">UNKNOWN</strong><small id="dashboard-approved-orders-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Pedidos cancelados</span><strong id="dashboard-cancelled">UNKNOWN</strong><small id="dashboard-cancelled-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Comissão pendente</span><strong id="dashboard-pending">UNKNOWN</strong><small id="dashboard-pending-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Comissão aprovada</span><strong id="dashboard-approved">UNKNOWN</strong><small id="dashboard-approved-unknown">Sem relatório</small></article>
+          <article class="metric"><span>Comissão paga</span><strong id="dashboard-paid">UNKNOWN</strong><small id="dashboard-paid-unknown">Sem relatório</small></article>
+        </div>
+        <h3>Resultados por marketplace</h3>
+        <div class="table-wrap"><table><thead><tr><th>Marketplace</th><th>Cliques</th><th>Pedidos</th><th>Aprovados</th><th>Cancelados</th><th>Pendente</th><th>Aprovada</th><th>Paga</th></tr></thead><tbody id="dashboard-marketplaces"><tr><td colspan="8" class="empty">Nenhum relatório importado.</td></tr></tbody></table></div>
+        <p id="dashboard-reconciliation" class="footnote">Conciliação: UNKNOWN até existirem observações registradas. Valores reportados não equivalem a pagamento bancário confirmado.</p>
+      </section>
+      <section class="panel">
         <div class="section-head"><div><p class="eyebrow">COMMERCIAL INTELLIGENCE</p><h2>Ranking de oportunidades</h2></div><span class="pill">Pontuação baseada em evidências</span></div>
         <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Marketplace</th><th>Pontuação</th><th>Cobertura</th><th>Classificação</th></tr></thead><tbody id="ranking"><tr><td colspan="5" class="empty">Carregando ofertas avaliadas…</td></tr></tbody></table></div>
         <p class="footnote">Ranking apenas de ofertas com critérios e evidências registrados. Dados ausentes não são tratados como nota zero nem como oportunidade confirmada. Pontuação não é previsão de vendas ou renda.</p>
@@ -47,6 +63,24 @@
           <div class="dialog-actions"><button type="submit" class="button primary">Cadastrar candidato</button></div>
         </form>
         <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Versão</th><th>Evidências</th><th>Estado</th><th>Ação</th></tr></thead><tbody id="product-list"><tr><td colspan="6" class="empty">Nenhum produto cadastrado.</td></tr></tbody></table></div>
+        <div class="dialog-card">
+          <h3>Importação em lote — CSV ou Excel</h3>
+          <p class="footnote">Use o template ics-products-v1. A validação mostra uma prévia; nada é gravado até a confirmação. Cada linha entra como candidato, nunca como produto aprovado. Limite: 50 registros por arquivo.</p>
+          <div class="dialog-actions">
+            <button type="button" id="download-product-csv" class="button secondary">Baixar template CSV</button>
+            <button type="button" id="download-product-xlsx" class="button secondary">Baixar template Excel</button>
+          </div>
+          <form id="product-import-form">
+            <label>Arquivo de candidatos<input id="product-import-file" name="file" type="file" accept=".csv,.xlsx" required></label>
+            <div class="dialog-actions"><button type="submit" class="button secondary">Validar arquivo</button></div>
+          </form>
+          <div id="product-import-preview" hidden>
+            <p id="product-import-summary" class="notice" role="status"></p>
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>Produto</th><th>Categoria</th><th>Público</th><th>Evidências</th><th>Estado</th></tr></thead><tbody id="product-import-preview-list"></tbody></table></div>
+            <label><input type="checkbox" id="product-import-confirm"> Revisei a prévia e autorizo gravar estes registros como candidatos.</label>
+            <div class="dialog-actions"><button type="button" id="confirm-product-import" class="button primary" disabled>Confirmar importação</button><button type="button" id="cancel-product-import" class="button quiet">Cancelar</button></div>
+          </div>
+        </div>
         <form id="offer-form" class="dialog-card">
           <h3>Nova oferta / anúncio</h3>
           <label>Produto<select name="product_id" id="offer-product" required><option value="">Selecione um produto</option></select></label>
@@ -189,6 +223,16 @@
       </section>
       <section class="panel">
         <div class="section-head"><div><p class="eyebrow">PRODUCT INTELLIGENCE</p><h2>Fontes da campanha</h2></div><button id="refresh" class="button secondary">Atualizar</button></div>
+        <div class="dialog-card">
+          <h3>Preservar workbook de planejamento (opcional)</h3>
+          <p class="footnote">Importa somente os registros-fonte e o calendário para o Store cloud. Não cria produtos no catálogo, não aprova ofertas e não é requisito para operar o ICS. Use apenas o arquivo original com o nome esperado.</p>
+          <form id="campaign-source-import-form">
+            <label>Workbook original<input id="campaign-source-file" type="file" accept=".xlsx" required></label>
+            <label><input type="checkbox" name="source_import_confirm" required> Confirmo que este é o workbook de planejamento original e autorizo preservar seus registros-fonte no ICS cloud.</label>
+            <div class="dialog-actions"><button type="submit" class="button secondary">Importar fontes e calendário</button></div>
+          </form>
+          <p id="campaign-source-import-status" class="footnote" role="status"></p>
+        </div>
         <div class="table-wrap"><table><thead><tr><th>Identificador</th><th>Marketplace</th><th>Produto</th><th>Identidade</th><th>Origem</th><th>Ação</th></tr></thead><tbody id="sources"><tr><td colspan="5" class="empty">Carregando registros…</td></tr></tbody></table></div>
         <p class="footnote">Registros sem identidade e evidência verificadas permanecem fora do catálogo. Este painel não publica conteúdo nem altera contas externas.</p>
       </section>
