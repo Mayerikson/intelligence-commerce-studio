@@ -168,7 +168,7 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(usage["legacy-provider"]["calls"], 1)
         self.assertIsNone(usage["legacy-provider"]["tokens_est"])
 
-    def test_provider_daily_token_ceiling_is_atomic_and_provider_scoped(self):
+    def test_provider_rolling_token_ceiling_is_atomic_and_provider_scoped(self):
         self.reserve(limits=Limits(6, provider_rolling_tokens=100))
         with self.assertRaisesRegex(LLMError, "provider_daily_token_limit"):
             self.reserve(operation_id='provider-over-cap', key='provider-over-cap',
