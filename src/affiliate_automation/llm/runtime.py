@@ -149,15 +149,15 @@ class OpenAICompatible:
         self.model=model
         self._key=api_key
         self._enabled=enabled
-
-    @property
-    def available(self):
-        return self._enabled is True and bool(self.model) and bool(self._key)
         self._base=base_url.rstrip('/')
         self.cache_identity=self._base
         self.project=project
         # Ephemeral credential context prevents cache reuse across account bindings.
         self.scope=hashlib.sha256(canonical([project,self._base,uuid4().hex]).encode()).hexdigest()
+
+    @property
+    def available(self):
+        return self._enabled is True and bool(self.model) and bool(self._key)
 
     def __repr__(self):
         return f'OpenAICompatible(name={self.name!r}, configured={bool(self.model)})'
