@@ -492,6 +492,11 @@ class Studio:
             "commission_rate_bps": commission_bps,
             "production_cost_cents": d.get("production_cost_cents"),
             "promotion_cost_cents": d.get("promotion_cost_cents"),
+            "marketplace_fee_cents": d.get("marketplace_fee_cents"),
+            "payment_processing_cost_cents": d.get("payment_processing_cost_cents"),
+            "shipping_cost_cents": d.get("shipping_cost_cents"),
+            "return_reserve_cents": d.get("return_reserve_cents"),
+            "tax_cost_cents": d.get("tax_cost_cents"),
             "other_operating_cost_cents": d.get("other_operating_cost_cents"),
         })
         key = "PA-" + uuid4().hex[:16]
