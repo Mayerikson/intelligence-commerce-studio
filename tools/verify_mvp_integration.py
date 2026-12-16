@@ -54,7 +54,7 @@ def child_probe(path):
                                 'priority': 1, 'paid_fallbacks': False,
                                 'base_url': 'https://openrouter.ai/api/v1',
                                 'api_key_env': 'ICS_OPENROUTER_KEY',
-                            }))
+                            }])
         response = io.BytesIO(json.dumps(dict(model=settings.model,
             choices=[dict(message=dict(content='Synthetic public summary'))],
             usage=dict(total_tokens=12))).encode())
