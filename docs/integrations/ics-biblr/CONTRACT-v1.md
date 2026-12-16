@@ -1,6 +1,6 @@
 # ICS ↔ Biblr Handoff Contract v1
 
-**Status:** design contract; NOT IMPLEMENTED.  
+**Status:** contract defined; ICS local request builder implemented on branch; Biblr ingestion NOT IMPLEMENTED.  
 **Date:** 2026-12-16.  
 **Scope:** hand off one immutable, commercially approved ICS ContentPackage to Biblr for audiovisual production. No publication.
 
@@ -83,8 +83,8 @@ Neither approval substitutes for the other. The Biblr approval hash is over its 
 
 | Deliverable | Status |
 |---|---|
-| Contract v1 semantics and schemas | Defined in this branch |
-| ICS package serializer/exporter | NOT_IMPLEMENTED |
+| Contract v1 semantics and JSON schemas | Defined; JSON syntax checked |
+| ICS hash-bound request builder and deterministic JSON serializer | IMPLEMENTED on this branch; tests authored, NOT_RUN |
 | Biblr external package ingestion and deterministic mapping | NOT_IMPLEMENTED |
 | Biblr media approval bound to final artifact | NOT_IMPLEMENTED |
 | Result exporter/private artifact handoff | NOT_IMPLEMENTED |
@@ -93,8 +93,15 @@ Neither approval substitutes for the other. The Biblr approval hash is over its 
 | Real provider, paid rendering, deployment, publication | BLOCKED / NOT AUTHORIZED |
 
 Next implementation order:
-1. Add schema validation and deterministic request serializer in ICS; test content hash, stale approval, destination and idempotency.
+1. Validate the ICS request against the JSON Schema in CI and run the authored offline tests for content hash, stale approval, destination, timestamp and idempotency.
 2. Add Biblr import-only domain function and deterministic mapping tests without running media providers.
 3. Add an explicit `run imported` path that skips LLM script/storyboard regeneration, but still requires Biblr's human approval.
 4. Add a result manifest with private relative paths and SHA-256.
 5. Run synthetic offline end-to-end tests, then Linux/Windows CI. Do not activate paid providers or publication.
+
+
+## 9. ICS implementation status — 2026-12-16
+
+The branch now contains `src/affiliate_automation/integrations/biblr.py` with `build_biblr_request` and deterministic serialization. It loads the persisted package, checks the package SHA-256, exact approval decision/hash/destination, current product and offer revisions, current Product Intelligence shortlist, ordered scenes and evidence references. It derives a stable idempotency key from package identity/hash and production profile; publication is hard-coded false. It does not mutate the Store, write a file, contact Biblr or invoke a media provider.
+
+Offline tests were added in `tests/python/test_biblr_integration.py` for request generation, no store mutation, stable idempotency, aspect-ratio/profile mismatch, stale offer revision, payload tampering and deterministic JSON. These tests have **NOT_RUN** because a checkout/CI execution was not available in this session. Do not report PASS until the repository test workflow runs them.
