@@ -36,6 +36,7 @@ Add one entry per provider to `Settings.free_tier_plans`:
 ```
 
 The numeric quota values above are placeholders, not provider recommendations. Replace them only with values supported by the cited official evidence and confirmed for the actual account. A zero quota is intentionally ineligible. The API credential itself must exist only in the named environment variable; never put the secret in settings, source control, logs or provider evidence records. This implementation intentionally accepts only the OpenRouter API endpoint because its request contract enforces `max_price=0` and disables provider fallbacks. Generic OpenAI-compatible endpoints are rejected until they have a dedicated adapter that can prove hard zero-cost behavior.
+Each configured plan must use a distinct OpenRouter account credential. Do not create multiple plan entries for the same account under different aliases: that would split one account's quota across independent ledgers. Additional provider APIs require a dedicated adapter and independent quota reconciliation before activation.
 
 Required controls:
 - `billing_mode` must be exactly `free_tier`.
