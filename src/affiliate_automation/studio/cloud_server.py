@@ -167,7 +167,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                             bucket[key] += value
                 # Missing report fields remain UNKNOWN; they are never silently summed as zero.
                 for key in metric_keys:
-                    if unknown_counts[key]:
+                    if not rows or unknown_counts[key]:
                         totals[key] = None
                     for market, bucket in by_marketplace.items():
                         if unknown_by_marketplace[market][key]:
@@ -188,6 +188,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                     },
                     "independently_verified": False,
                     "totals": totals,
+                    "data_status": "REPORTED" if rows else "NO_REPORTS",
                     "unknown_counts": unknown_counts,
                     "by_marketplace": by_marketplace,
                     "unknown_counts_by_marketplace": unknown_by_marketplace,
