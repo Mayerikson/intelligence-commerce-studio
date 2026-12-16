@@ -264,6 +264,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._send(500, {"error": "internal_error"})
         collection_scopes = {
             "/api/content": ("content", "ics:content:read"),
+            "/api/content-packages": ("content_package", "ics:content:read"),
             "/api/campaigns": ("campaign", "ics:campaigns:read"),
             "/api/results": ("result", "ics:results:read"),
             "/api/reconciliation": ("commission_settlement", "ics:reconciliation:read"),
@@ -354,7 +355,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import", "/api/product-intelligence")
+        allowed_paths = ("/api/products", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import", "/api/product-intelligence")
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         pi_approval = self.path.startswith("/api/product-intelligence/") and self.path.endswith("/approve")
         if pi_approval:
@@ -390,9 +391,10 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._send(500, {"error": "internal_error"})
 
         content_approval = self.path.startswith("/api/content/") and self.path.endswith("/approve")
+        package_approval = self.path.startswith("/api/content-packages/") and self.path.endswith("/approve")
         source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
         source_candidate = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/candidate")
-        if self.path not in allowed_paths and not campaign_approval and not content_approval and not source_verify and not source_candidate:
+        if self.path not in allowed_paths and not campaign_approval and not content_approval and not package_approval and not source_verify and not source_candidate:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -400,7 +402,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "unauthorized"})
         if campaign_approval:
             required_scope = "ics:campaigns:approve"
-        elif content_approval:
+        elif content_approval or package_approval:
             required_scope = "ics:content:approve"
         elif source_verify:
             required_scope = "ics:campaigns:verify"
@@ -413,6 +415,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                 "/api/profitability": "ics:profitability:write",
                 "/api/research": "ics:research:run",
                 "/api/content": "ics:content:generate",
+                "/api/content-packages": "ics:content:generate",
                 "/api/campaigns": "ics:campaigns:write",
                 "/api/results": "ics:results:import",
                 "/api/reconciliation": "ics:reconciliation:write",
@@ -486,6 +489,9 @@ class CloudHandler(BaseHTTPRequestHandler):
             if self.path == "/api/content":
                 result = self.server.runtime.studio.generate(payload)
                 return self._send(201, {"content": result, "publication": "DISABLED"})
+            if self.path == "/api/content-packages":
+                result = self.server.runtime.studio.generate_content_package(payload)
+                return self._send(201, {"content_package": result, "publication": "DISABLED"})
             if self.path == "/api/results":
                 result = self.server.runtime.studio.results(payload)
                 return self._send(200, {"results": result, "attribution": "reported_only"})
@@ -506,6 +512,13 @@ class CloudHandler(BaseHTTPRequestHandler):
                 payload["id"] = content_id
                 result = self.server.runtime.studio.approve_content(payload)
                 return self._send(200, {"content": result, "publication": "DISABLED"})
+            if package_approval:
+                package_id = self.path[len("/api/content-packages/"):-len("/approve")]
+                if not package_id or "/" in package_id or len(package_id) > 80:
+                    return self._send(404, {"error": "not_found"})
+                payload["id"] = package_id
+                result = self.server.runtime.studio.approve_content_package(payload)
+                return self._send(200, {"content_package": result, "publication": "DISABLED"})
             result = self.server.runtime.studio.campaign(payload)
             return self._send(201, {"campaign": result, "publication": "DISABLED"})
         except (ValueError, KeyError, TypeError):
