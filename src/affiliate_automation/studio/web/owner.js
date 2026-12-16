@@ -939,7 +939,7 @@
       if(!response.ok)throw new Error(result.error||"Não foi possível calcular o cenário ("+response.status+").");
       const estimate=result.analysis.estimate;
       const money=value=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value/100);
-      const panel=$("profitability-result");panel.hidden=false;panel.textContent="Contribuição estimada: "+money(estimate.estimated_net_contribution_cents)+" · Margem sobre a comissão: "+(estimate.estimated_contribution_margin_percent===null?"não definida":estimate.estimated_contribution_margin_percent+"%")+". Não é pagamento confirmado.";
+      const panel=$("profitability-result");panel.hidden=false;panel.textContent="Comissão bruta estimada: "+money(estimate.estimated_gross_commission_cents)+" · Deduções informadas: "+money(estimate.estimated_operating_costs_cents)+" · Contribuição estimada: "+money(estimate.estimated_net_contribution_cents)+" · Margem sobre a comissão: "+(estimate.estimated_contribution_margin_percent===null?"não definida":estimate.estimated_contribution_margin_percent+"%")+". Cenário com valores informados pelo operador; não é pagamento confirmado.";
       await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
