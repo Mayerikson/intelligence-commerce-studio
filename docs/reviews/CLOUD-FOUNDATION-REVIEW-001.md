@@ -62,6 +62,30 @@ The syntax fix and Node gate are committed. Fresh CI must complete on the latest
 7. Select a hosting provider only after checking current free-tier terms, regional eligibility, resource limits, suspension behavior, egress, persistent disk and actual cost.
 8. Do not connect production data, enable publishing or connect external marketplace accounts before all gates are accepted.
 
+## 4A. Final CI result for reviewed commit
+
+Exact PR HEAD: `57c955df68dcd9d5e7ceaa9f417ea57278f4194f`.
+
+All four required PR workflows completed successfully:
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| ICS cloud container (PR) | 49823157232 | SUCCESS |
+| PostgreSQL Store contract | 49823157209 | SUCCESS |
+| Market Intelligence Pilot offline | 49823157097 | SUCCESS |
+| MVP complete offline homologation | 49823157836 | SUCCESS |
+
+The matching push run for the cloud container also passed: 49823138183.
+
+Additional log evidence:
+- Cloud workflow: Node.js 22 syntax validation passed; OIDC verifier tests passed; Docker image built; missing OIDC configuration failed closed as expected; cloud mode without PostgreSQL failed closed as expected.
+- PostgreSQL contract and concurrency suite passed.
+- Offline pilot ran on Windows and Ubuntu; the Windows log reports 324 tests, 0 failures, 0 errors, 0 skips and 0 resource warnings.
+- Full MVP baseline: Ubuntu log reports 321 tests, 0 failures, 0 errors, 0 skips and 0 resource warnings; Windows log reports 324 tests, 0 failures, 0 errors, 0 skips and 0 resource warnings.
+- Windows full baseline also completed cross-process runtime restart, backup/restore, research discovery restart/restore and Streamlit loopback smoke; backup integrity and restored integrity were reported OK.
+
+These results establish CI and offline homologation for this exact SHA. They do **not** establish live OIDC-provider compatibility, public HTTPS ingress, cloud-host durability, production backup policy, restore in an isolated provider environment, or end-to-end browser login against a real identity tenant.
+
 ## 5. Hosting decision
 
 No hosting provider is selected. No OCI account or resource was created. The educational Oracle offer described by the owner is explicitly unsuitable for ICS hosting because its terms prohibit business use and state that the account is closed after 30 days without Always Free conversion. OCI is therefore **deferred**, not an active deployment dependency.
