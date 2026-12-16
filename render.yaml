@@ -24,7 +24,5 @@ services:
         sync: false
       - key: ICS_OIDC_CLIENT_ID
         sync: false
-      - key: ICS_OIDC_REDIRECT_URI
-        sync: false
       - key: ICS_CLOUD_OWNER_SUBJECT
         sync: false
