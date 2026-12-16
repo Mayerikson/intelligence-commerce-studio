@@ -100,6 +100,12 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(p.calls,0)
         self.assertEqual(self.store.db.execute('SELECT used FROM quota').fetchone()[0],1)
 
+    def test_provider_usage_marks_unreconciled_legacy_quota_unknown(self):
+        self.store.reserve("legacy-provider", 1)
+        usage = self.l.provider_usage()
+        self.assertEqual(usage["legacy-provider"]["calls"], 1)
+        self.assertIsNone(usage["legacy-provider"]["tokens_est"])
+
     def test_provider_daily_token_ceiling_is_atomic_and_provider_scoped(self):
         self.reserve(limits=Limits(6, provider_daily_tokens=100))
         with self.assertRaisesRegex(LLMError, "provider_daily_token_limit"):
