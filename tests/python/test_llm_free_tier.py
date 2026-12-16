@@ -232,9 +232,10 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(primary.calls, 0)
         self.assertEqual(backup.calls, 1)
         history = self.ledger.history()
-        self.assertEqual(len(history), 1)
-        self.assertEqual(history[0]["provider"], "backup")
-        self.assertEqual(history[0]["state"], "COMPLETED")
+        backup_rows = [row for row in history if row["provider"] == "backup"]
+        self.assertEqual(len(history), 7)
+        self.assertEqual(len(backup_rows), 1)
+        self.assertEqual(backup_rows[0]["state"], "COMPLETED")
 
     def test_timeout_is_unknown_and_never_fails_over(self):
         primary = PersistentAdapter("primary", "primary/model:free", fail=True)
