@@ -194,14 +194,22 @@
     }else{
       for(const item of ownerContents.slice().reverse()){
         const tr=document.createElement("tr");
-        const values=[item.id,productNames.get(item.product_id)||item.product_id,"v"+item.version,item.approval?"Aprovado":"Rascunho"];
+        const product=ownerProducts.find(value=>value.id===item.product_id);
+        const offer=ownerOffers.find(value=>value.id===item.offer_id);
+        const sourceStale=!product||!offer||product.version!==item.product_version||offer.version!==item.offer_version;
+        const status=sourceStale?"Fontes alteradas":item.approval?"Aprovado":"Rascunho";
+        const values=[item.id,productNames.get(item.product_id)||item.product_id,"v"+item.version,status];
         values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
         const actions=document.createElement("td");
-        const edit=document.createElement("button");edit.type="button";edit.className="button secondary";edit.textContent="Editar";
-        edit.addEventListener("click",()=>openContentEdit(item));actions.append(edit);
-        if(!item.approval){
-          const approve=document.createElement("button");approve.type="button";approve.className="button primary";approve.textContent="Revisar";
-          approve.addEventListener("click",()=>openContentApproval(item));actions.append(approve);
+        if(sourceStale){
+          actions.textContent="Gere novo conteúdo com as fontes atuais";
+        }else{
+          const edit=document.createElement("button");edit.type="button";edit.className="button secondary";edit.textContent="Editar";
+          edit.addEventListener("click",()=>openContentEdit(item));actions.append(edit);
+          if(!item.approval){
+            const approve=document.createElement("button");approve.type="button";approve.className="button primary";approve.textContent="Revisar";
+            approve.addEventListener("click",()=>openContentApproval(item));actions.append(approve);
+          }
         }
         tr.append(actions);contentBody.append(tr);
       }
@@ -220,10 +228,20 @@
       const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.className="empty";td.textContent="Nenhuma campanha criada.";tr.append(td);campaignBody.append(tr);
     }else{
       for(const item of ownerCampaigns.slice().reverse()){
+        const staleContent=(item.contents||[]).some(ref=>{
+          const content=ownerContents.find(value=>value.id===ref.id);
+          if(!content||content.version!==ref.version||!content.approval)return true;
+          const product=ownerProducts.find(value=>value.id===content.product_id);
+          const offer=ownerOffers.find(value=>value.id===content.offer_id);
+          return !product||!offer||product.version!==content.product_version||offer.version!==content.offer_version;
+        });
         const tr=document.createElement("tr");
-        for(const value of [item.name,"v"+item.version,item.status||"preparando"]){const td=document.createElement("td");td.textContent=String(value);tr.append(td);}
+        const state=staleContent?"Conteúdo desatualizado":item.status||"preparando";
+        for(const value of [item.name,"v"+item.version,state]){const td=document.createElement("td");td.textContent=String(value);tr.append(td);}
         const actions=document.createElement("td");
-        if(!item.approval){
+        if(staleContent){
+          actions.textContent="Recrie após revisar o conteúdo";
+        }else if(!item.approval){
           const approve=document.createElement("button");approve.type="button";approve.className="button secondary";approve.textContent="Aprovar";
           approve.addEventListener("click",()=>openCampaignApproval(item));actions.append(approve);
         }else{
