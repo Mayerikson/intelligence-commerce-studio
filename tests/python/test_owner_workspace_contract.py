@@ -72,6 +72,13 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('renderPiReadiness', JS)
         self.assertIn('readiness_only_no_automatic_score_or_approval', SERVER)
 
+    def test_product_intelligence_comparison_is_rendered_in_owner_workspace(self):
+        self.assertIn('id="pi-comparison"', HTML)
+        self.assertIn('/api/product-intelligence/comparison', JS)
+        self.assertIn("renderPiComparison", JS)
+        self.assertIn("delta_vs_lowest_brl", SERVICE)
+        self.assertIn("same_product_identity_only_no_profitability_inference", SERVER)
+
     def test_content_engine_packages_are_selectable_in_campaigns(self):
         self.assertIn('approvedPackages', JS)
         self.assertIn('campaignSelect.append(option)', JS)
