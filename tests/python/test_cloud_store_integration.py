@@ -148,6 +148,9 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         })
         self.assertEqual(status, 200)
         self.assertEqual(package_approval["content_package"]["status"], "approved_for_manual_export")
+        status, package_history = self.request("GET", "/api/content-packages")
+        self.assertEqual(status, 200)
+        self.assertEqual(package_history["items"][0]["id"], package["id"])
 
         status, package_campaign_response = self.request("POST", "/api/campaigns", {
             "name": "Campanha com Content Engine", "content_ids": [package["id"]],
