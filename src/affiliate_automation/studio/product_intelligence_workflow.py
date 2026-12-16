@@ -307,30 +307,32 @@ def approve_product_intelligence(studio, data: dict) -> dict:
 
 
 def product_intelligence_readiness(studio) -> list[dict]:
-    """Summarize PI evidence and approval gaps without inventing scores or decisions."""
+    """Summarize per-offer evidence, assessment and approval gaps without guessing."""
     products = studio.store.list("product")
     offers = studio.store.list("offer")
     assessments = list_product_intelligence_assessments(studio)
-    by_product = {}
+    by_offer = {}
     for row in assessments:
-        by_product.setdefault(row["product_id"], []).append(row)
+        by_offer.setdefault(row["offer_id"], []).append(row)
+
     rows = []
     for product in products:
         product_offers = [offer for offer in offers if offer.get("product_id") == product["id"]]
         for offer in product_offers:
-            latest = next(iter(by_product.get(product["id"], [])), None)
-            if latest and latest.get("offer_id") != offer["id"]:
-                latest = next((item for item in by_product[product["id"]]
-                               if item.get("offer_id") == offer["id"]), None)
-            evidence = list(product.get("evidence") or []) + list(offer.get("evidence") or [])
+            offer_assessments = by_offer.get(offer["id"], [])
+            latest = offer_assessments[0] if offer_assessments else None
+            product_evidence = list(product.get("evidence") or [])
+            offer_evidence = list(offer.get("evidence") or [])
+            evidence = product_evidence + offer_evidence
             gaps = []
+
             if not product.get("category"):
                 gaps.append("PRODUCT_CATEGORY_UNKNOWN")
             if not product.get("audience"):
                 gaps.append("PRODUCT_AUDIENCE_UNKNOWN")
-            if not product.get("evidence"):
+            if not product_evidence:
                 gaps.append("PRODUCT_EVIDENCE_MISSING")
-            if not offer.get("evidence"):
+            if not offer_evidence:
                 gaps.append("OFFER_EVIDENCE_MISSING")
             if offer.get("price") is None:
                 gaps.append("PRICE_UNKNOWN")
@@ -344,27 +346,53 @@ def product_intelligence_readiness(studio) -> list[dict]:
                 gaps.append("AFFILIATE_LINK_NOT_VALIDATED")
             if product.get("status") != "approved":
                 gaps.append("PRODUCT_OWNER_APPROVAL_REQUIRED")
+
             if latest is None:
                 gaps.append("PI_ASSESSMENT_NOT_CREATED")
             elif latest.get("stale"):
                 gaps.append("PI_ASSESSMENT_STALE")
-            elif (latest.get("assessment") or {}).get("decision") != "shortlist":
-                gaps.append("PI_DECISION_NOT_SHORTLIST")
-            elif not latest.get("approval_current"):
-                gaps.append("PI_OWNER_APPROVAL_REQUIRED")
+            else:
+                inputs = latest.get("inputs") or {}
+                if inputs.get("eligibility") != "eligible":
+                    gaps.append("AFFILIATE_ELIGIBILITY_NOT_CONFIRMED")
+                if not inputs.get("eligibility_evidence_ids"):
+                    gaps.append("ELIGIBILITY_EVIDENCE_MISSING")
+                if offer.get("commission_percent") is not None and not inputs.get("commission_evidence_ids"):
+                    gaps.append("COMMISSION_EVIDENCE_MISSING")
+                if not inputs.get("commission_source") and offer.get("commission_percent") is not None:
+                    gaps.append("COMMISSION_SOURCE_MISSING")
+                if not inputs.get("media_rights_notes"):
+                    gaps.append("MEDIA_RIGHTS_UNKNOWN")
+                if not inputs.get("media_rights_evidence_ids"):
+                    gaps.append("MEDIA_RIGHTS_EVIDENCE_MISSING")
+                if offer.get("price") is not None and not inputs.get("price_evidence_ids"):
+                    gaps.append("PRICE_EVIDENCE_MISSING")
+                if offer.get("rating") is not None and not inputs.get("review_evidence_ids"):
+                    gaps.append("REVIEW_EVIDENCE_MISSING")
+                decision = (latest.get("assessment") or {}).get("decision")
+                if decision != "shortlist":
+                    gaps.append("PI_DECISION_NOT_SHORTLIST")
+                elif not latest.get("approval_current"):
+                    gaps.append("PI_OWNER_APPROVAL_REQUIRED")
+
+            observed_values = [item.get("observed_at") for item in evidence if item.get("observed_at")]
             rows.append({
                 "product_id": product["id"], "product_name": product["name"],
                 "product_version": product["version"], "product_status": product.get("status"),
                 "offer_id": offer["id"], "offer_version": offer["version"],
-                "marketplace": offer.get("marketplace"), "offer_status": "AVAILABLE" if offer.get("available") is True else "UNAVAILABLE" if offer.get("available") is False else "UNKNOWN",
-                "evidence_count": len(evidence), "product_evidence_count": len(product.get("evidence") or []),
-                "offer_evidence_count": len(offer.get("evidence") or []),
+                "marketplace": offer.get("marketplace"),
+                "offer_status": "AVAILABLE" if offer.get("available") is True else "UNAVAILABLE" if offer.get("available") is False else "UNKNOWN",
+                "evidence_count": len(evidence), "product_evidence_count": len(product_evidence),
+                "offer_evidence_count": len(offer_evidence),
+                "latest_evidence_observed_at": max(observed_values) if observed_values else None,
+                "assessment_count": len(offer_assessments),
                 "assessment_id": latest.get("id") if latest else None,
                 "assessment_version": latest.get("version") if latest else None,
                 "assessment_decision": (latest.get("assessment") or {}).get("decision") if latest else None,
                 "assessment_stale": latest.get("stale") if latest else None,
                 "approval_current": latest.get("approval_current") if latest else False,
-                "gaps": gaps, "readiness": "READY_FOR_CONTENT_REVIEW" if not gaps else "ACTION_REQUIRED",
+                "gaps": sorted(set(gaps)),
+                "readiness": "READY_FOR_CONTENT_REVIEW" if not gaps else "ACTION_REQUIRED",
             })
     return sorted(rows, key=lambda row: (len(row["gaps"]), row["product_name"].casefold(), row["marketplace"] or "", row["offer_id"]))
 
