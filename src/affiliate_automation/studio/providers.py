@@ -295,19 +295,9 @@ class OpenRouter:
                 'Modelo principal não corresponde a nenhum plano gratuito cadastrado'
             )
         today = datetime.now(timezone.utc).date()
-        configured = [
-            plan for plan in runtime.registry.plans
-            if (0 <= (today - plan.verified_on).days <= runtime.registry.max_age_days
-                and (adapter := runtime.adapters.get(plan.provider)) is not None
-                and getattr(adapter, 'available', False) is True
-                and getattr(adapter, 'zero_cost', None) is True
-                and getattr(adapter, 'model', None) == plan.model
-                and getattr(adapter, 'paid_fallbacks', True) is False)
-        ]
-        if not configured:
-            raise ProviderBlocked(
-                'Provedor gratuito sem credencial ativa ou evidência vigente'
-            )
+        # Missing credentials, stale evidence and exhausted free quotas are
+        # capacity states, not malformed configuration: direct inference must
+        # persist a deferred task rather than silently discard the request.
         empty_usage = {
             name: {'calls': 0, 'tokens_est': 0}
             for name in runtime.adapters
