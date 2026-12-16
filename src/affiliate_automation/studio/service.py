@@ -620,7 +620,7 @@ class Studio:
                         package=record['package']
                         channel=package['brief']['channel']
                         scenes='\n\n'.join(
-                            f"Cena {scene['number']} — {scene['visual']}\n{scene['narration']}\nTexto: {scene['on_screen_text']}"
+                            f"Cena {scene['order']} — {scene['visual_direction']}\n{scene['voice_over']}\nTexto: {scene['on_screen_text']}"
                             for scene in package.get('scenes', [])
                         )
                         content_text='\n\n'.join((
