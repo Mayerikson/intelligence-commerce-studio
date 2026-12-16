@@ -45,6 +45,7 @@ class FreeTierRegistryTests(unittest.TestCase):
         for changes in (
             {"billing_mode": "unknown"},
             {"billing_mode": "paid"},
+            {"model": "vendor/paid-model"},
             {"paid_fallbacks": True},
             {"reserve_percent": 0},
         ):
