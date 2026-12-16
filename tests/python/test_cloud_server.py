@@ -151,6 +151,55 @@ class CloudServerTests(unittest.TestCase):
         body = response.read()
         return response.status, json.loads(body) if body else {}
 
+    def test_cloud_research_routes_expose_existing_versioned_workflow(self):
+        studio = self.server.runtime.studio
+        calls = []
+        studio.research_brief = lambda payload: calls.append(("request", payload)) or {"run": {"status": "DRAFT"}}
+        studio.research_run = lambda payload: calls.append(("run", payload)) or {"run": {"status": "BLOCKED"}}
+        studio.research_detail = lambda payload: calls.append(("detail", payload)) or {"run": {"status": "REVIEW_REQUIRED"}}
+        studio.research_material = lambda payload: calls.append(("material", payload)) or {"run": {"mode": "AUTHORIZED_IMPORT"}}
+        studio.research_review = lambda payload: calls.append(("review", payload)) or {"reviewed": True}
+        studio.research_reject = lambda payload: calls.append(("reject", payload)) or {"rejected": True}
+        studio.research_promote = lambda payload: calls.append(("promote", payload)) or {"status": "COMPLETED"}
+
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        status, body = self.request("POST", "/api/research/requests", headers, {"request_id": "R-1"})
+        self.assertEqual(status, 201)
+        status, body = self.request("POST", "/api/research/R-1/run", headers, {})
+        self.assertEqual(status, 200)
+        self.assertEqual(calls[-1], ("run", {"request_id": "R-1"}))
+        status, body = self.request("POST", "/api/research/R-1/material", headers,
+                                    {"authorized": True, "sources": [], "extraction": {}})
+        self.assertEqual(status, 201)
+        self.assertEqual(body["mode"], "AUTHORIZED_IMPORT")
+        status, body = self.request("GET", "/api/research/R-1", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["source_of_truth"], "versioned_research_store")
+        status, body = self.request("POST", "/api/research/R-1/review", headers, {"id": "C-1"})
+        self.assertEqual(status, 200)
+        status, body = self.request("POST", "/api/research/R-1/reject", headers, {"id": "C-1"})
+        self.assertEqual(status, 200)
+        status, body = self.request("POST", "/api/research/R-1/promote", headers, {"approved": True})
+        self.assertEqual(status, 201)
+        self.assertEqual(calls[-1][0], "promote")
+
+    def test_cloud_research_routes_require_research_scope_and_owner(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/research/requests",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, {"request_id": "R-1"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner", scopes=frozenset({"ics:research:run"}))
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request("GET", "/api/research/R-1", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+
     def test_manual_publication_endpoint_is_owner_scoped_and_human_reported(self):
         payload = {
             "campaign_id": "K-test", "content_id": "C-test", "channel": "Instagram",
