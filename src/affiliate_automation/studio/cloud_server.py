@@ -566,8 +566,9 @@ class CloudHandler(BaseHTTPRequestHandler):
                         "internal_call_ceiling": internal_calls,
                         "calls_used": consumed.get("calls"),
                         "remaining_calls": (
-                            max(0, internal_calls - consumed.get("calls", 0))
-                            if internal_calls is not None else None
+                            max(0, internal_calls - consumed["calls"])
+                            if internal_calls is not None
+                            and type(consumed.get("calls")) is int else None
                         ),
                         "max_daily_tokens": raw.get("max_daily_tokens"),
                         "internal_token_ceiling": internal_tokens,
