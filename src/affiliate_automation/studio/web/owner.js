@@ -6,6 +6,7 @@
   let tokenExpiresAt = 0;
   let selectedSource = null;
   let selectedContent = null;
+  let selectedPiAssessment = null;
   let selectedCampaign = null;
   let ownerProducts = [];
   let ownerOffers = [];
@@ -58,11 +59,19 @@
   };
   const renderPiHistory = (items) => {
     const body=$("pi-history");body.replaceChildren();
-    if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma avaliação Product Intelligence registrada.";tr.append(td);body.append(tr);return;}
+    if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="empty";td.textContent="Nenhuma avaliação Product Intelligence registrada.";tr.append(td);body.append(tr);return;}
     for(const item of items){
       const assessment=item.assessment||{},tr=document.createElement("tr");
-      const values=[item.product_id,item.offer_id,String(assessment.decision||"UNKNOWN").toUpperCase(),assessment.score??"UNKNOWN",assessment.coverage??"UNKNOWN",item.stale?"OBSOLETA":"ATUAL"];
-      values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});body.append(tr);
+      const status=item.stale?"OBSOLETA":item.approval_current?"APROVADA":"AGUARDA APROVAÇÃO";
+      const values=[item.product_id,item.offer_id,String(assessment.decision||"UNKNOWN").toUpperCase(),assessment.score??"UNKNOWN",assessment.coverage??"UNKNOWN",status];
+      values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+      const action=document.createElement("td");
+      if(!item.stale && assessment.decision==="shortlist" && !item.approval_current){
+        const button=document.createElement("button");button.type="button";button.className="button primary";button.textContent="Aprovar";
+        button.addEventListener("click",()=>openPiApproval(item));action.append(button);
+      }else if(item.approval_current){action.textContent="Aprovação vinculada à versão";}
+      else{action.textContent="Sem aprovação disponível";}
+      tr.append(action);body.append(tr);
     }
   };
   const api = async (path) => {
@@ -291,6 +300,12 @@
       }
     }
   };
+  const openPiApproval = (item) => {
+    selectedPiAssessment=item;
+    $("pi-approve-label").textContent=item.product_id+" · "+item.offer_id+" · versão "+item.version;
+    $("pi-approve-form").reset();
+    $("pi-approve-dialog").showModal();
+  };
   const openContentEdit = (item) => {
     selectedContent=item;
     const form=$("content-edit-form"),channel=$("content-edit-channel");
@@ -470,6 +485,20 @@
       const response=await fetch("/api/campaign-sources/"+encodeURIComponent(sourceId)+"/verify",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
       if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(response.status===409?"O registro foi alterado. Atualize a lista antes de tentar novamente.":result.error||"Não foi possível registrar a verificação ("+response.status+").");}
       $("source-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("close-pi-approve").addEventListener("click",()=>$("pi-approve-dialog").close());
+  $("pi-approve-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();if(!selectedPiAssessment)return;
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      await apiWrite("/api/product-intelligence/"+encodeURIComponent(selectedPiAssessment.id)+"/approve","POST",{
+        version:selectedPiAssessment.version,evidence_checked:form.elements.evidence_checked.checked,
+        eligibility_checked:form.elements.eligibility_checked.checked,commission_checked:form.elements.commission_checked.checked,
+        media_rights_checked:form.elements.media_rights_checked.checked,scoring_checked:form.elements.scoring_checked.checked,
+        unknowns_acknowledged:form.elements.unknowns_acknowledged.checked,owner_note:form.elements.owner_note.value
+      });
+      $("pi-approve-dialog").close();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   $("content-product").addEventListener("change",updateContentOffers);
