@@ -21,7 +21,7 @@ Not implemented or not proven:
 - Live OIDC tenant/client configuration and end-to-end browser callback.
 - Provider-managed encrypted backup, retention and isolated restore.
 - Production monitoring, alerting, resource sizing and recovery runbook.
-- Real browser E2E against a live test OIDC client and hosted staging. The private Owner Workspace now implements content draft/edit/review, campaign create/approve/manual ZIP export, CSV results import and commission reconciliation through owner-scoped APIs, but these flows have not yet been exercised end-to-end in a browser with a real identity provider.
+- Real browser E2E against a live test OIDC client and hosted staging. The private Owner Workspace now implements product/offer authoring and owner approval, Product Intelligence assessment and approval, evidence-first Content Engine package generation/review/approval, campaign create/approve/manual ZIP export, manual publication registration, authorized CSV results import and commission reconciliation through owner-scoped APIs. These workflows have not yet been exercised end-to-end in a browser with a real identity provider.
 - Any live marketplace connector or autonomous publishing.
 
 ## 2. Provider eligibility gate — no provisioning
@@ -126,16 +126,23 @@ A pass in CI does not substitute for any hosted staging row. A 200 from `/health
 ## 7. Browser workflow scope for first staging
 
 The private browser Owner Workspace now contains these implementation-level workflows:
+
 - Login/logout shell and Authorization Code + PKCE callback; live identity-provider callback is not yet tested.
-- Catalog/ranking, imported campaign-source inspection, human identity verification and candidate creation.
-- Product Intelligence evidence assessment and profitability scenario marked as estimate, never payout.
-- Content draft generation, versioned per-channel edit, approval review and invalidation on edit.
-- Campaign creation from approved content, human approval and manual ZIP export.
-- CSV import of authorized affiliate result rows and evidence-backed commission reconciliation.
-- Read-only audit/history surfaces already implemented by the API.
+- Product and offer authoring, evidence capture, explicit owner approval, manual affiliate-link validation and Product Intelligence assessment/approval tied to current product/offer versions.
+- Profitability scenarios explicitly marked as estimates, never payouts.
+- Evidence-first Content Engine package generation from an approved Product Intelligence shortlist; package content is deterministic/template-based today, not LLM-generated. The package carries product/offer evidence, scene plan, narration text, captions, CTA, affiliate disclosure, quality gates and content hash.
+- Package review and approval bound to package hash, exact destination, evidence/rights/disclosure checks; source changes invalidate eligibility.
+- Campaign creation from approved legacy content or Content Engine packages, campaign approval, and deterministic manual ZIP export.
+- Manual publication registration tied to approved campaign/content/version, with a `HUMAN_REPORTED` status. This records operator-supplied evidence only; it does not call a social network or independently verify publication.
+- Authorized affiliate result CSV import, report provenance and evidence-backed commission reconciliation.
+- Read-only audit/history surfaces through owner-scoped APIs.
 - No autonomous content publication, DMs, purchases or marketplace mutations.
 
-The new local HTTP + real temporary Store integration test covers the content/campaign/results/reconciliation path. The current browser editor uses the existing versioned Studio content entity; the evidence-first Content Engine package path is not yet unified with campaigns. Product/offer authoring and approval surfaces are also incomplete. Hosted browser E2E with a real test identity and PostgreSQL remains NOT_RUN and is required before the full Issue #51 vertical slice can be marked ready.
+The real HTTP-handler + Studio + temporary Store integration test exercises the assisted commercial path, including Product Intelligence approval, Content Engine package generation/approval, campaign creation/approval/export, manual publication registration, authorized result import and commission reconciliation. The cloud API and browser UI contracts are covered by automated tests. These are code-level and local integration results, not hosted browser E2E.
+
+**Important capability boundary:** the current `ContentEngine` is explicitly deterministic and does not call an LLM. It creates a safe, evidence-first draft/template. AI-assisted research and editorial generation, TTS/voice selection, media production and final video rendering remain later Content Engine/Biblr integration work; do not describe them as operational in this staging milestone.
+
+Hosted browser E2E with a real test identity and PostgreSQL remains NOT_RUN. It is required before the full Issue #51 vertical slice can be marked cloud-ready.
 
 ## 8. Release gates and decision owners
 
@@ -148,8 +155,10 @@ The new local HTTP + real temporary Store integration test covers the content/ca
 
 ## 9. Current next actions
 
-1. Validated code head `624f1b6aa1a7bf07261d0b5de28f8f6e63f3762b` passed all four PR workflows: Cloud Container, PostgreSQL Store Contract, MVP Complete Offline Homologation and Market Intelligence Pilot. Linux baseline: 335 tests, 0 failures/errors/skips; Windows baseline: 338 tests, 0 failures/errors/skips; Market Intelligence Pilot: 148 tests per platform. The real-Store HTTP integration test and dashboard unknown-value regressions are included.
-2. Current branch head `09dbc5af412c103518e119b5b3cc6187d6f61787` adds only review documentation. Complete independent human code review and preserve the Draft gate; do not merge or deploy based on CI alone.
-3. Implement/execute browser E2E with a disposable test identity and PostgreSQL after a documented R$ 0 eligibility check.
-4. Keep provider selection open; no account signup, provisioning, paid trial or external credential setup until the cost gate is evidenced.
-5. Complete the Content Engine package-to-campaign integration and remaining product/offer authoring and approval UI; do not start Biblr integration.
+1. Current PR #87 head `6e5c861339908fb8281dc10c9cb83515beb35b99`: all four required PR workflows completed **SUCCESS on this exact SHA** — ICS cloud container (run 49904836334), PostgreSQL Store contract (49904836308), MVP complete offline homologation (49904836310) and Market Intelligence Pilot offline (49904836596). This includes the manual publication registry and its API/UI/Store integration coverage.
+2. Complete an independent human review of the current PR diff. Automated CI and this implementation-level review do not substitute for that gate; keep PR #87 Draft until the review is recorded.
+3. Complete a documented zero-cost eligibility check for the actual provider account/region before any staging signup or provisioning. No account, tenant, service, database, DNS, card or paid trial has been created or authorized.
+4. After the cost gate passes, execute disposable synthetic-data staging: real HTTPS, Auth0 OIDC login/callback, exact audience/scopes, wrong-owner and expired-token rejection, PostgreSQL persistence across restart, encrypted backup, isolated restore, browser E2E and teardown.
+5. Keep the current manual distribution path. OpenPost draft integration remains conditional on documented API/SDK capability, deployment readiness, provider/license availability and a separate security review. No public publishing or DMs.
+6. Keep LLM-based editorial generation, TTS/voice evaluation and Biblr audiovisual production in the later Content Engine / integration phases. The current deterministic package builder is not a live AI content generator.
+7. Report each gate as PASS / PARTIAL / BLOCKED / NOT_RUN with exact SHA, environment and evidence. Do not mark the 2027-01-02 readiness target as achieved without hosted evidence.
