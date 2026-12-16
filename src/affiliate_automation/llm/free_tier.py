@@ -240,11 +240,12 @@ class FreeTierPersistentRuntime:
         def dispatch(provider, request_messages):
             plan = self.plan_by_provider[provider.name]
             provider_limits = Limits(
-                daily_calls=min(self.limits.daily_calls, plan.internal_call_ceiling()),
+                daily_calls=self.limits.daily_calls,
                 purpose_calls=self.limits.purpose_calls,
                 model_calls=self.model_daily_calls.get(provider.model, self.limits.model_calls),
                 daily_tokens=self.limits.daily_tokens,
-                provider_daily_tokens=plan.internal_token_ceiling(),
+                provider_rolling_calls=plan.internal_call_ceiling(),
+                provider_rolling_tokens=plan.internal_token_ceiling(),
             )
             persistent = PersistentRuntime(
                 provider, self.ledger, provider_limits,
