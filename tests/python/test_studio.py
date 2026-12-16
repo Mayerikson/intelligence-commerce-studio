@@ -55,6 +55,71 @@ class StudioTests(unittest.TestCase):
                 rights_checked=True,disclosure_checked=True,link_checked=True,rights_note='Ativo sintético do teste'))
         return p,o,c
 
+    def _add_product_intelligence_shortlist(self, product, offer, decision="shortlist"):
+        self.store.put("product_intelligence_assessment", "PI-CONTENT-TEST", {
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "assessment": {"decision": decision, "score": "4.5"},
+            "requires_owner_approval": True, "created_at": "2026-12-15T12:00:00Z",
+        }, 0)
+
+    def test_content_engine_package_is_persisted_and_human_approved_by_hash(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Dificuldade para organizar pequenos espaços",
+            "objective": "Apresentar fatos documentados para comparação",
+            "channel": "Instagram", "duration_seconds": 30,
+        })
+        self.assertEqual(package["status"], "draft")
+        self.assertEqual(package["package"]["brief"]["channel"], "Instagram")
+        self.assertIn("Dado sintético exclusivo do teste", package["package"]["script"])
+        self.assertEqual(package["content_hash"], self.s.store.get("content_package", package["id"])["content_hash"])
+        self.assertTrue(package["package"]["quality_gates"])
+        approved = self.s.approve_content_package({
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram", "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "destination_checked": True, "rights_note": "Direitos conferidos na fixture.",
+        })
+        self.assertEqual(approved["status"], "approved_for_manual_export")
+        self.assertEqual(approved["approval"]["content_hash"], package["content_hash"])
+        self.assertEqual(approved["approval"]["destination"], "Instagram")
+
+    def test_content_engine_requires_current_product_intelligence_shortlist(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        payload = {
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        }
+        with self.assertRaisesRegex(ValueError, "Product Intelligence atual"):
+            self.s.generate_content_package(payload)
+        self._add_product_intelligence_shortlist(product, offer, decision="hold")
+        with self.assertRaisesRegex(ValueError, "não está atual ou não aprovou shortlist"):
+            self.s.generate_content_package(payload)
+
+    def test_content_engine_package_approval_rejects_stale_offer_revision(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        })
+        self.s.offer(offer | {"version": offer["version"], "price": 45})
+        with self.assertRaisesRegex(ValueError, "Produto ou oferta mudou"):
+            self.s.approve_content_package({
+                "id": package["id"], "version": package["version"],
+                "destination": "Instagram", "claims_checked": True,
+                "rights_checked": True, "disclosure_checked": True,
+                "destination_checked": True, "rights_note": "Direitos conferidos.",
+            })
+
     def test_weighted_score_unknowns_and_boundaries(self):
         empty=commercial_score({})
         self.assertIsNone(empty['points'])
