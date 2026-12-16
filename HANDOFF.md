@@ -566,3 +566,13 @@ PR state audit: GitHub reports #49 merged at 21:01:53 UTC (merge commit `0dfe646
 ## ICS voice benchmark — priority reset, 2026-12-15
 
 Owner decision: run Kokoro first; defer VoxCPM2 and Qwen3-TTS to the roadmap; retain Piper pt_BR-helena-medium as a separate candidate for a same-text comparison. VoxCPM2 loaded on Kaggle Tesla T4 (14.56 GB) but failed during inference with CUDA OOM; do not spend more Kaggle quota on it now. Notebook default ENGINE changed to kokoro, with a fixed Brazilian Portuguese pf_dora voice and three speed settings. These are speed variants, not three distinct voice designs. Piper Helena was previously downloaded to the user's local Windows POC; assess separately using the same commercial test text. No paid API/cloud service is approved. The active notebook is a benchmark only; production voice choice requires human listening and explicit review.
+
+
+## Voice Intelligence 001 — 2026-12-16
+
+- Registered the governed narration roadmap at [docs/narration/VOICE-INTELLIGENCE-001-ROADMAP.md](docs/narration/VOICE-INTELLIGENCE-001-ROADMAP.md).
+- This is a supporting P1 capability; ICS-AFFILIATE-001 remains the sole principal P0 workstream.
+- PRs #75–#79 provide the current narration governance and benchmark baseline. The active benchmark procedure is [KAGGLE-VOICE-BENCHMARK.md](docs/narration/KAGGLE-VOICE-BENCHMARK.md), with notebook [ICS-Voice-Benchmark.ipynb](notebooks/kaggle/ICS-Voice-Benchmark.ipynb).
+- Benchmark execution, WAV/CSV capture, human listening scores and production voice selection remain NOT RUN / NOT DECIDED until operator evidence is supplied. No provider or production runtime is enabled.
+- The roadmap defines a versioned voice registry, content-hash-bound narration requests, private durable audio artifacts, human audio approval, license/provenance gates and disabled-by-default integration.
+- Budget remains R$ 0. No model weights or WAVs are committed.
