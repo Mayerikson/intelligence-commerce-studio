@@ -226,6 +226,24 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._send(200, {"items": rows, "count": len(rows), "basis": "owner_scenario_estimates"})
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/product-intelligence" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                rows = self.server.runtime.studio.product_intelligence_list()
+                return self._send(200, {
+                    "items": rows,
+                    "count": len(rows),
+                    "source_of_truth": "versioned_product_intelligence_assessments",
+                })
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
         if parsed.path in ("/api/products", "/api/offers") and not parsed.query:
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -260,7 +278,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import")
+        allowed_paths = ("/api/products", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import", "/api/product-intelligence")
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         content_approval = self.path.startswith("/api/content/") and self.path.endswith("/approve")
         source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
@@ -290,6 +308,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                 "/api/results": "ics:results:import",
                 "/api/reconciliation": "ics:reconciliation:write",
                 "/api/campaign-import": "ics:campaigns:import",
+                "/api/product-intelligence": "ics:product-intelligence:write",
             }[self.path]
         if required_scope not in principal.scopes:
             return self._send(403, {"error": "insufficient_scope"})
@@ -335,6 +354,13 @@ class CloudHandler(BaseHTTPRequestHandler):
                     "campaign_import": result,
                     "catalog_promotions": 0,
                     "identity_resolution": "MANUAL_EVIDENCE_REQUIRED",
+                })
+            if self.path == "/api/product-intelligence":
+                result = self.server.runtime.studio.product_intelligence_assess(payload)
+                return self._send(201, {
+                    "assessment": result,
+                    "decision": result.get("assessment", {}).get("decision"),
+                    "publication": "DISABLED",
                 })
             if self.path == "/api/products":
                 result = self.server.runtime.studio.product(payload)
