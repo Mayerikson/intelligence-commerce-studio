@@ -511,6 +511,8 @@ class CloudHandler(BaseHTTPRequestHandler):
                     "publication": "DISABLED",
                 })
             if self.path == "/api/products":
+                if payload.get("status", "candidate") == "approved":
+                    return self._send(403, {"error": "explicit_product_approval_required"})
                 result = self.server.runtime.studio.product(payload)
                 return self._send(201, {"product": result})
             if self.path == "/api/offers":
