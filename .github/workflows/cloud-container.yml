@@ -15,6 +15,7 @@ on:
       - "tests/python/test_cloud_auth.py"
       - "tests/python/test_cloud_server.py"
       - "tests/python/test_cloud_store_integration.py"
+      - "tests/python/test_owner_workspace_contract.py"
       - "tests/python/test_postgres_store.py"
       - "src/affiliate_automation/studio/postgres_store.py"
       - "src/affiliate_automation/llm/postgres_persistence.py"
@@ -49,6 +50,9 @@ jobs:
 
       - name: Validate Owner Workspace JavaScript syntax
         run: node --check src/affiliate_automation/studio/web/owner.js
+
+      - name: Validate Owner Workspace form and API contracts
+        run: python -m unittest discover -s tests/python -p "test_owner_workspace_contract.py" -v
 
       - name: Run cloud OIDC verifier unit tests
         run: python -m unittest discover -s tests/python -p "test_cloud_auth.py" -v
