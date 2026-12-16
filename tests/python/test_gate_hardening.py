@@ -85,6 +85,7 @@ class GateHardeningTests(unittest.TestCase):
     def test_openrouter_all_facades_block_before_ledger_for_each_missing_gate(self):
         cases=[(replace(self.settings,external_enabled=False),{}),(replace(self.settings,inference_external_authorized=False),{}),
                (replace(self.settings,model=''),{}),(replace(self.settings,model=':free'),{}),
+               (replace(self.settings,model='different/model:free'),{}),
                (self.settings,{'ICS_OPENROUTER_KEY':''}),(self.settings,{'ICS_OPENROUTER_KEY':' \n'})]
         for cfg,env in cases:
             for with_store in (False,True):
