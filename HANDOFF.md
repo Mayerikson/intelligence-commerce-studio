@@ -566,3 +566,12 @@ PR state audit: GitHub reports #49 merged at 21:01:53 UTC (merge commit `0dfe646
 ## ICS voice benchmark — priority reset, 2026-12-15
 
 Owner decision: run Kokoro first; defer VoxCPM2 and Qwen3-TTS to the roadmap; retain Piper pt_BR-helena-medium as a separate candidate for a same-text comparison. VoxCPM2 loaded on Kaggle Tesla T4 (14.56 GB) but failed during inference with CUDA OOM; do not spend more Kaggle quota on it now. Notebook default ENGINE changed to kokoro, with a fixed Brazilian Portuguese pf_dora voice and three speed settings. These are speed variants, not three distinct voice designs. Piper Helena was previously downloaded to the user's local Windows POC; assess separately using the same commercial test text. No paid API/cloud service is approved. The active notebook is a benchmark only; production voice choice requires human listening and explicit review.
+
+
+## Priority correction — 2026-12-16
+
+**The sole principal workstream is ICS-AFFILIATE-001, Issue #51, for the approved 15-day window (2026-12-16 to 2026-12-30), with readiness targeted for 2027-01-02.** Issue #51 is OPEN again and is the canonical execution tracker. Resume its existing plan; do not create a parallel 15-day plan or restart completed work.
+
+**ICS ↔ Biblr audiovisual integration is FUTURE / DEFERRED.** It is recorded only in [Issue #84](https://github.com/Mayerikson/intelligence-commerce-studio/issues/84), to be considered after 2027-01-02 readiness and a separate audit. Do not implement, merge, cherry-pick or spend time on it during the 15-day delivery. Park these experimental branches unchanged: `feat/ics-biblr-handoff-contract-v1` (ICS) and `feat/ics-approved-package-ingest-v1` (Biblr). Their contents are exploratory, not production integration.
+
+**Immediate execution priority:** return to the Day 1–3 foundation/reconciliation gate in Issue #51: confirm the operator-authenticated workbook import and persistence evidence, reconcile current main against the acceptance criteria, then proceed only to the next unmet P0 deliverable. Do not divert to integration or unrelated voice benchmarking. Record each actual test state as PASS / FAIL / NOT_RUN; do not infer completion from documentation or commits.
