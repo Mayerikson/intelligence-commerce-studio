@@ -51,13 +51,13 @@ Required controls:
 
 1. The registry orders only providers with fresh evidence, an available credential, a zero-cost model and known remaining capacity.
 2. The existing `PersistentRuntime` reserves quota in the durable SQLite or PostgreSQL Ledger before transport dispatch.
-3. Provider-specific daily call and token ceilings are enforced atomically. The configured reserve is withheld from the published quota.
+3. Provider-specific call and token ceilings are enforced atomically over a conservative rolling 24-hour window, independent of the provider's calendar reset timezone. The configured reserve is withheld from the published quota.
 4. A typed `PreDispatchCapacityError` is emitted only when the durable reservation proves that no request was sent. Only this condition can select the next eligible provider.
 5. A timeout, transport error, HTTP response, malformed completion or other ambiguous outcome does not trigger another provider. The reservation remains `UNKNOWN` or `FAILED` as appropriate.
 6. Global purpose/model/token limits are not treated as provider capacity failures and do not trigger fallback.
 7. If no verified free capacity exists, the task is deferred. Paid routing and paid provider fallbacks are disabled.
 
-Quota reconciliation compares the shared quota counter with durable runtime ledger rows. If the counts do not match, token consumption is unknown and the provider is blocked rather than treated as having zero usage.
+Quota reconciliation compares the shared daily counters with durable runtime ledger rows for the current and preceding UTC day, then computes consumption over the rolling 24-hour window. If the counts do not match, token consumption is unknown and the provider is blocked rather than treated as having zero usage.
 
 ## Deferred task queue
 
