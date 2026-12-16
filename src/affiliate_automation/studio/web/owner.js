@@ -19,7 +19,8 @@
   let ownerCampaigns = [];
   let ownerResults = [];
   let ownerReconciliations = [];
-  const scopes = ["openid","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:dashboard:read","ics:audit:read"];
+  let ownerPublications = [];
+  const scopes = ["openid","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:publications:read","ics:publications:write","ics:dashboard:read","ics:audit:read"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
@@ -155,9 +156,9 @@
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi,contents,packages,campaigns,results,reconciliations,dashboard]=await Promise.all([
+    const [data,products,offers,profitability,pi,contents,packages,campaigns,results,reconciliations,dashboard,publications]=await Promise.all([
       api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),
-      api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard")
+      api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard"),api("/api/publications")
     ]);
     renderDashboard(dashboard);
     piProducts=products.items;
@@ -170,6 +171,7 @@
     ownerCampaigns=campaigns.items;
     ownerResults=results.items;
     ownerReconciliations=reconciliations.items;
+    ownerPublications=publications.items;
     const productNames=new Map(products.items.map(item=>[item.id,item.name]));
     const ranking=$("ranking");ranking.replaceChildren();
     const ranked=offers.items.map(item=>({offer:item,score:item.score||{}}))
@@ -289,6 +291,44 @@
     const items=ownerOffers.filter(item=>item.product_id===productId&&item.available===true&&
       Boolean(item.affiliate_url)&&Boolean(item.link_validation)&&Boolean(currentPiForPackage(productId,item.id)));
     fillOptions($("package-offer"),items,item=>item.marketplace+" · "+item.id+" · v"+item.version,previous);
+  };
+  const campaignHasStaleContent = (campaign) => (campaign.contents||[]).some(ref=>{
+    if(ref.kind==="content_package"){
+      const item=ownerPackages.find(value=>value.id===ref.id);
+      return !item||item.version!==ref.version||item.status!=="approved_for_manual_export"||packageIsStale(item);
+    }
+    const item=ownerContents.find(value=>value.id===ref.id);
+    if(!item||item.version!==ref.version||!item.approval)return true;
+    const product=ownerProducts.find(value=>value.id===item.product_id),offer=ownerOffers.find(value=>value.id===item.offer_id);
+    return !product||!offer||product.version!==item.product_version||offer.version!==item.offer_version;
+  });
+  const updatePublicationContentOptions = () => {
+    const campaign=ownerCampaigns.find(item=>item.id===$("publication-campaign").value);
+    const contentSelect=$("publication-content"),channelSelect=$("publication-channel");
+    const previousContent=contentSelect.value,previousChannel=channelSelect.value;
+    contentSelect.replaceChildren();channelSelect.replaceChildren();
+    const emptyContent=document.createElement("option");emptyContent.value="";emptyContent.textContent="Selecione um conteúdo";contentSelect.append(emptyContent);
+    const emptyChannel=document.createElement("option");emptyChannel.value="";emptyChannel.textContent="Selecione um canal";channelSelect.append(emptyChannel);
+    if(!campaign||!campaign.approval||campaignHasStaleContent(campaign))return;
+    for(const ref of campaign.contents||[]){
+      let label=ref.id,channels=[];
+      if(ref.kind==="content_package"){
+        const item=ownerPackages.find(value=>value.id===ref.id);
+        if(!item||item.version!==ref.version||item.status!=="approved_for_manual_export"||packageIsStale(item))continue;
+        channels=[item.package?.brief?.channel].filter(Boolean);label+=" · Content Engine";
+      }else{
+        const item=ownerContents.find(value=>value.id===ref.id);
+        if(!item||item.version!==ref.version||!item.approval)continue;
+        channels=Object.entries(item.channels||{}).filter(([,variant])=>!variant.blocked).map(([name])=>name);
+      }
+      const option=document.createElement("option");option.value=ref.id;option.textContent=label;contentSelect.append(option);
+      option.dataset.channels=JSON.stringify(channels);
+    }
+    if(Array.from(contentSelect.options).some(option=>option.value===previousContent))contentSelect.value=previousContent;
+    const selected=contentSelect.selectedOptions[0];
+    const channels=selected?JSON.parse(selected.dataset.channels||"[]"):[];
+    for(const channel of channels){const option=document.createElement("option");option.value=channel;option.textContent=channel;channelSelect.append(option);}
+    if(channels.includes(previousChannel))channelSelect.value=previousChannel;
   };
   const renderOwnerWorkflows = (productNames) => {
     const productBody=$("product-list");productBody.replaceChildren();
@@ -436,6 +476,30 @@
           exportButton.addEventListener("click",()=>exportCampaign(item).catch(error=>showError(error.message)));actions.append(exportButton);
         }
         tr.append(actions);campaignBody.append(tr);
+      }
+    }
+
+    const publicationCampaignSelect=$("publication-campaign"),previousPublicationCampaign=publicationCampaignSelect.value;
+    publicationCampaignSelect.replaceChildren();
+    const publicationCampaignEmpty=document.createElement("option");publicationCampaignEmpty.value="";publicationCampaignEmpty.textContent="Selecione uma campanha aprovada";publicationCampaignSelect.append(publicationCampaignEmpty);
+    for(const campaign of ownerCampaigns.filter(item=>item.approval&&item.status==="approved_for_manual_export"&&!campaignHasStaleContent(item))){
+      const option=document.createElement("option");option.value=campaign.id;option.textContent=campaign.name+" · v"+campaign.version;
+      publicationCampaignSelect.append(option);
+    }
+    if(ownerCampaigns.some(item=>item.id===previousPublicationCampaign&&item.approval&&item.status==="approved_for_manual_export"&&!campaignHasStaleContent(item)))publicationCampaignSelect.value=previousPublicationCampaign;
+    updatePublicationContentOptions();
+    const publicationBody=$("publication-list");publicationBody.replaceChildren();
+    if(!ownerPublications.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma publicação manual registrada.";tr.append(td);publicationBody.append(tr);
+    }else{
+      for(const item of ownerPublications.slice().reverse()){
+        const campaign=ownerCampaigns.find(value=>value.id===item.campaign_id);
+        const tr=document.createElement("tr");
+        const date=Number.isNaN(Date.parse(item.published_at))?item.published_at:new Date(item.published_at).toLocaleString("pt-BR");
+        for(const value of [date,item.channel,campaign?.name||item.campaign_id,item.content_id,item.responsible,item.url]){
+          const td=document.createElement("td");td.textContent=String(value);tr.append(td);
+        }
+        publicationBody.append(tr);
       }
     }
 
@@ -946,6 +1010,28 @@
         version:selectedCampaign.version,destinations_checked:form.elements.destinations_checked.checked
       });
       $("campaign-approve-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("publication-campaign").addEventListener("change",updatePublicationContentOptions);
+  $("publication-content").addEventListener("change",updatePublicationContentOptions);
+  $("publication-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const campaign=ownerCampaigns.find(item=>item.id===form.elements.campaign_id.value);
+    const contentId=form.elements.content_id.value;
+    if(!campaign||!campaign.approval||campaignHasStaleContent(campaign)||!(campaign.contents||[]).some(ref=>ref.id===contentId)){
+      showError("Selecione uma campanha aprovada e um conteúdo ainda vigente.");return;
+    }
+    const publishedAt=new Date(form.elements.published_at.value);
+    if(Number.isNaN(publishedAt.getTime())){showError("Informe uma data e hora válidas.");return;}
+    button.disabled=true;
+    try{
+      await apiWrite("/api/publications","POST",{
+        campaign_id:campaign.id,content_id:contentId,channel:form.elements.channel.value,
+        published_at:publishedAt.toISOString(),url:form.elements.url.value,
+        responsible:form.elements.responsible.value,source_note:form.elements.source_note.value
+      });
+      form.reset();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   $("result-import-form").addEventListener("submit",async(event)=>{
