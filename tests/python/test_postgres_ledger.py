@@ -56,7 +56,7 @@ class PostgresLedgerContractTests(unittest.TestCase):
         usage = self.ledger.provider_usage("ics")
         self.assertEqual(usage[provider]["calls"], 1)
         self.assertEqual(usage[provider]["tokens_est"], 25)
-        with self.assertRaisesRegex(LLMError, "provider_daily_token_limit"):
+        with self.assertRaisesRegex(LLMError, "provider_rolling_token_limit"):
             self.ledger.reserve(
                 project="ics", purpose="provider_token_test", provider=provider,
                 model="test/model:free", run_id="ci-run", operation_id="token-2",
