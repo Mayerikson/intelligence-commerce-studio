@@ -78,8 +78,9 @@ The owner-only `GET /api/llm/overview` endpoint (scope `ics:read`) reports:
 - configured providers and their evidence references;
 - verification dates, region and eligibility attestation;
 - internal call/token ceilings and reconciled usage;
-- blocked/unknown capacity states;
+- runtime readiness, including disabled external access, missing inference authorization, stale evidence, duplicate providers, model/configuration mismatch, missing credentials and unknown/exhausted capacity;
 - deferred task metadata.
+The displayed `READY` state is derived from the same external-inference authorization and configured-model consistency gates used by the runtime. It is an operational configuration indicator, not proof that a live provider request will succeed.
 
 The endpoint is read-only. It does not add or approve providers, change quotas, dispatch work or authorize paid usage.
 
