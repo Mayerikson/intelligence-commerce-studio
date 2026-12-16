@@ -154,10 +154,13 @@ class OpenAICompatible:
         self._key=api_key
         self._enabled=enabled
         self._base=base_url.rstrip('/')
-        self.cache_identity=self._base
+        credential_fingerprint=hashlib.sha256(self._key.encode()).hexdigest()
+        self.cache_identity=hashlib.sha256(
+            canonical([project,self.name,self._base,credential_fingerprint]).encode()
+        ).hexdigest()
         self.project=project
-        # Ephemeral credential context prevents cache reuse across account bindings.
-        self.scope=hashlib.sha256(canonical([project,self._base,uuid4().hex]).encode()).hexdigest()
+        # Runtime scope is ephemeral; cache identity is stable but credential-bound.
+        self.scope=hashlib.sha256(canonical([project,self.cache_identity,uuid4().hex]).encode()).hexdigest()
 
     @property
     def available(self):
