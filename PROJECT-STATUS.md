@@ -1,3 +1,15 @@
+# Current status pointer — 2026-12-16
+
+This current pointer supersedes the dated historical status below where statements conflict. Canonical continuity is in [HANDOFF.md](HANDOFF.md) and [the Voice Intelligence roadmap](docs/narration/VOICE-INTELLIGENCE-001-ROADMAP.md).
+
+- **Principal WIP:** ICS-AFFILIATE-001, P0, delivery window 2026-12-16–2026-12-30; readiness target 2027-01-02. Preserve R$ 0 incremental budget.
+- **Voice Intelligence:** registered as supporting P1. PRs #75–#79 are merged; Kaggle benchmark procedure/notebook exist. Actual benchmark evidence and production voice selection are NOT RUN / NOT DECIDED. No TTS provider is enabled.
+- **ContentEngine:** persisted evidence-first generation and hash-bound human approval are integrated by PR #73. Narration, video rendering, OpenPost live draft and publication remain separate gated milestones.
+- **Operator-only dependency:** run the existing Kaggle notebook and supply audio/metrics for human listening evaluation. Do not report this as complete until evidence is reviewed.
+- **Governance:** no paid services, external account activation, autonomous publication or changes to credentials. Keep one principal WIP; Voice Intelligence must not displace P0.
+
+---
+
 # ICS-AFFILIATE-001 — canonical checkpoint (2026-12-15)
 
 **Authoritative technical inventory:** [docs/validation/MAIN-INVENTORY-2026-12-15.md](docs/validation/MAIN-INVENTORY-2026-12-15.md)  
