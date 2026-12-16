@@ -73,6 +73,34 @@ class AffiliateProfitabilityTests(unittest.TestCase):
                 "other_operating_cost_cents": 0,
             })
 
+    def test_requires_explicit_value_or_zero_for_every_deduction(self):
+        base = {
+            "sale_price_cents": 10000, "commission_rate_bps": 1000,
+            "production_cost_cents": 0, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0, "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0, "return_reserve_cents": 0,
+            "tax_cost_cents": 0, "other_operating_cost_cents": 0,
+        }
+        for field in (
+            "production_cost_cents", "promotion_cost_cents", "marketplace_fee_cents",
+            "payment_processing_cost_cents", "shipping_cost_cents",
+            "return_reserve_cents", "tax_cost_cents", "other_operating_cost_cents",
+        ):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, field):
+                calculate_affiliate_contribution({key: value for key, value in base.items() if key != field})
+
+    def test_rejects_boolean_deduction_even_though_bool_is_an_int_subclass(self):
+        base = {
+            "sale_price_cents": 10000, "commission_rate_bps": 1000,
+            "production_cost_cents": 0, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0, "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0, "return_reserve_cents": 0,
+            "tax_cost_cents": 0, "other_operating_cost_cents": 0,
+        }
+        base["shipping_cost_cents"] = True
+        with self.assertRaisesRegex(ValueError, "shipping_cost_cents"):
+            calculate_affiliate_contribution(base)
+
     def test_rejects_boolean_and_out_of_range_commission(self):
         for rate in (True, -1, 10001):
             with self.subTest(rate=rate), self.assertRaises(ValueError):
