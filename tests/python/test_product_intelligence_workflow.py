@@ -149,6 +149,38 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertTrue(refreshed["assessment_stale"])
         self.assertIn("PI_ASSESSMENT_STALE", refreshed["gaps"])
 
+    def test_readiness_checks_claim_specific_evidence_and_reports_latest_observation(self):
+        data = assessment_data(self.product, self.offer)
+        data["eligibility"] = "unknown"
+        data["eligibility_evidence_ids"] = []
+        data["media_rights_notes"] = None
+        data["media_rights_evidence_ids"] = []
+        data["commission_evidence_ids"] = []
+        result = self.studio.product_intelligence_assess(data)
+        row = self.studio.product_intelligence_readiness()[0]
+        self.assertEqual(row["assessment_id"], result["id"])
+        self.assertEqual(row["assessment_count"], 1)
+        self.assertEqual(row["latest_evidence_observed_at"], "2026-12-14T12:10:00Z")
+        self.assertIn("AFFILIATE_ELIGIBILITY_NOT_CONFIRMED", row["gaps"])
+        self.assertIn("ELIGIBILITY_EVIDENCE_MISSING", row["gaps"])
+        self.assertIn("COMMISSION_EVIDENCE_MISSING", row["gaps"])
+        self.assertIn("MEDIA_RIGHTS_UNKNOWN", row["gaps"])
+        self.assertIn("MEDIA_RIGHTS_EVIDENCE_MISSING", row["gaps"])
+
+    def test_readiness_assessment_is_scoped_to_each_offer_not_only_product(self):
+        other_offer = self.studio.offer({
+            "product_id": self.product["id"], "marketplace": "Mercado Livre",
+            "external_id": "PI-SKU-2", "url": "https://www.mercadolivre.com.br/PI-SKU-2",
+            "price": 59.90, "commission_percent": 6.0, "available": True,
+            "evidence": EVIDENCE,
+        })
+        self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
+        rows = {row["offer_id"]: row for row in self.studio.product_intelligence_readiness()}
+        self.assertEqual(rows[self.offer["id"]]["assessment_decision"], "shortlist")
+        self.assertEqual(rows[self.offer["id"]]["assessment_count"], 1)
+        self.assertIsNone(rows[other_offer["id"]]["assessment_id"])
+        self.assertIn("PI_ASSESSMENT_NOT_CREATED", rows[other_offer["id"]]["gaps"])
+
     def test_assessment_is_marked_stale_after_product_or_offer_changes(self):
         result = self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
         self.studio.offer(self.offer | {"price": 55})
