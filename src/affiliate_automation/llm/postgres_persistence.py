@@ -12,6 +12,7 @@ from psycopg.rows import dict_row
 
 from .persistence import Limits, label
 from .runtime import LLMError, canonical
+from ..postgres_security import postgres_connect_options
 
 
 def utc() -> str:
@@ -38,7 +39,8 @@ class PostgresLedger:
 
     def _connect(self):
         return psycopg.connect(self.dsn, connect_timeout=5,
-                               row_factory=dict_row, autocommit=True)
+                               row_factory=dict_row, autocommit=True,
+                               **postgres_connect_options(self.dsn))
 
     def migrate(self):
         with self._connect() as c:
