@@ -182,6 +182,8 @@ class CloudServerTests(unittest.TestCase):
         status, body = self.request("POST", "/api/research/R-1/promote", headers, {"approved": True})
         self.assertEqual(status, 201)
         self.assertEqual(calls[-1][0], "promote")
+        self.assertEqual(calls[-1][1]["approved"], True)
+        self.assertEqual(calls[-1][1]["candidates"][0]["id"], "C-1")
 
     def test_cloud_research_routes_require_research_scope_and_owner(self):
         class LimitedVerifier:
