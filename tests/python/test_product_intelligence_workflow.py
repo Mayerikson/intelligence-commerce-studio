@@ -76,7 +76,7 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
     def test_identical_assessment_is_idempotent(self):
         data = assessment_data(self.product, self.offer)
         first = self.studio.product_intelligence_assess(data)
-        second = assess_product_intelligence(self.studio, data)
+        second = self.studio.product_intelligence_assess(data)
         self.assertEqual(first["id"], second["id"])
         self.assertEqual(len(self.store.list("product_intelligence_assessment")), 1)
 
@@ -84,18 +84,18 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         data = assessment_data(self.product, self.offer)
         self.studio.product(self.product | {"audience": "Público atualizado"})
         with self.assertRaisesRegex(ValueError, "Produto mudou"):
-            assess_product_intelligence(self.studio, data)
+            self.studio.product_intelligence_assess(data)
         refreshed_product = self.store.get("product", self.product["id"])
         data = assessment_data(refreshed_product, self.offer)
         self.studio.offer(self.offer | {"price": 59.90})
         with self.assertRaisesRegex(ValueError, "Oferta mudou"):
-            assess_product_intelligence(self.studio, data)
+            self.studio.product_intelligence_assess(data)
 
     def test_unknown_eligibility_holds_even_with_complete_numeric_score(self):
         data = assessment_data(self.product, self.offer)
         data["eligibility"] = "unknown"
         data["eligibility_evidence_ids"] = []
-        result = assess_product_intelligence(self.studio, data)
+        result = self.studio.product_intelligence_assess(data)
         self.assertEqual(result["assessment"]["decision"], "hold")
         self.assertIn("AFFILIATE_ELIGIBILITY_UNKNOWN",
                       result["assessment"]["blocking_gates"])
@@ -104,16 +104,14 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         data = assessment_data(self.product, self.offer)
         data["price_evidence_ids"] = ["O-NOT-FOUND-1"]
         with self.assertRaisesRegex(ValueError, "inexistente"):
-            assess_product_intelligence(self.studio, data)
+            self.studio.product_intelligence_assess(data)
         data = assessment_data(self.product, self.offer)
         data["price_evidence_ids"] = ["O-" + self.offer["id"] + "-2"]
         with self.assertRaisesRegex(ValueError, "corresponder"):
-            assess_product_intelligence(self.studio, data)
+            self.studio.product_intelligence_assess(data)
 
     def test_assessment_is_marked_stale_after_product_or_offer_changes(self):
-        result = assess_product_intelligence(
-            self.studio, assessment_data(self.product, self.offer)
-        )
+        result = self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
         self.studio.offer(self.offer | {"price": 55})
         rows = self.studio.product_intelligence_list()
         self.assertEqual(rows[0]["id"], result["id"])
