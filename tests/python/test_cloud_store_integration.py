@@ -39,7 +39,7 @@ class OwnerVerifier:
             "ics:campaigns:approve", "ics:campaigns:export",
             "ics:results:read", "ics:results:import",
             "ics:reconciliation:read", "ics:reconciliation:write",
-            "ics:product-intelligence:approve",
+            "ics:product-intelligence:read", "ics:product-intelligence:approve",
         }))
 
 
