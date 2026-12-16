@@ -29,6 +29,10 @@ class BudgetExceeded(LLMError):
     pass
 
 
+class PreDispatchCapacityError(LLMError):
+    """Raised only when durable quota reservation rejects before network dispatch."""
+
+
 def canonical(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True,
                       separators=(',', ':'), allow_nan=False)
@@ -205,7 +209,8 @@ class Runtime:
     No process-global cache, breaker or counters. No persistence or environment reads.
     """
     def __init__(self, providers, *, project='ics', purpose='inference', budget=None,
-                 max_tokens=1200, json_retries=0, max_cache_entries=32):
+                 max_tokens=1200, json_retries=0, max_cache_entries=32,
+                 propagate_errors=False):
         if not providers or len({p.name for p in providers})!=len(providers):
             raise ValueError('invalid_provider_chain')
         if any(getattr(p,'project',project)!=project for p in providers):
@@ -216,7 +221,8 @@ class Runtime:
             raise ValueError('invalid_execution_scope')
         if (type(max_tokens) is not int or not 1<=max_tokens<=2000
                 or type(json_retries) is not int or not 0<=json_retries<=1
-                or type(max_cache_entries) is not int or not 0<=max_cache_entries<=128):
+                or type(max_cache_entries) is not int or not 0<=max_cache_entries<=128
+                or type(propagate_errors) is not bool):
             raise ValueError('invalid_execution_limits')
         self.providers=tuple(providers)
         self.project,self.purpose=project,purpose
@@ -228,6 +234,7 @@ class Runtime:
         self.budget._execution_owner=(project,purpose,uuid4().hex)
         self.max_tokens,self.json_retries=max_tokens,json_retries
         self.max_cache_entries=max_cache_entries
+        self.propagate_errors=propagate_errors
         self.run_id=uuid4().hex
         self.broken=set()
         self._cache={}
@@ -277,6 +284,8 @@ class Runtime:
                         self.event('deadline_exceeded')
                         raise
                     except Exception:
+                        if self.propagate_errors:
+                            raise
                         self.broken.add(provider.name)
                         self.event('provider_failure')
                         break
