@@ -179,7 +179,9 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         status, body = self.request("POST", "/api/research/R-1/reject", headers, {"id": "C-1"})
         self.assertEqual(status, 200)
-        status, body = self.request("POST", "/api/research/R-1/promote", headers, {"approved": True})
+        status, body = self.request("POST", "/api/research/R-1/promote", headers, {
+            "approved": True, "candidates": [{"id": "C-1", "version": 1, "hash": "abc"}]
+        })
         self.assertEqual(status, 201)
         self.assertEqual(calls[-1][0], "promote")
         self.assertEqual(calls[-1][1]["approved"], True)
