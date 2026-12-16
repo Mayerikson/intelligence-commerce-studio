@@ -261,17 +261,25 @@
       $("source-dialog").close();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
+  const secureOidcEndpoint = (value) => {
+    let endpoint;
+    try { endpoint=new URL(value); } catch (_) { throw new Error("Metadados OIDC inválidos."); }
+    if(endpoint.protocol!=="https:" || endpoint.username || endpoint.password) throw new Error("Endpoints OIDC devem usar HTTPS.");
+    return endpoint.toString();
+  };
   const login = async () => {
     const discovery=await fetch((config.issuer.endsWith("/")?config.issuer.slice(0,-1):config.issuer)+"/.well-known/openid-configuration",{cache:"no-store"});
     if(!discovery.ok) throw new Error("Não foi possível obter a configuração do provedor de identidade.");
     const oidc=await discovery.json();
     if(oidc.issuer.replace(/\/$/,"")!==config.issuer.replace(/\/$/,"") || !oidc.authorization_endpoint || !oidc.token_endpoint) throw new Error("Metadados OIDC inválidos.");
+    const authorizationEndpoint=secureOidcEndpoint(oidc.authorization_endpoint);
+    const tokenEndpoint=secureOidcEndpoint(oidc.token_endpoint);
     const verifier=random(48),state=random(24);
     sessionStorage.setItem("ics.pkce.verifier",verifier);
     sessionStorage.setItem("ics.pkce.state",state);
-    sessionStorage.setItem("ics.pkce.token_endpoint",oidc.token_endpoint);
+    sessionStorage.setItem("ics.pkce.token_endpoint",tokenEndpoint);
     sessionStorage.setItem("ics.pkce.issuer",config.issuer);
-    const url=new URL(oidc.authorization_endpoint);
+    const url=new URL(authorizationEndpoint);
     url.search=new URLSearchParams({response_type:"code",client_id:config.client_id,redirect_uri:config.redirect_uri,scope:scopes.join(" "),state,code_challenge:await digest(verifier),code_challenge_method:"S256"}).toString();
     location.assign(url.toString());
   };
