@@ -15,7 +15,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:products:approve", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:products:approve", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:publications:write", "ics:publications:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve"}))
 
 
 class FakeStore:
@@ -104,6 +104,11 @@ class FakeStudio:
     def reconcile_commission(self, payload):
         return {"settlement_id": "SET-test", "status": payload["status"], "amount_cents": payload["amount_cents"]}
 
+    def publication(self, payload):
+        return {"id": "PUB-test", "campaign_id": payload["campaign_id"],
+                "content_id": payload["content_id"], "channel": payload["channel"],
+                "method": "human_reported"}
+
     def import_campaign_workbook(self, payload):
         if payload != b"verified-xlsx-bytes":
             raise ValueError("invalid")
@@ -145,6 +150,34 @@ class CloudServerTests(unittest.TestCase):
         response = self.connection.getresponse()
         body = response.read()
         return response.status, json.loads(body) if body else {}
+
+    def test_manual_publication_endpoint_is_owner_scoped_and_human_reported(self):
+        payload = {
+            "campaign_id": "K-test", "content_id": "C-test", "channel": "Instagram",
+            "published_at": "2026-12-16T12:00:00Z",
+            "url": "https://www.instagram.com/p/example",
+            "responsible": "owner", "source_note": "Registro informado após publicação manual",
+        }
+        status, body = self.request("POST", "/api/publications",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["publication"], "HUMAN_REPORTED")
+        self.assertEqual(body["publication_record"]["method"], "human_reported")
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:reconciliation:write"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/publications",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"}, payload)
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+        self.server.verifier = FakeVerifier()
+        status, body = self.request("GET", "/api/publications",
+            {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["source_of_truth"], "versioned_studio_store")
 
     def test_health_is_process_liveness_only(self):
         status, body = self.request("GET", "/health")
