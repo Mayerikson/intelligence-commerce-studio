@@ -299,6 +299,83 @@ def _radar(studio: Studio) -> None:
                 st.json({'score_existing': score, 'evidence': offer.get('evidence') or [],
                          'source_observation_date': row['observed_on'].isoformat() if row['observed_on'] else None,
                          'offer_version': offer.get('version'), 'product_version': product.get('version')})
+            _product_intelligence_panel(studio, product, offer)
+
+
+def _product_intelligence_panel(studio: Studio, product: dict, offer: dict) -> None:
+    """Owner-entered PI assessment; never derives evidence, rights or eligibility."""
+    with st.expander('Product Intelligence · avaliação fundamentada', expanded=False):
+        records = []
+        labels = {}
+        for scope, entity in (("P", product), ("O", offer)):
+            for index, item in enumerate(entity.get('evidence') or [], start=1):
+                ref = f"{scope}-{entity['id']}-{index}"
+                records.append((ref, item))
+                labels[ref] = f"{ref} · {item.get('observed_at', 'UNKNOWN')} · {item.get('fact', '')[:90]}"
+        if not records:
+            st.warning('Cadastre evidências de produto/oferta antes de realizar a avaliação PI.')
+            return
+        evidence_ids = [item[0] for item in records]
+        evidence_by_id = {ref: item for ref, item in records}
+        st.caption('A avaliação usa apenas evidências já persistidas. Pesos, notas, elegibilidade, direitos de mídia e fontes são informados pelo operador; nada é inferido do commercial-v1.')
+        st.write(f"Produto v{product['version']} · Oferta v{offer['version']} · {offer['marketplace']}")
+        previous = studio.product_intelligence_list(product['id'])
+        for assessment in previous:
+            if assessment['offer_id'] != offer['id']:
+                continue
+            result = assessment['assessment']
+            st.write(f"**{result['decision'].upper()}** · nota {result['score'] or 'UNKNOWN'} · cobertura {result['coverage']} · {'OBSOLETA' if assessment['stale'] else 'ATUAL'}")
+            if result['blocking_gates']:
+                st.caption('Bloqueios: ' + ', '.join(result['blocking_gates']))
+        with st.form(f"pi_assessment_{offer['id']}"):
+            eligibility = st.selectbox('Elegibilidade no programa de afiliados', ['unknown', 'eligible', 'ineligible'])
+            eligibility_refs = st.multiselect('Evidências de elegibilidade', evidence_ids, format_func=lambda value: labels[value])
+            commission_source = st.text_input('Fonte da comissão (ex.: painel oficial do programa)')
+            commission_refs = st.multiselect('Evidências da comissão', evidence_ids, format_func=lambda value: labels[value])
+            media_rights = st.text_area('Direitos e limitações de uso de mídia (deixe vazio se UNKNOWN)')
+            media_refs = st.multiselect('Evidências dos direitos de mídia', evidence_ids, format_func=lambda value: labels[value])
+            price_ref = st.selectbox('Evidência/data de observação do preço', [''] + evidence_ids, format_func=lambda value: 'UNKNOWN' if not value else labels[value])
+            review_ref = st.selectbox('Evidência/data de observação da avaliação (se houver rating)', [''] + evidence_ids, format_func=lambda value: 'UNKNOWN' if not value else labels[value])
+            st.markdown('**Rubrica desta avaliação**')
+            st.caption('Informe critérios e pesos explicitamente. Critérios sem nota permanecem ausentes e reduzem a cobertura; não use notas presumidas.')
+            criteria = []
+            for index in range(1, 7):
+                st.markdown(f'Critério {index}')
+                name = st.text_input('Nome', key=f"pi_{offer['id']}_name_{index}")
+                weight = st.text_input('Peso', key=f"pi_{offer['id']}_weight_{index}")
+                score_value = st.text_input('Nota (1 a 5; vazio = UNKNOWN)', key=f"pi_{offer['id']}_score_{index}")
+                refs = st.multiselect('Evidências do critério', evidence_ids, key=f"pi_{offer['id']}_refs_{index}", format_func=lambda value: labels[value])
+                if name.strip():
+                    criteria.append({'name': name.strip(), 'weight': weight.strip(), 'score': score_value.strip() or None, 'evidence_ids': refs, 'rationale': ''})
+            threshold = st.text_input('Nota mínima para shortlist (1 a 5)')
+            submitted = st.form_submit_button('Calcular e registrar avaliação PI', type='primary')
+        if submitted:
+            try:
+                if not price_ref and offer.get('price') is not None:
+                    raise ValueError('Selecione a evidência de preço observada.')
+                if not review_ref and offer.get('rating') is not None:
+                    raise ValueError('Selecione a evidência da avaliação observada.')
+                payload = {
+                    'product_id': product['id'], 'product_version': product['version'],
+                    'offer_id': offer['id'], 'offer_version': offer['version'],
+                    'eligibility': eligibility, 'eligibility_evidence_ids': eligibility_refs,
+                    'commission_source': commission_source.strip() or None,
+                    'commission_evidence_ids': commission_refs,
+                    'media_rights_notes': media_rights.strip() or None,
+                    'media_rights_evidence_ids': media_refs,
+                    'price_observed_at': evidence_by_id[price_ref]['observed_at'] if price_ref else None,
+                    'price_evidence_ids': [price_ref] if price_ref else [],
+                    'review_observed_at': evidence_by_id[review_ref]['observed_at'] if review_ref else None,
+                    'review_evidence_ids': [review_ref] if review_ref else [],
+                    'criteria': criteria, 'shortlist_threshold': threshold.strip(),
+                }
+                result = studio.product_intelligence_assess(payload)
+                st.success(f"Avaliação registrada: {result['assessment']['decision'].upper()} · nota {result['assessment']['score'] or 'UNKNOWN'} · cobertura {result['assessment']['coverage']}")
+                if result['assessment']['blocking_gates']:
+                    st.warning('Bloqueios: ' + ', '.join(result['assessment']['blocking_gates']))
+                st.rerun()
+            except (ValueError, KeyError) as exc:
+                st.error(str(exc))
 
 
 def _products(studio: Studio, state: dict) -> None:
