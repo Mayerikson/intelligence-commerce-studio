@@ -113,6 +113,17 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('publication-form', HTML)
         self.assertIn('Registrar publicação realizada', HTML)
 
+    def test_llm_governance_panel_displays_provider_capacity_and_deferred_tasks(self):
+        self.assertIn('id="llm-governance"', HTML)
+        self.assertIn('id="llm-provider-list"', HTML)
+        self.assertIn('id="llm-task-list"', HTML)
+        self.assertIn('api("/api/llm/overview")', JS)
+        self.assertIn("renderLlmOverview(llmOverview)", JS)
+        self.assertIn('/api/llm/overview', SERVER)
+        self.assertIn('prompt_storage', SERVER)
+        self.assertIn('paid_fallback', SERVER)
+        self.assertIn('payload_hash', (ROOT / "src" / "affiliate_automation" / "llm" / "task_queue.py").read_text(encoding="utf-8"))
+
     def test_reported_commerce_dashboard_is_rendered_without_inventing_unknown_values(self):
         self.assertIn('api("/api/dashboard")', JS)
         self.assertIn('renderDashboard(dashboard)', JS)
