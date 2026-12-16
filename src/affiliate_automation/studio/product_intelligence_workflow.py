@@ -76,6 +76,8 @@ def assess_product_intelligence(studio, data: dict) -> dict:
 
     product = studio.store.get("product", product_id)
     offer = studio.store.get("offer", offer_id)
+    if product.get("status") == "rejected":
+        raise ValueError("Produto rejeitado não pode receber shortlist Product Intelligence")
     if offer.get("product_id") != product_id:
         raise ValueError("A oferta não pertence ao produto informado")
     if type(data.get("product_version")) is not int or data["product_version"] != product["version"]:
