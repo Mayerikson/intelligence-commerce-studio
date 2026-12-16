@@ -202,7 +202,7 @@ class FreeTierPersistentRuntime:
 
     def __init__(self, registry, adapters, ledger, limits, *, project="ics",
                  purpose="inference", namespace="public", config_version="1",
-                 max_tokens=1200):
+                 max_tokens=1200, model_daily_calls=None):
         from .persistence import Limits, label
 
         if not isinstance(limits, Limits):
@@ -222,6 +222,9 @@ class FreeTierPersistentRuntime:
         self.project, self.purpose = project, purpose
         self.namespace, self.config_version = namespace, config_version
         self.max_tokens = max_tokens
+        self.model_daily_calls = dict(model_daily_calls or {})
+        if any(type(value) is not int or value < 0 for value in self.model_daily_calls.values()):
+            raise FreeTierPolicyError("invalid_model_limits")
 
     def _usage(self):
         try:
@@ -277,7 +280,7 @@ class FreeTierPersistentRuntime:
             provider_limits = Limits(
                 daily_calls=min(self.limits.daily_calls, plan.internal_call_ceiling()),
                 purpose_calls=self.limits.purpose_calls,
-                model_calls=self.limits.model_calls,
+                model_calls=self.model_daily_calls.get(provider.model, self.limits.model_calls),
                 daily_tokens=self.limits.daily_tokens,
                 provider_daily_tokens=plan.internal_token_ceiling(),
             )
