@@ -437,7 +437,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             result = self.server.runtime.studio.campaign(payload)
             return self._send(201, {"campaign": result, "publication": "DISABLED"})
         except (ValueError, KeyError, TypeError):
-            return self._send(400, {"error": "invalid_product"})
+            return self._send(400, {"error": "invalid_request"})
         except Exception:
             return self._send(500, {"error": "internal_error"})
 
