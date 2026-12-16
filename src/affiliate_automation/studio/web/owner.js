@@ -80,6 +80,17 @@
       tr.append(action);body.append(tr);
     }
   };
+  const renderPiReadiness = (items) => {
+    const body=$("pi-readiness");body.replaceChildren();
+    if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhum produto/oferta cadastrado para Product Intelligence.";tr.append(td);body.append(tr);return;}
+    for(const item of items){
+      const tr=document.createElement("tr");
+      const next=item.readiness==="READY_FOR_CONTENT_REVIEW"?"Pronto para revisão de conteúdo":item.gaps.includes("PI_ASSESSMENT_NOT_CREATED")?"Criar avaliação Product Intelligence":item.gaps.includes("PI_ASSESSMENT_STALE")?"Reavaliar após alteração":item.gaps.includes("PRODUCT_OWNER_APPROVAL_REQUIRED")?"Revisar e aprovar cadastro do produto":"Completar evidências e dados";
+      const values=[item.product_name,item.marketplace||"Marketplace UNKNOWN",String(item.evidence_count)+" ("+item.product_evidence_count+" produto / "+item.offer_evidence_count+" oferta)",item.assessment_decision||"Ainda não avaliado",item.gaps.length?item.gaps.join(", "):"Nenhuma",next];
+      values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+      body.append(tr);
+    }
+  };
   const api = async (path) => {
     if(!accessToken || Date.now() >= tokenExpiresAt) throw new Error("Sessão expirada. Entre novamente.");
     const response=await fetch(path,{headers:{Authorization:"Bearer "+accessToken,Accept:"application/json"},cache:"no-store"});
@@ -156,8 +167,8 @@
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi,contents,packages,campaigns,results,reconciliations,dashboard,publications]=await Promise.all([
-      api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),
+    const [data,products,offers,profitability,pi,piReadiness,contents,packages,campaigns,results,reconciliations,dashboard,publications]=await Promise.all([
+      api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),api("/api/product-intelligence/readiness"),
       api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard"),api("/api/publications")
     ]);
     renderDashboard(dashboard);
@@ -203,6 +214,7 @@
     if(offers.items.some(item=>item.id===previousPiOffer))piSelect.value=previousPiOffer;
     populatePiEvidence();
     renderPiHistory(pi.items);
+    renderPiReadiness(piReadiness.items);
     const offerSelect=$("profit-offer"),previousOffer=offerSelect.value;
     offerSelect.replaceChildren();
     const emptyOption=document.createElement("option");emptyOption.value="";emptyOption.textContent="Selecione uma oferta";offerSelect.append(emptyOption);
