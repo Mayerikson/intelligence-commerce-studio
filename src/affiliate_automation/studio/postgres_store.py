@@ -52,6 +52,10 @@ class PostgresStore:
     def close(self) -> None:
         self.db.close()
 
+    def ping(self) -> None:
+        """Verify the database connection without reading or changing application data."""
+        self.db.execute("SELECT 1").fetchone()
+
     def migrate(self) -> None:
         """Apply additive, versioned migrations; never drop or rewrite data."""
         with self.db.transaction():
