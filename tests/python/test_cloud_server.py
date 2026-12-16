@@ -342,6 +342,27 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('identity_status', js)
         self.assertNotIn("localStorage", js)
 
+    def test_product_intelligence_comparison_is_owner_scoped_and_returns_catalog_groups(self):
+        self.server.runtime.studio.product_intelligence_comparison = lambda: [{
+            "product_id": "P-1", "offer_count": 2,
+            "comparison_status": "COMPARABLE_OFFERS", "offers": [],
+        }]
+        status, body = self.request("GET", "/api/product-intelligence/comparison",
+                                    {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["items"][0]["offer_count"], 2)
+        self.assertEqual(body["comparison_policy"], "same_product_identity_only_no_profitability_inference")
+
+    def test_product_intelligence_comparison_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:offers:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/product-intelligence/comparison",
+                                    {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
     def test_product_intelligence_readiness_is_owner_scoped_and_reports_gaps(self):
         self.server.runtime.studio.product_intelligence_readiness = lambda: [{
             "product_id": "P-1", "offer_id": "O-1", "gaps": ["PRICE_UNKNOWN"],
