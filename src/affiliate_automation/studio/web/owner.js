@@ -10,6 +10,7 @@
   let selectedProduct = null;
   let selectedPackage = null;
   let selectedCampaign = null;
+  let pendingProductImport = null;
   let ownerProducts = [];
   let ownerOffers = [];
   let ownerContents = [];
@@ -91,13 +92,74 @@
     if(!response.ok) throw new Error(result.error==="invalid_request"?"Dados inválidos ou incompatíveis com as regras do ICS. Revise os campos e as evidências.":result.error||"Falha ao salvar no ICS ("+response.status+").");
     return result;
   };
+  const fileToBase64 = async (file) => {
+    const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
+    for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+    return btoa(binary);
+  };
+  const downloadProductTemplate = async (format) => {
+    const result=await api("/api/products/template?format="+encodeURIComponent(format));
+    const binary=atob(result.content_base64),bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    const mime=format==="xlsx"?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"text/csv;charset=utf-8";
+    const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+    const link=document.createElement("a");link.href=url;link.download=result.filename;document.body.append(link);link.click();link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  const formatMoneyCents = (value) => value===null||value===undefined?"UNKNOWN":
+    new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(value)/100);
+  const formatCount = (value) => value===null||value===undefined?"UNKNOWN":
+    new Intl.NumberFormat("pt-BR",{maximumFractionDigits:0}).format(Number(value));
+  const renderDashboard = (dashboard) => {
+    $("dashboard-period").textContent=dashboard.period==="all_imported_reports"?"Todos os relatórios importados":"Período não identificado";
+    $("dashboard-status").textContent=dashboard.data_status==="NO_REPORTS"
+      ?"NO_REPORTS — nenhum relatório foi importado. Nenhuma venda ou comissão é presumida."
+      :"Dados reportados; atribuição não verificada independentemente. Linhas importadas: "+dashboard.rows+".";
+    const fields=[
+      ["dashboard-clicks","clicks","dashboard-clicks-unknown",false],
+      ["dashboard-orders","orders_attributed","dashboard-orders-unknown",false],
+      ["dashboard-approved-orders","orders_approved","dashboard-approved-orders-unknown",false],
+      ["dashboard-cancelled","cancelled","dashboard-cancelled-unknown",false],
+      ["dashboard-pending","commission_pending_cents","dashboard-pending-unknown",true],
+      ["dashboard-approved","commission_approved_cents","dashboard-approved-unknown",true],
+      ["dashboard-paid","commission_paid_cents","dashboard-paid-unknown",true]
+    ];
+    for(const [element,key,unknownElement,money] of fields){
+      const value=dashboard.totals[key],unknown=dashboard.unknown_counts[key]||0;
+      $(element).textContent=money?formatMoneyCents(value):formatCount(value);
+      $(unknownElement).textContent=dashboard.data_status==="NO_REPORTS"?"Sem relatórios importados":
+        (unknown?unknown+" linha(s) sem dado":"Campos preenchidos nos relatórios");
+    }
+    const body=$("dashboard-marketplaces");body.replaceChildren();
+    const markets=Object.entries(dashboard.by_marketplace||{});
+    if(!markets.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="empty";
+      td.textContent="Nenhum relatório importado.";tr.append(td);body.append(tr);
+    }else{
+      for(const [market,metrics] of markets){
+        const tr=document.createElement("tr");
+        const values=[market,formatCount(metrics.clicks),formatCount(metrics.orders_attributed),
+          formatCount(metrics.orders_approved),formatCount(metrics.cancelled),
+          formatMoneyCents(metrics.commission_pending_cents),formatMoneyCents(metrics.commission_approved_cents),
+          formatMoneyCents(metrics.commission_paid_cents)];
+        values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+        body.append(tr);
+      }
+    }
+    const reconciled=dashboard.reconciliation?.amounts_cents_by_status||{};
+    const counts=dashboard.reconciliation?.observations_by_status||{};
+    $("dashboard-reconciliation").textContent="Conciliação baseada em evidência do operador — não verificada independentemente. "+
+      ["PENDING","APPROVED","PAID"].map(status=>status+": "+formatMoneyCents(reconciled[status])+
+        " ("+(counts[status]||0)+" registro(s))").join(" · ");
+  };
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi,contents,packages,campaigns,results,reconciliations]=await Promise.all([
+    const [data,products,offers,profitability,pi,contents,packages,campaigns,results,reconciliations,dashboard]=await Promise.all([
       api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),
-      api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation")
+      api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard")
     ]);
+    renderDashboard(dashboard);
     piProducts=products.items;
     piOffers=offers.items;
     ownerProducts=products.items;
@@ -552,6 +614,71 @@
     $("candidate-dialog").showModal();
   };
   $("close-candidate").addEventListener("click",()=>$("candidate-dialog").close());
+  $("download-product-csv").addEventListener("click",()=>downloadProductTemplate("csv").catch(error=>showError(error.message)));
+  $("download-product-xlsx").addEventListener("click",()=>downloadProductTemplate("xlsx").catch(error=>showError(error.message)));
+  $("product-import-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const file=$("product-import-file").files[0];
+    if(!file){showError("Selecione um arquivo CSV ou XLSX.");return;}
+    const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      const content_base64=await fileToBase64(file);
+      const preview=await apiWrite("/api/products/import","POST",{filename:file.name,content_base64,confirm:false});
+      pendingProductImport={filename:file.name,content_base64};
+      const body=$("product-import-preview-list");body.replaceChildren();
+      for(const item of preview.items||[]){
+        const tr=document.createElement("tr");
+        [item.id,item.name,item.category,item.audience,String(item.evidence_count),item.status].forEach(value=>{
+          const td=document.createElement("td");td.textContent=String(value);tr.append(td);
+        });
+        body.append(tr);
+      }
+      $("product-import-summary").textContent=preview.count+" candidato(s) validados em "+preview.filename+". Nenhum registro foi gravado.";
+      $("product-import-preview").hidden=false;
+      $("product-import-confirm").checked=false;
+      $("confirm-product-import").disabled=true;
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("product-import-confirm").addEventListener("change",event=>{
+    $("confirm-product-import").disabled=!event.currentTarget.checked||!pendingProductImport;
+  });
+  $("confirm-product-import").addEventListener("click",async()=>{
+    if(!pendingProductImport||!$("product-import-confirm").checked)return;
+    const button=$("confirm-product-import");button.disabled=true;
+    try{
+      const result=await apiWrite("/api/products/import","POST",{
+        filename:pendingProductImport.filename,content_base64:pendingProductImport.content_base64,confirm:true
+      });
+      $("product-import-summary").textContent=result.imported+" registro(s) processados. Todos permanecem como candidatos; nenhuma aprovação foi concedida.";
+      pendingProductImport=null;$("product-import-form").reset();$("product-import-confirm").checked=false;
+      $("product-import-confirm").closest("label").hidden=true;button.hidden=true;$("cancel-product-import").hidden=true;
+      await render();
+    }catch(error){showError(error.message);button.disabled=false;}
+  });
+  $("cancel-product-import").addEventListener("click",()=>{
+    pendingProductImport=null;$("product-import-form").reset();$("product-import-preview").hidden=true;
+    $("product-import-confirm").checked=false;$("confirm-product-import").disabled=true;
+    $("product-import-confirm").closest("label").hidden=false;$("confirm-product-import").hidden=false;
+    $("cancel-product-import").hidden=false;
+  });
+  $("campaign-source-import-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget,file=$("campaign-source-file").files[0],button=form.querySelector('button[type="submit"]');
+    if(!file){showError("Selecione o workbook original.");return;}
+    if(file.name!=="ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx"){
+      showError("O nome do arquivo não corresponde ao workbook original esperado.");return;
+    }
+    button.disabled=true;
+    try{
+      const result=await apiWrite("/api/campaign-import","POST",{
+        filename:file.name,content_base64:await fileToBase64(file)
+      });
+      const imported=result.campaign_import||{};
+      $("campaign-source-import-status").textContent="Fonte preservada no Store cloud: "+(imported.products??0)+
+        " links e "+(imported.schedule_rows??0)+" linhas de calendário. Nenhum produto foi promovido ao catálogo.";
+      form.reset();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
   $("candidate-form").addEventListener("submit",async(event)=>{
     event.preventDefault();
     if(!selectedSource)return;
