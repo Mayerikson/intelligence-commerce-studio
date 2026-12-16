@@ -247,8 +247,15 @@ class Ledger:
                 for quota_day in (yesterday, day)
             )
             record = rolling.get(provider, {'calls': 0, 'tokens_est': 0})
+            # Legacy/shared daily counters can exist without matching runtime rows.
+            # Preserve their consumed-call count conservatively instead of showing
+            # zero; the mismatch still makes token usage UNKNOWN and blocks routing.
+            quota_calls = sum(
+                quota.get((quota_day, prefix + provider), 0)
+                for quota_day in (yesterday, day)
+            )
             result[provider] = {
-                'calls': record['calls'],
+                'calls': max(record['calls'], quota_calls),
                 'tokens_est': record['tokens_est'] if reconciled else None,
             }
         return result
