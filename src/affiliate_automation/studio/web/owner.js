@@ -5,6 +5,14 @@
   let accessToken = null;
   let tokenExpiresAt = 0;
   let selectedSource = null;
+  let selectedContent = null;
+  let selectedCampaign = null;
+  let ownerProducts = [];
+  let ownerOffers = [];
+  let ownerContents = [];
+  let ownerCampaigns = [];
+  let ownerResults = [];
+  let ownerReconciliations = [];
   const scopes = ["openid","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:products:write","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:dashboard:read","ics:audit:read"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
@@ -63,14 +71,28 @@
     if(!response.ok) throw new Error(response.status===401?"Sessão inválida. Entre novamente.":response.status===403?"Acesso não autorizado para este recurso.":"Falha ao consultar o ICS ("+response.status+").");
     return response.json();
   };
+  const apiWrite = async (path, method, payload) => {
+    if(!accessToken || Date.now() >= tokenExpiresAt) throw new Error("Sessão expirada. Entre novamente.");
+    const response=await fetch(path,{method,headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(result.error||"Falha ao salvar no ICS ("+response.status+").");
+    return result;
+  };
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi]=await Promise.all([
-      api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence")
+    const [data,products,offers,profitability,pi,contents,campaigns,results,reconciliations]=await Promise.all([
+      api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),
+      api("/api/content"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation")
     ]);
     piProducts=products.items;
     piOffers=offers.items;
+    ownerProducts=products.items;
+    ownerOffers=offers.items;
+    ownerContents=contents.items;
+    ownerCampaigns=campaigns.items;
+    ownerResults=results.items;
+    ownerReconciliations=reconciliations.items;
     const productNames=new Map(products.items.map(item=>[item.id,item.name]));
     const ranking=$("ranking");ranking.replaceChildren();
     const ranked=offers.items.map(item=>({offer:item,score:item.score||{}}))
@@ -127,23 +149,189 @@
     $("catalog-count").textContent=data.catalog_promotions;
     $("schedule-count").textContent=data.schedule_sources.length;
     const body=$("sources"); body.replaceChildren();
-    if(!data.product_sources.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma fonte importada ainda.";tr.append(td);body.append(tr);return;}
-    for(const item of data.product_sources){
-      const tr=document.createElement("tr");
-      const sourceId=item.id||item.source_record_id||"";
-      const values=[sourceId||"—",item.marketplace||"—",item.verified_product_name||item.product_name||item.title||"Identidade não confirmada",item.identity_status||"UNRESOLVED",item.source_url||item.destination_url||item.affiliate_url||"Planilha original"];
-      values.forEach((value,index)=>{const td=document.createElement("td");td.textContent=String(value);if(index===3){const tag=document.createElement("span");tag.className="tag"+(value==="VERIFIED"?" verified":"");tag.textContent=value;td.replaceChildren(tag);}tr.append(td);});
-      const action=document.createElement("td");
-      if(sourceId && item.identity_status!=="VERIFIED"){
-        const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Conferir anúncio";
-        button.addEventListener("click",()=>openVerification(item));action.append(button);
-      }else if(item.identity_status==="VERIFIED" && !item.catalog_candidate_created){
-        const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Criar candidato";
-        button.addEventListener("click",()=>openCandidate(item));action.append(button);
-      }else if(item.catalog_candidate_created){action.textContent="Candidato criado · não aprovado";}
-      else{action.textContent="ID indisponível";}
-      tr.append(action);body.append(tr);
+    if(!data.product_sources.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma fonte importada ainda.";tr.append(td);body.append(tr);
+    }else{
+      for(const item of data.product_sources){
+        const tr=document.createElement("tr");
+        const sourceId=item.id||item.source_record_id||"";
+        const values=[sourceId||"—",item.marketplace||"—",item.verified_product_name||item.product_name||item.title||"Identidade não confirmada",item.identity_status||"UNRESOLVED",item.source_url||item.destination_url||item.affiliate_url||"Planilha original"];
+        values.forEach((value,index)=>{const td=document.createElement("td");td.textContent=String(value);if(index===3){const tag=document.createElement("span");tag.className="tag"+(value==="VERIFIED"?" verified":"");tag.textContent=value;td.replaceChildren(tag);}tr.append(td);});
+        const action=document.createElement("td");
+        if(sourceId && item.identity_status!=="VERIFIED"){
+          const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Conferir anúncio";
+          button.addEventListener("click",()=>openVerification(item));action.append(button);
+        }else if(item.identity_status==="VERIFIED" && !item.catalog_candidate_created){
+          const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Criar candidato";
+          button.addEventListener("click",()=>openCandidate(item));action.append(button);
+        }else if(item.catalog_candidate_created){action.textContent="Candidato criado · não aprovado";}
+        else{action.textContent="ID indisponível";}
+        tr.append(action);body.append(tr);
+      }
     }
+    renderOwnerWorkflows(productNames);
+  const fillOptions = (select, items, label, previous="") => {
+    select.replaceChildren();
+    const empty=document.createElement("option");empty.value="";empty.textContent="Selecione";select.append(empty);
+    for(const item of items){const option=document.createElement("option");option.value=item.id;option.textContent=label(item);select.append(option);}
+    if(items.some(item=>item.id===previous))select.value=previous;
+  };
+  const updateContentOffers = () => {
+    const productId=$("content-product").value,previous=$("content-offer").value;
+    const items=ownerOffers.filter(item=>item.product_id===productId);
+    fillOptions($("content-offer"),items,item=>item.marketplace+" · "+item.id+" · v"+item.version,previous);
+  };
+  const renderOwnerWorkflows = (productNames) => {
+    const approvedProducts=ownerProducts.filter(item=>item.status==="approved");
+    const previousProduct=$("content-product").value;
+    fillOptions($("content-product"),approvedProducts,item=>item.name+" · v"+item.version,previous);
+    updateContentOffers();
+
+    const contentBody=$("content-list");contentBody.replaceChildren();
+    if(!ownerContents.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Nenhum conteúdo gerado.";tr.append(td);contentBody.append(tr);
+    }else{
+      for(const item of ownerContents.slice().reverse()){
+        const tr=document.createElement("tr");
+        const values=[item.id,productNames.get(item.product_id)||item.product_id,"v"+item.version,item.approval?"Aprovado":"Rascunho"];
+        values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+        const actions=document.createElement("td");
+        const edit=document.createElement("button");edit.type="button";edit.className="button secondary";edit.textContent="Editar";
+        edit.addEventListener("click",()=>openContentEdit(item));actions.append(edit);
+        if(!item.approval){
+          const approve=document.createElement("button");approve.type="button";approve.className="button primary";approve.textContent="Revisar";
+          approve.addEventListener("click",()=>openContentApproval(item));actions.append(approve);
+        }
+        tr.append(actions);contentBody.append(tr);
+      }
+    }
+
+    const approvedContents=ownerContents.filter(item=>Boolean(item.approval));
+    const campaignSelect=$("campaign-contents"),previousContents=selectedValues(campaignSelect);
+    campaignSelect.replaceChildren();
+    for(const item of approvedContents){
+      const option=document.createElement("option");option.value=item.id;
+      option.textContent=item.id+" · "+(productNames.get(item.product_id)||item.product_id)+" · v"+item.version;
+      option.selected=previousContents.includes(item.id);campaignSelect.append(option);
+    }
+    const campaignBody=$("campaign-list");campaignBody.replaceChildren();
+    if(!ownerCampaigns.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.className="empty";td.textContent="Nenhuma campanha criada.";tr.append(td);campaignBody.append(tr);
+    }else{
+      for(const item of ownerCampaigns.slice().reverse()){
+        const tr=document.createElement("tr");
+        for(const value of [item.name,"v"+item.version,item.status||"preparando"]){const td=document.createElement("td");td.textContent=String(value);tr.append(td);}
+        const actions=document.createElement("td");
+        if(!item.approval){
+          const approve=document.createElement("button");approve.type="button";approve.className="button secondary";approve.textContent="Aprovar";
+          approve.addEventListener("click",()=>openCampaignApproval(item));actions.append(approve);
+        }else{
+          const exportButton=document.createElement("button");exportButton.type="button";exportButton.className="button primary";exportButton.textContent="Exportar ZIP";
+          exportButton.addEventListener("click",()=>exportCampaign(item).catch(error=>showError(error.message)));actions.append(exportButton);
+        }
+        tr.append(actions);campaignBody.append(tr);
+      }
+    }
+
+    const resultBody=$("result-list");resultBody.replaceChildren();
+    if(!ownerResults.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhum relatório importado.";tr.append(td);resultBody.append(tr);
+    }else{
+      for(const item of ownerResults.slice().reverse()){
+        const metrics=item.metrics||{},tr=document.createElement("tr");
+        for(const value of [item.marketplace,item.report_id,item.period,metrics.clicks??"UNKNOWN",metrics.orders_attributed??"UNKNOWN",metrics.commission_pending_cents??"UNKNOWN"]){
+          const td=document.createElement("td");td.textContent=String(value);tr.append(td);
+        }
+        resultBody.append(tr);
+      }
+    }
+    const reconciliationSelect=$("reconciliation-result"),previousResult=reconciliationSelect.value;
+    reconciliationSelect.replaceChildren();
+    const emptyResult=document.createElement("option");emptyResult.value="";emptyResult.textContent="Selecione uma linha importada";reconciliationSelect.append(emptyResult);
+    for(const item of ownerResults){
+      const option=document.createElement("option");option.value=item.id;
+      option.textContent=item.marketplace+" · "+item.report_id+" · "+item.row_id+" · "+item.period;
+      reconciliationSelect.append(option);
+    }
+    if(ownerResults.some(item=>item.id===previousResult))reconciliationSelect.value=previousResult;
+
+    const reconciliationBody=$("reconciliation-list");reconciliationBody.replaceChildren();
+    if(!ownerReconciliations.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Nenhuma conciliação registrada.";tr.append(td);reconciliationBody.append(tr);
+    }else{
+      for(const item of ownerReconciliations.slice().reverse()){
+        const tr=document.createElement("tr");
+        for(const value of [item.marketplace,item.report_id,item.external_reference,item.status,item.amount_cents]){
+          const td=document.createElement("td");td.textContent=String(value);tr.append(td);
+        }
+        reconciliationBody.append(tr);
+      }
+    }
+  };
+  const openContentEdit = (item) => {
+    selectedContent=item;
+    const form=$("content-edit-form"),channel=$("content-edit-channel");
+    channel.replaceChildren();
+    for(const name of Object.keys(item.channels||{})){const option=document.createElement("option");option.value=name;option.textContent=name;channel.append(option);}
+    channel.value=Object.keys(item.channels||{})[0]||"";
+    $("content-edit-label").textContent=item.id+" · versão "+item.version;
+    const variant=item.channels[channel.value]||{};
+    for(const key of ["title","description","script","caption","cta","visual","disclosure"])form.elements[key].value=variant[key]||"";
+    $("content-edit-dialog").showModal();
+  };
+  const openContentApproval = (item) => {
+    selectedContent=item;
+    $("content-approve-label").textContent=item.id+" · versão "+item.version;
+    const form=$("content-approve-form");form.reset();
+    $("content-approve-dialog").showModal();
+  };
+  const openCampaignApproval = (item) => {
+    selectedCampaign=item;
+    $("campaign-approve-label").textContent=item.name+" · versão "+item.version;
+    const form=$("campaign-approve-form");form.reset();
+    $("campaign-approve-dialog").showModal();
+  };
+  const exportCampaign = async (item) => {
+    const result=await api("/api/campaigns/"+encodeURIComponent(item.id)+"/export");
+    const bytes=Uint8Array.from(atob(result.content_base64),character=>character.charCodeAt(0));
+    const blob=new Blob([bytes],{type:"application/zip"});
+    const url=URL.createObjectURL(blob),anchor=document.createElement("a");
+    anchor.href=url;anchor.download=result.filename;document.body.append(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
+  };
+  const parseCsv = (source) => {
+    const input=source.replace(/^\\uFEFF/,""),rows=[];let row=[],field="",quoted=false;
+    for(let i=0;i<input.length;i++){
+      const char=input[i];
+      if(quoted){
+        if(char==="\"" && input[i+1]==="\""){field+="\"";i++;}
+        else if(char==="\"")quoted=false;
+        else field+=char;
+      }else if(char==="\"" && field===""){quoted=true;}
+      else if(char===","){row.push(field);field="";}
+      else if(char==="\\n" || char==="\\r"){
+        if(char==="\\r" && input[i+1]==="\\n")i++;
+        row.push(field);field="";if(row.some(value=>value.trim()!==""))rows.push(row);row=[];
+      }else field+=char;
+    }
+    if(quoted)throw new Error("CSV inválido: aspas não fechadas.");
+    row.push(field);if(row.some(value=>value.trim()!==""))rows.push(row);
+    if(rows.length<2)throw new Error("O CSV precisa conter cabeçalho e ao menos uma linha.");
+    const headers=rows.shift().map(value=>value.trim());
+    const required=["marketplace","report_id","row_id","period","source","clicks","orders_attributed","orders_approved","cancelled","commission_pending_cents","commission_approved_cents","commission_paid_cents"];
+    if(required.some(key=>!headers.includes(key)) || headers.some(key=>!required.includes(key)&&!["origin","native_origin_evidence"].includes(key)))throw new Error("Cabeçalho CSV incompatível com o contrato ICS.");
+    if(rows.length>200)throw new Error("Importe no máximo 200 linhas por lote.");
+    return rows.map((values,index)=>{
+      if(values.length!==headers.length)throw new Error("Quantidade de colunas inválida na linha "+(index+2)+".");
+      const item=Object.fromEntries(headers.map((key,column)=>[key,values[column].trim()]));
+      for(const key of ["clicks","orders_attributed","orders_approved","cancelled","commission_pending_cents","commission_approved_cents","commission_paid_cents"]){
+        if(item[key]===""){item[key]=null;continue;}
+        if(!/^\\d+$/.test(item[key]))throw new Error("Campo "+key+" inválido na linha "+(index+2)+".");
+        item[key]=Number(item[key]);if(!Number.isSafeInteger(item[key]))throw new Error("Valor fora do limite na linha "+(index+2)+".");
+      }
+      if(!item.origin)item.origin="UNKNOWN";
+      if(!item.native_origin_evidence)item.native_origin_evidence=null;
+      return item;
+    });
   };
   const openVerification = (item) => {
     selectedSource=item;
@@ -259,6 +447,96 @@
       const response=await fetch("/api/campaign-sources/"+encodeURIComponent(sourceId)+"/verify",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
       if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(response.status===409?"O registro foi alterado. Atualize a lista antes de tentar novamente.":result.error||"Não foi possível registrar a verificação ("+response.status+").");}
       $("source-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("content-product").addEventListener("change",updateContentOffers);
+  $("content-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const channels=Array.from(form.querySelectorAll('input[name="content_channels"]:checked')).map(input=>input.value);
+    if(!channels.length){showError("Selecione ao menos um canal.");return;}
+    button.disabled=true;
+    try{
+      await apiWrite("/api/content","POST",{product_id:$("content-product").value,offer_id:$("content-offer").value,channels});
+      form.reset();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("close-content-edit").addEventListener("click",()=>$("content-edit-dialog").close());
+  $("content-edit-channel").addEventListener("change",()=>{
+    if(!selectedContent)return;const variant=selectedContent.channels[$("content-edit-channel").value]||{},form=$("content-edit-form");
+    for(const key of ["title","description","script","caption","cta","visual","disclosure"])form.elements[key].value=variant[key]||"";
+  });
+  $("content-edit-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();if(!selectedContent)return;
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),channel=form.elements.channel.value,old=selectedContent.channels[channel]||{},changes={};
+    for(const key of ["title","description","script","caption","cta","visual","disclosure"]){
+      const value=form.elements[key].value;
+      if(value!==old[key] && value.trim()!=="")changes[key]=value;
+    }
+    if(!Object.keys(changes).length){showError("Nenhuma alteração válida foi informada.");return;}
+    button.disabled=true;
+    try{
+      await apiWrite("/api/content/"+encodeURIComponent(selectedContent.id),"PUT",{version:selectedContent.version,channel,changes});
+      $("content-edit-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("close-content-approve").addEventListener("click",()=>$("content-approve-dialog").close());
+  $("content-approve-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();if(!selectedContent)return;
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    button.disabled=true;
+    try{
+      await apiWrite("/api/content/"+encodeURIComponent(selectedContent.id)+"/approve","POST",{
+        version:selectedContent.version,claims_checked:form.elements.claims_checked.checked,
+        rights_checked:form.elements.rights_checked.checked,disclosure_checked:form.elements.disclosure_checked.checked,
+        link_checked:form.elements.link_checked.checked,rights_note:form.elements.rights_note.value
+      });
+      $("content-approve-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("campaign-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const content_ids=selectedValues($("campaign-contents"));
+    const partners=Array.from(form.querySelectorAll('input[name="partners"]:checked')).map(input=>input.value);
+    if(!content_ids.length||!partners.length){showError("Selecione conteúdos aprovados e ao menos uma parceira.");return;}
+    button.disabled=true;
+    try{await apiWrite("/api/campaigns","POST",{name:form.elements.name.value,content_ids,partners});form.reset();await render();}
+    catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("close-campaign-approve").addEventListener("click",()=>$("campaign-approve-dialog").close());
+  $("campaign-approve-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();if(!selectedCampaign)return;
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      await apiWrite("/api/campaigns/"+encodeURIComponent(selectedCampaign.id)+"/approve","POST",{
+        version:selectedCampaign.version,destinations_checked:form.elements.destinations_checked.checked
+      });
+      $("campaign-approve-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("result-import-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),file=$("result-csv").files[0];
+    if(!file){showError("Selecione o CSV do relatório oficial.");return;}
+    button.disabled=true;
+    try{
+      const rows=parseCsv(await file.text());await apiWrite("/api/results","POST",{rows});
+      form.reset();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("reconciliation-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const source=ownerResults.find(item=>item.id===$("reconciliation-result").value);
+    if(!source){showError("Selecione uma linha de resultado importada.");return;}
+    const amount=Number(form.elements.amount_cents.value);
+    if(!Number.isSafeInteger(amount)||amount<0){showError("Informe o valor em centavos inteiros.");return;}
+    button.disabled=true;
+    try{
+      await apiWrite("/api/reconciliation","POST",{
+        marketplace:source.marketplace,report_id:source.report_id,row_id:source.row_id,
+        status:form.elements.status.value,amount_cents:amount,observed_at:form.elements.observed_at.value,
+        evidence_url:form.elements.evidence_url.value,external_reference:form.elements.external_reference.value,
+        evidence_note:form.elements.evidence_note.value
+      });
+      form.reset();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   const secureOidcEndpoint = (value) => {
