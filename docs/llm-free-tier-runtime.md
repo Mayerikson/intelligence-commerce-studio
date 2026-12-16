@@ -56,8 +56,9 @@ Required controls:
 4. A typed `PreDispatchCapacityError` is emitted only when the durable reservation proves that no request was sent. Only this condition can select the next eligible provider.
 5. A timeout, transport error, HTTP response, malformed completion or other ambiguous outcome does not trigger another provider. The reservation remains `UNKNOWN` or `FAILED` as appropriate.
 6. Global purpose/model/token limits are not treated as provider capacity failures and do not trigger fallback.
-7. Provider model, evidence freshness, credential availability and reconciled free capacity are preflighted before a research workflow reserves search quota. Invalid setup blocks the workflow without consuming search quota.
-8. If no verified free capacity exists, the task is deferred. Paid routing and paid provider fallbacks are disabled.
+7. The structured Research workflow preflights provider model, evidence freshness, credential availability and reconciled free capacity before reserving its search quota; invalid setup blocks that structured workflow without consuming search quota.
+8. The bounded Market Intelligence discovery agent treats search and inference as independent capabilities. If inference is unavailable, it keeps the original query and continues only explicitly authorized search; it does not synthesize with an unapproved or unavailable model.
+9. If no verified free inference capacity exists, the inference task is deferred. Paid routing and paid provider fallbacks are disabled.
 
 Quota reconciliation compares the shared daily counters with durable runtime ledger rows for the current and preceding UTC day, then computes consumption over the rolling 24-hour window. If the counts do not match, the consumed call count remains conservatively visible, token consumption is `UNKNOWN`, and the provider is blocked rather than treated as having zero usage.
 
