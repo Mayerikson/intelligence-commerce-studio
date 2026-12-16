@@ -95,3 +95,20 @@ No paid plan, upgrade, cloud resource, domain, DNS record, external identity ten
 ## 6. Merge recommendation
 
 **Do not merge PR #87 yet.** First obtain fresh CI on the current HEAD, then complete a disposable staging acceptance run with HTTPS, real test OIDC and PostgreSQL plus a successful isolated restore. Until those tests exist, keep the PR Draft and continue only provider-neutral development and CI work.
+
+## 7. Additional OIDC hardening — 2026-12-16
+
+A second static review of the browser authorization flow and server verifier found two defense-in-depth gaps. The following changes are now committed to the PR branch:
+
+- `06547aa5945e233a72255bbdb17308bd1a3afc00`: request the standard `openid` scope; reject token responses without a non-empty access token, Bearer token type, and positive finite `expires_in`.
+- `ffbf7104d922db979167c339d7bec2fc145ed0e1`: regression assertions for the requested scope and token response validation.
+- `fac5a0d7ace278cf08919d954c0054b0506b5b71`: server-side OIDC verifier now validates issuer and JWKS URLs as HTTPS URLs with hostnames, and rejects URL credentials/fragments (plus issuer query strings).
+- `5d696113c3c063ed713fdd5cc34c4ed12ba95389`: regression tests for unsafe issuer/JWKS URLs.
+
+The browser still uses Authorization Code + PKCE and does not persist access tokens in localStorage. These static checks do not replace a real identity-provider callback test or validation of the provider's CORS behavior.
+
+### CI status for this new HEAD
+
+Exact current HEAD: `5d696113c3c063ed713fdd5cc34c4ed12ba95389`.
+
+At the time of this checkpoint, the GitHub connector did not yet return workflow runs for this exact SHA. The changes are therefore **NOT_VERIFIED by CI** until the new cloud, PostgreSQL, offline pilot and baseline workflows finish successfully. Previous green runs on earlier SHAs remain historical evidence only.
