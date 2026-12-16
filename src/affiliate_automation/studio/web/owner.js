@@ -960,7 +960,12 @@
       $("product-approve-dialog").close();selectedProduct=null;await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
-  $("pi-offer").addEventListener("change",populatePiEvidence);
+  $("pi-offer").addEventListener("change",()=>{
+    const selectedOffer=$("pi-offer").value;
+    $("pi-form").reset();
+    $("pi-offer").value=selectedOffer;
+    populatePiEvidence();
+  });
   for(const [factor,prefix] of [
     ["seller_identity","seller"],["fulfillment_shipping","fulfillment"],
     ["return_policy","returns"],["product_quality","quality"],["marketplace_fees","fees"]
