@@ -771,6 +771,19 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["deferred_count"], 1)
         self.assertNotIn("prompt", str(body["deferred_tasks"][0]))
 
+        # A provider missing from the reconciliation snapshot is unknown, not zero.
+        self.server.runtime.ledger.usage = {}
+        status, body = self.request(
+            "GET", "/api/llm/overview", {"Authorization": "Bearer valid"}
+        )
+        self.assertEqual(status, 200)
+        provider = body["providers"][0]
+        self.assertEqual(provider["status"], "USAGE_UNKNOWN")
+        self.assertIsNone(provider["calls_used"])
+        self.assertIsNone(provider["remaining_calls"])
+        self.assertIsNone(provider["tokens_est_used"])
+        self.assertIsNone(provider["remaining_tokens"])
+
     def test_llm_overview_never_reports_ready_without_runtime_authorization_or_matching_model(self):
         settings = self.server.runtime.studio.settings
         settings.free_tier_plans = [{
