@@ -112,6 +112,20 @@ class GateHardeningTests(unittest.TestCase):
                 self.assertEqual(state['run']['llm_calls'],0);self.assertEqual(self.quota(),[])
                 transport.assert_not_called()
 
+    def test_market_agent_preflights_synthesis_credentials_before_search_quota(self):
+        cfg=self.settings
+        agent=MarketIntelligenceAgent(
+            self.store,cfg,BraveSearch(cfg),OpenRouter(cfg,self.store)
+        )
+        with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':''}),patch('urllib.request.build_opener') as transport:
+            before=self.dump()
+            result=agent.run('query',synthesize=True)
+            self.assertEqual(result['status'],'BLOCKED')
+            self.assertEqual(result['results'],[])
+            self.assertEqual(self.quota(),[])
+            self.assertEqual(before,self.dump())
+            transport.assert_not_called()
+
     def test_injected_ports_names_and_manages_quota_do_not_bypass_gates(self):
         class Port:
             name='unrecognized_external_port';manages_quota=True
