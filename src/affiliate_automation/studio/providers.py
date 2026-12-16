@@ -118,15 +118,22 @@ class Settings:
         return cls(**values)
 
     def status(self):
+        credential_count = sum(
+            1 for plan in self.free_tier_plans
+            if os.getenv(plan.get('api_key_env') or (
+                'ICS_OPENROUTER_KEY' if plan.get('provider') == 'openrouter' else ''
+            ))
+        )
         return dict(model=self.model or None, research=self.search_provider,
                     external_enabled=self.external_enabled,research_external_authorized=self.research_external_authorized,
                     inference_external_authorized=self.inference_external_authorized,
                     research_search_cache_authorized=self.research_search_cache_authorized,
                     inference_cache_authorized=self.inference_cache_authorized,cache_enabled=self.cache_enabled,cash_budget_brl=0,
                     openrouter_key_present=bool(os.getenv('ICS_OPENROUTER_KEY')),
-                    search_key_present=bool(os.getenv('ICS_SEARCH_KEY')),
                     free_tier_provider_count=len(self.free_tier_plans),
+                    free_tier_credentials_present=credential_count,
                     free_tier_registry_state='CONFIGURED' if self.free_tier_plans else 'EMPTY',
+                    search_key_present=bool(os.getenv('ICS_SEARCH_KEY')),
                     note='Configuração não equivale a integração homologada')
 
 
