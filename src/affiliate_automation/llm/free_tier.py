@@ -94,9 +94,12 @@ class FreeTierRegistry:
                 continue
             if getattr(adapter, "paid_fallbacks", False) is not False:
                 continue
-            consumed = usage.get(plan.provider, {})
-            calls = consumed.get("calls", 0)
-            tokens = consumed.get("tokens_est", 0)
+            # Missing provider counters mean usage is unknown, never zero.
+            consumed = usage.get(plan.provider)
+            if not isinstance(consumed, dict) or "calls" not in consumed or "tokens_est" not in consumed:
+                continue
+            calls = consumed["calls"]
+            tokens = consumed["tokens_est"]
             if type(calls) is not int or type(tokens) is not int or calls < 0 or tokens < 0:
                 continue
             remaining_calls = plan.internal_call_ceiling() - calls
