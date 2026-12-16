@@ -95,7 +95,9 @@ class GateHardeningTests(unittest.TestCase):
                         existing_task_ids = {task['id'] for task in self.store.list('llm_deferred_task')}
                         client=OpenRouter(cfg,self.store if with_store else None).for_purpose(purpose)
                         with self.assertRaises(ProviderBlocked):client.complete(MSG)
-                        with self.assertRaises(ProviderBlocked):client.complete_json(MSG,operation_id='blocked-'+purpose)
+                        with self.assertRaises(ProviderBlocked):client.complete_json(
+                            MSG,operation_id=f"blocked-{purpose}-{len(env.get('ICS_OPENROUTER_KEY', ''))}"
+                        )
                         transport.assert_not_called()
                         self.assertEqual(self.quota(),[])
                         if with_store and env:
