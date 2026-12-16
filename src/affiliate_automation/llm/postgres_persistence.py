@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
 
 import psycopg
@@ -159,7 +159,8 @@ class PostgresLedger:
                     if claim and claim["state"] == "UNKNOWN":
                         return dict(status="UNKNOWN", id=claim["id"])
                 # Serialize daily purpose/model token limits across provider rows.
-                self._lock(c, "quota-scope:" + project + ":" + day)
+                # One project-wide lock serializes rolling windows across UTC midnight.
+                self._lock(c, "quota-scope:" + project + ":rolling-24h")
                 c.execute(
                     "INSERT INTO quota(day,provider,used) VALUES(%s,%s,0) "
                     "ON CONFLICT(day,provider) DO NOTHING", (day, quota_provider)
@@ -178,10 +179,23 @@ class PostgresLedger:
                     "SELECT purpose,model,provider,calls,tokens_est FROM runtime_ledger "
                     "WHERE project=%s AND day=%s", (project, day)
                 ).fetchall()
-                if limits.provider_daily_tokens is not None and sum(
-                    r["tokens_est"] for r in rows if r["provider"] == provider
-                ) + tokens_est > limits.provider_daily_tokens:
-                    raise LLMError("provider_daily_token_limit")
+                cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec="seconds")
+                if limits.provider_rolling_calls is not None:
+                    provider_calls = c.execute(
+                        "SELECT COALESCE(SUM(calls),0) AS calls FROM runtime_ledger "
+                        "WHERE project=%s AND provider=%s AND created_at >= %s",
+                        (project, provider, cutoff),
+                    ).fetchone()["calls"]
+                    if provider_calls + 1 > limits.provider_rolling_calls:
+                        raise LLMError("provider_rolling_call_limit")
+                if limits.provider_rolling_tokens is not None:
+                    provider_tokens = c.execute(
+                        "SELECT COALESCE(SUM(tokens_est),0) AS tokens_est FROM runtime_ledger "
+                        "WHERE project=%s AND provider=%s AND created_at >= %s",
+                        (project, provider, cutoff),
+                    ).fetchone()["tokens_est"]
+                    if provider_tokens + tokens_est > limits.provider_rolling_tokens:
+                        raise LLMError("provider_rolling_token_limit")
                 if limits.purpose_calls is not None and sum(
                     r["calls"] for r in rows if r["purpose"] == purpose
                 ) + 1 > limits.purpose_calls:
@@ -310,31 +324,46 @@ class PostgresLedger:
         return [dict(row) for row in rows]
 
     def provider_usage(self, project="ics", day=None):
-        """Return reconciled provider usage; unmatched quota rows make tokens unknown."""
+        """Return reconciled rolling-24h usage; unmatched daily quota rows make tokens unknown."""
         day = day or utc()[:10]
+        yesterday = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec="seconds")
         with self._connect() as c:
             quota_rows = c.execute(
-                "SELECT provider,used FROM quota WHERE day=%s", (day,)
+                "SELECT day,provider,used FROM quota WHERE day IN (%s,%s)",
+                (yesterday, day),
             ).fetchall()
-            ledger_rows = c.execute(
-                "SELECT provider,COUNT(*) AS calls,COALESCE(SUM(tokens_est),0) AS tokens_est "
-                "FROM runtime_ledger WHERE project=%s AND day=%s GROUP BY provider",
-                (project, day),
+            daily_rows = c.execute(
+                "SELECT day,provider,COUNT(*) AS calls FROM runtime_ledger "
+                "WHERE project=%s AND day IN (%s,%s) GROUP BY day,provider",
+                (project, yesterday, day),
             ).fetchall()
-        quota = {row["provider"]: row["used"] for row in quota_rows}
-        ledger = {row["provider"]: dict(calls=row["calls"], tokens_est=row["tokens_est"])
-                  for row in ledger_rows}
-        providers = set(ledger)
+            rolling_rows = c.execute(
+                "SELECT provider,COALESCE(SUM(calls),0) AS calls,"
+                "COALESCE(SUM(tokens_est),0) AS tokens_est FROM runtime_ledger "
+                "WHERE project=%s AND created_at >= %s GROUP BY provider",
+                (project, cutoff),
+            ).fetchall()
         prefix = project + "/" if project != "ics" else ""
+        quota = {(row["day"], row["provider"]): row["used"] for row in quota_rows}
+        daily = {(row["day"], row["provider"]): row["calls"] for row in daily_rows}
+        rolling = {row["provider"]: dict(calls=row["calls"], tokens_est=row["tokens_est"])
+                   for row in rolling_rows}
+        providers = set(rolling)
         providers.update(
             name[len(prefix):] if prefix and name.startswith(prefix) else name
-            for name in quota if not prefix or name.startswith(prefix)
+            for _, name in quota_rows if not prefix or name.startswith(prefix)
         )
         result = {}
         for provider in providers:
-            quota_calls = quota.get(prefix + provider, 0)
-            record = ledger.get(provider, {"calls": 0, "tokens_est": 0})
-            calls = max(quota_calls, record["calls"])
-            tokens = record["tokens_est"] if quota_calls == record["calls"] else None
-            result[provider] = {"calls": calls, "tokens_est": tokens}
+            reconciled = all(
+                quota.get((quota_day, prefix + provider), 0)
+                == daily.get((quota_day, provider), 0)
+                for quota_day in (yesterday, day)
+            )
+            record = rolling.get(provider, {"calls": 0, "tokens_est": 0})
+            result[provider] = {
+                "calls": record["calls"],
+                "tokens_est": record["tokens_est"] if reconciled else None,
+            }
         return result
