@@ -43,7 +43,18 @@ def child_probe(path):
     try:
         settings = Settings(model='fixture/model:free', external_enabled=True, inference_external_authorized=True,
                             inference_cache_authorized=True,
-                            cache_enabled=True, max_requests=1)
+                            cache_enabled=True, max_requests=1,
+                            free_tier_plans=[{
+                                'provider': 'openrouter', 'model': 'fixture/model:free',
+                                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                                'evidence_url': 'https://openrouter.ai/docs/limits',
+                                'evidence_kind': 'official_limits', 'account_region': 'BR',
+                                'eligibility_verified': True, 'max_daily_calls': 100,
+                                'max_daily_tokens': 100000, 'reserve_percent': 20,
+                                'priority': 1, 'paid_fallbacks': False,
+                                'base_url': 'https://openrouter.ai/api/v1',
+                                'api_key_env': 'ICS_OPENROUTER_KEY',
+                            }))
         response = io.BytesIO(json.dumps(dict(model=settings.model,
             choices=[dict(message=dict(content='Synthetic public summary'))],
             usage=dict(total_tokens=12))).encode())
