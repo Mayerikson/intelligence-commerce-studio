@@ -49,6 +49,11 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
     def test_campaign_source_intake_uses_existing_cloud_persistence_route(self):
         self.assertIn('/api/research/requests', JS)
         self.assertIn('research-request-form', HTML)
+        self.assertIn('id="research-candidates"', HTML)
+        self.assertIn('"/review"', JS)
+        self.assertIn('"/reject"', JS)
+        self.assertIn('"/promote"', JS)
+        self.assertIn("renderResearchWorkspace", JS)
         self.assertIn('/api/campaign-import', JS)
         self.assertIn('/api/campaign-import', SERVER)
         self.assertIn('import_campaign_workbook(workbook)', SERVER)
