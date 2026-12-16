@@ -1,13 +1,13 @@
 # OCI Always Free staging feasibility plan 001
 
-Status: evaluation only; no OCI tenancy, resource, DNS record, paid service or account setting has been changed.
+Status: DEFERRED — not selected for ICS hosting. The educational Oracle offer discussed by the owner prohibits business use and closes the account after 30 days; it is not an eligible ICS deployment path. No OCI tenancy, resource, DNS record, paid service or account setting has been changed.
 Decision owner: ICS owner.
 Evaluation date: 2026-12-16.
 Target operating model: private, single-owner browser workspace; recurring spend target R$ 0.
 
 ## Executive decision
 
-Oracle Cloud Infrastructure (OCI) Always Free is a plausible first hosting candidate, not an approved deployment target yet. The public Oracle documentation currently describes Always Free compute in the tenancy home region, including up to 2 OCPUs and 12 GB RAM total for Ampere A1, and up to two AMD E2.1.Micro instances. The documentation also warns that Always Free compute capacity may be unavailable in a home region and that idle Always Free compute instances may be reclaimed.
+OCI is **not an active hosting candidate for this workstream**. The owner does not currently have a conventional OCI tenancy, and the available 30-day ONE/Alura educational benefit is prohibited for business use and cannot convert to Always Free. This document is retained only as historical technical research. Reconsider OCI only if the owner independently obtains a separate, eligible conventional tenancy and explicitly asks to reopen the evaluation. The public Oracle documentation currently describes Always Free compute in the tenancy home region, including up to 2 OCPUs and 12 GB RAM total for Ampere A1, and up to two AMD E2.1.Micro instances. The documentation also warns that Always Free compute capacity may be unavailable in a home region and that idle Always Free compute instances may be reclaimed.
 
 The candidate should be evaluated as a single small VM hosting the ICS container, a private PostgreSQL service, and an HTTPS reverse proxy, with encrypted backups stored separately. This is a feasibility design only. It is not yet proven that the owner’s tenancy has eligible capacity, that the exact networking/certificate/storage topology has zero cost, or that the database backup/restore requirements can be met within the free allowance.
 
@@ -88,4 +88,4 @@ Before any production data or external integration is used:
 - [ ] OIDC and HTTPS browser acceptance proven.
 - [ ] Production readiness reviewed.
 
-**Current conclusion:** OCI Always Free remains a conditional candidate. No deployment is authorized or claimed by this document. The next action is a read-only eligibility/capacity review in the owner’s OCI Console; provisioning is a separate gated decision.
+**Current conclusion:** OCI evaluation is deferred. Do not create or use the educational account for ICS, and do not treat this document as an instruction to provision resources. The current workstream must remain provider-neutral until an eligible hosting option is selected.
