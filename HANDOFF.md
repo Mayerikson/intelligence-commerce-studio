@@ -1,3 +1,20 @@
+# Current owner decision — cloud-first, 2026-12-16
+
+**Read this section first.** The repository's current operational direction is cloud-first and browser-only. Windows/local SQLite/Streamlit are development and homologation tools, not the owner's production workflow.
+
+- Canonical execution remains Issue #51, 15-day delivery 2026-12-16 through 2026-12-30, readiness target 2027-01-02.
+- Current-main cloud reconciliation: [CLOUD-FIRST-RECONCILIATION-2026-12-16](docs/validation/CLOUD-FIRST-RECONCILIATION-2026-12-16.md).
+- Cloud API, OIDC verifier, browser Owner Workspace and PostgreSQL adapter exist in code; provider deployment, HTTPS ingress, production identity configuration, managed backup/restore and operational acceptance are NOT VERIFIED.
+- The Dockerfile currently defaults to the CLI entrypoint and --help, not the cloud HTTP service. A production web-service command/deployment manifest still needs to be defined and validated.
+- PR #86 (workbook upload UI) is Draft / paused. Do not merge or continue it until the cloud audit proves a workbook upload UI is necessary. The XLSX is a campaign planning artifact, not a required local runtime import.
+- Do not require the owner to use Windows, run commands, expose tokens, or import data into local SQLite.
+- Biblr integration remains future work under Issue #84. No implementation during this 15-day delivery.
+- Distinguish code implemented, CI tested, deployable, deployed and operational. Never infer cloud deployment from green CI.
+
+The dated historical notes below are retained as history. Where they describe local operation or a local workbook import as the next owner action, they are superseded by this 2026-12-16 owner decision and the cloud-first reconciliation document.
+
+---
+
 # Canonical continuity pointer — 2026-12-16
 
 Use this file and [the main technical inventory](docs/validation/MAIN-INVENTORY-2026-12-15.md) as the continuity baseline for ICS. The inventory retains its historical dated snapshot and is superseded by this current pointer where noted.
