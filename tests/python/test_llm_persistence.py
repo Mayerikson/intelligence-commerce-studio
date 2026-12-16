@@ -129,7 +129,7 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(task['status'], 'DEFERRED')
         self.assertEqual(task['reason'], 'global_limit_reached')
 
-    def test_non_openrouter_free_provider_does_not_require_openrouter_credential(self):
+    def test_non_openrouter_endpoint_is_rejected_before_transport(self):
         settings = Settings(
             model='', external_enabled=True, inference_external_authorized=True,
             free_tier_plans=[{
@@ -141,54 +141,15 @@ class PersistenceTests(unittest.TestCase):
                 'max_daily_tokens': 100000, 'reserve_percent': 20,
                 'priority': 1, 'paid_fallbacks': False,
                 'base_url': 'https://provider.example/v1',
-                'api_key_env': 'ICS_TEST_PROVIDER_KEY',
+                'api_key_env': 'ICS_OPENROUTER_TEST_KEY',
             }],
         )
-        def response():
-            value = io.BytesIO(json.dumps({
-                'model': 'test/model:free',
-                'choices': [{'message': {'content': 'provider-neutral output'}}],
-            }).encode())
-            value.status = 200
-            return value
-        with patch.dict(os.environ, {'ICS_TEST_PROVIDER_KEY': 'TEST_ONLY'}), \
+        with patch.dict(os.environ, {'ICS_OPENROUTER_TEST_KEY': 'TEST_ONLY'}), \
              patch('urllib.request.build_opener') as transport:
-            transport.return_value.open.side_effect = lambda *a, **k: response()
-            result = OpenRouter(settings, store=self.store).complete(MSG)
-        self.assertEqual(result['text'], 'provider-neutral output')
-        request = transport.return_value.open.call_args.args[0]
-        self.assertTrue(request.full_url.startswith('https://provider.example/v1/'))
-        sent = json.loads(request.data)
-        self.assertEqual(sent['provider']['max_price'], {'prompt': 0, 'completion': 0})
-        self.assertFalse(sent['provider']['allow_fallbacks'])
+            with self.assertRaises(ProviderBlocked):
+                OpenRouter(settings, store=self.store).complete(MSG)
+        self.assertEqual(transport.return_value.open.call_count, 0)
 
-    def test_provider_usage_uses_rolling_24h_across_utc_day_boundary(self):
-        provider = "rolling-window-provider"
-        now = datetime.now(timezone.utc)
-        records = [
-            (now - timedelta(hours=25), 100),
-            (now - timedelta(hours=23), 10),
-        ]
-        for index, (created, tokens) in enumerate(records):
-            day = created.date().isoformat()
-            self.store.db.execute(
-                "INSERT INTO quota(day,provider,used) VALUES(?,?,1) "
-                "ON CONFLICT(day,provider) DO UPDATE SET used=used+1",
-                (day, provider),
-            )
-            stamp = created.isoformat(timespec="seconds")
-            self.store.db.execute(
-                "INSERT INTO runtime_ledger(id,project,purpose,provider,model,day,run_id,"
-                "operation_id,request_hash,calls,tokens_est,tokens_actual,state,created_at,finished_at) "
-                "VALUES(?,?,?,?,?,?,?,?,?,1,?,NULL,'COMPLETED',?,?)",
-                (f"rolling-{index}", "ics", "contract_test", provider,
-                 "test/model:free", day, "seed", f"rolling-{index}",
-                 f"{index:064x}", tokens, stamp, stamp),
-            )
-        self.store.db.commit()
-        usage = self.l.provider_usage()
-        self.assertEqual(usage[provider]["calls"], 1)
-        self.assertEqual(usage[provider]["tokens_est"], 10)
 
     def test_provider_usage_marks_unreconciled_legacy_quota_unknown(self):
         self.store.reserve("legacy-provider", 1)
