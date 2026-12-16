@@ -123,11 +123,13 @@ class NoRedirect(request.HTTPRedirectHandler):
 
 
 class OpenAICompatible:
-    """Biblr OpenAICompat adapted to ICS explicit activation and strict transport."""
+    """OpenAI-compatible adapter with explicit provider identity and activation."""
     zero_cost = True
+    paid_fallbacks = False
 
     def __init__(self, *, model='', api_key='', enabled=False,
-                 base_url='https://openrouter.ai/api/v1', project='ics'):
+                 base_url='https://openrouter.ai/api/v1', project='ics',
+                 provider_name=None):
         parsed = urlsplit(base_url)
         if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
                 or parsed.query or parsed.fragment or parsed.port not in (None,443)):
@@ -136,10 +138,17 @@ class OpenAICompatible:
             raise ValueError('invalid_provider_config')
         if model and (not isinstance(model,str) or not model.endswith(':free') or len(model)>120):
             raise ValueError('paid_model_denied')
-        self.name='openrouter' if parsed.hostname=='openrouter.ai' else 'openai-compatible'
+        inferred_name='openrouter' if parsed.hostname=='openrouter.ai' else 'openai-compatible'
+        self.name=provider_name or inferred_name
+        if not isinstance(self.name,str) or not re.fullmatch(r'[a-z0-9_-]{1,40}',self.name):
+            raise ValueError('invalid_provider_identity')
         self.model=model
         self._key=api_key
         self._enabled=enabled
+
+    @property
+    def available(self):
+        return self._enabled is True and bool(self.model) and bool(self._key)
         self._base=base_url.rstrip('/')
         self.cache_identity=self._base
         self.project=project
