@@ -27,6 +27,14 @@ jobs:
       - name: Check out exact PR revision
         uses: actions/checkout@v4
 
+      - name: Set up Python for OIDC unit tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run cloud OIDC verifier unit tests
+        run: python -m unittest discover -s tests/python -p "test_cloud_auth.py" -v
+
       - name: Build cloud API image
         run: docker build --pull --tag ics-cloud-api:ci .
 
