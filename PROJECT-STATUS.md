@@ -3,9 +3,11 @@
 This current pointer supersedes the dated historical status below where statements conflict. Canonical continuity is in [HANDOFF.md](HANDOFF.md) and [the Voice Intelligence roadmap](docs/narration/VOICE-INTELLIGENCE-001-ROADMAP.md).
 
 - **Principal WIP:** ICS-AFFILIATE-001, P0, delivery window 2026-12-16–2026-12-30; readiness target 2027-01-02. Preserve R$ 0 incremental budget.
-- **Voice Intelligence:** registered as supporting P1. PRs #75–#79 are merged; Kaggle benchmark procedure/notebook exist. Actual benchmark evidence and production voice selection are NOT RUN / NOT DECIDED. No TTS provider is enabled.
+- **Voice Intelligence:** registered as supporting P1. ICS PRs #75–#79 are merged, including benchmark preparation; actual Kaggle benchmark evidence and production voice selection are NOT_RUN / NOT_DECIDED. Biblr PR #79 is a separate PR, OPEN and NOT MERGED; it is not approved as an ICS production dependency.
 - **ContentEngine:** persisted evidence-first generation and hash-bound human approval are integrated by PR #73. Narration, video rendering, OpenPost live draft and publication remain separate gated milestones.
 - **Operator-only dependency:** run the existing Kaggle notebook and supply audio/metrics for human listening evaluation. Do not report this as complete until evidence is reviewed.
+- **Reuse decision:** Biblr stable main already has Voice Lab/TTS, media manifests, renderer API/registry, FFmpeg and artifact validation. Reuse through a versioned contract; do not rebuild inside ICS. ICS owns commercial facts/content/approval; Biblr owns media production. See [reuse audit](docs/validation/BIBLR-REUSE-AUDIT-2026-12-16.md).
+- **Schedule:** Day 1 audit is included in 16/12 foundation; Day 2 contract on 17/12; Day 3 foundation closure on 18/12. Remaining milestones and 02/01 readiness target unchanged.
 - **Governance:** no paid services, external account activation, autonomous publication or changes to credentials. Keep one principal WIP; Voice Intelligence must not displace P0.
 
 ---
