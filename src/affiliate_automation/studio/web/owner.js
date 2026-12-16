@@ -1130,6 +1130,28 @@
       review.append(actions);card.append(review);root.append(card);
     }
   };
+
+  const loadResearchHistory = async () => {
+    const button=$("research-history-load"),root=$("research-history");
+    button.disabled=true;root.hidden=false;root.replaceChildren();
+    try{
+      const response=await api("/api/research/requests"),rows=response.requests||[];
+      if(!rows.length){const empty=document.createElement("p");empty.className="footnote";empty.textContent="Nenhuma pesquisa anterior registrada.";root.append(empty);return;}
+      for(const row of rows){
+        const item=document.createElement("div");item.className="pi-criterion";
+        const summary=document.createElement("div");
+        const title=document.createElement("strong");title.textContent=row.need+" · "+row.category;summary.append(title);
+        const meta=document.createElement("p");meta.className="footnote";
+        meta.textContent=row.request_id+" · "+row.status+" · candidatos: "+row.candidate_count+" · fontes: "+row.evidence_count+" · "+row.created_at;summary.append(meta);
+        if(row.limitation){const limitation=document.createElement("p");limitation.className="footnote";limitation.textContent=row.limitation;summary.append(limitation);}
+        const open=document.createElement("button");open.type="button";open.className="button quiet";open.textContent="Abrir pesquisa";
+        open.addEventListener("click",async()=>{open.disabled=true;try{const detail=await api("/api/research/"+encodeURIComponent(row.request_id));const research=detail.research;const run=research.run||{};$("research-result").hidden=false;$("research-result").textContent="Pesquisa "+run.status+" · fontes: "+research.sources.length+" · candidatos: "+research.items.length+(run.limitation?" · "+run.limitation:"");$("research-detail").hidden=true;renderResearchWorkspace(research);}catch(error){showError("Não foi possível abrir a pesquisa: "+error.message);}finally{open.disabled=false;}});
+        item.append(summary,open);root.append(item);
+      }
+    }catch(error){const p=document.createElement("p");p.className="footnote";p.textContent="Histórico indisponível: "+error.message;root.append(p);}
+    finally{button.disabled=false;}
+  };
+  $("research-history-load").addEventListener("click",loadResearchHistory);
   $("research-request-form").addEventListener("submit",async(event)=>{
     event.preventDefault();
     const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
@@ -1156,6 +1178,7 @@
         (run.limitation?" · "+run.limitation:"");
       $("research-detail").hidden=true;
       renderResearchWorkspace(response.research);
+      await loadResearchHistory();
     }catch(error){
       $("research-result").textContent="Pesquisa não concluída: "+error.message;
     }finally{button.disabled=false;}
