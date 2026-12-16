@@ -235,7 +235,7 @@ class Ledger:
         providers = set(rolling)
         providers.update(
             name[len(prefix):] if prefix and name.startswith(prefix) else name
-            for _, name in quota_rows if not prefix or name.startswith(prefix)
+            for _, name, _used in quota_rows if not prefix or name.startswith(prefix)
         )
         result = {}
         for provider in providers:
