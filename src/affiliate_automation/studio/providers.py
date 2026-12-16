@@ -249,6 +249,7 @@ class OpenRouter:
             namespace=self.settings.cache_namespace,
             config_version=self.settings.cache_config_version,
             max_tokens=self.settings.max_tokens,
+            model_daily_calls=self.settings.model_daily_calls,
         )
 
     def _complete(self, messages, *, operation_id=None, json_mode=False):
