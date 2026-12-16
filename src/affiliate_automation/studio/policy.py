@@ -34,9 +34,6 @@ class AuthorizationPolicy:
         s = self.settings
         if (s.external_enabled is not True or s.inference_external_authorized is not True
                 or purpose not in self.INFERENCE_PURPOSES
-                or not isinstance(s.model, str)
-                or not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.:-]+:free', s.model)
-                or not self._key('ICS_OPENROUTER_KEY')
                 or type(s.max_requests) is not int or not 1 <= s.max_requests <= 20
                 or type(s.max_tokens) is not int or not 100 <= s.max_tokens <= 2000):
             raise ProviderBlocked('Inferência externa bloqueada; edição manual disponível.')
