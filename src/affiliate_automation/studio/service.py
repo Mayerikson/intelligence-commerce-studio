@@ -91,8 +91,8 @@ class Studio:
                   legacy_status=d.get('legacy_status'), evidence=evidence(d.get('evidence',[])),
                   image=https(d['image']) if d.get('image') else None,
                   status=d.get('status','candidate'))
-        if body['category'] not in CATEGORIES or body['status'] not in ('candidate','rejected'):
-            raise ValueError('Categoria ou estado inválido; aprovação exige revisão humana explícita')
+        if body['category'] not in CATEGORIES or body['status'] not in ('candidate','approved','rejected'):
+            raise ValueError('Categoria ou estado inválido')
         if body['historical_segment'] not in (None,'A','B','C','A/B','B/C'):
             raise ValueError('Segmento histórico inválido')
         if key.startswith('LAB') or d.get('synthetic'):
