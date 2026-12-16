@@ -114,3 +114,60 @@ class FreeTierRegistry:
         if not candidates:
             raise FreeTierPolicyError("no_verified_free_capacity")
         return candidates[0]
+
+
+
+class PreDispatchCapacityError(FreeTierPolicyError):
+    """Raised only when quota/capacity rejection is proven to precede network dispatch."""
+
+
+class NoFreeCapacityError(FreeTierPolicyError):
+    """No verified free provider can accept the task; caller must defer it."""
+
+
+class FreeTierOrchestrator:
+    """Conservative ordered dispatcher; ambiguous failures are never failed over.
+
+    The injected dispatch callback MUST reserve quota atomically before any
+    network operation and raise PreDispatchCapacityError only when it can
+    prove no provider request was sent. Every other exception is propagated.
+    This contract intentionally does not implement provider-specific transports.
+    """
+
+    def __init__(self, registry: FreeTierRegistry, adapters: dict[str, object],
+                 usage_loader):
+        if not callable(usage_loader):
+            raise FreeTierPolicyError("usage_loader_required")
+        self.registry = registry
+        self.adapters = dict(adapters)
+        self.usage_loader = usage_loader
+
+    def execute(self, messages, *, dispatch, today=None):
+        if not callable(dispatch):
+            raise FreeTierPolicyError("dispatch_callback_required")
+        usage = self.usage_loader()
+        if not isinstance(usage, dict):
+            raise NoFreeCapacityError("quota_usage_unknown")
+        candidates = self.registry.eligible(self.adapters, usage, today=today)
+        if not candidates:
+            raise NoFreeCapacityError("no_verified_free_capacity")
+        rejected = []
+        for candidate in candidates:
+            try:
+                return dispatch(candidate.adapter, messages)
+            except PreDispatchCapacityError:
+                rejected.append(candidate.plan.provider)
+                # Re-read authoritative usage before considering another route.
+                usage = self.usage_loader()
+                if not isinstance(usage, dict):
+                    raise NoFreeCapacityError("quota_usage_unknown") from None
+                remaining = [
+                    item for item in self.registry.eligible(
+                        self.adapters, usage, today=today
+                    )
+                    if item.plan.provider not in rejected
+                ]
+                candidates = remaining
+                if not candidates:
+                    raise NoFreeCapacityError("no_verified_free_capacity") from None
+        raise NoFreeCapacityError("no_verified_free_capacity")
