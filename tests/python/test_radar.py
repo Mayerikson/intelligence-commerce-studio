@@ -66,6 +66,21 @@ class OpportunityRadarTests(unittest.TestCase):
         self.assertEqual(selected[0]['observed_on'], date(2026, 12, 10))
         self.assertEqual(filter_radar(rows, RadarFilters(observed_after=date(2026, 12, 11))), [])
 
+    def test_radar_projection_attaches_latest_product_intelligence_snapshot(self):
+        product = self._product('PI-RADAR-1', 'Beleza e cuidados pessoais')
+        offer = self._offer(product['id'], 'PI-RADAR-OFFER', price=49.9,
+                            commission=8.5, available=True)
+        snapshot = {
+            'product_id': product['id'], 'product_version': product['version'],
+            'offer_id': offer['id'], 'offer_version': offer['version'],
+            'assessment': {'decision': 'shortlist', 'score': '4.5'},
+            'requires_owner_approval': True, 'created_at': '2026-12-15T12:00:00Z',
+        }
+        self.store.put('product_intelligence_assessment', 'PI-RADAR-1', snapshot)
+        rows = radar_rows(self.studio)
+        self.assertEqual(rows[0]['product_intelligence_assessment']['id'], 'PI-RADAR-1')
+        self.assertFalse(rows[0]['product_intelligence_assessment']['stale'])
+
     def test_beauty_priority_changes_display_order_not_persisted_scores(self):
         house = self._product('HOME-1', 'Casa e organização')
         beauty = self._product('BEAUTY-3', 'Beleza e cuidados pessoais')
