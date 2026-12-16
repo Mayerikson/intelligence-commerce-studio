@@ -118,3 +118,12 @@ The bounded pilot is documented in `experiments/data-intelligence-pilot-001/`. I
 ### Atualização posterior ao aceite da #40 — 13/12/2026
 
 A auditoria adversarial reprovou o aceite integral; correções autorizadas em andamento na mesma branch Draft. 142 testes locais (122 preservados +20), integrações e Chromium offline PASS. CI e Windows 10 nativo do novo SHA precisam ser registrados no checkpoint corretivo. Consulte docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md. Revisão independente e LIVE01 NOT_RUN; não há lançamento comercial homologado.
+
+
+## Priority correction — 2026-12-16
+
+**The sole principal workstream is ICS-AFFILIATE-001, Issue #51, for the approved 15-day window (2026-12-16 to 2026-12-30), with readiness targeted for 2027-01-02.** Issue #51 is OPEN again and is the canonical execution tracker. Resume its existing plan; do not create a parallel 15-day plan or restart completed work.
+
+**ICS ↔ Biblr audiovisual integration is FUTURE / DEFERRED.** It is recorded only in [Issue #84](https://github.com/Mayerikson/intelligence-commerce-studio/issues/84), to be considered after 2027-01-02 readiness and a separate audit. Do not implement, merge, cherry-pick or spend time on it during the 15-day delivery. Park these experimental branches unchanged: `feat/ics-biblr-handoff-contract-v1` (ICS) and `feat/ics-approved-package-ingest-v1` (Biblr). Their contents are exploratory, not production integration.
+
+**Immediate execution priority:** return to the Day 1–3 foundation/reconciliation gate in Issue #51: confirm the operator-authenticated workbook import and persistence evidence, reconcile current main against the acceptance criteria, then proceed only to the next unmet P0 deliverable. Do not divert to integration or unrelated voice benchmarking. Record each actual test state as PASS / FAIL / NOT_RUN; do not infer completion from documentation or commits.
