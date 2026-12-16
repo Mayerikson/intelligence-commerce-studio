@@ -207,6 +207,25 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 503)
         self.assertEqual(body["error"], "owner_oidc_client_not_configured")
 
+    def test_owner_oidc_configuration_preserves_exact_issuer_and_requires_https_redirect(self):
+        from unittest.mock import patch
+        valid = {
+            "ICS_OIDC_CLIENT_ID": "ics-owner-public-client",
+            "ICS_OIDC_ISSUER": "https://identity.example/",
+            "ICS_OIDC_REDIRECT_URI": "https://ics.example/app",
+        }
+        with patch.dict("os.environ", valid):
+            status, body = self.request("GET", "/app-config")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["issuer"], "https://identity.example/")
+        self.assertEqual(body["redirect_uri"], "https://ics.example/app")
+
+        invalid = valid | {"ICS_OIDC_REDIRECT_URI": "http://ics.example/app"}
+        with patch.dict("os.environ", invalid):
+            status, body = self.request("GET", "/app-config")
+        self.assertEqual(status, 503)
+        self.assertEqual(body["error"], "owner_oidc_client_not_configured")
+
     def test_owner_workspace_includes_human_evidence_verification_flow(self):
         from pathlib import Path
         web = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "web"
