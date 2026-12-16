@@ -290,6 +290,27 @@ class CloudHandler(BaseHTTPRequestHandler):
             except Exception:
                 return self._send(500, {"error": "template_unavailable"})
 
+        research_detail = parsed.path.startswith("/api/research/") and parsed.path != "/api/research/requests" and not parsed.query
+        if research_detail:
+            request_id = parsed.path[len("/api/research/"):]
+            if not request_id or "/" in request_id or len(request_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:research:run" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                result = self.server.runtime.studio.research_detail({"request_id": request_id})
+                return self._send(200, {"research": result, "source_of_truth": "versioned_research_store"})
+            except ValueError:
+                return self._send(404, {"error": "research_not_found"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         collection_scopes = {
             "/api/content": ("content", "ics:content:read"),
             "/api/content-packages": ("content_package", "ics:content:read"),
@@ -384,7 +405,18 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/publications", "/api/campaign-import", "/api/product-intelligence")
+        allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/research/requests", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/publications", "/api/campaign-import", "/api/product-intelligence")
+        research_parts = self.path.split("/")
+        research_action = None
+        research_request_id = None
+        if self.path == "/api/research/requests":
+            research_action = "request"
+        elif len(research_parts) == 4 and research_parts[1:3] == ["api", "research"] and research_parts[3] and "/" not in research_parts[3]:
+            research_action = "detail"
+            research_request_id = research_parts[3]
+        elif len(research_parts) == 5 and research_parts[1:3] == ["api", "research"] and research_parts[3] and research_parts[4] in ("run", "material", "review", "reject", "promote"):
+            research_action = research_parts[4]
+            research_request_id = research_parts[3]
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         product_approval = self.path.startswith("/api/products/") and self.path.endswith("/approve")
         pi_approval = self.path.startswith("/api/product-intelligence/") and self.path.endswith("/approve")
@@ -456,12 +488,14 @@ class CloudHandler(BaseHTTPRequestHandler):
         package_approval = self.path.startswith("/api/content-packages/") and self.path.endswith("/approve")
         source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
         source_candidate = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/candidate")
-        if self.path not in allowed_paths and not campaign_approval and not product_approval and not content_approval and not package_approval and not source_verify and not source_candidate:
+        if self.path not in allowed_paths and research_action not in ("request", "run", "material", "review", "reject", "promote") and not campaign_approval and not product_approval and not content_approval and not package_approval and not source_verify and not source_candidate:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
         except Exception:
             return self._send(401, {"error": "unauthorized"})
+        if research_action in ("request", "run", "material", "review", "reject", "promote"):
+            required_scope = "ics:research:run"
         if campaign_approval:
             required_scope = "ics:campaigns:approve"
         elif product_approval:
@@ -505,6 +539,27 @@ class CloudHandler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 return self._send(400, {"error": "json_object_required"})
+            if research_action == "request":
+                result = self.server.runtime.studio.research_brief(payload)
+                return self._send(201, {"research": result})
+            if research_action == "run":
+                payload["request_id"] = research_request_id
+                result = self.server.runtime.studio.research_run(payload)
+                return self._send(200, {"research": result})
+            if research_action == "material":
+                payload["request_id"] = research_request_id
+                result = self.server.runtime.studio.research_material(payload)
+                return self._send(201, {"research": result, "mode": "AUTHORIZED_IMPORT"})
+            if research_action == "review":
+                result = self.server.runtime.studio.research_review(payload)
+                return self._send(200, {"research": result})
+            if research_action == "reject":
+                result = self.server.runtime.studio.research_reject(payload)
+                return self._send(200, {"research": result})
+            if research_action == "promote":
+                payload["approved"] = payload.get("approved") is True
+                result = self.server.runtime.studio.research_promote(payload)
+                return self._send(201, {"promotion": result, "approval": "OWNER_APPROVED"})
             if self.path == "/api/products/import":
                 filename = payload.get("filename")
                 encoded = payload.get("content_base64")
