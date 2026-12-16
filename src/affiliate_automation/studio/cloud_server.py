@@ -173,9 +173,16 @@ class CloudHandler(BaseHTTPRequestHandler):
                         if unknown_by_marketplace[market][key]:
                             bucket[key] = None
                 settlements = self.server.runtime.studio.store.list("commission_settlement")
-                reconciled = {key: 0 for key in ("PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED")}
+                settlement_statuses = ("PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED")
+                reconciled = {key: 0 for key in settlement_statuses}
+                reconciliation_counts = {key: 0 for key in settlement_statuses}
                 for settlement in settlements:
-                    reconciled[settlement["status"]] += settlement["amount_cents"]
+                    status = settlement["status"]
+                    reconciled[status] += settlement["amount_cents"]
+                    reconciliation_counts[status] += 1
+                for status in settlement_statuses:
+                    if reconciliation_counts[status] == 0:
+                        reconciled[status] = None
                 return self._send(200, {
                     "period": "all_imported_reports",
                     "attribution": "reported_only",
@@ -184,6 +191,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                         "independently_verified": False,
                         "currency": "BRL",
                         "amounts_cents_by_status": reconciled,
+                        "observations_by_status": reconciliation_counts,
                         "records": len(settlements),
                     },
                     "independently_verified": False,
