@@ -439,6 +439,8 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["assessment"]["id"], "PI-test")
         self.assertEqual(body["decision"], "hold")
         self.assertEqual(body["publication"], "DISABLED")
+        self.assertEqual(body["assessment"]["inputs"]["risk_review_status"], "INCOMPLETE")
+        self.assertEqual(body["assessment"]["inputs"]["risk_review"]["seller_identity"]["status"], "unknown")
 
     def test_product_intelligence_assessment_requires_dedicated_write_scope(self):
         class LimitedVerifier:
@@ -462,6 +464,11 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('"/api/product-intelligence"', js)
         self.assertIn("ics:product-intelligence:write", js)
         self.assertIn("eligibility_evidence_ids", js)
+        self.assertIn('id="pi-risk-seller-evidence"', html)
+        self.assertIn('name="risk_fulfillment_status"', html)
+        self.assertIn("risk_review", js)
+        self.assertIn("SELLER_IDENTITY_EVIDENCE_UNKNOWN", js)
+        self.assertNotIn("risk_score", js)
         self.assertNotIn("localStorage", js)
 
     def test_products_and_offers_read_apis_are_owner_scoped(self):
