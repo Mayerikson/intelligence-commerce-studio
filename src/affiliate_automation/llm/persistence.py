@@ -30,10 +30,12 @@ class Limits:
     purpose_calls: int | None = None
     model_calls: int | None = None
     daily_tokens: int | None = None
+    provider_daily_tokens: int | None = None
 
     def __post_init__(self):
         if type(self.daily_calls) is not int:raise ValueError('daily_calls_required')
-        for v in (self.daily_calls,self.purpose_calls,self.model_calls,self.daily_tokens):
+        for v in (self.daily_calls,self.purpose_calls,self.model_calls,
+                  self.daily_tokens,self.provider_daily_tokens):
             if v is not None and (type(v) is not int or v<0):
                 raise ValueError('invalid_ledger_limit')
 
@@ -138,6 +140,12 @@ class Ledger:
             c.execute('INSERT OR IGNORE INTO quota VALUES(?,?,0)',(day,quota_provider))
             used=c.execute('SELECT used FROM quota WHERE day=? AND provider=?',(day,quota_provider)).fetchone()[0]
             if used+1>limits.daily_calls:raise LLMError('daily_call_limit')
+            if limits.provider_daily_tokens is not None:
+                provider_tokens=c.execute(
+                    'SELECT COALESCE(SUM(tokens_est),0) FROM runtime_ledger WHERE project=? AND provider=? AND day=?',
+                    (project,provider,day)).fetchone()[0]
+                if provider_tokens+tokens_est>limits.provider_daily_tokens:
+                    raise LLMError('provider_daily_token_limit')
             rows=c.execute('SELECT purpose,model,calls,tokens_est FROM runtime_ledger WHERE project=? AND day=?',(project,day)).fetchall()
             if limits.purpose_calls is not None and sum(r['calls'] for r in rows if r['purpose']==purpose)+1>limits.purpose_calls:
                 raise LLMError('purpose_call_limit')
