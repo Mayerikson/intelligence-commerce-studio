@@ -125,7 +125,9 @@ A pass in CI does not substitute for any hosted staging row. A 200 from `/health
 
 ## 7. Browser workflow scope for first staging
 
-The private cloud Owner Workspace is the browser/mobile operating interface, implemented in HTML/CSS/JS and backed by the authenticated cloud API + PostgreSQL. It is not Streamlit. The existing Streamlit app remains local-only because its login and SQLite storage are local-device scoped; do not expose that local app as a cloud service or create a second dashboard.
+The private cloud Owner Workspace is the single browser operating interface, implemented in HTML/CSS/JS and backed by the authenticated cloud API + PostgreSQL. It is desktop-first because the owner prefers full operation from a computer. The existing Streamlit app remains local-only; do not expose it as a second cloud dashboard.
+
+Mobile is secondary/emergency access only. Basic responsive browser readability is sufficient; no dedicated card-based schedule layout, duplicated mobile workflows or mobile-specific editing controls are in scope unless a concrete usability blocker is identified. The schedule remains a semantic table inside the standard responsive overflow container.
 
 Implemented in the cloud Owner Workspace:
 - Login/logout shell and Authorization Code + PKCE callback; live identity-provider callback is not yet tested.
@@ -136,12 +138,12 @@ Implemented in the cloud Owner Workspace:
 - Manual publication registration tied to approved campaign/content/version, marked `HUMAN_REPORTED`; operator-supplied evidence only, no network publication or independent verification.
 - Authorized affiliate result CSV import and evidence-backed commission reconciliation.
 - Dashboard totals and marketplace breakdown, preserving UNKNOWN where reports are absent.
-- Campaign workbook intake stores original source, six selected link records and 17 schedule rows without promoting products to catalog. The schedule view now renders those 17 planned rows with partner, date, profile, product ID, marketplace, format, time, task, cross-partner action and source status. It must not imply a planned row is proof of an actual post, click or sale.
+- Campaign workbook intake stores the original source, six selected link records and 17 schedule rows without promoting products to catalog. The schedule view renders the 17 planned rows; it does not imply a planned row proves an actual post, click or sale.
 - No autonomous content publication, DMs, purchases or marketplace mutations.
 
-The real HTTP-handler + Studio + temporary Store integration test covers the assisted commercial path. The cloud API and browser UI contracts are covered by automated tests. These are code-level and local integration results, not hosted browser E2E.
+The 15-day phase boundaries are planning guidance, not a minimum-duration lock. Move to the next phase as soon as the current phase's acceptance criteria and evidence are complete; do not wait for the nominal day. Do not waive security, review, zero-cost or deployment gates to accelerate.
 
-**Important capability boundaries:** current `ContentEngine` is deterministic and does not call an LLM. AI-assisted editorial generation, TTS/voice selection (including the owner's Helena idea), media production and final video rendering remain later Days 7–9 work. The voice work is explicitly deferred until that phase.
+**Important capability boundaries:** current `ContentEngine` is deterministic and does not call an LLM. AI-assisted editorial generation, TTS/voice selection (including Helena), media production and final video rendering remain in the planned audio/editorial phase. Do not begin voice work before that phase.
 
 Hosted browser E2E with a real test identity and PostgreSQL remains NOT_RUN. It is required before the full Issue #51 vertical slice can be marked cloud-ready.
 
