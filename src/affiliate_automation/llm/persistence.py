@@ -298,7 +298,8 @@ class PersistentRuntime:
                         key=key if cache_allowed else None))
                 except LLMError as exc:
                     if propagate_errors and str(exc) in (
-                        'daily_call_limit', 'provider_daily_token_limit'
+                        'daily_call_limit', 'provider_rolling_call_limit',
+                        'provider_rolling_token_limit'
                     ):
                         raise PreDispatchCapacityError('quota_rejected_before_dispatch') from None
                     raise
