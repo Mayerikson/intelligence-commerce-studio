@@ -203,3 +203,14 @@ All five required PR #73 checks passed: PostgreSQL contract; Studio Linux; Studi
 **Scope boundary:** PR #73 creates a deterministic script/scene package and approval record for manual export. It does not generate audio, render video, create an OpenPost draft, schedule, publish, deploy cloud resources, activate providers, or verify real affiliate outcomes.
 
 **Next:** design the narration adapter as a separate, hash-bound downstream artifact. Evaluate offline capability, platform/runtime availability, Portuguese voice quality, licensing, output format, reproducibility and zero-cost operation before selecting an engine. No paid or hosted TTS API without a new explicit owner decision.
+
+
+## Superseding execution update — 2026-12-16 (PR #76)
+
+Current `main` is `3b046239f7fdd281ad9e605c439149dbb4d57d38`, merge commit for PR #76. The historical inventory snapshot above is retained unchanged; current continuity is governed by the top-level `HANDOFF.md`.
+
+PR #76 corrected ADR-009 after checking the official Piper commercial-use list. It identifies `pt_BR-cadu-medium` as CC0 in the rdh group and `pt_BR-faber-medium` as CC0 in the hifi_tts_92 group, with attribution to the CC BY 4.0 base required for the latter. Exact downloaded model cards and immutable revisions must be checked because old same-named model files may use a different training chain. Piper engine is GPL-3.0-or-later. Piper 1.9.2 has a Windows x64 abi3 wheel.
+
+Added `docs/narration/PIPER-PTBR-POC-PLAN.md` with an isolated Windows CMD test plan: Python 3.13 venv outside ICS, Piper pinned to 1.9.2, exact voice model revision and MODEL_CARD verification, SHA-256 capture, WAV validation, CPU timing, offline/network check and mandatory human listening assessment. This is a local feasibility test only; it does not validate Streamlit Community Cloud.
+
+No Piper dependency, model file, generated audio, provider adapter, cloud resource, OpenPost draft, video renderer or publication capability was added or activated. Production narration remains blocked pending successful local evidence, GPL deployment/distribution review, durable artifact design and cloud runtime validation.
