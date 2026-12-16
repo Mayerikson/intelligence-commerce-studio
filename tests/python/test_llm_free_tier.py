@@ -21,6 +21,9 @@ class FreeTierRegistryTests(unittest.TestCase):
         values = dict(
             provider="openrouter", model="example/model:free",
             billing_mode="free_tier", verified_on=date(2026, 12, 16),
+            evidence_url="https://provider.example/official/pricing",
+            evidence_kind="official_pricing", account_region="BR",
+            eligibility_verified=True,
             max_daily_calls=100, max_daily_tokens=100_000,
             reserve_percent=20, priority=10, paid_fallbacks=False,
         )
