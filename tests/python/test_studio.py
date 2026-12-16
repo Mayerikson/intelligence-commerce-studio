@@ -412,7 +412,7 @@ class StudioTests(unittest.TestCase):
         with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':'PRIVATE'}),patch('urllib.request.build_opener') as build:
             build.return_value.open.side_effect=exc
             with self.assertRaises(ProviderBlocked) as raised:
-                OpenRouter(authorized_settings(model='vendor/model:free')).complete([])
+                OpenRouter(authorized_settings(model='vendor/model:free'),store=self.store).complete([])
             self.assertNotIn('SENSITIVE',str(raised.exception))
             self.assertTrue(exc.closed)
 
@@ -424,7 +424,7 @@ class StudioTests(unittest.TestCase):
         response.status=200
         with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':'PRIVATE'}),patch('urllib.request.build_opener') as build:
             build.return_value.open.return_value=response
-            result=OpenRouter(authorized_settings(model='vendor/model:free')).complete([])
+            result=OpenRouter(authorized_settings(model='vendor/model:free'),store=self.store).complete([])
             sent=json.loads(build.return_value.open.call_args.args[0].data)
             self.assertEqual(sent['provider']['max_price'],{'prompt':0,'completion':0})
             self.assertEqual(result['model'],'vendor/model:free')
