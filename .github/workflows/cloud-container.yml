@@ -13,6 +13,9 @@ on:
       - "src/affiliate_automation/studio/composition.py"
       - "src/affiliate_automation/studio/runtime_factory.py"
       - "tests/python/test_cloud_auth.py"
+      - "tests/python/test_cloud_server.py"
+      - "tests/python/test_postgres_store.py"
+      - "src/affiliate_automation/studio/postgres_store.py"
       - "src/affiliate_automation/studio/web/owner.js"
       - ".github/workflows/cloud-container.yml"
   workflow_dispatch:
