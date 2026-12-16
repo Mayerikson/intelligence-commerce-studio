@@ -263,6 +263,33 @@ class CloudHandler(BaseHTTPRequestHandler):
                 })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/products/template":
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:products:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            query = parse_qs(parsed.query)
+            template_format = query.get("format", [""])[0]
+            try:
+                if template_format == "csv" and set(query) == {"format"}:
+                    from .csv_import import template_csv
+                    filename, content = "ics-products-v1.csv", template_csv()
+                elif template_format == "xlsx" and set(query) == {"format"}:
+                    from .xlsx_import import template_xlsx
+                    filename, content = "ics-products-v1.xlsx", template_xlsx()
+                else:
+                    return self._send(400, {"error": "invalid_template_format"})
+                return self._send(200, {
+                    "filename": filename,
+                    "content_base64": base64.b64encode(content).decode("ascii"),
+                })
+            except Exception:
+                return self._send(500, {"error": "template_unavailable"})
+
         collection_scopes = {
             "/api/content": ("content", "ics:content:read"),
             "/api/content-packages": ("content_package", "ics:content:read"),
@@ -356,7 +383,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import", "/api/product-intelligence")
+        allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/campaign-import", "/api/product-intelligence")
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         product_approval = self.path.startswith("/api/products/") and self.path.endswith("/approve")
         pi_approval = self.path.startswith("/api/product-intelligence/") and self.path.endswith("/approve")
@@ -447,6 +474,7 @@ class CloudHandler(BaseHTTPRequestHandler):
         else:
             required_scope = {
                 "/api/products": "ics:products:write",
+                "/api/products/import": "ics:products:write",
                 "/api/offers": "ics:offers:write",
                 "/api/profitability": "ics:profitability:write",
                 "/api/research": "ics:research:run",
@@ -468,13 +496,55 @@ class CloudHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             return self._send(400, {"error": "invalid_content_length"})
-        max_body = 2_800_000 if self.path == "/api/campaign-import" else 32768
+        max_body = 2_800_000 if self.path in ("/api/campaign-import", "/api/products/import") else 32768
         if length < 2 or length > max_body:
             return self._send(413 if length > max_body else 400, {"error": "invalid_body_size"})
         try:
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 return self._send(400, {"error": "json_object_required"})
+            if self.path == "/api/products/import":
+                filename = payload.get("filename")
+                encoded = payload.get("content_base64")
+                confirm = payload.get("confirm", False)
+                if (not isinstance(filename, str) or len(filename) > 255
+                        or filename != filename.strip() or "/" in filename or "\\" in filename
+                        or not isinstance(encoded, str) or type(confirm) is not bool):
+                    return self._send(400, {"error": "invalid_product_import"})
+                try:
+                    raw_file = base64.b64decode(encoded, validate=True)
+                except (ValueError, TypeError):
+                    return self._send(400, {"error": "invalid_product_import"})
+                if not raw_file or len(raw_file) > 2_000_000:
+                    return self._send(413, {"error": "invalid_product_import_size"})
+                try:
+                    if filename.lower().endswith(".csv"):
+                        from .csv_import import parse_products_csv
+                        rows = parse_products_csv(raw_file)
+                    elif filename.lower().endswith(".xlsx"):
+                        from .xlsx_import import parse_products_xlsx
+                        rows = parse_products_xlsx(raw_file)
+                    else:
+                        return self._send(400, {"error": "unsupported_product_import_format"})
+                    preview = [{
+                        "id": row["id"], "name": row["name"], "category": row["category"],
+                        "audience": row["audience"], "evidence_count": len(row.get("evidence") or []),
+                        "status": "candidate",
+                    } for row in rows]
+                    if not confirm:
+                        return self._send(200, {
+                            "persisted": False, "requires_confirmation": True,
+                            "filename": filename, "count": len(rows), "items": preview,
+                        })
+                    result = self.server.runtime.studio.import_products({"rows": rows})
+                    return self._send(201, {
+                        "persisted": True, "approval": "NOT_APPROVED",
+                        "imported": result["imported"], "products": preview,
+                    })
+                except (ValueError, KeyError, TypeError) as exc:
+                    return self._send(400, {"error": "invalid_product_import", "detail": str(exc)})
+                except Exception:
+                    return self._send(500, {"error": "product_import_failed"})
             if source_verify or source_candidate:
                 suffix = "/verify" if source_verify else "/candidate"
                 source_id = self.path[len("/api/campaign-sources/"):-len(suffix)]
