@@ -39,6 +39,7 @@ class OwnerVerifier:
             "ics:campaigns:approve", "ics:campaigns:export",
             "ics:results:read", "ics:results:import",
             "ics:reconciliation:read", "ics:reconciliation:write",
+            "ics:product-intelligence:approve",
         }))
 
 
@@ -111,6 +112,24 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         })
         self.assertEqual(status, 200)
         self.assertEqual(linked["offer"]["link_validation"]["method"], "human_manual")
+
+        assessment = self.store.put("product_intelligence_assessment", "PI-INTEGRATION", {
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": linked["offer"]["version"],
+            "assessment": {"decision": "shortlist", "score": "4.5", "blocking_gates": []},
+            "requires_owner_approval": True, "created_at": "2026-12-16T12:00:00Z",
+        }, 0)
+        status, pi_approval = self.request("POST", "/api/product-intelligence/PI-INTEGRATION/approve", {
+            "version": assessment["version"], "evidence_checked": True,
+            "eligibility_checked": True, "commission_checked": True,
+            "media_rights_checked": True, "scoring_checked": True,
+            "unknowns_acknowledged": True, "owner_note": "Fixture de aprovação owner.",
+        })
+        self.assertEqual(status, 200)
+        self.assertTrue(pi_approval["assessment"]["owner_approved"])
+        status, pi_history = self.request("GET", "/api/product-intelligence")
+        self.assertEqual(status, 200)
+        self.assertTrue(pi_history["items"][0]["approval_current"])
 
         status, content_response = self.request("POST", "/api/content", {
             "product_id": product["id"], "offer_id": offer["id"],
