@@ -12,7 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from .runtime import (Budget, BudgetExceeded, Completion, LLMError, Runtime,
-                      PreDispatchCapacityError, canonical)
+                      PreDispatchCapacityError, PreDispatchPolicyError, canonical)
 
 
 def utc():
@@ -302,6 +302,10 @@ class PersistentRuntime:
                         'provider_rolling_token_limit'
                     ):
                         raise PreDispatchCapacityError('quota_rejected_before_dispatch') from None
+                    if propagate_errors and str(exc) in (
+                        'purpose_call_limit', 'model_call_limit', 'daily_token_limit'
+                    ):
+                        raise PreDispatchPolicyError('global_limit_before_dispatch') from None
                     raise
                 if reservation['status']=='CACHE':
                     r=reservation['result'];return Completion(r['text'],r['model'],r['usage'])
