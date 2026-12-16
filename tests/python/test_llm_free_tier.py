@@ -1,11 +1,17 @@
 """Offline tests for the fail-closed free-tier provider registry."""
+import tempfile
 import unittest
 from datetime import date, timedelta
+from pathlib import Path
 
 from affiliate_automation.llm.free_tier import (
     FreeTierPlan, FreeTierPolicyError, FreeTierRegistry,
-    FreeTierOrchestrator, PreDispatchCapacityError, NoFreeCapacityError,
+    FreeTierOrchestrator, FreeTierPersistentRuntime,
+    PreDispatchCapacityError, NoFreeCapacityError,
 )
+from affiliate_automation.llm.persistence import Ledger, Limits
+from affiliate_automation.llm.runtime import Completion, LLMError
+from affiliate_automation.studio.store import Store
 
 
 class Adapter:
@@ -159,3 +165,89 @@ class FreeTierRegistryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class PersistentAdapter:
+    zero_cost = True
+    paid_fallbacks = False
+
+    def __init__(self, name, model, *, fail=False):
+        self.name, self.model = name, model
+        self.scope = "test-scope-" + name
+        self.available = True
+        self.fail = fail
+        self.calls = 0
+
+    def complete(self, messages, **kwargs):
+        self.calls += 1
+        if self.fail:
+            raise TimeoutError("ambiguous network outcome")
+        return Completion('{"ok":true}', self.model, {"total_tokens": 5})
+
+
+class PersistentFreeTierRuntimeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / "studio.sqlite3"
+        self.store = Store(self.path)
+        self.addCleanup(self.store.close)
+        self.ledger = Ledger(self.path)
+
+    def plan(self, provider, model, priority):
+        return FreeTierPlan(
+            provider=provider, model=model, billing_mode="free_tier",
+            verified_on=date.today(),
+            evidence_url="https://provider.example/official/limits",
+            evidence_kind="official_limits", account_region="BR",
+            eligibility_verified=True, max_daily_calls=100,
+            max_daily_tokens=100_000, reserve_percent=20, priority=priority,
+        )
+
+    def runtime(self, adapters):
+        registry = FreeTierRegistry([
+            self.plan(name, adapter.model, index)
+            for index, (name, adapter) in enumerate(adapters.items(), start=1)
+        ])
+        return FreeTierPersistentRuntime(
+            registry, adapters, self.ledger, Limits(6),
+            purpose="contract_test", max_tokens=100,
+        )
+
+    def test_atomic_pre_dispatch_rejection_uses_next_verified_provider(self):
+        primary = PersistentAdapter("primary", "primary/model:free")
+        backup = PersistentAdapter("backup", "backup/model:free")
+        today = date.today().isoformat()
+        self.store.db.execute(
+            "INSERT INTO quota(day,provider,used) VALUES(?,?,?)",
+            (today, "primary", 6),
+        )
+        self.store.db.commit()
+
+        result = self.runtime({"primary": primary, "backup": backup}).complete(
+            [{"role": "user", "content": "safe test"}],
+            operation_id="pre-dispatch-fallback",
+        )
+        self.assertEqual(result["model"], "backup/model:free")
+        self.assertEqual(primary.calls, 0)
+        self.assertEqual(backup.calls, 1)
+        history = self.ledger.history()
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["provider"], "backup")
+        self.assertEqual(history[0]["state"], "COMPLETED")
+
+    def test_timeout_is_unknown_and_never_fails_over(self):
+        primary = PersistentAdapter("primary", "primary/model:free", fail=True)
+        backup = PersistentAdapter("backup", "backup/model:free")
+        with self.assertRaises(LLMError):
+            self.runtime({"primary": primary, "backup": backup}).complete(
+                [{"role": "user", "content": "safe test"}],
+                operation_id="ambiguous-timeout",
+            )
+        self.assertEqual(primary.calls, 1)
+        self.assertEqual(backup.calls, 0)
+        history = self.ledger.history()
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["provider"], "primary")
+        self.assertEqual(history[0]["state"], "UNKNOWN")
