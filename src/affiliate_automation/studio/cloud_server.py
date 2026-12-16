@@ -54,7 +54,9 @@ class CloudHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlsplit(self.path)
-        if parsed.path == "/app" and parsed.query == "":
+        if parsed.path == "/app":
+            # OAuth/OIDC authorization-code callbacks return to this same
+            # document with code/state (or error) query parameters.
             try:
                 content = (Path(__file__).with_name("web") / "owner.html").read_bytes()
                 return self._send_static(200, content, "text/html; charset=utf-8")
