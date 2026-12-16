@@ -67,12 +67,14 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('scheduleRows.length', JS)
         self.assertIn('não comprova que uma publicação foi realizada', HTML)
 
-    def test_whatsapp_schedule_has_mobile_card_layout_and_accessible_labels(self):
+    def test_whatsapp_schedule_keeps_simple_semantic_table(self):
         self.assertIn('class="schedule-table"', HTML)
         self.assertIn('aria-label="Calendário operacional da campanha WhatsApp"', HTML)
-        self.assertIn('td.dataset.label=', JS)
-        self.assertIn('.schedule-table td::before{content:attr(data-label);', (WEB / "owner.css").read_text(encoding="utf-8"))
-        self.assertIn('@media(max-width:380px)', (WEB / "owner.css").read_text(encoding="utf-8"))
+        self.assertIn('data.schedule_sources', JS)
+        self.assertIn('scheduleRows.length', JS)
+        css = (WEB / "owner.css").read_text(encoding="utf-8")
+        self.assertNotIn('.schedule-table td::before', css)
+        self.assertNotIn('schedule-table tr{display:block', css)
 
     def test_manual_publication_registry_is_owner_scoped_and_non_automating(self):
         self.assertIn('/api/publications', JS)
