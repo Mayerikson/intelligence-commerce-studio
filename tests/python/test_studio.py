@@ -307,6 +307,17 @@ class StudioTests(unittest.TestCase):
                 "owner_note": "Versão antiga.",
             })
 
+    def test_rejected_product_cannot_receive_new_offer(self):
+        product = self.s.product(product_data())
+        self.s.product(product | {"status": "rejected"})
+        with self.assertRaisesRegex(ValueError, "Produto rejeitado"):
+            self.s.offer({
+                "product_id": product["id"], "marketplace": "Amazon",
+                "external_id": "REJECTED-SKU",
+                "url": "https://www.amazon.com.br/dp/REJECTED",
+                "evidence": EVIDENCE,
+            })
+
     def test_historical_classification_cannot_be_silently_replaced(self):
         p=self.s.product(product_data()|dict(historical_segment='B'))
         with self.assertRaises(ValueError):
