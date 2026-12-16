@@ -49,7 +49,7 @@ class PostgresLedgerContractTests(unittest.TestCase):
             project="ics", purpose="provider_token_test", provider=provider,
             model="test/model:free", run_id="ci-run", operation_id="token-1",
             request_hash="1" * 64, tokens_est=25,
-            limits=Limits(20, provider_daily_tokens=25),
+            limits=Limits(20, provider_rolling_tokens=25),
         )
         self.assertEqual(first["status"], "NEW")
         usage = self.ledger.provider_usage("ics")
@@ -60,13 +60,13 @@ class PostgresLedgerContractTests(unittest.TestCase):
                 project="ics", purpose="provider_token_test", provider=provider,
                 model="test/model:free", run_id="ci-run", operation_id="token-2",
                 request_hash="2" * 64, tokens_est=1,
-                limits=Limits(20, provider_daily_tokens=25),
+                limits=Limits(20, provider_rolling_tokens=25),
             )
         backup = self.ledger.reserve(
             project="ics", purpose="provider_token_test", provider=provider + "-backup",
             model="test/model:free", run_id="ci-run", operation_id="token-3",
             request_hash="3" * 64, tokens_est=1,
-            limits=Limits(20, provider_daily_tokens=25),
+            limits=Limits(20, provider_rolling_tokens=25),
         )
         self.assertEqual(backup["status"], "NEW")
 
