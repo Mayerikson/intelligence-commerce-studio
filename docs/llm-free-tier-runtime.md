@@ -27,19 +27,19 @@ Add one entry per provider to `Settings.free_tier_plans`:
       "reserve_percent": 20,
       "priority": 10,
       "paid_fallbacks": false,
-      "base_url": "https://<provider-api-host>/v1",
-      "api_key_env": "ICS_<PROVIDER>_KEY"
+      "base_url": "https://openrouter.ai/api/v1",
+      "api_key_env": "ICS_OPENROUTER_KEY"
     }
   ],
   "free_tier_max_age_days": 7
 }
 ```
 
-The numeric quota values above are placeholders, not provider recommendations. Replace them only with values supported by the cited official evidence and confirmed for the actual account. A zero quota is intentionally ineligible. The API credential itself must exist only in the named environment variable; never put the secret in settings, source control, logs or provider evidence records.
+The numeric quota values above are placeholders, not provider recommendations. Replace them only with values supported by the cited official evidence and confirmed for the actual account. A zero quota is intentionally ineligible. The API credential itself must exist only in the named environment variable; never put the secret in settings, source control, logs or provider evidence records. This implementation intentionally accepts only the OpenRouter API endpoint because its request contract enforces `max_price=0` and disables provider fallbacks. Generic OpenAI-compatible endpoints are rejected until they have a dedicated adapter that can prove hard zero-cost behavior.
 
 Required controls:
 - `billing_mode` must be exactly `free_tier`.
-- `model` must identify a free model (the adapter rejects models without the `:free` suffix).
+- `model` must identify an OpenRouter free model (the adapter rejects models without the `:free` suffix).
 - `evidence_kind` must be `official_pricing`, `official_limits` or `official_account_dashboard`.
 - `evidence_url` must be HTTPS.
 - `account_region` must match the account actually used.
