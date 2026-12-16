@@ -112,12 +112,16 @@ class Studio:
         if not all(d.get(key) is True for key in required):
             raise ValueError("Todos os itens da revisão humana são obrigatórios")
         owner_note = text(d.get("owner_note"), 2000)
+        if not owner_note:
+            raise ValueError("Justificativa do proprietário é obrigatória")
+        checks = {key: True for key in required}
         approval_hash = digest({
             "id": product["id"],
             "version": product["version"],
             "name": product["name"],
             "category": product["category"],
             "evidence": product["evidence"],
+            "checks": checks,
             "owner_note": owner_note,
         })
         product["status"] = "approved"
@@ -127,6 +131,7 @@ class Studio:
             "product_version": product["version"] + 1,
             "hash": approval_hash,
             "decision": "approved",
+            "checks": checks,
             "owner_note": owner_note,
         }
         return self.store.put("product", product["id"], product, product["version"])
