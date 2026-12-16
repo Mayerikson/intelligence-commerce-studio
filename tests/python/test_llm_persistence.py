@@ -100,6 +100,14 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(p.calls,0)
         self.assertEqual(self.store.db.execute('SELECT used FROM quota').fetchone()[0],1)
 
+    def test_provider_daily_token_ceiling_is_atomic_and_provider_scoped(self):
+        self.reserve(limits=Limits(6, provider_daily_tokens=100))
+        with self.assertRaisesRegex(LLMError, "provider_daily_token_limit"):
+            self.reserve(operation_id='provider-over-cap', key='provider-over-cap',
+                         limits=Limits(6, provider_daily_tokens=100))
+        self.reserve(provider='backup', operation_id='backup-cap',
+                     key='backup-cap', limits=Limits(6, provider_daily_tokens=100))
+
     def test_purpose_model_and_token_limits(self):
         for cap in (Limits(6,purpose_calls=0),Limits(6,model_calls=0),Limits(6,daily_tokens=0)):
             with self.assertRaises(LLMError):self.reserve(limits=cap)
@@ -190,7 +198,22 @@ class PersistenceTests(unittest.TestCase):
         finally:restored.db.close()
 
     def test_studio_facade_counts_once_and_uses_store_path(self):
-        settings=Settings(model='test/model:free',external_enabled=True,inference_external_authorized=True,cache_enabled=True,inference_cache_authorized=True)
+        settings=Settings(
+            model='test/model:free', external_enabled=True,
+            inference_external_authorized=True, cache_enabled=True,
+            inference_cache_authorized=True,
+            free_tier_plans=[{
+                'provider': 'openrouter', 'model': 'test/model:free',
+                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'evidence_url': 'https://openrouter.ai/docs/limits',
+                'evidence_kind': 'official_limits', 'account_region': 'BR',
+                'eligibility_verified': True, 'max_daily_calls': 100,
+                'max_daily_tokens': 100000, 'reserve_percent': 20,
+                'priority': 1, 'paid_fallbacks': False,
+                'base_url': 'https://openrouter.ai/api/v1',
+                'api_key_env': 'ICS_OPENROUTER_KEY',
+            }],
+        )
         client=OpenRouter(settings,store=self.store)
         def response():
             r=io.BytesIO(json.dumps(dict(model='test/model:free',choices=[{'message':{'content':'public result'}}])).encode());r.status=200;return r
