@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Protocol
 from urllib import request, error
 from urllib.parse import urlencode, urlparse
@@ -73,6 +75,8 @@ class Settings:
     purpose_daily_calls: dict = field(default_factory=dict)
     model_daily_calls: dict = field(default_factory=dict)
     daily_tokens_est: int | None = None
+    free_tier_plans: list[dict] = field(default_factory=list)
+    free_tier_max_age_days: int = 7
 
     def __post_init__(self):
         from ..llm.persistence import label
@@ -87,6 +91,11 @@ class Settings:
         for limits in (self.purpose_daily_calls,self.model_daily_calls):
             if not isinstance(limits,dict) or any(type(v) is not int or v<0 for v in limits.values()):raise ValueError('invalid_scope_limits')
         if self.daily_tokens_est is not None and (type(self.daily_tokens_est) is not int or self.daily_tokens_est<0):raise ValueError('invalid_token_limit')
+        if (type(self.free_tier_plans) is not list or len(self.free_tier_plans) > 8
+                or any(not isinstance(item, dict) for item in self.free_tier_plans)):
+            raise ValueError('invalid_free_tier_registry')
+        if type(self.free_tier_max_age_days) is not int or not 1 <= self.free_tier_max_age_days <= 30:
+            raise ValueError('invalid_free_tier_verification_age')
         if type(self.external_enabled) is not bool:
             raise ValueError('external_enabled deve ser booleano')
         if self.search_provider not in ('manual', 'brave'):
@@ -115,6 +124,8 @@ class Settings:
                     inference_cache_authorized=self.inference_cache_authorized,cache_enabled=self.cache_enabled,cash_budget_brl=0,
                     openrouter_key_present=bool(os.getenv('ICS_OPENROUTER_KEY')),
                     search_key_present=bool(os.getenv('ICS_SEARCH_KEY')),
+                    free_tier_provider_count=len(self.free_tier_plans),
+                    free_tier_registry_state='CONFIGURED' if self.free_tier_plans else 'EMPTY',
                     note='Configuração não equivale a integração homologada')
 
 
@@ -146,6 +157,7 @@ class BraveSearch:
 
 class OpenRouter:
     name = 'openrouter'
+
     def __init__(self, settings: Settings, store=None, purpose='market_analysis', ledger=None):
         self.settings = settings
         self.store = store
@@ -153,66 +165,129 @@ class OpenRouter:
         self.purpose = purpose
         self.manages_quota = store is not None
 
-    def for_purpose(self,purpose):
-        return OpenRouter(self.settings,self.store,purpose,ledger=self.ledger)
+    def for_purpose(self, purpose):
+        return OpenRouter(self.settings, self.store, purpose, ledger=self.ledger)
 
     def complete(self, messages, *, operation_id=None):
-        return self._complete(messages,operation_id=operation_id)
+        return self._complete(messages, operation_id=operation_id)
 
-    def complete_json(self,messages,*,operation_id):
-        return self._complete(messages,operation_id=operation_id,json_mode=True)
+    def complete_json(self, messages, *, operation_id):
+        return self._complete(messages, operation_id=operation_id, json_mode=True)
 
-    def _complete(self, messages, *, operation_id=None,json_mode=False):
-        from ..llm import Budget, LLMError, OpenAICompatible, Runtime
-        policy=AuthorizationPolicy(self.settings)
-        policy.require_inference(self.purpose)  # Before constructing/opening a Ledger or reserving quota.
-        # Compatibility facade. One invocation is one execution, with no model retry.
-        # Studio's existing daily quota remains authoritative and is not multiplied.
-        provider=OpenAICompatible(model=self.settings.model,
-                                  api_key=os.getenv('ICS_OPENROUTER_KEY',''),
-                                  enabled=self.settings.external_enabled,project='ics')
-        runtime=Runtime([provider],project='ics',purpose='studio',
-                        budget=Budget(max_calls=1,max_tokens_est=26000,max_seconds=15),
-                        max_tokens=self.settings.max_tokens,max_cache_entries=0)
+    def _build_free_tier_runtime(self, ledger):
+        from ..llm.free_tier import FreeTierPlan, FreeTierRegistry, FreeTierPersistentRuntime
+        from ..llm.persistence import Limits
+        from ..llm.runtime import OpenAICompatible
+
+        required = {
+            'provider', 'model', 'billing_mode', 'verified_on', 'evidence_url',
+            'evidence_kind', 'account_region', 'eligibility_verified',
+            'max_daily_calls', 'max_daily_tokens',
+        }
+        allowed = required | {
+            'reserve_percent', 'priority', 'paid_fallbacks', 'base_url', 'api_key_env',
+        }
+        plans, adapters = [], {}
+        for raw in self.settings.free_tier_plans:
+            if not required.issubset(raw) or set(raw) - allowed:
+                raise ProviderBlocked('Cadastro de provedor gratuito incompleto ou inválido')
+            provider_name = raw['provider']
+            if not isinstance(provider_name, str) or not re.fullmatch(r'[a-z0-9_-]{1,40}', provider_name):
+                raise ProviderBlocked('Identidade de provedor inválida')
+            base_url = raw.get(
+                'base_url',
+                'https://openrouter.ai/api/v1' if provider_name == 'openrouter' else '',
+            )
+            key_env = raw.get(
+                'api_key_env',
+                'ICS_OPENROUTER_KEY' if provider_name == 'openrouter' else '',
+            )
+            if not isinstance(key_env, str) or not re.fullmatch(r'ICS_[A-Z0-9_]{1,70}', key_env):
+                raise ProviderBlocked('Variável de credencial do provedor inválida')
+            try:
+                plan = FreeTierPlan(
+                    provider=provider_name,
+                    model=raw['model'],
+                    billing_mode=raw['billing_mode'],
+                    verified_on=date.fromisoformat(raw['verified_on']),
+                    evidence_url=raw['evidence_url'],
+                    evidence_kind=raw['evidence_kind'],
+                    account_region=raw['account_region'],
+                    eligibility_verified=raw['eligibility_verified'],
+                    max_daily_calls=raw['max_daily_calls'],
+                    max_daily_tokens=raw['max_daily_tokens'],
+                    reserve_percent=raw.get('reserve_percent', 20),
+                    priority=raw.get('priority', 100),
+                    paid_fallbacks=raw.get('paid_fallbacks', False),
+                )
+                adapter = OpenAICompatible(
+                    model=plan.model,
+                    api_key=os.getenv(key_env, ''),
+                    enabled=self.settings.external_enabled,
+                    base_url=base_url,
+                    project='ics',
+                    provider_name=provider_name,
+                )
+            except (TypeError, ValueError):
+                raise ProviderBlocked('Cadastro de provedor gratuito inválido') from None
+            plans.append(plan)
+            adapters[provider_name] = adapter
+
+        registry = FreeTierRegistry(
+            plans, max_age_days=self.settings.free_tier_max_age_days
+        )
+        return FreeTierPersistentRuntime(
+            registry, adapters, ledger,
+            Limits(
+                self.settings.max_requests,
+                self.settings.purpose_daily_calls.get(self.purpose),
+                None,
+                self.settings.daily_tokens_est,
+            ),
+            project='ics',
+            purpose=self.purpose,
+            namespace=self.settings.cache_namespace,
+            config_version=self.settings.cache_config_version,
+            max_tokens=self.settings.max_tokens,
+        )
+
+    def _complete(self, messages, *, operation_id=None, json_mode=False):
+        from ..llm.free_tier import FreeTierPolicyError
+        from ..llm.runtime import LLMError
+        from uuid import uuid4
+
+        policy = AuthorizationPolicy(self.settings)
+        policy.require_inference(self.purpose)
+        if self.store is None:
+            raise ProviderBlocked('Ledger persistente obrigatório; execução bloqueada')
+        ledger = self.ledger
+        if ledger is None:
+            from .runtime_factory import build_ledger, RuntimeConfigurationError
+            try:
+                ledger = build_ledger(self.store)
+            except RuntimeConfigurationError:
+                raise ProviderBlocked('Ledger persistente não configurado; execução bloqueada') from None
+            self.ledger = ledger
+
         try:
-            if self.store is not None:
-                from ..llm.persistence import Limits, PersistentRuntime
-                from uuid import uuid4
-                policy.require_inference(self.purpose)
-                ledger = self.ledger
-                if ledger is None:
-                    # Select the durable Ledger that matches the injected Store.
-                    # Local mode uses the Store path; cloud mode uses DATABASE_URL.
-                    # This is reached only after authorization preflight succeeds.
-                    from .runtime_factory import build_ledger, RuntimeConfigurationError
-                    try:
-                        ledger = build_ledger(self.store)
-                    except RuntimeConfigurationError:
-                        raise ProviderBlocked('Ledger persistente não configurado; execução bloqueada') from None
-                    self.ledger = ledger
-                persistent=PersistentRuntime(provider,ledger,
-                    Limits(self.settings.max_requests,self.settings.purpose_daily_calls.get(self.purpose),
-                           self.settings.model_daily_calls.get(self.settings.model),self.settings.daily_tokens_est),
-                    project='ics',purpose=self.purpose,namespace=self.settings.cache_namespace,
-                    config_version=self.settings.cache_config_version,max_tokens=self.settings.max_tokens,
-                    budget=Budget(max_calls=1,max_tokens_est=26000,max_seconds=15))
-                op=operation_id or uuid4().hex
-                before={r['id'] for r in ledger.history() if r['purpose']==self.purpose and r['operation_id']==op}
-                policy.require_inference(self.purpose)
-                result=persistent.complete(messages,operation_id=op,json_mode=json_mode,
-                       cache_allowed=policy.cache_allowed('inference',self.purpose))
-            elif self.ledger is not None:
-                raise ProviderBlocked('Ledger exige Store persistente configurado')
-            else:
-                policy.require_inference(self.purpose)
-                result=runtime.complete(messages,json_mode=json_mode)
-            transport_calls=(len({r['id'] for r in ledger.history() if r['purpose']==self.purpose and r['operation_id']==op}-before) if self.store is not None else runtime.budget.calls)
-            keys=('text','model','requested_model','usage')+( ('json',) if json_mode else () )
-            output={k:result[k] for k in keys}
-            if json_mode:output['transport_calls']=transport_calls
+            runtime = self._build_free_tier_runtime(ledger)
+            operation = operation_id or uuid4().hex
+            policy.require_inference(self.purpose)
+            result = runtime.complete(
+                messages,
+                operation_id=operation,
+                json_mode=json_mode,
+                cache_allowed=policy.cache_allowed('inference', self.purpose),
+            )
+            keys = ('text', 'model', 'requested_model', 'usage') + (('json',) if json_mode else ())
+            output = {key: result[key] for key in keys}
+            if json_mode:
+                output['transport_calls'] = result.get('transport_calls', 0)
             return output
-        except LLMError:
-            raise ProviderBlocked('OpenRouter indisponível ou bloqueado; edição manual disponível') from None
+        except (LLMError, FreeTierPolicyError, ValueError):
+            raise ProviderBlocked(
+                'Inferência bloqueada ou indisponível; sem fallback pago e sem repetição ambígua'
+            ) from None
 
 
 MARKETPLACES = {
