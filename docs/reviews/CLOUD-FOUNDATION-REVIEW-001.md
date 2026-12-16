@@ -40,6 +40,8 @@ Commits:
 - `0d729d9fe7b238fca6c9519e86f9148b9b71588e` — this review record.
 - OCI evaluation was explicitly deferred after the owner confirmed the available educational offer is not eligible for business hosting.
 
+The invalid regular-expression syntax was corrected first. A later OIDC review tightened this further: issuer identifiers are now preserved and compared **exactly** rather than normalizing a trailing slash, because OIDC issuer identifiers are exact strings. Discovery and token-endpoint fetches reject redirects. The app-config endpoint preserves the exact issuer and requires an HTTPS `/app` redirect URI without credentials, query or fragment.
+
 The syntax fix and Node gate are committed. Fresh CI must complete on the latest PR head SHA; do not reuse prior green status as evidence for a later commit.
 
 ### Confirmed in static source review, but not production-tested
@@ -112,3 +114,51 @@ The browser still uses Authorization Code + PKCE and does not persist access tok
 Exact current HEAD: `5d696113c3c063ed713fdd5cc34c4ed12ba95389`.
 
 At the time of this checkpoint, the GitHub connector did not yet return workflow runs for this exact SHA. The changes are therefore **NOT_VERIFIED by CI** until the new cloud, PostgreSQL, offline pilot and baseline workflows finish successfully. Previous green runs on earlier SHAs remain historical evidence only.
+
+## 8. Re-review and exact-head validation — 2026-12-16
+
+Current validated code head: `624f1b6aa1a7bf07261d0b5de28f8f6e63f3762b`.
+
+### Changes reviewed
+
+- Owner-scoped collection reads for content, campaigns, imported results and commission settlements.
+- Version-aware content editing; the API reports whether an existing approval was actually invalidated.
+- Private Owner Workspace workflows for content draft/edit/review, campaign create/approve/manual ZIP export, authorized CSV report import and evidence-backed commission reconciliation.
+- Stale content/campaign approvals are surfaced in the UI and cannot be selected/exported as current.
+- Real HTTP handler + Studio service + temporary SQLite Store integration test covers the commercial vertical slice. SQLite is test-only; cloud runtime still requires PostgreSQL.
+- OIDC issuer is preserved exactly from configuration through discovery and JWT verification. Browser discovery/token fetches reject redirects; app-config enforces HTTPS and an exact `/app` redirect URI.
+- Dashboard metrics preserve missing values as UNKNOWN/null, expose unknown-row counts, and distinguish `NO_REPORTS` from reported zero. Commission statuses without observations remain UNKNOWN/null rather than being rendered as zero.
+
+### Exact-head CI evidence
+
+All four PR workflows passed on `624f1b6aa1a7bf07261d0b5de28f8f6e63f3762b`:
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| ICS cloud container | 49890535322 | PASS |
+| PostgreSQL Store contract | 49890535361 | PASS |
+| Market Intelligence Pilot offline | 49890535330 | PASS |
+| MVP complete offline homologation | 49890535354 | PASS |
+
+The matching push cloud-container run also passed: 49890519058.
+
+Test summaries:
+- Complete Linux baseline: 335 tests, 0 failures, 0 errors, 0 skips, 0 resource warnings.
+- Complete Windows baseline: 338 tests, 0 failures, 0 errors, 0 skips, 0 resource warnings.
+- Market Intelligence Pilot: Linux and Windows both passed (148 tests each).
+- Cloud workflow: JavaScript syntax, OIDC verifier, authenticated HTTP boundary, real Store integration, Studio regression tests, Docker image build and fail-closed OIDC/PostgreSQL checks all passed.
+- PostgreSQL Store contract and concurrency tests passed.
+- Cross-process restart, backup/restore, research recovery and Streamlit loopback smoke passed on both baseline platforms.
+
+### Remaining blockers — not waived by green CI
+
+1. Independent human code review is still required.
+2. Live browser E2E with a real test OIDC client remains NOT_RUN.
+3. Hosted staging with disposable PostgreSQL and HTTPS ingress remains NOT_RUN.
+4. Provider-managed encrypted backup and isolated provider restore remain NOT_RUN.
+5. R$ 0 hosting eligibility is not proven; no provider account, resource, database, DNS, identity tenant or paid trial has been created.
+6. The evidence-first Content Engine package path is not yet unified with the campaign workflow; the current Owner Workspace content editor operates on the existing versioned Studio content entity.
+7. Product/offer authoring and approval surfaces are still incomplete in the browser workspace.
+
+**Decision remains KEEP DRAFT — DO NOT MERGE OR DEPLOY.** The code and offline CI foundation are materially stronger, but there is not yet live identity, browser, hosted persistence or recovery evidence.
+
