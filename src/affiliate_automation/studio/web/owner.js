@@ -265,7 +265,7 @@
     const discovery=await fetch((config.issuer.endsWith("/")?config.issuer.slice(0,-1):config.issuer)+"/.well-known/openid-configuration",{cache:"no-store"});
     if(!discovery.ok) throw new Error("Não foi possível obter a configuração do provedor de identidade.");
     const oidc=await discovery.json();
-    if(oidc.issuer.replace(/\\/$/,"")!==config.issuer.replace(/\\/$/,"") || !oidc.authorization_endpoint || !oidc.token_endpoint) throw new Error("Metadados OIDC inválidos.");
+    if(oidc.issuer.replace(/\/$/,"")!==config.issuer.replace(/\/$/,"") || !oidc.authorization_endpoint || !oidc.token_endpoint) throw new Error("Metadados OIDC inválidos.");
     const verifier=random(48),state=random(24);
     sessionStorage.setItem("ics.pkce.verifier",verifier);
     sessionStorage.setItem("ics.pkce.state",state);
