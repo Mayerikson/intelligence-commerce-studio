@@ -371,6 +371,13 @@
     $("pi-approve-form").reset();
     $("pi-approve-dialog").showModal();
   };
+  const openPackageApproval = (item) => {
+    selectedPackage=item;
+    $("package-approve-label").textContent=item.id+" · "+item.package?.brief?.channel+" · versão "+item.version;
+    const form=$("package-approve-form");form.reset();
+    form.elements.destination.value=item.package?.brief?.channel||"Instagram";
+    $("package-approve-dialog").showModal();
+  };
   const openContentEdit = (item) => {
     selectedContent=item;
     const form=$("content-edit-form"),channel=$("content-edit-channel");
@@ -564,6 +571,36 @@
         unknowns_acknowledged:form.elements.unknowns_acknowledged.checked,owner_note:form.elements.owner_note.value
       });
       $("pi-approve-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("package-product").addEventListener("change",updatePackageOffers);
+  $("package-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const product=ownerProducts.find(item=>item.id===$("package-product").value);
+    const offer=ownerOffers.find(item=>item.id===$("package-offer").value);
+    if(!product||!offer){showError("Selecione produto e oferta com shortlist Product Intelligence aprovada.");return;}
+    button.disabled=true;
+    try{
+      await apiWrite("/api/content-packages","POST",{
+        product_id:product.id,product_version:product.version,offer_id:offer.id,offer_version:offer.version,
+        problem:form.elements.problem.value,objective:form.elements.objective.value,
+        channel:form.elements.channel.value,duration_seconds:Number(form.elements.duration_seconds.value)
+      });
+      form.reset();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("close-package-approve").addEventListener("click",()=>$("package-approve-dialog").close());
+  $("package-approve-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();if(!selectedPackage)return;
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      await apiWrite("/api/content-packages/"+encodeURIComponent(selectedPackage.id)+"/approve","POST",{
+        version:selectedPackage.version,destination:form.elements.destination.value,
+        claims_checked:form.elements.claims_checked.checked,rights_checked:form.elements.rights_checked.checked,
+        disclosure_checked:form.elements.disclosure_checked.checked,destination_checked:form.elements.destination_checked.checked,
+        rights_note:form.elements.rights_note.value
+      });
+      $("package-approve-dialog").close();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   $("content-product").addEventListener("change",updateContentOffers);
