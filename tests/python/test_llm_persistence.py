@@ -101,6 +101,34 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(p.calls,0)
         self.assertEqual(self.store.db.execute('SELECT used FROM quota').fetchone()[0],1)
 
+    def test_global_pre_dispatch_limit_is_deferred_without_fallback_or_transport(self):
+        settings = Settings(
+            model='test/model:free', external_enabled=True,
+            inference_external_authorized=True,
+            purpose_daily_calls={'market_analysis': 0},
+            free_tier_plans=[{
+                'provider': 'openrouter', 'model': 'test/model:free',
+                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'evidence_url': 'https://openrouter.ai/docs/limits',
+                'evidence_kind': 'official_limits', 'account_region': 'BR',
+                'eligibility_verified': True, 'max_daily_calls': 100,
+                'max_daily_tokens': 100000, 'reserve_percent': 20,
+                'priority': 1, 'paid_fallbacks': False,
+                'base_url': 'https://openrouter.ai/api/v1',
+                'api_key_env': 'ICS_OPENROUTER_KEY',
+            }],
+        )
+        with patch.dict(os.environ, {'ICS_OPENROUTER_KEY': 'TEST_KEY_ONLY'}), \
+             patch('urllib.request.build_opener') as transport:
+            with self.assertRaises(ProviderBlocked):
+                OpenRouter(settings, store=self.store).complete(
+                    MSG, operation_id='global-limit-deferred'
+                )
+        self.assertEqual(transport.return_value.open.call_count, 0)
+        task = self.store.get('llm_deferred_task', 'global-limit-deferred')
+        self.assertEqual(task['status'], 'DEFERRED')
+        self.assertEqual(task['reason'], 'global_limit_reached')
+
     def test_non_openrouter_free_provider_does_not_require_openrouter_credential(self):
         settings = Settings(
             model='', external_enabled=True, inference_external_authorized=True,
