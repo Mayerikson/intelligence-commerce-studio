@@ -97,6 +97,23 @@ def _evaluate(row: dict[str, Any], *, as_of: datetime,
         blockers.append("COMMERCIAL_SCORE_UNKNOWN_OR_INVALID")
     if score.get("classification") not in _ALLOWED_CLASSIFICATIONS:
         blockers.append("CLASSIFICATION_NOT_SHORTLISTABLE")
+    pi = row.get("product_intelligence_assessment")
+    pi_score = None
+    if not isinstance(pi, dict):
+        blockers.append("PRODUCT_INTELLIGENCE_MISSING")
+    else:
+        pi_result = pi.get("assessment") or {}
+        if pi.get("stale") is True:
+            blockers.append("PRODUCT_INTELLIGENCE_STALE")
+        if pi.get("product_version") != product.get("version") or pi.get("offer_version") != offer.get("version"):
+            blockers.append("PRODUCT_INTELLIGENCE_VERSION_MISMATCH")
+        if pi_result.get("decision") != "shortlist":
+            blockers.append("PRODUCT_INTELLIGENCE_NOT_SHORTLISTED")
+        pi_score = _money(pi_result.get("score"))
+        if pi_score is None or pi_score > 5:
+            blockers.append("PRODUCT_INTELLIGENCE_SCORE_UNKNOWN_OR_INVALID")
+        if pi.get("requires_owner_approval") is not True:
+            blockers.append("PRODUCT_INTELLIGENCE_APPROVAL_POLICY_INVALID")
 
     dates, evidence_errors = _candidate_evidence_dates(row)
     blockers.extend(evidence_errors)
@@ -120,6 +137,8 @@ def _evaluate(row: dict[str, Any], *, as_of: datetime,
         "marketplace": offer.get("marketplace"),
         "classification": score.get("classification"),
         "commercial_score": score.get("points"),
+        "product_intelligence_score": str(pi_score) if pi_score is not None else None,
+        "product_intelligence_decision": ((pi.get("assessment") or {}).get("decision") if isinstance(pi, dict) else None),
         "coverage": score.get("coverage"),
         "price": str(price) if price is not None else None,
         "commission_percent": str(commission) if commission is not None else None,
@@ -150,6 +169,7 @@ def select_opportunities(rows: list[dict[str, Any]], *, as_of: datetime,
     eligible = [item for item in evaluated if item["eligible_for_owner_review"]]
     eligible.sort(key=lambda item: (
         0 if item["classification"] == "oportunidade prioritária" else 1,
+        -Decimal(str(item["product_intelligence_score"])),
         -Decimal(str(item["commercial_score"])),
         -Decimal(item["estimated_gross_commission_per_approved_sale"]),
         item["oldest_evidence_at"],
