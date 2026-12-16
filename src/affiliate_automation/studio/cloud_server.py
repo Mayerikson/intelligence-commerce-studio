@@ -463,7 +463,8 @@ class CloudHandler(BaseHTTPRequestHandler):
                     for raw in settings.free_tier_plans
                 ]
                 duplicate_keys = {
-                    key for key in configured_keys if key and configured_keys.count(key) > 1
+                    key for key in configured_keys
+                    if isinstance(key, str) and key and configured_keys.count(key) > 1
                 }
                 for raw in settings.free_tier_plans:
                     provider = str(raw.get("provider", "UNKNOWN"))
