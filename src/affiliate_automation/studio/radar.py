@@ -42,6 +42,11 @@ def radar_rows(studio) -> list[dict[str, Any]]:
     """Join persisted offers to their persisted products; no scoring or writes."""
     state = studio.state()
     products = {p['id']: p for p in state['products']}
+    assessments_by_offer = {}
+    for assessment in state.get('product_intelligence_assessments', []):
+        offer_id = assessment.get('offer_id')
+        if offer_id and offer_id not in assessments_by_offer:
+            assessments_by_offer[offer_id] = assessment
     rows = []
     for offer in state['offers']:
         product = products.get(offer.get('product_id'))
@@ -59,6 +64,7 @@ def radar_rows(studio) -> list[dict[str, Any]]:
             'available': offer.get('available'),
             'link_validated': bool(offer.get('link_validation')),
             'commercial_score': offer.get('score'),
+            'product_intelligence_assessment': assessments_by_offer.get(offer.get('id')),
             'observed_on': _observation_date(offer),
         })
     return rows
