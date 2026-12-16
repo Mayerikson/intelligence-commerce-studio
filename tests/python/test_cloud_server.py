@@ -753,6 +753,21 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "insufficient_scope")
 
+    def test_product_intelligence_approval_requires_dedicated_scope(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:product-intelligence:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/product-intelligence/PI-TEST/approve", {
+            "version": 1, "evidence_checked": True, "eligibility_checked": True,
+            "commission_checked": True, "media_rights_checked": True,
+            "scoring_checked": True, "unknowns_acknowledged": True,
+            "owner_note": "Fixture.",
+        }, {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+        self.server.verifier = FakeVerifier()
+
     def test_owner_collection_reads_are_scoped_and_persisted(self):
         for path in ("/api/content", "/api/campaigns", "/api/results", "/api/reconciliation"):
             with self.subTest(path=path):
