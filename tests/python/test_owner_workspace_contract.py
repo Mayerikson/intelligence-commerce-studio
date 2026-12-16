@@ -32,7 +32,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
             "package-form", "package-approve-form",
             "content-form", "content-edit-form", "content-approve-form",
             "campaign-form", "campaign-approve-form", "campaign-source-import-form",
-            "result-import-form", "reconciliation-form",
+            "result-import-form", "reconciliation-form", "publication-form",
         }
         forms = set(re.findall(r'<form[^>]*\bid="([^"]+)"', HTML))
         self.assertTrue(required.issubset(forms), "missing forms: " + repr(sorted(required - forms)))
@@ -57,6 +57,16 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('campaignSelect.append(option)', JS)
         self.assertIn('content_package', SERVICE)
         self.assertIn('content-package.json', SERVICE)
+
+    def test_manual_publication_registry_is_owner_scoped_and_non_automating(self):
+        self.assertIn('/api/publications', JS)
+        self.assertIn('/api/publications', SERVER)
+        self.assertIn('ics:publications:read', JS)
+        self.assertIn('ics:publications:write', JS)
+        self.assertIn('HUMAN_REPORTED', SERVER)
+        self.assertIn('campaignHasStaleContent', JS)
+        self.assertIn('publication-form', HTML)
+        self.assertIn('Registrar publicação realizada', HTML)
 
     def test_reported_commerce_dashboard_is_rendered_without_inventing_unknown_values(self):
         self.assertIn('api("/api/dashboard")', JS)
