@@ -22,12 +22,12 @@ class AffiliateProfitabilityTests(unittest.TestCase):
         })
         self.assertEqual(result["version"], VERSION)
         self.assertEqual(result["estimated_gross_commission_cents"], 2399)
-        self.assertEqual(result["estimated_operating_costs_cents"], 950)
+        self.assertEqual(result["estimated_operating_costs_cents"], 1000)
         self.assertEqual(result["cost_categories"]["marketplace_fee"], 200)
         self.assertEqual(result["cost_categories"]["shipping"], 150)
         self.assertEqual(result["cost_categories"]["return_reserve"], 100)
-        self.assertEqual(result["estimated_net_contribution_cents"], 1449)
-        self.assertEqual(result["estimated_contribution_margin_percent"], 60.4)
+        self.assertEqual(result["estimated_net_contribution_cents"], 1399)
+        self.assertEqual(result["estimated_contribution_margin_percent"], 58.32)
         self.assertFalse(result["actual_payout"])
 
     def test_zero_commission_has_undefined_margin_not_division_error(self):
