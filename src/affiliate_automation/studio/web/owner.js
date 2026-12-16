@@ -290,12 +290,23 @@
       option.textContent=item.id+" · "+(productNames.get(item.product_id)||item.product_id)+" · v"+item.version;
       option.selected=previousContents.includes(item.id);campaignSelect.append(option);
     }
+    const approvedPackages=ownerPackages.filter(item=>item.status==="approved_for_manual_export"&&!packageIsStale(item));
+    for(const item of approvedPackages){
+      const option=document.createElement("option");option.value=item.id;
+      option.textContent=item.id+" · Content Engine · "+(item.package?.brief?.channel||"canal")+" · v"+item.version;
+      option.selected=previousContents.includes(item.id);campaignSelect.append(option);
+    }
     const campaignBody=$("campaign-list");campaignBody.replaceChildren();
     if(!ownerCampaigns.length){
       const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.className="empty";td.textContent="Nenhuma campanha criada.";tr.append(td);campaignBody.append(tr);
     }else{
       for(const item of ownerCampaigns.slice().reverse()){
         const staleContent=(item.contents||[]).some(ref=>{
+          if(ref.kind==="content_package"){
+            const packageRecord=ownerPackages.find(value=>value.id===ref.id);
+            return !packageRecord||packageRecord.version!==ref.version||
+              packageRecord.status!=="approved_for_manual_export"||packageIsStale(packageRecord);
+          }
           const content=ownerContents.find(value=>value.id===ref.id);
           if(!content||content.version!==ref.version||!content.approval)return true;
           const product=ownerProducts.find(value=>value.id===content.product_id);
