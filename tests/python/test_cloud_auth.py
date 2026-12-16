@@ -23,6 +23,7 @@ class FakeJWT(types.ModuleType):
     def __init__(self):
         super().__init__("jwt")
         self.decode_calls = []
+        self.PyJWKClient = FakeJWKClient
 
     def decode(self, token, key, **kwargs):
         self.decode_calls.append((token, key, kwargs))
