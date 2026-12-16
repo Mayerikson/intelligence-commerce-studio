@@ -228,6 +228,61 @@ class Studio:
         from .product_intelligence_workflow import product_intelligence_readiness
         return product_intelligence_readiness(self)
 
+    def product_intelligence_comparison(self):
+        """Compare existing offers only within the same canonical product identity."""
+        products = {item["id"]: item for item in self.store.list("product")}
+        grouped = {}
+        for offer in self.store.list("offer"):
+            product = products.get(offer.get("product_id"))
+            if product is None:
+                continue
+            grouped.setdefault(product["id"], []).append(offer)
+
+        result = []
+        for product_id, offers in grouped.items():
+            priced = sorted(
+                ((float(item["price"]), item["id"]) for item in offers if item.get("price") is not None),
+                key=lambda value: (value[0], value[1]),
+            )
+            commissioned = sorted(
+                ((float(item["commission_percent"]), item["id"]) for item in offers if item.get("commission_percent") is not None),
+                key=lambda value: (-value[0], value[1]),
+            )
+            price_ranks = {}
+            commission_ranks = {}
+            for rank, (value, offer_id) in enumerate(priced, start=1):
+                price_ranks[offer_id] = rank
+            for rank, (value, offer_id) in enumerate(commissioned, start=1):
+                commission_ranks[offer_id] = rank
+            lowest = priced[0][0] if priced else None
+            product = products[product_id]
+            rows = []
+            for offer in sorted(offers, key=lambda item: (item.get("marketplace") or "", item["id"])):
+                price = float(offer["price"]) if offer.get("price") is not None else None
+                rows.append({
+                    "offer_id": offer["id"], "offer_version": offer["version"],
+                    "marketplace": offer.get("marketplace"), "seller": offer.get("seller"),
+                    "price_brl": price, "price_rank": price_ranks.get(offer["id"]),
+                    "delta_vs_lowest_brl": round(price - lowest, 2) if price is not None and lowest is not None else None,
+                    "commission_percent": offer.get("commission_percent"),
+                    "commission_rank": commission_ranks.get(offer["id"]),
+                    "rating": offer.get("rating"), "review_count": offer.get("review_count"),
+                    "available": offer.get("available"), "delivery": offer.get("delivery"),
+                    "affiliate_link_validated": bool(offer.get("affiliate_url") and offer.get("link_validation")),
+                    "evidence_count": len(offer.get("evidence") or []),
+                })
+            result.append({
+                "product_id": product_id, "product_name": product["name"],
+                "product_version": product["version"], "offer_count": len(rows),
+                "comparison_status": "COMPARABLE_OFFERS" if len(rows) > 1 else "SINGLE_OFFER",
+                "price_basis": "BRL" if priced else "UNKNOWN",
+                "offers": rows,
+                "limitations": ["Comparação restrita ao mesmo product_id do catálogo.",
+                                "Preço e comissão são dados registrados; não equivalem a lucro líquido.",
+                                "Frete, taxas, devoluções e custos operacionais não são inferidos."],
+            })
+        return sorted(result, key=lambda item: (item["product_name"].casefold(), item["product_id"]))
+
     def approve_product_intelligence(self, d):
         from .product_intelligence_workflow import approve_product_intelligence
         return approve_product_intelligence(self, d)
