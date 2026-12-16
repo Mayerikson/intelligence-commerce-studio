@@ -450,8 +450,6 @@ class CloudHandler(BaseHTTPRequestHandler):
             try:
                 from datetime import date
                 from ..llm.free_tier import FreeTierPlan
-                from ..llm.task_queue import DeferredTaskQueue
-
                 runtime = self.server.runtime
                 settings = runtime.studio.settings
                 usage = runtime.ledger.provider_usage("ics")
@@ -523,7 +521,9 @@ class CloudHandler(BaseHTTPRequestHandler):
                             else None
                         ),
                     })
-                tasks = DeferredTaskQueue(runtime.studio.store).list(50)
+                tasks = runtime.studio.store.list("llm_deferred_task")
+                tasks.sort(key=lambda item: (item.get("created_at", ""), item.get("id", "")), reverse=True)
+                tasks = tasks[:50]
                 return self._send(200, {
                     "providers": providers,
                     "provider_count": len(providers),
