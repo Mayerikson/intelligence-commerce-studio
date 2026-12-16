@@ -290,6 +290,10 @@ class OpenRouter:
                 or not model[:-5].strip()):
             raise ProviderBlocked('Modelo gratuito configurado inválido ou ausente')
         runtime = self._build_free_tier_runtime(None)
+        if model not in {plan.model for plan in runtime.registry.plans}:
+            raise ProviderBlocked(
+                'Modelo principal não corresponde a nenhum plano gratuito cadastrado'
+            )
         today = datetime.now(timezone.utc).date()
         configured = [
             plan for plan in runtime.registry.plans
