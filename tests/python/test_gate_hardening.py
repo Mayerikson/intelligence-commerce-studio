@@ -113,19 +113,20 @@ class GateHardeningTests(unittest.TestCase):
                 self.assertEqual(state['run']['llm_calls'],0);self.assertEqual(self.quota(),[])
                 transport.assert_not_called()
 
-    def test_market_agent_preflights_synthesis_credentials_before_search_quota(self):
+    def test_market_agent_missing_inference_credentials_preserves_authorized_search(self):
         cfg=self.settings
         agent=MarketIntelligenceAgent(
             self.store,cfg,BraveSearch(cfg),OpenRouter(cfg,self.store)
         )
         with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':''}),patch('urllib.request.build_opener') as transport:
-            before=self.dump()
+            transport.return_value.open.side_effect=self.response
             result=agent.run('query',synthesize=True)
-            self.assertEqual(result['status'],'BLOCKED')
-            self.assertEqual(result['results'],[])
-            self.assertEqual(self.quota(),[])
-            self.assertEqual(before,self.dump())
-            transport.assert_not_called()
+            self.assertEqual(result['status'],'evidence_requires_review')
+            self.assertEqual(len(result['results']),1)
+            self.assertEqual(result['model_runs'],[])
+            self.assertEqual([row[1] for row in self.quota()],['search'])
+            self.assertEqual(transport.return_value.open.call_count,1)
+            self.assertIn('brave.com',transport.return_value.open.call_args.args[0].full_url)
 
     def test_injected_ports_names_and_manages_quota_do_not_bypass_gates(self):
         class Port:
