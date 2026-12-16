@@ -561,3 +561,10 @@ PR state audit: GitHub reports #49 merged at 21:01:53 UTC (merge commit `0dfe646
 - Approval requires explicit claim, media-rights, disclosure and destination checks, and binds the exact package hash and destination. Any stale product/offer/PI revision prevents approval.
 - Streamlit now exposes package generation, script/scenes/evidence inspection and owner approval for manual export. This does not create an OpenPost draft, audio file, video, schedule or publication.
 - Next: narration adapter design and provider/license/runtime evaluation. Do not add paid cloud TTS or external calls without explicit owner approval. Keep audio generation downstream of the approved package hash.
+
+
+## Free Compute Orchestrator — roadmap decision, 2026-12-16
+
+The owner requested a roadmap track for a free-first hybrid compute router. Added proposal P6 / ICS-601–606 to the roadmap and master backlog. Initial investigation targets Oracle Cloud Always Free ARM CPU for lightweight coordination/workers and Kaggle GPU notebooks for temporary model workloads; other free CPU/GPU tiers remain research candidates only. Oracle A1 Always Free is CPU-only (up to 2 OCPUs and 12 GB RAM in aggregate), not a dedicated GPU. Kaggle GPU quota and availability are variable; it is not an always-on production worker.
+
+The intended orchestrator is quota-aware and fail-closed: queue or pause when free capacity is exhausted; never upgrade accounts, invoke paid APIs, rent GPUs, create billable resources or bypass provider quotas/terms automatically. R$ 0 is the target, not a guarantee of uninterrupted capacity. No account, VM, cloud service, trial or paid resource has been activated. Next step is documentary eligibility research for Oracle in Brazil and an explicit authorization gate before any provisioning.
