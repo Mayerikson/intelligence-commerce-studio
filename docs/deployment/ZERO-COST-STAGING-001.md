@@ -67,7 +67,7 @@ The browser now sends `audience` in the authorization request. The API validates
 
 The root `render.yaml` describes one Free Docker Web Service, points at the existing PR branch, disables **subsequent automatic deploys**, and checks `/readyz`. `autoDeployTrigger: 'off'` does not suppress the initial deployment when the service is first created; it prevents later branch pushes from redeploying automatically. All credentials and provider-specific identifiers are `sync: false`; they are not committed to Git.
 
-The Render URL is assigned only after the owner creates the service. Once known, set the same exact URL in:
+The Render URL is assigned only after the owner creates the service. The callback URI is intentionally omitted from the Blueprint secret prompts because its final host is not known yet. After Render assigns the URL, add `ICS_OIDC_REDIRECT_URI` manually in the service environment and redeploy. Until then, `/app-config` must remain unavailable and browser login must not be tested. Set the same exact URL in:
 - Auth0 Allowed Callback URLs and Allowed Web Origins;
 - Render `ICS_OIDC_REDIRECT_URI`.
 
