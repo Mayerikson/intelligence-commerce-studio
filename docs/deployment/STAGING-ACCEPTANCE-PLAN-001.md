@@ -125,22 +125,23 @@ A pass in CI does not substitute for any hosted staging row. A 200 from `/health
 
 ## 7. Browser workflow scope for first staging
 
-The private browser Owner Workspace now contains these implementation-level workflows:
+The private cloud Owner Workspace is the browser/mobile operating interface, implemented in HTML/CSS/JS and backed by the authenticated cloud API + PostgreSQL. It is not Streamlit. The existing Streamlit app remains local-only because its login and SQLite storage are local-device scoped; do not expose that local app as a cloud service or create a second dashboard.
 
+Implemented in the cloud Owner Workspace:
 - Login/logout shell and Authorization Code + PKCE callback; live identity-provider callback is not yet tested.
 - Product and offer authoring, evidence capture, explicit owner approval, manual affiliate-link validation and Product Intelligence assessment/approval tied to current product/offer versions.
 - Profitability scenarios explicitly marked as estimates, never payouts.
-- Evidence-first Content Engine package generation from an approved Product Intelligence shortlist; package content is deterministic/template-based today, not LLM-generated. The package carries product/offer evidence, scene plan, narration text, captions, CTA, affiliate disclosure, quality gates and content hash.
-- Package review and approval bound to package hash, exact destination, evidence/rights/disclosure checks; source changes invalidate eligibility.
-- Campaign creation from approved legacy content or Content Engine packages, campaign approval, and deterministic manual ZIP export.
-- Manual publication registration tied to approved campaign/content/version, with a `HUMAN_REPORTED` status. This records operator-supplied evidence only; it does not call a social network or independently verify publication.
-- Authorized affiliate result CSV import, report provenance and evidence-backed commission reconciliation.
-- Read-only audit/history surfaces through owner-scoped APIs.
+- Evidence-first Content Engine package generation/review/approval. Current package content is deterministic/template-based, not LLM-generated.
+- Campaign creation from approved content/packages, human campaign approval and manual ZIP export.
+- Manual publication registration tied to approved campaign/content/version, marked `HUMAN_REPORTED`; operator-supplied evidence only, no network publication or independent verification.
+- Authorized affiliate result CSV import and evidence-backed commission reconciliation.
+- Dashboard totals and marketplace breakdown, preserving UNKNOWN where reports are absent.
+- Campaign workbook intake stores original source, six selected link records and 17 schedule rows without promoting products to catalog. The schedule view now renders those 17 planned rows with partner, date, profile, product ID, marketplace, format, time, task, cross-partner action and source status. It must not imply a planned row is proof of an actual post, click or sale.
 - No autonomous content publication, DMs, purchases or marketplace mutations.
 
-The real HTTP-handler + Studio + temporary Store integration test exercises the assisted commercial path, including Product Intelligence approval, Content Engine package generation/approval, campaign creation/approval/export, manual publication registration, authorized result import and commission reconciliation. The cloud API and browser UI contracts are covered by automated tests. These are code-level and local integration results, not hosted browser E2E.
+The real HTTP-handler + Studio + temporary Store integration test covers the assisted commercial path. The cloud API and browser UI contracts are covered by automated tests. These are code-level and local integration results, not hosted browser E2E.
 
-**Important capability boundary:** the current `ContentEngine` is explicitly deterministic and does not call an LLM. It creates a safe, evidence-first draft/template. AI-assisted research and editorial generation, TTS/voice selection, media production and final video rendering remain later Content Engine/Biblr integration work; do not describe them as operational in this staging milestone.
+**Important capability boundaries:** current `ContentEngine` is deterministic and does not call an LLM. AI-assisted editorial generation, TTS/voice selection (including the owner's Helena idea), media production and final video rendering remain later Days 7–9 work. The voice work is explicitly deferred until that phase.
 
 Hosted browser E2E with a real test identity and PostgreSQL remains NOT_RUN. It is required before the full Issue #51 vertical slice can be marked cloud-ready.
 
