@@ -438,6 +438,104 @@ class CloudHandler(BaseHTTPRequestHandler):
                                         "source_of_truth": "studio_catalog"})
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/llm/overview" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                from datetime import date
+                from ..llm.free_tier import FreeTierPlan
+                from ..llm.task_queue import DeferredTaskQueue
+
+                runtime = self.server.runtime
+                settings = runtime.studio.settings
+                usage = runtime.ledger.provider_usage("ics")
+                providers = []
+                for raw in settings.free_tier_plans:
+                    provider = str(raw.get("provider", "UNKNOWN"))
+                    consumed = usage.get(provider, {"calls": 0, "tokens_est": 0})
+                    status = "INVALID_CONFIGURATION"
+                    internal_calls = internal_tokens = None
+                    try:
+                        plan = FreeTierPlan(
+                            provider=raw["provider"], model=raw["model"],
+                            billing_mode=raw["billing_mode"],
+                            verified_on=date.fromisoformat(raw["verified_on"]),
+                            evidence_url=raw["evidence_url"],
+                            evidence_kind=raw["evidence_kind"],
+                            account_region=raw["account_region"],
+                            eligibility_verified=raw["eligibility_verified"],
+                            max_daily_calls=raw["max_daily_calls"],
+                            max_daily_tokens=raw["max_daily_tokens"],
+                            reserve_percent=raw.get("reserve_percent", 20),
+                            priority=raw.get("priority", 100),
+                            paid_fallbacks=raw.get("paid_fallbacks", False),
+                        )
+                        internal_calls = plan.internal_call_ceiling()
+                        internal_tokens = plan.internal_token_ceiling()
+                        age = (date.today() - plan.verified_on).days
+                        key_env = raw.get(
+                            "api_key_env",
+                            "ICS_OPENROUTER_KEY" if provider == "openrouter" else "",
+                        )
+                        if age < 0 or age > settings.free_tier_max_age_days:
+                            status = "STALE_EVIDENCE"
+                        elif consumed.get("tokens_est") is None:
+                            status = "USAGE_UNKNOWN"
+                        elif not settings.external_enabled:
+                            status = "DISABLED"
+                        elif not key_env or not os.getenv(key_env):
+                            status = "CREDENTIAL_MISSING"
+                        elif (consumed.get("calls", 0) >= internal_calls
+                              or consumed.get("tokens_est", 0) >= internal_tokens):
+                            status = "QUOTA_EXHAUSTED"
+                        else:
+                            status = "READY"
+                    except Exception:
+                        age = None
+                    providers.append({
+                        "provider": provider,
+                        "model": raw.get("model"),
+                        "status": status,
+                        "verified_on": raw.get("verified_on"),
+                        "evidence_url": raw.get("evidence_url"),
+                        "evidence_kind": raw.get("evidence_kind"),
+                        "account_region": raw.get("account_region"),
+                        "eligibility_verified": raw.get("eligibility_verified") is True,
+                        "max_daily_calls": raw.get("max_daily_calls"),
+                        "internal_call_ceiling": internal_calls,
+                        "calls_used": consumed.get("calls"),
+                        "remaining_calls": (
+                            max(0, internal_calls - consumed.get("calls", 0))
+                            if internal_calls is not None else None
+                        ),
+                        "max_daily_tokens": raw.get("max_daily_tokens"),
+                        "internal_token_ceiling": internal_tokens,
+                        "tokens_est_used": consumed.get("tokens_est"),
+                        "remaining_tokens": (
+                            max(0, internal_tokens - consumed.get("tokens_est", 0))
+                            if internal_tokens is not None and type(consumed.get("tokens_est")) is int
+                            else None
+                        ),
+                    })
+                tasks = DeferredTaskQueue(runtime.studio.store).list(50)
+                return self._send(200, {
+                    "providers": providers,
+                    "provider_count": len(providers),
+                    "deferred_tasks": tasks,
+                    "deferred_count": sum(1 for item in tasks if item.get("status") == "DEFERRED"),
+                    "source_of_truth": "verified_free_tier_configuration_and_durable_ledgers",
+                    "prompt_storage": "NOT_STORED",
+                    "paid_fallback": "DISABLED",
+                })
+            except Exception:
+                return self._send(500, {"error": "llm_overview_unavailable"})
+
         if self.path != "/api/state":
             return self._send(404, {"error": "not_found"})
         try:
