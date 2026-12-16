@@ -196,11 +196,60 @@
     const items=ownerOffers.filter(item=>item.product_id===productId);
     fillOptions($("content-offer"),items,item=>item.marketplace+" · "+item.id+" · v"+item.version,previous);
   };
+  const currentPiForPackage = (productId, offerId) => ownerAssessments.find(item=>
+    item.product_id===productId&&item.offer_id===offerId&&!item.stale&&item.approval_current===true&&
+    item.owner_approved===true&&(item.assessment||{}).decision==="shortlist"
+  );
+  const packageIsStale = (item) => {
+    const product=ownerProducts.find(value=>value.id===item.product_id);
+    const offer=ownerOffers.find(value=>value.id===item.offer_id);
+    const pi=ownerAssessments.find(value=>value.id===item.product_intelligence_id&&value.offer_id===item.offer_id);
+    const channel=item.package?.brief?.channel;
+    return !product||product.status!=="approved"||product.version!==item.product_version||
+      !offer||offer.version!==item.offer_version||offer.available!==true||
+      offer.affiliate_url!==item.package?.brief?.affiliate_url||
+      !offer.link_validation||!(offer.link_validation.channels||[]).includes(channel)||
+      !pi||pi.stale||pi.approval_current!==true||pi.owner_approved!==true||
+      pi.version!==item.product_intelligence_version||(pi.assessment||{}).decision!=="shortlist";
+  };
+  const updatePackageOffers = () => {
+    const productId=$("package-product").value,previous=$("package-offer").value;
+    const items=ownerOffers.filter(item=>item.product_id===productId&&item.available===true&&
+      Boolean(item.affiliate_url)&&Boolean(item.link_validation)&&Boolean(currentPiForPackage(productId,item.id)));
+    fillOptions($("package-offer"),items,item=>item.marketplace+" · "+item.id+" · v"+item.version,previous);
+  };
   const renderOwnerWorkflows = (productNames) => {
     const approvedProducts=ownerProducts.filter(item=>item.status==="approved");
     const previousProduct=$("content-product").value;
     fillOptions($("content-product"),approvedProducts,item=>item.name+" · v"+item.version,previous);
     updateContentOffers();
+    const piProductIds=new Set(ownerAssessments.filter(item=>!item.stale&&item.approval_current&&item.owner_approved&&
+      (item.assessment||{}).decision==="shortlist").map(item=>item.product_id));
+    const packageProducts=approvedProducts.filter(item=>piProductIds.has(item.id));
+    const previousPackageProduct=$("package-product").value;
+    fillOptions($("package-product"),packageProducts,item=>item.name+" · shortlist aprovada · v"+item.version,previousPackageProduct);
+    updatePackageOffers();
+
+    const packageBody=$("package-history");packageBody.replaceChildren();
+    if(!ownerPackages.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="empty";td.textContent="Nenhum pacote Content Engine registrado.";tr.append(td);packageBody.append(tr);
+    }else{
+      for(const item of ownerPackages.slice().reverse()){
+        const stale=packageIsStale(item),brief=item.package?.brief||{};
+        const status=stale?"Fontes ou aprovação alteradas":item.status==="approved_for_manual_export"?"Aprovado para exportação manual":"Rascunho";
+        const productName=productNames.get(item.product_id)||item.product_id;
+        const values=[item.id,productName+" / "+item.offer_id,"v"+item.version,brief.channel||"UNKNOWN",status,String(item.content_hash||"").slice(0,12)];
+        const tr=document.createElement("tr");
+        values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+        const actions=document.createElement("td");
+        if(stale){actions.textContent="Gere nova versão após atualizar as fontes";}
+        else if(item.status!=="approved_for_manual_export"){
+          const button=document.createElement("button");button.type="button";button.className="button primary";button.textContent="Revisar e aprovar";
+          button.addEventListener("click",()=>openPackageApproval(item));actions.append(button);
+        }else{actions.textContent="Aprovado · exportação manual";}
+        tr.append(actions);packageBody.append(tr);
+      }
+    }
 
     const contentBody=$("content-list");contentBody.replaceChildren();
     if(!ownerContents.length){
