@@ -286,6 +286,7 @@ def approve_product_intelligence(studio, data: dict) -> dict:
     note = data.get("owner_note")
     if not isinstance(note, str) or not note.strip() or len(note) > 2000:
         raise ValueError("Nota de aprovação do proprietário é obrigatória")
+    record["owner_approved"] = True
     snapshot = {key: value for key, value in record.items()
                 if key not in ("id", "version", "approval")}
     record["approval"] = {
@@ -295,7 +296,6 @@ def approve_product_intelligence(studio, data: dict) -> dict:
         "owner_note": note.strip(),
         "checks": {key: True for key in checks},
     }
-    record["owner_approved"] = True
     return studio.store.put(
         "product_intelligence_assessment", assessment_id, record, record["version"]
     )
