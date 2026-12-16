@@ -1,3 +1,21 @@
+# Current status override — cloud-first owner decision (2026-12-16)
+
+**This section supersedes older conflicting status text below.**
+
+- Sole P0 execution tracker: Issue #51, 15-day ICS-AFFILIATE-001 delivery (16–30/12/2026), readiness target 02/01/2027.
+- Owner operating model: private browser-based ICS on hosted infrastructure. Windows/local SQLite/Streamlit are developer and homologation paths only.
+- Cloud code exists: authenticated HTTP API, OIDC verification, browser Owner Workspace, cloud runtime selection and PostgreSQL Store/Ledger adapters.
+- Cloud deployment is NOT VERIFIED: no hosting provider deployment, production URL, managed ingress/HTTPS, configured production OIDC, managed backup/restore drill, monitoring or end-to-end hosted acceptance evidence was established in the 16/12 audit.
+- Dockerfile default is the CLI command with --help; it is not yet the verified web-service deployment configuration.
+- Workbook import into local SQLite is NOT a required gate. The workbook is a planning/source artifact. Reuse existing selected records and evidence; any required ingestion must be justified and use the canonical cloud path.
+- PR #86 is Draft / paused pending the cloud-first audit; do not merge it before the need for a workbook upload UI is proven.
+- Biblr integration is deferred under Issue #84 and excluded from this delivery.
+- Audit: [docs/validation/CLOUD-FIRST-RECONCILIATION-2026-12-16.md](docs/validation/CLOUD-FIRST-RECONCILIATION-2026-12-16.md).
+
+Never treat implemented code or green CI as proof of deployability, deployment or operational readiness. The historical status notes below are retained for traceability only and are superseded wherever they conflict with this section.
+
+---
+
 # ICS-AFFILIATE-001 — canonical checkpoint (2026-12-15)
 
 **Authoritative technical inventory:** [docs/validation/MAIN-INVENTORY-2026-12-15.md](docs/validation/MAIN-INVENTORY-2026-12-15.md)  
