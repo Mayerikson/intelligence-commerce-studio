@@ -6,7 +6,6 @@ are ineligible. It is deliberately transport- and business-domain-neutral.
 """
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from math import floor
@@ -14,7 +13,7 @@ from typing import Iterable
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from .runtime import Budget, LLMError, Runtime, canonical
+from .runtime import Budget, PreDispatchCapacityError
 
 
 class FreeTierPolicyError(ValueError):
@@ -137,10 +136,6 @@ class FreeTierRegistry:
 
 
 
-class PreDispatchCapacityError(FreeTierPolicyError):
-    """Raised only when quota/capacity rejection is proven to precede network dispatch."""
-
-
 class NoFreeCapacityError(FreeTierPolicyError):
     """No verified free provider can accept the task; caller must defer it."""
 
@@ -193,12 +188,7 @@ class FreeTierOrchestrator:
 
 
 class FreeTierPersistentRuntime:
-    """Connect the conservative dispatcher to the existing durable ICS ledger.
-
-    Provider-specific reservations are committed before network dispatch. Only
-    an atomic pre-dispatch quota rejection can advance to another provider.
-    Prompts are never written to the ledger or deferred-task metadata.
-    """
+    """Select verified providers while reusing the existing PersistentRuntime and Ledger."""
 
     def __init__(self, registry, adapters, ledger, limits, *, project="ics",
                  purpose="inference", namespace="public", config_version="1",
@@ -245,38 +235,12 @@ class FreeTierPersistentRuntime:
 
     def complete(self, messages, *, operation_id=None, json_mode=False,
                  cache_allowed=False):
-        from .persistence import Limits, label
+        from .persistence import Limits, PersistentRuntime
 
         operation_id = operation_id or uuid4().hex
-        label(operation_id)
-        if type(json_mode) is not bool or type(cache_allowed) is not bool:
-            raise FreeTierPolicyError("invalid_execution_flags")
-        if (not isinstance(messages, list) or len(messages) > 20
-                or any(not isinstance(item, dict) or set(item) != {"role", "content"}
-                       or item["role"] not in ("system", "user", "assistant")
-                       or not isinstance(item["content"], str) for item in messages)):
-            raise LLMError("invalid_messages")
-        serialized = canonical(messages)
-        if len(serialized.encode()) > 24000:
-            raise LLMError("input_too_large")
-        input_hash = hashlib.sha256(serialized.encode()).hexdigest()
 
         def dispatch(provider, request_messages):
             plan = self.plan_by_provider[provider.name]
-            runtime = Runtime(
-                [provider], project=self.project, purpose=self.purpose,
-                budget=Budget(max_calls=1, max_tokens_est=26000, max_seconds=15),
-                max_tokens=self.max_tokens, max_cache_entries=0,
-            )
-            cache_key = hashlib.sha256(canonical([
-                self.project, self.purpose, self.namespace, self.config_version,
-                provider.name, getattr(provider, "cache_identity", provider.name),
-                provider.model, self.max_tokens, json_mode, input_hash,
-            ]).encode()).hexdigest()
-            self.ledger.check_operation(
-                self.project, self.purpose, provider.name, operation_id, cache_key
-            )
-            token_est = len(serialized.encode()) + self.max_tokens
             provider_limits = Limits(
                 daily_calls=min(self.limits.daily_calls, plan.internal_call_ceiling()),
                 purpose_calls=self.limits.purpose_calls,
@@ -284,50 +248,20 @@ class FreeTierPersistentRuntime:
                 daily_tokens=self.limits.daily_tokens,
                 provider_daily_tokens=plan.internal_token_ceiling(),
             )
-            try:
-                reservation = self.ledger.reserve(
-                    project=self.project, purpose=self.purpose,
-                    provider=provider.name, model=provider.model,
-                    run_id=runtime.run_id, operation_id=operation_id,
-                    request_hash=cache_key, tokens_est=token_est,
-                    limits=provider_limits, key=cache_key if cache_allowed else None,
-                )
-            except LLMError as exc:
-                if str(exc) in ("daily_call_limit", "provider_daily_token_limit"):
-                    raise PreDispatchCapacityError(
-                        "quota_rejected_before_dispatch"
-                    ) from None
-                raise
-            if reservation["status"] == "CACHE":
-                cached = dict(reservation["result"])
-                cached["transport_calls"] = 0
-                return cached
-            if reservation["status"] != "NEW":
-                raise LLMError("operation_" + reservation["status"].lower())
-
-            try:
-                result = runtime.complete(request_messages, json_mode=json_mode)
-            except BaseException:
-                state = "FAILED" if any(
-                    event.get("status") == "invalid_json" for event in runtime.events
-                ) else "UNKNOWN"
-                self.ledger.finish(reservation["id"], state)
-                raise
-
-            usage = result.get("usage", {})
-            no_echo = not any(
-                item["content"] and item["content"] in result["text"]
-                for item in request_messages
+            persistent = PersistentRuntime(
+                provider, self.ledger, provider_limits,
+                project=self.project, purpose=self.purpose,
+                namespace=self.namespace, config_version=self.config_version,
+                max_tokens=self.max_tokens,
+                budget=Budget(max_calls=1, max_tokens_est=26000, max_seconds=15),
             )
-            self.ledger.finish(
-                reservation["id"], "COMPLETED",
-                tokens_actual=usage.get("total_tokens"),
-                result=result if cache_allowed and no_echo else None,
-                cache=(cache_key, self.namespace, self.config_version)
-                if cache_allowed else None,
+            return persistent.complete(
+                request_messages,
+                operation_id=operation_id,
+                json_mode=json_mode,
+                cache_allowed=cache_allowed,
+                propagate_errors=True,
             )
-            result["transport_calls"] = runtime.budget.calls
-            return result
 
         orchestrator = FreeTierOrchestrator(
             self.registry, self.adapters, self._usage
