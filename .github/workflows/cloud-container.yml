@@ -1,0 +1,66 @@
+name: ICS cloud container
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - "pyproject.toml"
+      - "src/affiliate_automation/studio/cloud_server.py"
+      - "src/affiliate_automation/studio/cloud_auth.py"
+      - "src/affiliate_automation/studio/runtime_factory.py"
+      - ".github/workflows/cloud-container.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-fail-closed-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact PR revision
+        uses: actions/checkout@v4
+
+      - name: Build cloud API image
+        run: docker build --pull --tag ics-cloud-api:ci .
+
+      - name: Verify OIDC configuration is mandatory
+        shell: bash
+        run: |
+          set +e
+          output="$(docker run --rm ics-cloud-api:ci 2>&1)"
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          if [ "$status" -eq 0 ]; then
+            echo "Expected startup to fail without OIDC configuration."
+            exit 1
+          fi
+          if ! grep -q "oidc_configuration_required" <<< "$output"; then
+            echo "Startup failed for an unexpected reason; expected OIDC fail-closed error."
+            exit 1
+          fi
+
+      - name: Verify cloud mode requires PostgreSQL and never falls back to SQLite
+        shell: bash
+        run: |
+          set +e
+          output="$(docker run --rm \
+            -e ICS_OIDC_ISSUER=https://issuer.example.invalid/ \
+            -e ICS_OIDC_AUDIENCE=ics-cloud-ci \
+            -e ICS_OIDC_JWKS_URL=https://issuer.example.invalid/.well-known/jwks.json \
+            -e ICS_CLOUD_OWNER_SUBJECT=ci-owner \
+            ics-cloud-api:ci 2>&1)"
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          if [ "$status" -eq 0 ]; then
+            echo "Expected startup to fail without DATABASE_URL."
+            exit 1
+          fi
+          if ! grep -q "cloud_database_url_required" <<< "$output"; then
+            echo "Startup failed for an unexpected reason; expected PostgreSQL-required error."
+            exit 1
+          fi
