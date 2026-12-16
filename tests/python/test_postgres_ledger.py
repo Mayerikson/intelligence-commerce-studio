@@ -2,6 +2,7 @@
 import os
 import time
 import unittest
+from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 
 try:
@@ -41,6 +42,30 @@ class PostgresLedgerContractTests(unittest.TestCase):
         self.assertEqual(first["id"], again["id"])
         with self.assertRaises(LLMError):
             self.reserve("idem-001", request_hash="b" * 64)
+
+    def test_provider_token_ceiling_is_atomic_and_provider_scoped(self):
+        provider = "token-cap-" + uuid4().hex
+        first = self.ledger.reserve(
+            project="ics", purpose="provider_token_test", provider=provider,
+            model="test/model:free", run_id="ci-run", operation_id="token-1",
+            request_hash="1" * 64, tokens_est=25,
+            limits=Limits(20, provider_daily_tokens=25),
+        )
+        self.assertEqual(first["status"], "NEW")
+        with self.assertRaisesRegex(LLMError, "provider_daily_token_limit"):
+            self.ledger.reserve(
+                project="ics", purpose="provider_token_test", provider=provider,
+                model="test/model:free", run_id="ci-run", operation_id="token-2",
+                request_hash="2" * 64, tokens_est=1,
+                limits=Limits(20, provider_daily_tokens=25),
+            )
+        backup = self.ledger.reserve(
+            project="ics", purpose="provider_token_test", provider=provider + "-backup",
+            model="test/model:free", run_id="ci-run", operation_id="token-3",
+            request_hash="3" * 64, tokens_est=1,
+            limits=Limits(20, provider_daily_tokens=25),
+        )
+        self.assertEqual(backup["status"], "NEW")
 
     def test_quota_reservation_is_atomic_across_connections(self):
         def attempt(index):
