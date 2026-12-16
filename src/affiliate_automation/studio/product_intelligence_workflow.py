@@ -17,7 +17,6 @@ from ..product_intelligence import (
     ScoreCriterion,
 )
 from .store import digest, now
-from .validation import ident as studio_id
 
 
 def _decimal(value, field: str, *, optional: bool = False) -> Decimal | None:
@@ -260,7 +259,8 @@ def approve_product_intelligence(studio, data: dict) -> dict:
     assessment_id = data.get("id")
     if not isinstance(assessment_id, str) or not assessment_id:
         raise ValueError("ID da avaliação é obrigatório")
-    assessment_id = studio_id(assessment_id)
+    if len(assessment_id) > 80 or any(not (char.isalnum() or char in "_-") for char in assessment_id):
+        raise ValueError("ID da avaliação inválido")
     record = studio.store.get("product_intelligence_assessment", assessment_id)
     if type(data.get("version")) is not int or data["version"] != record["version"]:
         raise ValueError("Avaliação mudou; atualize antes de aprovar")
