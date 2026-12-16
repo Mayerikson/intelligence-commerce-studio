@@ -283,9 +283,13 @@ class Runtime:
                     except BudgetExceeded:
                         self.event('deadline_exceeded')
                         raise
-                    except Exception:
+                    except PreDispatchCapacityError:
                         if self.propagate_errors:
                             raise
+                        self.broken.add(provider.name)
+                        self.event('provider_failure')
+                        break
+                    except Exception:
                         self.broken.add(provider.name)
                         self.event('provider_failure')
                         break
