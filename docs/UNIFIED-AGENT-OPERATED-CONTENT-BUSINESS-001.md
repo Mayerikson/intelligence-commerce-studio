@@ -223,5 +223,16 @@ Routine work should proceed without asking the owner to select every topic, prod
 - Biblr Voice Lab: https://github.com/Mayerikson/Biblr/blob/main/video-biblico-pipeline/docs/VOICE-LAB.md
 - ICS autonomous operating model (owner-approved): https://github.com/Mayerikson/intelligence-commerce-studio/blob/docs/ics-affiliate-001-jan-readiness/docs/governance/ICS-AUTONOMOUS-OPERATING-MODEL.md
 
+
+## 13. PR #52 reconciliation and precedence note
+
+PR #52 contains the more detailed original owner-approved agentic operating model and 15-day delivery plan. It is valuable as the conceptual/governance source, but its branch is still Draft/unmerged and is materially behind current main: comparison at this checkpoint shows 9 commits ahead and 48 behind, with a divergent history. Its HANDOFF/PROJECT-STATUS snapshot includes earlier repository states (for example, PR #49 and PR #44 described as still Draft) that conflict with the newer Issue #51 execution-control section, which records PR #44, #49, #67 and #68 as merged. Therefore:
+
+- Preserve and selectively reconcile the durable principles and requirements from PR #52; do not discard its richer operating model.
+- Do not merge PR #52 as-is or use its old HANDOFF/PROJECT-STATUS checkpoint as current operational truth.
+- Issue #51's latest execution-control section remains authoritative for immediate priority, current code/CI evidence, cloud-first constraints and sequencing.
+- This PR #88 architecture document consolidates the target-state architecture across ICS and Biblr; it does not replace the detailed Issue #51 execution plan or authorize a second workstream.
+- Before any future merge of PR #52, rebase/reconcile its five changed files against current main, remove stale status claims, preserve any unique governance content, and rerun exact-head checks. No such merge is performed by this document.
+
 ---
 **Decision summary:** Build one low-touch, agent-operated business using ICS as the commercial brain, Biblr as the audiovisual factory, Voice Intelligence as the governed voice capability, and a separate distribution layer. Finish the current cloud-first ICS P0 first; integrate Biblr immediately afterward through versioned contracts; enable autonomous external publishing only after explicit permission and real platform homologation.
