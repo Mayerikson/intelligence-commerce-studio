@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from math import floor
+import re
 from typing import Iterable
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -37,8 +38,11 @@ class FreeTierPlan:
     paid_fallbacks: bool = False
 
     def __post_init__(self) -> None:
-        if not self.provider or not self.model:
-            raise FreeTierPolicyError("provider_identity_required")
+        if (not isinstance(self.provider, str)
+                or not re.fullmatch(r"[a-z0-9_-]{1,40}", self.provider)
+                or not isinstance(self.model, str)
+                or not self.model.endswith(":free") or len(self.model) > 120):
+            raise FreeTierPolicyError("verified_free_model_required")
         if self.billing_mode != "free_tier":
             raise FreeTierPolicyError("paid_or_unknown_billing_denied")
         if self.paid_fallbacks is not False:
@@ -50,7 +54,7 @@ class FreeTierPlan:
             raise FreeTierPolicyError("invalid_safety_reserve")
         if type(self.priority) is not int or self.priority < 0:
             raise FreeTierPolicyError("invalid_priority")
-        if not isinstance(self.verified_on, date):
+        if type(self.verified_on) is not date:
             raise FreeTierPolicyError("verification_date_required")
         evidence = urlsplit(self.evidence_url) if isinstance(self.evidence_url, str) else None
         if (evidence is None or evidence.scheme != "https" or not evidence.hostname
