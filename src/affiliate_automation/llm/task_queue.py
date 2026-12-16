@@ -16,7 +16,7 @@ class DeferredTaskQueue:
 
     KIND = "llm_deferred_task"
     STATUSES = {"DEFERRED", "RUNNING", "COMPLETED", "UNKNOWN"}
-    REASONS = {"no_verified_free_capacity", "quota_usage_unknown"}
+    REASONS = {"no_verified_free_capacity", "quota_usage_unknown", "global_limit_reached"}
 
     def __init__(self, store):
         if not callable(getattr(store, "get", None)) or not callable(getattr(store, "put", None)):
