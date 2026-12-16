@@ -265,3 +265,18 @@ Still NOT_RUN:
 No provider account, tenant, database, service, DNS record, paid trial, payment method or production resource has been provisioned. The PR remains Draft and must not be merged or deployed until the live staging and independent review gates are satisfied.
 
 **Decision: KEEP DRAFT — DO NOT MERGE OR DEPLOY.**
+
+## 11. Current exact state reconciliation — 2026-12-16
+
+- Current PR #87 branch HEAD: `0bc2e8f48fb9405f88725dbabc0a3886eea93dd3`.
+- Current application-code SHA: `6e5c861339908fb8281dc10c9cb83515beb35b99`. The only commit after this code SHA changes `docs/deployment/STAGING-ACCEPTANCE-PLAN-001.md`; no application code or tests changed.
+- All four required PR workflows are COMPLETED / SUCCESS on the exact application-code SHA: Cloud Container 49904836334; PostgreSQL Store Contract 49904836308; MVP Complete Offline Homologation 49904836310; Market Intelligence Pilot Offline 49904836596.
+- Current diff has 28 changed files (cloud entrypoint/auth/server, PostgreSQL TLS/store, Owner Workspace, tests and deployment/review documentation). PR remains OPEN / Draft and GitHub reports mergeable.
+- The Owner Workspace now includes product/offer creation and evidence-bound approval, Product Intelligence assessment/approval, deterministic evidence-first Content Engine package generation/review/approval, campaign approval/manual ZIP export, manual publication registration, affiliate result import and commission reconciliation. The current Content Engine does not call an LLM; AI-assisted editorial generation, TTS and audiovisual production remain later phases.
+- Independent human review is still NOT_RUN: the PR currently has no submitted review approvals and no inline review threads. Static inspection by the implementation agent is not a substitute for an independent human reviewer.
+- Real OIDC browser callback, hosted HTTPS/PostgreSQL staging, restart persistence, provider-managed encrypted backup, isolated restore, hosted browser E2E and teardown remain NOT_RUN. R$ 0 eligibility is not proven for the actual account/region. No provider resource has been provisioned.
+- Decision remains **KEEP DRAFT — DO NOT MERGE OR DEPLOY**. The four green workflows validate the application-code SHA; they do not validate hosted operation or the documentation-only PR HEAD as a fresh workflow run.
+
+### Static inspection notes
+
+The cloud server applies bearer verification, endpoint scopes, exact owner-subject checks and bounded request-body sizes on the inspected business routes; browser API calls use bearer headers, in-memory access-token storage and PKCE transaction state in session storage. These are source observations, not live-provider tests. Hosted ingress must supply HTTPS and network restrictions; production readiness also requires an independently reviewed request-timeout/rate-limit posture, backup/restore evidence and the complete browser E2E matrix. No finding in this limited source inspection is being represented as a completed independent security review.
