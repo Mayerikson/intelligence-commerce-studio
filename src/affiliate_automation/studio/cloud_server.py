@@ -449,7 +449,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             if not self.server.owner_subject or principal.subject != self.server.owner_subject:
                 return self._send(403, {"error": "owner_access_required"})
             try:
-                from datetime import datetime, timezone
+                from datetime import date, datetime, timezone
                 from ..llm.free_tier import FreeTierPlan
                 from ..llm.runtime import OpenAICompatible
                 runtime = self.server.runtime
