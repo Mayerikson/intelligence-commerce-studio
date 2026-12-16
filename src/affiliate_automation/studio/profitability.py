@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
-VERSION = "affiliate-contribution-v1"
-COST_FIELDS = ("production_cost_cents", "promotion_cost_cents", "other_operating_cost_cents")
+VERSION = "affiliate-contribution-v2"
+COST_FIELDS = ("production_cost_cents", "promotion_cost_cents", "marketplace_fee_cents", "payment_processing_cost_cents", "shipping_cost_cents", "return_reserve_cents", "tax_cost_cents", "other_operating_cost_cents")
 
 
 def _whole_cents(value, field: str) -> int:
@@ -22,8 +22,9 @@ def _basis_points(value, field: str) -> int:
 def calculate_affiliate_contribution(data: dict) -> dict:
     """Calculate a scenario from explicitly supplied inputs, using integer BRL cents.
 
-    This is not a payout forecast: it excludes unprovided platform rules,
-    refunds, chargebacks, tax treatment and payment timing.
+    Every deduction is an explicit owner-supplied scenario input. Zero is a
+    stated zero, not a missing value. This is not a payout forecast: it excludes
+    unprovided platform rules, realized refunds, chargebacks and payment timing.
     """
     if not isinstance(data, dict):
         raise ValueError("profitability_input_must_be_object")
@@ -48,6 +49,16 @@ def calculate_affiliate_contribution(data: dict) -> dict:
         "commission_rate_bps": commission_bps,
         "estimated_gross_commission_cents": commission,
         "costs_cents": costs,
+        "cost_categories": {
+            "production": costs["production_cost_cents"],
+            "promotion": costs["promotion_cost_cents"],
+            "marketplace_fee": costs["marketplace_fee_cents"],
+            "payment_processing": costs["payment_processing_cost_cents"],
+            "shipping": costs["shipping_cost_cents"],
+            "return_reserve": costs["return_reserve_cents"],
+            "tax": costs["tax_cost_cents"],
+            "other_operating": costs["other_operating_cost_cents"],
+        },
         "estimated_operating_costs_cents": total_costs,
         "estimated_net_contribution_cents": contribution,
         "estimated_contribution_margin_percent": margin,
@@ -55,9 +66,11 @@ def calculate_affiliate_contribution(data: dict) -> dict:
         "independently_verified": False,
         "excluded_factors": [
             "marketplace eligibility and commission adjustments",
-            "refunds, cancellations and chargebacks",
-            "taxes not explicitly entered",
+            "realized refunds, cancellations and chargebacks (only a reserve is modeled)",
+            "tax treatment beyond the owner-entered tax estimate",
             "payment timing and settlement status",
+            "marketplace and payment fees not explicitly entered",
+            "shipping costs not explicitly entered",
         ],
         "caveat": "Scenario estimate from owner-supplied inputs; not realized income or a guaranteed payout.",
     }
