@@ -305,6 +305,71 @@ def approve_product_intelligence(studio, data: dict) -> dict:
     )
 
 
+
+def product_intelligence_readiness(studio) -> list[dict]:
+    """Summarize PI evidence and approval gaps without inventing scores or decisions."""
+    products = studio.store.list("product")
+    offers = studio.store.list("offer")
+    assessments = list_product_intelligence_assessments(studio)
+    by_product = {}
+    for row in assessments:
+        by_product.setdefault(row["product_id"], []).append(row)
+    rows = []
+    for product in products:
+        product_offers = [offer for offer in offers if offer.get("product_id") == product["id"]]
+        for offer in product_offers:
+            latest = next(iter(by_product.get(product["id"], [])), None)
+            if latest and latest.get("offer_id") != offer["id"]:
+                latest = next((item for item in by_product[product["id"]]
+                               if item.get("offer_id") == offer["id"]), None)
+            evidence = list(product.get("evidence") or []) + list(offer.get("evidence") or [])
+            gaps = []
+            if not product.get("category"):
+                gaps.append("PRODUCT_CATEGORY_UNKNOWN")
+            if not product.get("audience"):
+                gaps.append("PRODUCT_AUDIENCE_UNKNOWN")
+            if not product.get("evidence"):
+                gaps.append("PRODUCT_EVIDENCE_MISSING")
+            if not offer.get("evidence"):
+                gaps.append("OFFER_EVIDENCE_MISSING")
+            if offer.get("price") is None:
+                gaps.append("PRICE_UNKNOWN")
+            if offer.get("commission_percent") is None:
+                gaps.append("COMMISSION_UNKNOWN")
+            if offer.get("available") is not True:
+                gaps.append("AVAILABILITY_UNKNOWN" if offer.get("available") is None else "OFFER_UNAVAILABLE")
+            if offer.get("rating") is None:
+                gaps.append("RATING_UNKNOWN")
+            if not offer.get("affiliate_url") or not offer.get("link_validation"):
+                gaps.append("AFFILIATE_LINK_NOT_VALIDATED")
+            if product.get("status") != "approved":
+                gaps.append("PRODUCT_OWNER_APPROVAL_REQUIRED")
+            if latest is None:
+                gaps.append("PI_ASSESSMENT_NOT_CREATED")
+            elif latest.get("stale"):
+                gaps.append("PI_ASSESSMENT_STALE")
+            elif (latest.get("assessment") or {}).get("decision") != "shortlist":
+                gaps.append("PI_DECISION_NOT_SHORTLIST")
+            elif not latest.get("approval_current"):
+                gaps.append("PI_OWNER_APPROVAL_REQUIRED")
+            rows.append({
+                "product_id": product["id"], "product_name": product["name"],
+                "product_version": product["version"], "product_status": product.get("status"),
+                "offer_id": offer["id"], "offer_version": offer["version"],
+                "marketplace": offer.get("marketplace"), "offer_status": "AVAILABLE" if offer.get("available") is True else "UNAVAILABLE" if offer.get("available") is False else "UNKNOWN",
+                "evidence_count": len(evidence), "product_evidence_count": len(product.get("evidence") or []),
+                "offer_evidence_count": len(offer.get("evidence") or []),
+                "assessment_id": latest.get("id") if latest else None,
+                "assessment_version": latest.get("version") if latest else None,
+                "assessment_decision": (latest.get("assessment") or {}).get("decision") if latest else None,
+                "assessment_stale": latest.get("stale") if latest else None,
+                "approval_current": latest.get("approval_current") if latest else False,
+                "gaps": gaps, "readiness": "READY_FOR_CONTENT_REVIEW" if not gaps else "ACTION_REQUIRED",
+            })
+    return sorted(rows, key=lambda row: (len(row["gaps"]), row["product_name"].casefold(), row["marketplace"] or "", row["offer_id"]))
+
+
+
 def list_product_intelligence_assessments(studio, product_id: str | None = None) -> list[dict]:
     rows = studio.store.list("product_intelligence_assessment")
     if product_id is not None:
