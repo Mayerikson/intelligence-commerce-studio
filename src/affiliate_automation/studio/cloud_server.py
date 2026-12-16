@@ -368,6 +368,24 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._send(200, {"items": rows, "count": len(rows), "basis": "owner_scenario_estimates"})
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/product-intelligence/comparison" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                groups = self.server.runtime.studio.product_intelligence_comparison()
+                return self._send(200, {
+                    "items": groups, "count": len(groups),
+                    "source_of_truth": "versioned_catalog_offers",
+                    "comparison_policy": "same_product_identity_only_no_profitability_inference",
+                })
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
         if parsed.path == "/api/product-intelligence/readiness" and not parsed.query:
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
