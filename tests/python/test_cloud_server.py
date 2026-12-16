@@ -14,7 +14,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write"}))
 
 
 class FakeStore:
@@ -676,6 +676,31 @@ class CloudServerTests(unittest.TestCase):
             {"Authorization": "Bearer valid"})
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_owner_collection_reads_are_scoped_and_persisted(self):
+        for path in ("/api/content", "/api/campaigns", "/api/results", "/api/reconciliation"):
+            with self.subTest(path=path):
+                status, body = self.request("GET", path, {"Authorization": "Bearer valid"})
+                self.assertEqual(status, 200)
+                self.assertEqual(body["items"], [])
+                self.assertEqual(body["source_of_truth"], "versioned_studio_store")
+
+    def test_owner_collection_reads_require_dedicated_scopes(self):
+        cases = (
+            ("/api/content", "ics:campaigns:read"),
+            ("/api/campaigns", "ics:content:read"),
+            ("/api/results", "ics:reconciliation:read"),
+            ("/api/reconciliation", "ics:results:read"),
+        )
+        for path, wrong_scope in cases:
+            class LimitedVerifier:
+                def verify(self, authorization):
+                    return SimpleNamespace(subject="test-owner", scopes=frozenset({wrong_scope}))
+            self.server.verifier = LimitedVerifier()
+            status, body = self.request("GET", path, {"Authorization": "Bearer valid"})
+            self.assertEqual(status, 403)
+            self.assertEqual(body["error"], "insufficient_scope")
+        self.server.verifier = FakeVerifier()
 
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
