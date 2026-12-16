@@ -4,10 +4,6 @@ from pathlib import Path
 
 from affiliate_automation.studio.service import Studio
 from affiliate_automation.studio.store import Store
-from affiliate_automation.studio.product_intelligence_workflow import (
-    assess_product_intelligence,
-    list_product_intelligence_assessments,
-)
 
 
 EVIDENCE = [
@@ -66,8 +62,8 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.offer = offer
 
     def test_assessment_persists_owner_rubric_and_source_links(self):
-        result = assess_product_intelligence(
-            self.studio, assessment_data(self.product, self.offer)
+        result = self.studio.product_intelligence_assess(
+            assessment_data(self.product, self.offer)
         )
         self.assertEqual(result["assessment"]["decision"], "shortlist")
         self.assertEqual(result["assessment"]["score"], "4.33")
@@ -75,11 +71,11 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertEqual(len(result["evidence"]), 4)
         self.assertEqual(result["inputs"]["commission_evidence_ids"],
                          ["O-" + self.offer["id"] + "-2"])
-        self.assertFalse(list_product_intelligence_assessments(self.studio)[0]["stale"])
+        self.assertFalse(self.studio.product_intelligence_list()[0]["stale"])
 
     def test_identical_assessment_is_idempotent(self):
         data = assessment_data(self.product, self.offer)
-        first = assess_product_intelligence(self.studio, data)
+        first = self.studio.product_intelligence_assess(data)
         second = assess_product_intelligence(self.studio, data)
         self.assertEqual(first["id"], second["id"])
         self.assertEqual(len(self.store.list("product_intelligence_assessment")), 1)
@@ -119,7 +115,7 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
             self.studio, assessment_data(self.product, self.offer)
         )
         self.studio.offer(self.offer | {"price": 55})
-        rows = list_product_intelligence_assessments(self.studio)
+        rows = self.studio.product_intelligence_list()
         self.assertEqual(rows[0]["id"], result["id"])
         self.assertTrue(rows[0]["stale"])
 
