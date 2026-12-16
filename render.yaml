@@ -7,7 +7,7 @@ services:
     branch: fix/cloud-container-entrypoint-001
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    autoDeploy: false
+    autoDeployTrigger: off
     healthCheckPath: /readyz
     envVars:
       - key: ICS_RUNTIME_MODE
