@@ -72,8 +72,23 @@
           <div class="dialog-actions"><button type="submit" class="button primary">Calcular e registrar avaliação</button></div>
         </form>
         <div id="pi-result" class="notice" hidden role="status"></div>
-        <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Oferta</th><th>Decisão</th><th>Nota</th><th>Cobertura</th><th>Estado</th></tr></thead><tbody id="pi-history"><tr><td colspan="6" class="empty">Nenhuma avaliação registrada.</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Oferta</th><th>Decisão</th><th>Nota</th><th>Cobertura</th><th>Estado</th><th>Ação</th></tr></thead><tbody id="pi-history"><tr><td colspan="7" class="empty">Nenhuma avaliação registrada.</td></tr></tbody></table></div>
       </section>
+      <dialog id="pi-approve-dialog" class="source-dialog">
+        <form id="pi-approve-form" class="dialog-card">
+          <div class="section-head"><div><p class="eyebrow">PRODUCT INTELLIGENCE</p><h2>Aprovar shortlist</h2></div><button type="button" id="close-pi-approve" class="button quiet">Fechar</button></div>
+          <p id="pi-approve-label" class="muted"></p>
+          <p class="footnote">A aprovação é vinculada à versão e ao hash desta avaliação. Qualquer alteração no produto, oferta ou avaliação invalida a aprovação vigente.</p>
+          <label><input type="checkbox" name="evidence_checked" required> Evidências e limitações foram conferidas</label>
+          <label><input type="checkbox" name="eligibility_checked" required> Elegibilidade do programa foi conferida</label>
+          <label><input type="checkbox" name="commission_checked" required> Comissão e fonte foram conferidas; UNKNOWN foi mantido quando necessário</label>
+          <label><input type="checkbox" name="media_rights_checked" required> Direitos e limitações de mídia foram conferidos</label>
+          <label><input type="checkbox" name="scoring_checked" required> Critérios, pesos, notas e decisão foram conferidos</label>
+          <label><input type="checkbox" name="unknowns_acknowledged" required> Campos desconhecidos e riscos foram reconhecidos</label>
+          <label>Justificativa do proprietário<textarea name="owner_note" maxlength="2000" required></textarea></label>
+          <div class="dialog-actions"><button type="submit" class="button primary">Aprovar shortlist</button></div>
+        </form>
+      </dialog>
       <section class="panel">
         <div class="section-head"><div><p class="eyebrow">PROFITABILITY INTELLIGENCE</p><h2>Simular contribuição por oferta</h2></div><span class="pill">Estimativa · BRL</span></div>
         <form id="profitability-form" class="dialog-card">
