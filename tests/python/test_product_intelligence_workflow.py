@@ -125,6 +125,30 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Produto rejeitado"):
             self.studio.product_intelligence_assess(assessment_data(refreshed, self.offer))
 
+    def test_readiness_report_lists_missing_inputs_without_inventing_score(self):
+        rows = self.studio.product_intelligence_readiness()
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["product_id"], self.product["id"])
+        self.assertEqual(row["offer_id"], self.offer["id"])
+        self.assertEqual(row["readiness"], "ACTION_REQUIRED")
+        self.assertIn("PI_ASSESSMENT_NOT_CREATED", row["gaps"])
+        self.assertIn("AFFILIATE_LINK_NOT_VALIDATED", row["gaps"])
+        self.assertIsNone(row["assessment_decision"])
+        self.assertNotIn("score", row)
+
+    def test_readiness_report_tracks_assessment_and_current_versions(self):
+        self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
+        rows = self.studio.product_intelligence_readiness()
+        self.assertEqual(rows[0]["assessment_decision"], "shortlist")
+        self.assertFalse(rows[0]["assessment_stale"])
+        self.assertFalse(rows[0]["approval_current"])
+        self.assertIn("PI_OWNER_APPROVAL_REQUIRED", rows[0]["gaps"])
+        self.studio.offer(self.offer | {"price": 51.0})
+        refreshed = self.studio.product_intelligence_readiness()[0]
+        self.assertTrue(refreshed["assessment_stale"])
+        self.assertIn("PI_ASSESSMENT_STALE", refreshed["gaps"])
+
     def test_assessment_is_marked_stale_after_product_or_offer_changes(self):
         result = self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
         self.studio.offer(self.offer | {"price": 55})
