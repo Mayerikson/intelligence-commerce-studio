@@ -57,7 +57,16 @@ The Free plan advertises $0/month, up to 25,000 monthly active users and no cred
 Configure:
 1. One **Single Page Application** using Authorization Code + PKCE.
 2. One API/resource server with identifier `https://ics-cloud-staging-api`.
-3. Define every `ics:*` scope requested by the Owner Workspace.
+3. Define every `ics:*` scope requested by the Owner Workspace and ensure the access-token `scope` claim contains the granted values:
+   - `ics:campaigns:read`, `ics:campaigns:verify`, `ics:campaigns:write`, `ics:campaigns:approve`, `ics:campaigns:export`
+   - `ics:products:read`, `ics:products:write`, `ics:products:approve`
+   - `ics:offers:read`, `ics:offers:write`
+   - `ics:profitability:read`, `ics:profitability:write`
+   - `ics:product-intelligence:read`, `ics:product-intelligence:write`, `ics:product-intelligence:approve`
+   - `ics:content:read`, `ics:content:write`, `ics:content:generate`, `ics:content:approve`
+   - `ics:results:read`, `ics:results:import`
+   - `ics:reconciliation:read`, `ics:reconciliation:write`
+   - `ics:dashboard:read`, `ics:audit:read`
 4. Allow only the exact Render callback URL `https://<render-service>.onrender.com/app` and the matching web origin.
 5. Create one test owner account. Read its exact `sub` claim and set `ICS_CLOUD_OWNER_SUBJECT` to that value.
 
