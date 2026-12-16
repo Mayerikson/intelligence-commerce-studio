@@ -184,6 +184,8 @@ class CloudServerTests(unittest.TestCase):
         body = response.read().decode("utf-8")
         self.assertEqual(response.status, 200)
         self.assertIn("code_verifier", body)
+        self.assertIn('"openid"', body)
+        self.assertIn('token_type||"").toLowerCase()!=="bearer', body)
         self.assertIn("sessionStorage", body)
         self.assertIn('endpoint.protocol!=="https:"', body)
         self.assertIn('endpoint.username || endpoint.password', body)
