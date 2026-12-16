@@ -857,6 +857,22 @@ class CloudServerTests(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, script)
 
+    def test_owner_workspace_uses_current_product_intelligence_and_valid_selection_state(self):
+        root = Path(__file__).resolve().parents[2]
+        script = (root / "src/affiliate_automation/studio/web/owner.js").read_text(encoding="utf-8")
+        self.assertIn(
+            'fillOptions($("content-product"),approvedProducts,item=>item.name+" · v"+item.version,previousProduct);',
+            script,
+        )
+        self.assertNotIn(
+            'fillOptions($("content-product"),approvedProducts,item=>item.name+" · v"+item.version,previous);',
+            script,
+        )
+        self.assertIn(
+            "ownerOffers.filter(item=>Boolean(currentPiForPackage(item.product_id,item.id)))",
+            script,
+        )
+
     def test_unimplemented_mutations_remain_blocked(self):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
         self.assertEqual(status, 404)
