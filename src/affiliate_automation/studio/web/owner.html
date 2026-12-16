@@ -225,14 +225,14 @@
         <div class="section-head"><div><p class="eyebrow">PROFITABILITY INTELLIGENCE</p><h2>Simular contribuição por oferta</h2></div><span class="pill">Estimativa · BRL</span></div>
         <form id="profitability-form" class="dialog-card">
           <label>Oferta<select name="offer_id" id="profit-offer" required><option value="">Selecione uma oferta</option></select></label>
-          <label>Custo de produção (R$)<input name="production_cost" type="number" min="0" step="0.01" required value="0"></label>
-          <label>Custo de promoção (R$)<input name="promotion_cost" type="number" min="0" step="0.01" required value="0"></label>
-          <label>Taxas do marketplace suportadas por você (R$)<input name="marketplace_fee" type="number" min="0" step="0.01" required value="0"></label>
-          <label>Taxas de pagamento/transação (R$)<input name="payment_processing_cost" type="number" min="0" step="0.01" required value="0"></label>
-          <label>Frete ou subsídio de entrega suportado por você (R$)<input name="shipping_cost" type="number" min="0" step="0.01" required value="0"></label>
-          <label>Reserva estimada para devoluções/cancelamentos (R$)<input name="return_reserve" type="number" min="0" step="0.01" required value="0"></label>
-          <label>Impostos estimados (R$)<input name="tax_cost" type="number" min="0" step="0.01" required value="0"></label>
-          <label>Outros custos operacionais (R$)<input name="other_cost" type="number" min="0" step="0.01" required value="0"></label>
+          <label>Custo de produção (R$)<input name="production_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Custo de promoção (R$)<input name="promotion_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Taxas do marketplace suportadas por você (R$)<input name="marketplace_fee" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Taxas de pagamento/transação (R$)<input name="payment_processing_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Frete ou subsídio de entrega suportado por você (R$)<input name="shipping_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Reserva estimada para devoluções/cancelamentos (R$)<input name="return_reserve" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Impostos estimados (R$)<input name="tax_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
+          <label>Outros custos operacionais (R$)<input name="other_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
           <div class="dialog-actions"><button type="submit" class="button primary">Calcular cenário</button></div>
         </form>
         <div id="profitability-result" class="notice" hidden role="status"></div>
