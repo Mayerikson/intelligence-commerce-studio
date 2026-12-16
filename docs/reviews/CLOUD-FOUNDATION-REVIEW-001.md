@@ -268,15 +268,12 @@ No provider account, tenant, database, service, DNS record, paid trial, payment 
 
 ## 11. Current exact state reconciliation — 2026-12-16
 
-- Current PR #87 branch HEAD: `0bc2e8f48fb9405f88725dbabc0a3886eea93dd3`.
-- Current application-code SHA: `6e5c861339908fb8281dc10c9cb83515beb35b99`. The only commit after this code SHA changes `docs/deployment/STAGING-ACCEPTANCE-PLAN-001.md`; no application code or tests changed.
-- All four required PR workflows are COMPLETED / SUCCESS on the exact application-code SHA: Cloud Container 49904836334; PostgreSQL Store Contract 49904836308; MVP Complete Offline Homologation 49904836310; Market Intelligence Pilot Offline 49904836596.
-- Current diff has 28 changed files (cloud entrypoint/auth/server, PostgreSQL TLS/store, Owner Workspace, tests and deployment/review documentation). PR remains OPEN / Draft and GitHub reports mergeable.
-- The Owner Workspace now includes product/offer creation and evidence-bound approval, Product Intelligence assessment/approval, deterministic evidence-first Content Engine package generation/review/approval, campaign approval/manual ZIP export, manual publication registration, affiliate result import and commission reconciliation. The current Content Engine does not call an LLM; AI-assisted editorial generation, TTS and audiovisual production remain later phases.
-- Independent human review is still NOT_RUN: the PR currently has no submitted review approvals and no inline review threads. Static inspection by the implementation agent is not a substitute for an independent human reviewer.
-- Real OIDC browser callback, hosted HTTPS/PostgreSQL staging, restart persistence, provider-managed encrypted backup, isolated restore, hosted browser E2E and teardown remain NOT_RUN. R$ 0 eligibility is not proven for the actual account/region. No provider resource has been provisioned.
-- Decision remains **KEEP DRAFT — DO NOT MERGE OR DEPLOY**. The four green workflows validate the application-code SHA; they do not validate hosted operation or the documentation-only PR HEAD as a fresh workflow run.
+- Current PR #87 branch HEAD: `5e2a57fe6318c433659b5c2538c575d1a184a906`; OPEN / Draft / mergeable; 28 changed files.
+- Current application-code SHA for the latest code-bearing increment: `7def134a261c4e3a69b36dcea3725c3836ab852f`. Subsequent commits are documentation-only for the acceptance plan and PR/issue reconciliation.
+- All four required workflows completed SUCCESS on that exact application-code SHA: Cloud Container 49909331831; PostgreSQL Store Contract 49909331627; Market Intelligence Pilot 49909331914 (Ubuntu + Windows); MVP Complete Offline Homologation 49909331898 (Ubuntu + Windows).
+- Desktop-first schedule simplification is included in the tested application-code SHA: semantic table retained; dedicated mobile card layout and generated cell labels removed.
+- Independent human review remains NOT_RUN. No submitted review approvals or inline review threads were present at the latest review check.
+- Real OIDC browser callback, hosted HTTPS/PostgreSQL staging, restart persistence, provider-managed encrypted backup, isolated restore, hosted browser E2E and teardown remain NOT_RUN. Actual-account/region zero-cost eligibility remains NOT_PROVEN. No provider resource has been provisioned.
+- Product Intelligence service is versioned, evidence-bound and supports owner approval. Its current Owner Workspace form still requires manual entry of source evidence and scoring inputs; automated source collection and evidence-backed scoring suggestions remain future work. Do not use the legacy `commercial-v1` score as a substitute for missing PI evidence.
+- Decision: KEEP DRAFT — DO NOT MERGE OR DEPLOY. Continue provider-neutral implementation while preserving all external-cost and deployment gates.
 
-### Static inspection notes
-
-The cloud server applies bearer verification, endpoint scopes, exact owner-subject checks and bounded request-body sizes on the inspected business routes; browser API calls use bearer headers, in-memory access-token storage and PKCE transaction state in session storage. These are source observations, not live-provider tests. Hosted ingress must supply HTTPS and network restrictions; production readiness also requires an independently reviewed request-timeout/rate-limit posture, backup/restore evidence and the complete browser E2E matrix. No finding in this limited source inspection is being represented as a completed independent security review.
