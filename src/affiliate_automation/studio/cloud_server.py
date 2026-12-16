@@ -493,7 +493,8 @@ class CloudHandler(BaseHTTPRequestHandler):
                 }
                 for raw in settings.free_tier_plans:
                     provider = str(raw.get("provider", "UNKNOWN"))
-                    consumed = usage.get(provider, {"calls": 0, "tokens_est": 0})
+                    # Missing reconciliation data is unknown, never an implicit zero.
+                    consumed = usage.get(provider, {"calls": None, "tokens_est": None})
                     status = "INVALID_CONFIGURATION"
                     internal_calls = internal_tokens = None
                     try:
@@ -533,16 +534,16 @@ class CloudHandler(BaseHTTPRequestHandler):
                             enabled=settings.external_enabled, base_url=base_url,
                             project="ics", provider_name=provider,
                         )
-                        if provider in duplicate_providers or not model_configuration_valid:
-                            status = "INVALID_CONFIGURATION"
-                        elif age < 0 or age > settings.free_tier_max_age_days:
-                            status = "STALE_EVIDENCE"
-                        elif consumed.get("tokens_est") is None:
+                        if consumed.get("tokens_est") is None:
                             status = "USAGE_UNKNOWN"
                         elif not settings.external_enabled:
                             status = "DISABLED"
                         elif not inference_authorized:
                             status = "AUTHORIZATION_REQUIRED"
+                        elif provider in duplicate_providers or not model_configuration_valid:
+                            status = "INVALID_CONFIGURATION"
+                        elif age < 0 or age > settings.free_tier_max_age_days:
+                            status = "STALE_EVIDENCE"
                         elif not adapter.available:
                             status = "CREDENTIAL_MISSING"
                         elif (consumed.get("calls", 0) >= internal_calls
