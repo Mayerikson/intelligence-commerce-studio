@@ -543,6 +543,18 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertEqual(body["results"]["imported"], 1)
         self.assertEqual(body["attribution"], "reported_only")
+    def test_dashboard_without_reports_returns_unknown_not_zero(self):
+        self.server.runtime.studio.store.rows = []
+        self.connection.request("GET", "/api/dashboard", headers={"Authorization": "Bearer valid"})
+        response = self.connection.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(body["data_status"], "NO_REPORTS")
+        self.assertEqual(body["rows"], 0)
+        self.assertIsNone(body["totals"]["clicks"])
+        self.assertIsNone(body["totals"]["orders_attributed"])
+        self.assertEqual(body["by_marketplace"], {})
+
     def test_dashboard_aggregates_reported_metrics_only(self):
         self.server.runtime.studio.store.rows = [
             {"marketplace": "Amazon", "metrics": {"clicks": 12, "orders_attributed": 3, "orders_approved": 2, "cancelled": 1, "commission_pending_cents": 100, "commission_approved_cents": 200, "commission_paid_cents": 300}},
