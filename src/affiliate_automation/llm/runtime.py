@@ -30,7 +30,11 @@ class BudgetExceeded(LLMError):
 
 
 class PreDispatchCapacityError(LLMError):
-    """Raised only when durable quota reservation rejects before network dispatch."""
+    """Provider-specific quota rejection proven to precede network dispatch."""
+
+
+class PreDispatchPolicyError(LLMError):
+    """Global purpose/model/token policy rejection proven to precede dispatch."""
 
 
 def canonical(value):
@@ -283,7 +287,7 @@ class Runtime:
                     except BudgetExceeded:
                         self.event('deadline_exceeded')
                         raise
-                    except PreDispatchCapacityError:
+                    except (PreDispatchCapacityError, PreDispatchPolicyError):
                         if self.propagate_errors:
                             raise
                         self.broken.add(provider.name)
