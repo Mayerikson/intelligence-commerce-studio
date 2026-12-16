@@ -85,15 +85,31 @@ class GateHardeningTests(unittest.TestCase):
     def test_openrouter_all_facades_block_before_ledger_for_each_missing_gate(self):
         cases=[(replace(self.settings,external_enabled=False),{}),(replace(self.settings,inference_external_authorized=False),{}),
                (replace(self.settings,model=''),{}),(replace(self.settings,model=':free'),{}),
+               (replace(self.settings,model='different/model:free'),{}),
                (self.settings,{'ICS_OPENROUTER_KEY':''}),(self.settings,{'ICS_OPENROUTER_KEY':' \n'})]
         for cfg,env in cases:
             for with_store in (False,True):
                 for purpose in ('market_analysis','product_research','content_generation'):
                     with self.subTest(cfg=cfg,store=with_store,purpose=purpose),patch.dict(os.environ,env),patch('urllib.request.build_opener') as transport,patch('affiliate_automation.llm.persistence.Ledger',side_effect=AssertionError('Blocked operation opened ledger')):
-                        before=self.dump();client=OpenRouter(cfg,self.store if with_store else None).for_purpose(purpose)
+                        before=self.dump()
+                        existing_task_ids = {task['id'] for task in self.store.list('llm_deferred_task')}
+                        client=OpenRouter(cfg,self.store if with_store else None).for_purpose(purpose)
                         with self.assertRaises(ProviderBlocked):client.complete(MSG)
-                        with self.assertRaises(ProviderBlocked):client.complete_json(MSG,operation_id='blocked')
-                        transport.assert_not_called();self.assertEqual(before,self.dump())
+                        with self.assertRaises(ProviderBlocked):client.complete_json(
+                            MSG,operation_id=f"blocked-{purpose}-{len(env.get('ICS_OPENROUTER_KEY', ''))}"
+                        )
+                        transport.assert_not_called()
+                        self.assertEqual(self.quota(),[])
+                        if with_store and env:
+                            # Missing credentials are a recoverable capacity state:
+                            # persist metadata only, without opening the ledger or transport.
+                            tasks = self.store.list('llm_deferred_task')
+                            new_tasks = [task for task in tasks if task['id'] not in existing_task_ids]
+                            self.assertEqual(len(new_tasks), 2)
+                            self.assertTrue(all(task['status'] == 'DEFERRED' for task in new_tasks))
+                            self.assertTrue(all(task['purpose'] == purpose for task in new_tasks))
+                        else:
+                            self.assertEqual(before,self.dump())
 
     def test_unauthorized_purpose_cannot_bypass_openrouter(self):
         with patch('urllib.request.build_opener') as transport:
@@ -111,6 +127,21 @@ class GateHardeningTests(unittest.TestCase):
                 self.assertEqual(state['run']['status'],'BLOCKED');self.assertEqual(state['run']['search_calls'],0)
                 self.assertEqual(state['run']['llm_calls'],0);self.assertEqual(self.quota(),[])
                 transport.assert_not_called()
+
+    def test_market_agent_missing_inference_credentials_preserves_authorized_search(self):
+        cfg=self.settings
+        agent=MarketIntelligenceAgent(
+            self.store,cfg,BraveSearch(cfg),OpenRouter(cfg,self.store)
+        )
+        with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':''}),patch('urllib.request.build_opener') as transport:
+            transport.return_value.open.side_effect=self.response
+            result=agent.run('query',synthesize=True)
+            self.assertEqual(result['status'],'evidence_requires_review')
+            self.assertEqual(len(result['results']),1)
+            self.assertEqual(result['model_runs'],[])
+            self.assertEqual([row[1] for row in self.quota()],['search'])
+            self.assertEqual(transport.return_value.open.call_count,1)
+            self.assertIn('brave.com',transport.return_value.open.call_args.args[0].full_url)
 
     def test_injected_ports_names_and_manages_quota_do_not_bypass_gates(self):
         class Port:
@@ -239,11 +270,14 @@ class GateHardeningTests(unittest.TestCase):
         with patch('urllib.request.build_opener') as transport:
             transport.return_value.open.side_effect=self.response
             self.assertEqual(len(BraveSearch(self.settings).search('authorized fixture')),1)
-            for store in (None,self.store):
-                client=OpenRouter(self.settings,store)
-                self.assertEqual(client.complete(MSG)['model'],self.settings.model)
-                self.assertEqual(client.for_purpose('product_research').complete_json(MSG,operation_id='json')['json'],dict(ok=True))
-            self.assertEqual(transport.return_value.open.call_count,5)
+            local_only=OpenRouter(self.settings,None)
+            with self.assertRaises(ProviderBlocked):
+                local_only.complete(MSG)
+            self.assertEqual(transport.return_value.open.call_count,1)
+            client=OpenRouter(self.settings,self.store)
+            self.assertEqual(client.complete(MSG)['model'],self.settings.model)
+            self.assertEqual(client.for_purpose('product_research').complete_json(MSG,operation_id='json')['json'],dict(ok=True))
+            self.assertEqual(transport.return_value.open.call_count,3)
 
     def test_http_routes_cannot_override_settings_with_request_data(self):
         from http.client import HTTPConnection

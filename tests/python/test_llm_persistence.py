@@ -6,6 +6,7 @@ import os
 import sqlite3
 import tempfile
 import time
+from datetime import datetime, timedelta, timezone
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -14,7 +15,7 @@ from unittest.mock import patch
 from affiliate_automation.llm.persistence import Ledger, Limits, PersistentRuntime
 from affiliate_automation.llm.runtime import Completion, LLMError
 from affiliate_automation.studio.store import Store
-from affiliate_automation.studio.providers import OpenRouter,Settings
+from affiliate_automation.studio.providers import OpenRouter,Settings,ProviderBlocked
 
 MSG=[{'role':'user','content':'PRIVATE_PROMPT_NOT_STORED'}]
 
@@ -99,6 +100,70 @@ class PersistenceTests(unittest.TestCase):
         with self.assertRaises(LLMError):PersistentRuntime(p,self.l,Limits(1)).complete(MSG,operation_id='blocked')
         self.assertEqual(p.calls,0)
         self.assertEqual(self.store.db.execute('SELECT used FROM quota').fetchone()[0],1)
+
+    def test_global_pre_dispatch_limit_is_deferred_without_fallback_or_transport(self):
+        settings = Settings(
+            model='test/model:free', external_enabled=True,
+            inference_external_authorized=True,
+            purpose_daily_calls={'market_analysis': 0},
+            free_tier_plans=[{
+                'provider': 'openrouter', 'model': 'test/model:free',
+                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'evidence_url': 'https://openrouter.ai/docs/limits',
+                'evidence_kind': 'official_limits', 'account_region': 'BR',
+                'eligibility_verified': True, 'max_daily_calls': 100,
+                'max_daily_tokens': 100000, 'reserve_percent': 20,
+                'priority': 1, 'paid_fallbacks': False,
+                'base_url': 'https://openrouter.ai/api/v1',
+                'api_key_env': 'ICS_OPENROUTER_KEY',
+            }],
+        )
+        with patch.dict(os.environ, {'ICS_OPENROUTER_KEY': 'TEST_KEY_ONLY'}), \
+             patch('urllib.request.build_opener') as transport:
+            with self.assertRaises(ProviderBlocked):
+                OpenRouter(settings, store=self.store).complete(
+                    MSG, operation_id='global-limit-deferred'
+                )
+        self.assertEqual(transport.return_value.open.call_count, 0)
+        task = self.store.get('llm_deferred_task', 'global-limit-deferred')
+        self.assertEqual(task['status'], 'DEFERRED')
+        self.assertEqual(task['reason'], 'global_limit_reached')
+
+    def test_non_openrouter_endpoint_is_rejected_before_transport(self):
+        settings = Settings(
+            model='', external_enabled=True, inference_external_authorized=True,
+            free_tier_plans=[{
+                'provider': 'testprovider', 'model': 'test/model:free',
+                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'evidence_url': 'https://provider.example/official/limits',
+                'evidence_kind': 'official_limits', 'account_region': 'BR',
+                'eligibility_verified': True, 'max_daily_calls': 100,
+                'max_daily_tokens': 100000, 'reserve_percent': 20,
+                'priority': 1, 'paid_fallbacks': False,
+                'base_url': 'https://provider.example/v1',
+                'api_key_env': 'ICS_OPENROUTER_TEST_KEY',
+            }],
+        )
+        with patch.dict(os.environ, {'ICS_OPENROUTER_TEST_KEY': 'TEST_ONLY'}), \
+             patch('urllib.request.build_opener') as transport:
+            with self.assertRaises(ProviderBlocked):
+                OpenRouter(settings, store=self.store).complete(MSG)
+        self.assertEqual(transport.return_value.open.call_count, 0)
+
+
+    def test_provider_usage_marks_unreconciled_legacy_quota_unknown(self):
+        self.store.reserve("legacy-provider", 1)
+        usage = self.l.provider_usage()
+        self.assertEqual(usage["legacy-provider"]["calls"], 1)
+        self.assertIsNone(usage["legacy-provider"]["tokens_est"])
+
+    def test_provider_rolling_token_ceiling_is_atomic_and_provider_scoped(self):
+        self.reserve(limits=Limits(6, provider_rolling_tokens=100))
+        with self.assertRaisesRegex(LLMError, "provider_rolling_token_limit"):
+            self.reserve(operation_id='provider-over-cap', key='provider-over-cap',
+                         limits=Limits(6, provider_rolling_tokens=100))
+        self.reserve(provider='backup', operation_id='backup-cap',
+                     key='backup-cap', limits=Limits(6, provider_rolling_tokens=100))
 
     def test_purpose_model_and_token_limits(self):
         for cap in (Limits(6,purpose_calls=0),Limits(6,model_calls=0),Limits(6,daily_tokens=0)):
@@ -190,7 +255,22 @@ class PersistenceTests(unittest.TestCase):
         finally:restored.db.close()
 
     def test_studio_facade_counts_once_and_uses_store_path(self):
-        settings=Settings(model='test/model:free',external_enabled=True,inference_external_authorized=True,cache_enabled=True,inference_cache_authorized=True)
+        settings=Settings(
+            model='test/model:free', external_enabled=True,
+            inference_external_authorized=True, cache_enabled=True,
+            inference_cache_authorized=True,
+            free_tier_plans=[{
+                'provider': 'openrouter', 'model': 'test/model:free',
+                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'evidence_url': 'https://openrouter.ai/docs/limits',
+                'evidence_kind': 'official_limits', 'account_region': 'BR',
+                'eligibility_verified': True, 'max_daily_calls': 100,
+                'max_daily_tokens': 100000, 'reserve_percent': 20,
+                'priority': 1, 'paid_fallbacks': False,
+                'base_url': 'https://openrouter.ai/api/v1',
+                'api_key_env': 'ICS_OPENROUTER_KEY',
+            }],
+        )
         client=OpenRouter(settings,store=self.store)
         def response():
             r=io.BytesIO(json.dumps(dict(model='test/model:free',choices=[{'message':{'content':'public result'}}])).encode());r.status=200;return r
@@ -200,6 +280,109 @@ class PersistenceTests(unittest.TestCase):
             self.assertEqual(transport.return_value.open.call_count,1)
         self.assertEqual(self.store.db.execute('SELECT used FROM quota').fetchone()[0],1)
         self.assertNotIn('TEST_KEY_ONLY',repr(self.l.history()))
+
+    def test_openrouter_persists_deferred_task_and_resumes_only_same_payload(self):
+        settings = Settings(
+            model='test/model:free', external_enabled=True,
+            inference_external_authorized=True,
+            free_tier_plans=[{
+                'provider': 'openrouter', 'model': 'test/model:free',
+                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'evidence_url': 'https://openrouter.ai/docs/limits',
+                'evidence_kind': 'official_limits', 'account_region': 'BR',
+                'eligibility_verified': True, 'max_daily_calls': 100,
+                'max_daily_tokens': 100000, 'reserve_percent': 20,
+                'priority': 1, 'paid_fallbacks': False,
+                'base_url': 'https://openrouter.ai/api/v1',
+                'api_key_env': 'ICS_OPENROUTER_KEY',
+            }],
+        )
+        client = OpenRouter(settings, store=self.store)
+        with patch.dict(os.environ, {'ICS_OPENROUTER_KEY': ''}):
+            with self.assertRaises(ProviderBlocked):
+                client.complete(MSG, operation_id='deferred-resume-001')
+        task = self.store.get('llm_deferred_task', 'deferred-resume-001')
+        self.assertEqual(task['status'], 'DEFERRED')
+        self.assertNotIn('PRIVATE_PROMPT_NOT_STORED', repr(task))
+
+        def response():
+            value = io.BytesIO(json.dumps({
+                'model': 'test/model:free',
+                'choices': [{'message': {'content': 'safe resumed output'}}],
+            }).encode())
+            value.status = 200
+            return value
+
+        with patch.dict(os.environ, {'ICS_OPENROUTER_KEY': 'TEST_KEY_ONLY'}), \
+             patch('urllib.request.build_opener') as transport:
+            transport.return_value.open.side_effect = lambda *a, **k: response()
+            result = client.complete(MSG, operation_id='deferred-resume-001')
+        self.assertEqual(result['text'], 'safe resumed output')
+        self.assertEqual(self.store.get('llm_deferred_task', 'deferred-resume-001')['status'], 'COMPLETED')
+        self.assertEqual(transport.return_value.open.call_count, 1)
+
+    def test_invalid_resume_configuration_keeps_deferred_task_recoverable(self):
+        plan = {
+            'provider': 'openrouter', 'model': 'test/model:free',
+            'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+            'evidence_url': 'https://openrouter.ai/docs/limits',
+            'evidence_kind': 'official_limits', 'account_region': 'BR',
+            'eligibility_verified': True, 'max_daily_calls': 100,
+            'max_daily_tokens': 100000, 'reserve_percent': 20,
+            'priority': 1, 'paid_fallbacks': False,
+            'base_url': 'https://openrouter.ai/api/v1',
+            'api_key_env': 'ICS_OPENROUTER_KEY',
+        }
+        settings = Settings(
+            model='test/model:free', external_enabled=True,
+            inference_external_authorized=True, free_tier_plans=[plan],
+        )
+        client = OpenRouter(settings, store=self.store)
+        with patch.dict(os.environ, {'ICS_OPENROUTER_KEY': ''}):
+            with self.assertRaises(ProviderBlocked):
+                client.complete(MSG, operation_id='resume-preflight-001')
+        task = self.store.get('llm_deferred_task', 'resume-preflight-001')
+        self.assertEqual(task['status'], 'DEFERRED')
+
+        invalid_plan = dict(plan, api_key_env='OPENROUTER_KEY')
+        invalid_settings = Settings(
+            model='test/model:free', external_enabled=True,
+            inference_external_authorized=True, free_tier_plans=[invalid_plan],
+        )
+        with patch.dict(os.environ, {'ICS_OPENROUTER_KEY': 'TEST_KEY_ONLY'}):
+            with self.assertRaises(ProviderBlocked):
+                OpenRouter(invalid_settings, store=self.store).complete(
+                    MSG, operation_id='resume-preflight-001'
+                )
+        task = self.store.get('llm_deferred_task', 'resume-preflight-001')
+        self.assertEqual(task['status'], 'DEFERRED')
+        self.assertEqual(task['attempt_count'], 0)
+
+    def test_duplicate_openrouter_secret_aliases_are_rejected(self):
+        common = {
+            'model': 'test/model:free', 'billing_mode': 'free_tier',
+            'verified_on': '2026-12-16',
+            'evidence_url': 'https://openrouter.ai/docs/limits',
+            'evidence_kind': 'official_limits', 'account_region': 'BR',
+            'eligibility_verified': True, 'max_daily_calls': 100,
+            'max_daily_tokens': 100000, 'reserve_percent': 20,
+            'paid_fallbacks': False, 'base_url': 'https://openrouter.ai/api/v1',
+        }
+        plans = [
+            dict(common, provider='primary', priority=1, api_key_env='ICS_OPENROUTER_KEY'),
+            dict(common, provider='secondary', priority=2, api_key_env='ICS_OPENROUTER_SECOND_KEY'),
+        ]
+        settings = Settings(
+            model='test/model:free', external_enabled=True,
+            inference_external_authorized=True, free_tier_plans=plans,
+        )
+        with patch.dict(os.environ, {
+            'ICS_OPENROUTER_KEY': 'SAME_ACCOUNT_SECRET',
+            'ICS_OPENROUTER_SECOND_KEY': 'SAME_ACCOUNT_SECRET',
+        }):
+            with self.assertRaisesRegex(ProviderBlocked, 'conta OpenRouter'):
+                OpenRouter(settings, store=self.store)._build_free_tier_runtime(self.l)
+        self.assertEqual(self.l.history(), [])
 
     def test_provider_limits_are_separate_purpose_limit_is_shared(self):
         self.reserve(limits=Limits(1,purpose_calls=1))

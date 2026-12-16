@@ -8,6 +8,17 @@ def authorized_settings(**changes):
     values=dict(search_provider='brave',external_enabled=True,research_external_authorized=True,
                 inference_external_authorized=True,model='fixture/model:free')
     values.update(changes)
+    values.setdefault('free_tier_plans', [{
+        'provider': 'openrouter', 'model': values['model'],
+        'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+        'evidence_url': 'https://openrouter.ai/docs/limits',
+        'evidence_kind': 'official_limits', 'account_region': 'BR',
+        'eligibility_verified': True, 'max_daily_calls': 100,
+        'max_daily_tokens': 100000, 'reserve_percent': 20,
+        'priority': 1, 'paid_fallbacks': False,
+        'base_url': 'https://openrouter.ai/api/v1',
+        'api_key_env': 'ICS_OPENROUTER_KEY',
+    }])
     return Settings(**values)
 
 

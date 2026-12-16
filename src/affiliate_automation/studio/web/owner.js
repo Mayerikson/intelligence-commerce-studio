@@ -20,7 +20,7 @@
   let ownerResults = [];
   let ownerReconciliations = [];
   let ownerPublications = [];
-  const scopes = ["openid","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:research:run","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:publications:read","ics:publications:write","ics:dashboard:read","ics:audit:read"];
+  const scopes = ["openid","ics:read","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:research:run","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:publications:read","ics:publications:write","ics:dashboard:read","ics:audit:read"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
@@ -178,14 +178,74 @@
       ["PENDING","APPROVED","PAID"].map(status=>status+": "+formatMoneyCents(reconciled[status])+
         " ("+(counts[status]||0)+" registro(s))").join(" · ");
   };
+  const renderLlmOverview = overview => {
+    const providerBody=$("llm-provider-list"),taskBody=$("llm-task-list");
+    providerBody.replaceChildren();taskBody.replaceChildren();
+    if(overview.unavailable){
+      $("llm-overview-status").textContent="Dados indisponíveis";
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=7;td.className="empty";td.textContent="Não foi possível consultar a governança de provedores.";
+      tr.append(td);providerBody.append(tr);
+    }else{
+      const providers=overview.providers||[];
+      $("llm-overview-status").textContent=providers.length+" provedores configurados · "+
+        (overview.deferred_count||0)+" tarefas adiadas";
+      if(!providers.length){
+        const tr=document.createElement("tr"),td=document.createElement("td");
+        td.colSpan=7;td.className="empty";td.textContent="Nenhum provedor gratuito com evidência cadastrado. Inferência permanece bloqueada.";
+        tr.append(td);providerBody.append(tr);
+      }else{
+        for(const item of providers){
+          const tr=document.createElement("tr");
+          const values=[
+            item.provider||"UNKNOWN",item.model||"UNKNOWN",item.status||"UNKNOWN",
+            item.verified_on||"UNKNOWN",
+            (item.calls_used??"UNKNOWN")+" / "+(item.internal_call_ceiling??"UNKNOWN"),
+            (item.tokens_est_used===null?"UNKNOWN":item.tokens_est_used??"UNKNOWN")+" / "+
+              (item.internal_token_ceiling??"UNKNOWN")
+          ];
+          values.forEach((value,index)=>{
+            const td=document.createElement("td");td.textContent=String(value);
+            if(index===2){const tag=document.createElement("span");tag.className="tag"+(value==="READY"?" verified":"");tag.textContent=String(value);td.replaceChildren(tag);}
+            tr.append(td);
+          });
+          const evidence=document.createElement("td");
+          try{
+            const url=new URL(item.evidence_url);
+            if(url.protocol==="https:"){
+              const link=document.createElement("a");link.href=url.href;link.target="_blank";
+              link.rel="noopener noreferrer";link.textContent="Abrir fonte declarada";evidence.append(link);
+            }else{evidence.textContent="Não verificada";}
+          }catch{evidence.textContent="Não cadastrada";}
+          tr.append(evidence);providerBody.append(tr);
+        }
+      }
+    }
+    const tasks=overview.deferred_tasks||[];
+    if(!tasks.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=6;td.className="empty";td.textContent="Nenhuma tarefa adiada.";
+      tr.append(td);taskBody.append(tr);
+    }else{
+      for(const item of tasks){
+        const tr=document.createElement("tr");
+        const values=[item.id||"UNKNOWN",item.purpose||"UNKNOWN",item.status||"UNKNOWN",
+          item.attempt_count??0,item.created_at||"UNKNOWN",item.reason||"—"];
+        values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+        taskBody.append(tr);
+      }
+    }
+  };
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications]=await Promise.all([
+    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,llmOverview]=await Promise.all([
       api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),api("/api/product-intelligence/readiness"),api("/api/product-intelligence/comparison"),
-      api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard"),api("/api/publications")
+      api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard"),api("/api/publications"),
+      api("/api/llm/overview").catch(()=>({unavailable:true,providers:[],deferred_tasks:[]}))
     ]);
     renderDashboard(dashboard);
+    renderLlmOverview(llmOverview);
     piProducts=products.items;
     piOffers=offers.items;
     ownerProducts=products.items;

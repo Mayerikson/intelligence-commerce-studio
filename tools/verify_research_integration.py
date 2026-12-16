@@ -49,7 +49,18 @@ def fake_server(path,port=0):
                 super().end_headers()
         http.RequestHandlerClass=FixtureHandler
         http.studio.settings=Settings(model='fixture/model:free',external_enabled=True,search_provider='brave',
-                                      research_external_authorized=True,inference_external_authorized=True)
+                                      research_external_authorized=True,inference_external_authorized=True,
+                                      free_tier_plans=[{
+                                'provider': 'openrouter', 'model': 'fixture/model:free',
+                                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                                'evidence_url': 'https://openrouter.ai/docs/limits',
+                                'evidence_kind': 'official_limits', 'account_region': 'BR',
+                                'eligibility_verified': True, 'max_daily_calls': 100,
+                                'max_daily_tokens': 100000, 'reserve_percent': 20,
+                                'priority': 1, 'paid_fallbacks': False,
+                                'base_url': 'https://openrouter.ai/api/v1',
+                                'api_key_env': 'ICS_OPENROUTER_KEY',
+                            }])
         http.studio.search=Search()
         http.studio.intelligence=OpenRouter(http.studio.settings,http.studio.store)
         with patch.dict(os.environ,{'ICS_OPENROUTER_KEY':'SYNTHETIC_RESEARCH_KEY','ICS_SEARCH_KEY':'SYNTHETIC_SEARCH_ONLY','ICS_SEARCH_ZERO_COST_CONFIRMED':'1'}),patch('urllib.request.build_opener') as build:

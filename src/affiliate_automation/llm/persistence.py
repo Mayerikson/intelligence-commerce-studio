@@ -7,11 +7,12 @@ import sqlite3
 import time
 from contextlib import contextmanager, closing
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from .runtime import Budget, BudgetExceeded, Completion, LLMError, Runtime, canonical
+from .runtime import (Budget, BudgetExceeded, Completion, LLMError, Runtime,
+                      PreDispatchCapacityError, PreDispatchPolicyError, canonical)
 
 
 def utc():
@@ -30,10 +31,13 @@ class Limits:
     purpose_calls: int | None = None
     model_calls: int | None = None
     daily_tokens: int | None = None
+    provider_rolling_calls: int | None = None
+    provider_rolling_tokens: int | None = None
 
     def __post_init__(self):
         if type(self.daily_calls) is not int:raise ValueError('daily_calls_required')
-        for v in (self.daily_calls,self.purpose_calls,self.model_calls,self.daily_tokens):
+        for v in (self.daily_calls,self.purpose_calls,self.model_calls,
+                  self.daily_tokens,self.provider_rolling_calls,self.provider_rolling_tokens):
             if v is not None and (type(v) is not int or v<0):
                 raise ValueError('invalid_ledger_limit')
 
@@ -138,6 +142,19 @@ class Ledger:
             c.execute('INSERT OR IGNORE INTO quota VALUES(?,?,0)',(day,quota_provider))
             used=c.execute('SELECT used FROM quota WHERE day=? AND provider=?',(day,quota_provider)).fetchone()[0]
             if used+1>limits.daily_calls:raise LLMError('daily_call_limit')
+            cutoff=(datetime.now(timezone.utc)-timedelta(hours=24)).isoformat(timespec='seconds')
+            if limits.provider_rolling_calls is not None:
+                provider_calls=c.execute(
+                    'SELECT COALESCE(SUM(calls),0) FROM runtime_ledger WHERE project=? AND provider=? AND created_at>=?',
+                    (project,provider,cutoff)).fetchone()[0]
+                if provider_calls+1>limits.provider_rolling_calls:
+                    raise LLMError('provider_rolling_call_limit')
+            if limits.provider_rolling_tokens is not None:
+                provider_tokens=c.execute(
+                    'SELECT COALESCE(SUM(tokens_est),0) FROM runtime_ledger WHERE project=? AND provider=? AND created_at>=?',
+                    (project,provider,cutoff)).fetchone()[0]
+                if provider_tokens+tokens_est>limits.provider_rolling_tokens:
+                    raise LLMError('provider_rolling_token_limit')
             rows=c.execute('SELECT purpose,model,calls,tokens_est FROM runtime_ledger WHERE project=? AND day=?',(project,day)).fetchall()
             if limits.purpose_calls is not None and sum(r['calls'] for r in rows if r['purpose']==purpose)+1>limits.purpose_calls:
                 raise LLMError('purpose_call_limit')
@@ -189,6 +206,60 @@ class Ledger:
     def history(self,project='ics'):
         with self.connection() as c:return [dict(r) for r in c.execute('SELECT * FROM runtime_ledger WHERE project=? ORDER BY created_at,id',(project,))]
 
+    def provider_usage(self, project='ics', day=None):
+        """Return reconciled rolling-24h usage; unmatched daily quota rows make tokens unknown."""
+        day = day or utc()[:10]
+        yesterday = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec='seconds')
+        with self.connection() as c:
+            quota_rows = c.execute(
+                'SELECT day,provider,used FROM quota WHERE day IN (?,?)',
+                (yesterday, day),
+            ).fetchall()
+            daily_rows = c.execute(
+                'SELECT day,provider,COUNT(*) AS calls FROM runtime_ledger '
+                'WHERE project=? AND day IN (?,?) GROUP BY day,provider',
+                (project, yesterday, day),
+            ).fetchall()
+            rolling_rows = c.execute(
+                'SELECT provider,COALESCE(SUM(calls),0) AS calls,'
+                'COALESCE(SUM(tokens_est),0) AS tokens_est FROM runtime_ledger '
+                'WHERE project=? AND created_at>=? GROUP BY provider',
+                (project, cutoff),
+            ).fetchall()
+        prefix = project + '/' if project != 'ics' else ''
+        quota = {(row['day'], row['provider']): row['used'] for row in quota_rows}
+        daily = {(row['day'], row['provider']): row['calls'] for row in daily_rows}
+        rolling = {row['provider']: dict(calls=row['calls'], tokens_est=row['tokens_est'])
+                   for row in rolling_rows}
+        providers = set(rolling)
+        providers.update(
+            row['provider'][len(prefix):] if prefix else row['provider']
+            for row in quota_rows
+            if (prefix and row['provider'].startswith(prefix))
+            or (not prefix and '/' not in row['provider'])
+        )
+        result = {}
+        for provider in providers:
+            reconciled = all(
+                quota.get((quota_day, prefix + provider), 0)
+                == daily.get((quota_day, provider), 0)
+                for quota_day in (yesterday, day)
+            )
+            record = rolling.get(provider, {'calls': 0, 'tokens_est': 0})
+            # Legacy/shared daily counters can exist without matching runtime rows.
+            # Preserve their consumed-call count conservatively instead of showing
+            # zero; the mismatch still makes token usage UNKNOWN and blocks routing.
+            quota_calls = sum(
+                quota.get((quota_day, prefix + provider), 0)
+                for quota_day in (yesterday, day)
+            )
+            result[provider] = {
+                'calls': max(record['calls'], quota_calls),
+                'tokens_est': record['tokens_est'] if reconciled else None,
+            }
+        return result
+
 
 class PersistentRuntime:
     """Evolves Runtime through its provider port, with no business-domain coupling."""
@@ -201,9 +272,11 @@ class PersistentRuntime:
         self.project,self.purpose,self.namespace,self.config_version=project,purpose,namespace,config_version
         self.max_tokens,self.budget=max_tokens,budget
 
-    def complete(self,messages,*,operation_id,json_mode=False,cache_allowed=False):
+    def complete(self,messages,*,operation_id,json_mode=False,cache_allowed=False,
+                 propagate_errors=False):
         label(operation_id)
         if type(cache_allowed) is not bool:raise ValueError('cache_opt_in_required')
+        if type(propagate_errors) is not bool:raise ValueError('invalid_error_propagation')
         # Validate the exact same bounded message contract as Runtime, without reserving yet.
         if not isinstance(messages,list) or len(messages)>20 or any(not isinstance(m,dict) or set(m)!={'role','content'} or m['role'] not in ('system','user','assistant') or not isinstance(m['content'],str) for m in messages):
             raise LLMError('invalid_messages')
@@ -215,18 +288,34 @@ class PersistentRuntime:
         self.ledger.check_operation(self.project,self.purpose,self.provider.name,operation_id,key)
         if cache_allowed:
             cached=self.ledger.lookup(key)
-            if cached is not None:return cached
+            if cached is not None:
+                if propagate_errors:
+                    cached=dict(cached)
+                    cached['transport_calls']=0
+                return cached
         provider=self.provider; ledger=self.ledger
         owner=self;reservation={};received={}
         class AccountedProvider:
             name=provider.name;model=provider.model;scope=provider.scope
             project=owner.project;zero_cost=provider.zero_cost
             def complete(self,msgs,**kwargs):
-                reservation.update(ledger.reserve(project=owner.project,purpose=owner.purpose,
-                    provider=provider.name,model=provider.model,run_id=runtime.run_id,
-                    operation_id=operation_id,request_hash=key,
-                    tokens_est=len(serialized.encode())+owner.max_tokens,limits=owner.limits,
-                    key=key if cache_allowed else None))
+                try:
+                    reservation.update(ledger.reserve(project=owner.project,purpose=owner.purpose,
+                        provider=provider.name,model=provider.model,run_id=runtime.run_id,
+                        operation_id=operation_id,request_hash=key,
+                        tokens_est=len(serialized.encode())+owner.max_tokens,limits=owner.limits,
+                        key=key if cache_allowed else None))
+                except LLMError as exc:
+                    if propagate_errors and str(exc) in (
+                        'daily_call_limit', 'provider_rolling_call_limit',
+                        'provider_rolling_token_limit'
+                    ):
+                        raise PreDispatchCapacityError('quota_rejected_before_dispatch') from None
+                    if propagate_errors and str(exc) in (
+                        'purpose_call_limit', 'model_call_limit', 'daily_token_limit'
+                    ):
+                        raise PreDispatchPolicyError('global_limit_before_dispatch') from None
+                    raise
                 if reservation['status']=='CACHE':
                     r=reservation['result'];return Completion(r['text'],r['model'],r['usage'])
                 if reservation['status']!='NEW':raise LLMError('operation_'+reservation['status'].lower())
@@ -238,7 +327,8 @@ class PersistentRuntime:
                     ledger.finish(reservation['id'],'UNKNOWN')
                     raise
         runtime=Runtime([AccountedProvider()],project=self.project,purpose=self.purpose,
-                        budget=self.budget,max_tokens=self.max_tokens,max_cache_entries=0)
+                        budget=self.budget,max_tokens=self.max_tokens,max_cache_entries=0,
+                        propagate_errors=propagate_errors)
         try:
             result=runtime.complete(messages,json_mode=json_mode)
         except BaseException as exc:
@@ -253,4 +343,6 @@ class PersistentRuntime:
             self.ledger.finish(reservation['id'],'COMPLETED',tokens_actual=usage.get('total_tokens'),
                 result=result if cache_allowed and no_echo else None,
                 cache=(key,self.namespace,self.config_version) if cache_allowed else None)
+        if propagate_errors:
+            result['transport_calls']=runtime.budget.calls
         return result

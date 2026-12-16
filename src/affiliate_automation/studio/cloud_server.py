@@ -11,6 +11,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -438,6 +439,163 @@ class CloudHandler(BaseHTTPRequestHandler):
                                         "source_of_truth": "studio_catalog"})
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/llm/overview" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                from datetime import date, datetime, timezone
+                from ..llm.free_tier import FreeTierPlan
+                from ..llm.runtime import OpenAICompatible
+                runtime = self.server.runtime
+                settings = runtime.studio.settings
+                usage = runtime.ledger.provider_usage("ics")
+                providers = []
+                configured_fingerprints = []
+                provider_names = [raw.get("provider") for raw in settings.free_tier_plans]
+                duplicate_providers = {
+                    name for name in provider_names
+                    if provider_names.count(name) > 1
+                }
+                configured_models = {
+                    raw.get("model") for raw in settings.free_tier_plans
+                    if isinstance(raw.get("model"), str)
+                }
+                configured_model = getattr(settings, "model", "")
+                model_configuration_valid = (
+                    isinstance(configured_model, str)
+                    and bool(configured_model)
+                    and configured_model in configured_models
+                )
+                inference_authorized = (
+                    getattr(settings, "inference_external_authorized", False) is True
+                )
+                for raw in settings.free_tier_plans:
+                    key_env = raw.get("api_key_env") or (
+                        "ICS_OPENROUTER_KEY" if raw.get("provider") == "openrouter" else ""
+                    )
+                    if isinstance(key_env, str) and re.fullmatch(
+                        r"ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY", key_env
+                    ):
+                        credential = os.getenv(key_env, "").strip()
+                        if credential:
+                            configured_fingerprints.append(
+                                hashlib.sha256(credential.encode()).hexdigest()
+                            )
+                duplicate_fingerprints = {
+                    fingerprint for fingerprint in configured_fingerprints
+                    if configured_fingerprints.count(fingerprint) > 1
+                }
+                for raw in settings.free_tier_plans:
+                    provider = str(raw.get("provider", "UNKNOWN"))
+                    # Missing reconciliation data is unknown, never an implicit zero.
+                    consumed = usage.get(provider, {"calls": None, "tokens_est": None})
+                    status = "INVALID_CONFIGURATION"
+                    internal_calls = internal_tokens = None
+                    try:
+                        plan = FreeTierPlan(
+                            provider=raw["provider"], model=raw["model"],
+                            billing_mode=raw["billing_mode"],
+                            verified_on=date.fromisoformat(raw["verified_on"]),
+                            evidence_url=raw["evidence_url"],
+                            evidence_kind=raw["evidence_kind"],
+                            account_region=raw["account_region"],
+                            eligibility_verified=raw["eligibility_verified"],
+                            max_daily_calls=raw["max_daily_calls"],
+                            max_daily_tokens=raw["max_daily_tokens"],
+                            reserve_percent=raw.get("reserve_percent", 20),
+                            priority=raw.get("priority", 100),
+                            paid_fallbacks=raw.get("paid_fallbacks", False),
+                        )
+                        internal_calls = plan.internal_call_ceiling()
+                        internal_tokens = plan.internal_token_ceiling()
+                        age = (datetime.now(timezone.utc).date() - plan.verified_on).days
+                        key_env = raw.get(
+                            "api_key_env",
+                            "ICS_OPENROUTER_KEY" if provider == "openrouter" else "",
+                        )
+                        credential = os.getenv(key_env, "").strip() if isinstance(key_env, str) else ""
+                        fingerprint = hashlib.sha256(credential.encode()).hexdigest() if credential else None
+                        if (not isinstance(key_env, str) or not re.fullmatch(
+                            r"ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY", key_env
+                        ) or (fingerprint and fingerprint in duplicate_fingerprints)):
+                            raise ValueError("invalid_provider_credential_binding")
+                        base_url = raw.get(
+                            "base_url",
+                            "https://openrouter.ai/api/v1" if provider == "openrouter" else "",
+                        )
+                        adapter = OpenAICompatible(
+                            model=plan.model, api_key=os.getenv(key_env, ""),
+                            enabled=settings.external_enabled, base_url=base_url,
+                            project="ics", provider_name=provider,
+                        )
+                        if not settings.external_enabled:
+                            status = "DISABLED"
+                        elif not inference_authorized:
+                            status = "AUTHORIZATION_REQUIRED"
+                        elif provider in duplicate_providers or not model_configuration_valid:
+                            status = "INVALID_CONFIGURATION"
+                        elif consumed.get("tokens_est") is None:
+                            status = "USAGE_UNKNOWN"
+                        elif age < 0 or age > settings.free_tier_max_age_days:
+                            status = "STALE_EVIDENCE"
+                        elif not adapter.available:
+                            status = "CREDENTIAL_MISSING"
+                        elif (consumed.get("calls", 0) >= internal_calls
+                              or consumed.get("tokens_est", 0) >= internal_tokens):
+                            status = "QUOTA_EXHAUSTED"
+                        else:
+                            status = "READY"
+                    except Exception:
+                        age = None
+                    providers.append({
+                        "provider": provider,
+                        "model": raw.get("model"),
+                        "status": status,
+                        "verified_on": raw.get("verified_on"),
+                        "evidence_url": raw.get("evidence_url"),
+                        "evidence_kind": raw.get("evidence_kind"),
+                        "account_region": raw.get("account_region"),
+                        "eligibility_verified": raw.get("eligibility_verified") is True,
+                        "max_daily_calls": raw.get("max_daily_calls"),
+                        "internal_call_ceiling": internal_calls,
+                        "calls_used": consumed.get("calls"),
+                        "remaining_calls": (
+                            max(0, internal_calls - consumed["calls"])
+                            if internal_calls is not None
+                            and type(consumed.get("calls")) is int else None
+                        ),
+                        "max_daily_tokens": raw.get("max_daily_tokens"),
+                        "internal_token_ceiling": internal_tokens,
+                        "tokens_est_used": consumed.get("tokens_est"),
+                        "remaining_tokens": (
+                            max(0, internal_tokens - consumed.get("tokens_est", 0))
+                            if internal_tokens is not None and type(consumed.get("tokens_est")) is int
+                            else None
+                        ),
+                    })
+                tasks = runtime.studio.store.list("llm_deferred_task")
+                tasks.sort(key=lambda item: (item.get("created_at", ""), item.get("id", "")), reverse=True)
+                tasks = tasks[:50]
+                return self._send(200, {
+                    "providers": providers,
+                    "provider_count": len(providers),
+                    "deferred_tasks": tasks,
+                    "deferred_count": sum(1 for item in tasks if item.get("status") == "DEFERRED"),
+                    "source_of_truth": "verified_free_tier_configuration_and_durable_ledgers",
+                    "prompt_storage": "NOT_STORED",
+                    "paid_fallback": "DISABLED",
+                    "quota_window_hours": 24,
+                    "evidence_verification": "OWNER_ATTESTED_NOT_INDEPENDENTLY_VERIFIED",
+                })
+            except Exception:
+                return self._send(500, {"error": "llm_overview_unavailable"})
+
         if self.path != "/api/state":
             return self._send(404, {"error": "not_found"})
         try:

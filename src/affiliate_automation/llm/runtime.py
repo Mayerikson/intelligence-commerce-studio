@@ -29,6 +29,14 @@ class BudgetExceeded(LLMError):
     pass
 
 
+class PreDispatchCapacityError(LLMError):
+    """Provider-specific quota rejection proven to precede network dispatch."""
+
+
+class PreDispatchPolicyError(LLMError):
+    """Global purpose/model/token policy rejection proven to precede dispatch."""
+
+
 def canonical(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True,
                       separators=(',', ':'), allow_nan=False)
@@ -123,28 +131,42 @@ class NoRedirect(request.HTTPRedirectHandler):
 
 
 class OpenAICompatible:
-    """Biblr OpenAICompat adapted to ICS explicit activation and strict transport."""
+    """OpenAI-compatible adapter with explicit provider identity and activation."""
     zero_cost = True
+    paid_fallbacks = False
 
     def __init__(self, *, model='', api_key='', enabled=False,
-                 base_url='https://openrouter.ai/api/v1', project='ics'):
+                 base_url='https://openrouter.ai/api/v1', project='ics',
+                 provider_name=None):
         parsed = urlsplit(base_url)
-        if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
-                or parsed.query or parsed.fragment or parsed.port not in (None,443)):
-            raise ValueError('invalid_provider_endpoint')
-        if type(enabled) is not bool or not re.fullmatch(r'[a-z0-9_-]{1,40}',project):
+        if (parsed.scheme != 'https' or parsed.hostname not in ('openrouter.ai','api.openrouter.ai')
+                or parsed.username or parsed.password or parsed.query or parsed.fragment
+                or parsed.port not in (None,443)):
+            raise ValueError('verified_openrouter_endpoint_required')
+        if (type(enabled) is not bool or not re.fullmatch(r'[a-z0-9_-]{1,40}',project)
+                or not isinstance(api_key, str)):
             raise ValueError('invalid_provider_config')
         if model and (not isinstance(model,str) or not model.endswith(':free') or len(model)>120):
             raise ValueError('paid_model_denied')
-        self.name='openrouter' if parsed.hostname=='openrouter.ai' else 'openai-compatible'
+        inferred_name='openrouter' if parsed.hostname=='openrouter.ai' else 'openai-compatible'
+        self.name=provider_name or inferred_name
+        if not isinstance(self.name,str) or not re.fullmatch(r'[a-z0-9_-]{1,40}',self.name):
+            raise ValueError('invalid_provider_identity')
         self.model=model
-        self._key=api_key
+        self._key=api_key.strip()
         self._enabled=enabled
         self._base=base_url.rstrip('/')
-        self.cache_identity=self._base
+        credential_fingerprint=hashlib.sha256(self._key.encode()).hexdigest()
+        self.cache_identity=hashlib.sha256(
+            canonical([project,self.name,self._base,credential_fingerprint]).encode()
+        ).hexdigest()
         self.project=project
-        # Ephemeral credential context prevents cache reuse across account bindings.
-        self.scope=hashlib.sha256(canonical([project,self._base,uuid4().hex]).encode()).hexdigest()
+        # Runtime scope is ephemeral; cache identity is stable but credential-bound.
+        self.scope=hashlib.sha256(canonical([project,self.cache_identity,uuid4().hex]).encode()).hexdigest()
+
+    @property
+    def available(self):
+        return self._enabled is True and bool(self.model) and bool(self._key.strip())
 
     def __repr__(self):
         return f'OpenAICompatible(name={self.name!r}, configured={bool(self.model)})'
@@ -196,7 +218,8 @@ class Runtime:
     No process-global cache, breaker or counters. No persistence or environment reads.
     """
     def __init__(self, providers, *, project='ics', purpose='inference', budget=None,
-                 max_tokens=1200, json_retries=0, max_cache_entries=32):
+                 max_tokens=1200, json_retries=0, max_cache_entries=32,
+                 propagate_errors=False):
         if not providers or len({p.name for p in providers})!=len(providers):
             raise ValueError('invalid_provider_chain')
         if any(getattr(p,'project',project)!=project for p in providers):
@@ -207,7 +230,8 @@ class Runtime:
             raise ValueError('invalid_execution_scope')
         if (type(max_tokens) is not int or not 1<=max_tokens<=2000
                 or type(json_retries) is not int or not 0<=json_retries<=1
-                or type(max_cache_entries) is not int or not 0<=max_cache_entries<=128):
+                or type(max_cache_entries) is not int or not 0<=max_cache_entries<=128
+                or type(propagate_errors) is not bool):
             raise ValueError('invalid_execution_limits')
         self.providers=tuple(providers)
         self.project,self.purpose=project,purpose
@@ -219,6 +243,7 @@ class Runtime:
         self.budget._execution_owner=(project,purpose,uuid4().hex)
         self.max_tokens,self.json_retries=max_tokens,json_retries
         self.max_cache_entries=max_cache_entries
+        self.propagate_errors=propagate_errors
         self.run_id=uuid4().hex
         self.broken=set()
         self._cache={}
@@ -267,6 +292,12 @@ class Runtime:
                     except BudgetExceeded:
                         self.event('deadline_exceeded')
                         raise
+                    except (PreDispatchCapacityError, PreDispatchPolicyError):
+                        if self.propagate_errors:
+                            raise
+                        self.broken.add(provider.name)
+                        self.event('provider_failure')
+                        break
                     except Exception:
                         self.broken.add(provider.name)
                         self.event('provider_failure')

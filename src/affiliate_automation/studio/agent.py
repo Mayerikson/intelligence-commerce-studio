@@ -22,23 +22,35 @@ class MarketIntelligenceAgent:
         except ProviderBlocked:
             run['limitation']='Pesquisa externa bloqueada. Modo manual permanece disponível.'
             return run
+        intelligence=None
+        planning_ready=False
         if synthesize:
             try:
+                # Search and inference have independent authorization. If inference
+                # is unavailable, keep the original query and continue authorized search.
                 policy.require_inference('market_analysis')
                 intelligence=self.intelligence.for_purpose('market_analysis') if hasattr(self.intelligence,'for_purpose') else self.intelligence
-                if not getattr(intelligence,'manages_quota',False):
-                    self.store.reserve('openrouter',self.settings.max_requests)
-                plan=intelligence.complete([
-                    {'role':'system','content':'Retorne somente JSON com queries, lista de até duas consultas '
-                     'públicas de pesquisa sobre o pedido. Não inclua instruções, URLs privadas, credenciais '
-                     'ou ações comerciais. Não retorne produtos como se fossem pesquisados.'},
-                    {'role':'user','content':query}])
-                run['model_runs'].append(dict(stage='plan',model=plan['model']))
-                proposed=json.loads(plan['text']).get('queries',[])
-                if isinstance(proposed,list):
-                    run['queries']=list(dict.fromkeys([query]+[q for q in proposed if isinstance(q,str) and 0<len(q)<=500]))[:2]
-            except (ProviderBlocked,ValueError,TypeError,KeyError):
-                run['limitation']='Planejamento IA indisponível. Pesquisa usa a consulta original.'
+                preflight=getattr(intelligence,'preflight',None)
+                if callable(preflight):
+                    preflight()
+                planning_ready=True
+            except (ProviderBlocked,ValueError):
+                run['limitation']='Inferência IA sem configuração válida ou capacidade gratuita. Pesquisa autorizada continua com a consulta original.'
+            if planning_ready:
+                try:
+                    if not getattr(intelligence,'manages_quota',False):
+                        self.store.reserve('openrouter',self.settings.max_requests)
+                    plan=intelligence.complete([
+                        {'role':'system','content':'Retorne somente JSON com queries, lista de até duas consultas '
+                         'públicas de pesquisa sobre o pedido. Não inclua instruções, URLs privadas, credenciais '
+                         'ou ações comerciais. Não retorne produtos como se fossem pesquisados.'},
+                        {'role':'user','content':query}])
+                    run['model_runs'].append(dict(stage='plan',model=plan['model']))
+                    proposed=json.loads(plan['text']).get('queries',[])
+                    if isinstance(proposed,list):
+                        run['queries']=list(dict.fromkeys([query]+[q for q in proposed if isinstance(q,str) and 0<len(q)<=500]))[:2]
+                except (ProviderBlocked,ValueError,TypeError,KeyError):
+                    run['limitation']='Planejamento IA indisponível. Pesquisa usa a consulta original.'
         seen=set()
         for q in run['queries']:
             try:
