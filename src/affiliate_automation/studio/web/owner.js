@@ -319,7 +319,7 @@
     if(rows.length<2)throw new Error("O CSV precisa conter cabeçalho e ao menos uma linha.");
     const headers=rows.shift().map(value=>value.trim());
     const required=["marketplace","report_id","row_id","period","source","clicks","orders_attributed","orders_approved","cancelled","commission_pending_cents","commission_approved_cents","commission_paid_cents"];
-    if(required.some(key=>!headers.includes(key)) || headers.some(key=>!required.includes(key)&&!["origin","native_origin_evidence"].includes(key)))throw new Error("Cabeçalho CSV incompatível com o contrato ICS.");
+    if(new Set(headers).size!==headers.length || required.some(key=>!headers.includes(key)) || headers.some(key=>!required.includes(key)&&!["origin","native_origin_evidence"].includes(key)))throw new Error("Cabeçalho CSV incompatível com o contrato ICS.");
     if(rows.length>200)throw new Error("Importe no máximo 200 linhas por lote.");
     return rows.map((values,index)=>{
       if(values.length!==headers.length)throw new Error("Quantidade de colunas inválida na linha "+(index+2)+".");
