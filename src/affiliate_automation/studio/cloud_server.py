@@ -84,6 +84,15 @@ class CloudHandler(BaseHTTPRequestHandler):
                                     "redirect_uri": redirect_uri})
         if self.path == "/health":
             return self._send(200, {"status": "ok"})
+        if self.path == "/readyz":
+            store = getattr(getattr(self.server.runtime, "studio", None), "store", None)
+            if getattr(store, "backend", None) != "postgresql":
+                return self._send(503, {"status": "not_ready"})
+            try:
+                store.ping()
+            except Exception:
+                return self._send(503, {"status": "not_ready"})
+            return self._send(200, {"status": "ready"})
         export_prefix = "/api/campaigns/"
         export_suffix = "/export"
         if self.path.startswith(export_prefix) and self.path.endswith(export_suffix):
