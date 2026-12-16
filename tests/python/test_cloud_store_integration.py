@@ -2,6 +2,9 @@
 
 This is a local integration test, not evidence of a hosted PostgreSQL deployment.
 """
+import base64
+import csv
+import io
 import json
 import sqlite3
 import tempfile
@@ -16,6 +19,8 @@ from affiliate_automation.studio.cloud_server import create_server
 from affiliate_automation.studio.providers import Settings
 from affiliate_automation.studio.service import Studio
 from affiliate_automation.studio.store import Store
+from affiliate_automation.studio.csv_import import CSV_FIELDS, template_csv
+from affiliate_automation.studio.xlsx_import import template_xlsx
 
 
 EVIDENCE = [{
@@ -80,6 +85,79 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         response = self.connection.getresponse()
         raw = response.read()
         return response.status, json.loads(raw) if raw else {}
+
+    def test_owner_workspace_csv_xlsx_batch_intake_uses_cloud_store_and_confirmation(self):
+        status, csv_template = self.request("GET", "/api/products/template?format=csv")
+        self.assertEqual(status, 200)
+        self.assertEqual(base64.b64decode(csv_template["content_base64"]), template_csv())
+        status, xlsx_template = self.request("GET", "/api/products/template?format=xlsx")
+        self.assertEqual(status, 200)
+        self.assertEqual(xlsx_template["filename"], "ics-products-v1.xlsx")
+        self.assertTrue(base64.b64decode(xlsx_template["content_base64"]).startswith(b"PK"))
+
+        def product_row(product_id, name):
+            return {
+                "template_version": "ics-products-v1", "id": product_id, "name": name,
+                "category": "Casa e organização", "audience": "Pessoas que organizam espaços pequenos",
+                "historical_segment": "", "evidence_url": "https://www.amazon.com.br/dp/" + product_id,
+                "evidence_observed_at": "2026-12-16T12:00:00Z",
+                "evidence_fact": "Descrição sintética para validar a importação em lote.",
+                "evidence_limitation": "Fixture de integração; não é evidência comercial.",
+            }
+
+        csv_buffer = io.StringIO(newline="")
+        writer = csv.DictWriter(csv_buffer, fieldnames=CSV_FIELDS, lineterminator="\\n")
+        writer.writeheader()
+        writer.writerow(product_row("BATCH-CSV-001", "Produto CSV sintético"))
+        csv_payload = csv_buffer.getvalue().encode("utf-8")
+        csv_encoded = base64.b64encode(csv_payload).decode("ascii")
+        status, preview = self.request("POST", "/api/products/import", {
+            "filename": "ics-products-v1.csv", "content_base64": csv_encoded, "confirm": False,
+        })
+        self.assertEqual(status, 200)
+        self.assertFalse(preview["persisted"])
+        self.assertEqual(preview["count"], 1)
+        self.assertNotIn("BATCH-CSV-001", [item["id"] for item in self.store.list("product")])
+
+        status, imported = self.request("POST", "/api/products/import", {
+            "filename": "ics-products-v1.csv", "content_base64": csv_encoded, "confirm": True,
+        })
+        self.assertEqual(status, 201)
+        self.assertEqual(imported["imported"], 1)
+        self.assertEqual(self.store.get("product", "BATCH-CSV-001")["status"], "candidate")
+        self.assertEqual(len(self.store.history("product", "BATCH-CSV-001")), 1)
+
+        workbook = __import__("openpyxl").load_workbook(io.BytesIO(template_xlsx()))
+        try:
+            sheet = workbook["Products"]
+            row = product_row("BATCH-XLSX-001", "Produto XLSX sintético")
+            sheet.append([row[field] for field in CSV_FIELDS])
+            xlsx_buffer = io.BytesIO()
+            workbook.save(xlsx_buffer)
+            xlsx_payload = xlsx_buffer.getvalue()
+        finally:
+            workbook.close()
+        xlsx_encoded = base64.b64encode(xlsx_payload).decode("ascii")
+        status, preview = self.request("POST", "/api/products/import", {
+            "filename": "ics-products-v1.xlsx", "content_base64": xlsx_encoded, "confirm": False,
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(preview["items"][0]["id"], "BATCH-XLSX-001")
+        self.assertNotIn("BATCH-XLSX-001", [item["id"] for item in self.store.list("product")])
+        status, imported = self.request("POST", "/api/products/import", {
+            "filename": "ics-products-v1.xlsx", "content_base64": xlsx_encoded, "confirm": True,
+        })
+        self.assertEqual(status, 201)
+        self.assertEqual(imported["imported"], 1)
+        self.assertEqual(self.store.get("product", "BATCH-XLSX-001")["status"], "candidate")
+
+        # Replaying an identical batch is idempotent and does not create another revision.
+        status, replay = self.request("POST", "/api/products/import", {
+            "filename": "ics-products-v1.csv", "content_base64": csv_encoded, "confirm": True,
+        })
+        self.assertEqual(status, 201)
+        self.assertEqual(replay["imported"], 1)
+        self.assertEqual(len(self.store.history("product", "BATCH-CSV-001")), 1)
 
     def test_owner_commercial_vertical_slice_persists_through_real_store(self):
         status, direct_approval = self.request("POST", "/api/products", {
