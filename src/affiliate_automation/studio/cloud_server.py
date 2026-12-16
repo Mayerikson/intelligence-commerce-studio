@@ -73,14 +73,23 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._send(404, {"error": "asset_not_found"})
         if parsed.path == "/app-config" and not parsed.query:
             client_id = os.environ.get("ICS_OIDC_CLIENT_ID", "").strip()
-            issuer = os.environ.get("ICS_OIDC_ISSUER", "").strip().rstrip("/")
+            issuer = os.environ.get("ICS_OIDC_ISSUER", "").strip()
             redirect_uri = os.environ.get("ICS_OIDC_REDIRECT_URI", "").strip()
-            redirect = urlsplit(redirect_uri)
-            issuer_url = urlsplit(issuer)
-            if (not client_id or issuer_url.scheme != "https" or not issuer_url.netloc
-                    or redirect.scheme != "https" or not redirect.netloc
-                    or redirect.path != "/app" or redirect.query or redirect.fragment
-                    or redirect.username or redirect.password):
+            try:
+                redirect = urlsplit(redirect_uri)
+                issuer_url = urlsplit(issuer)
+                oidc_config_valid = (
+                    bool(client_id)
+                    and issuer_url.scheme == "https" and bool(issuer_url.hostname)
+                    and not issuer_url.username and not issuer_url.password
+                    and not issuer_url.query and not issuer_url.fragment
+                    and redirect.scheme == "https" and bool(redirect.hostname)
+                    and not redirect.username and not redirect.password
+                    and redirect.path == "/app" and not redirect.query and not redirect.fragment
+                )
+            except ValueError:
+                oidc_config_valid = False
+            if not oidc_config_valid:
                 return self._send(503, {"error": "owner_oidc_client_not_configured"})
             return self._send(200, {"client_id": client_id, "issuer": issuer,
                                     "redirect_uri": redirect_uri})
