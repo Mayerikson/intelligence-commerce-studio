@@ -1,3 +1,22 @@
+# Future roadmap — ICS ↔ Biblr integration (deferred)
+
+**Status:** FUTURE / NOT IN ICS-AFFILIATE-001 15-day delivery.  
+**Decision recorded:** 2026-12-16.
+
+The cross-project integration between Intelligence Commerce Studio (ICS) and Biblr is explicitly deferred until after the current 15-day ICS-AFFILIATE-001 delivery and its 2027-01-02 readiness assessment.
+
+- Do not implement, test, merge or schedule integration work during the current 15-day delivery unless the owner explicitly reprioritizes it.
+- Do not create additional integration branches, PRs, runtime adapters or cross-repository dependencies as part of the current sprint.
+- Preserve the existing experimental branches as-is for later review; do not merge or cherry-pick them.
+- A future audit must first reconcile the ICS and Biblr repositories, branches, PRs, reusable components and the exact runtime compatibility boundary.
+- Any future integration should reuse Biblr's existing audiovisual pipeline and ICS's existing commercial ContentEngine rather than rebuilding either system.
+- No Biblr code, provider, credential, paid service, publication or external account activation is authorized by this roadmap note.
+
+Tracking: [Future integration issue](https://github.com/Mayerikson/intelligence-commerce-studio/issues/84).
+
+**Current priority remains exclusively the approved 15-day ICS-AFFILIATE-001 plan in [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51).** The integration is not a prerequisite for Product Intelligence, Content Engine, Approval/Distribution or Commerce Intelligence in this delivery.
+
+
 ## Campaign Source Intake 001 — checkpoint de integração em 15/12/2026
 
 A PR [#56](https://github.com/Mayerikson/intelligence-commerce-studio/pull/56) foi integrada à `main` por Squash Merge no commit [`4908378`](https://github.com/Mayerikson/intelligence-commerce-studio/commit/4908378a347f7778622c69b9c5209f5821277274), após quatro jobs de CI hospedada passarem em Ubuntu e Windows (Market Intelligence Pilot e homologação completa). A branch de integração estava 0 commits atrás da main e 2 à frente. Foram integrados cinco arquivos: parser do workbook, integração no serviço/UI, auditoria e testes.
