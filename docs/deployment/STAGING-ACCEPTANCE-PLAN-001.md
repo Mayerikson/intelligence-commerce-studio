@@ -38,6 +38,32 @@ A candidate may proceed to staging only after all answers below are evidenced fr
 
 **Hard stop:** if any required component is paid, unclear, or unavailable, do not create the resource and do not silently switch to a trial or paid tier. Record the blocker and evaluate another provider only under the same R$ 0 rule. The educational Oracle offer is explicitly excluded.
 
+## 2A. Initial public-provider screening (16 Dec 2026)
+
+This is a documentary screening only. It does not authorize signup, account linking, provisioning or entering payment details.
+
+| Candidate | Verified public free allowance / limitation | Preliminary decision |
+|---|---|---|
+| Render Free Web Service | Docker-capable, managed TLS and no card advertised; 512 MB RAM, spins down after 15 idle minutes, local filesystem is ephemeral, and free services may restart. Render explicitly says not to use Free instances for production. | Possible short-lived staging only, not production. |
+| Render Free Postgres | 1 GB, expires 30 days after creation, no backups. | Reject as durable ICS database; do not store irreplaceable data. |
+| Neon Free Postgres | Official FAQ currently reports 1 GB storage/project, 100 CU-hours/project/month, 5 GB egress and scale-to-zero; free plan includes a six-hour instant-restore window. | Possible disposable staging database, not yet accepted as the only recovery strategy. |
+| Google Cloud Compute Engine Free Tier | One e2-micro VM, 30 GB standard disk and 1 GB outbound transfer/month, restricted to three US regions. | Technically possible for a constrained test, but region/egress/VM limits and billing-account exposure make it a weak fit; no selection. |
+| Oracle educational offer | The owner's supplied ONE/Alura terms prohibit business use and close the tenancy after 30 days. Oracle's public FAQ also says Cloud Free Trials are unavailable to individual customer accounts in Brazil. | Excluded. Do not use this educational account for ICS. A separate conventional OCI eligibility review is not assumed. |
+
+### Evidence sources
+
+- Render free service limitations: https://render.com/docs/free
+- Render Docker free hosting: https://render.com/hosting/docker
+- Neon free plan limits and restore window: https://neon.com/faqs
+- Google Cloud Free Tier Compute Engine regions and quotas: https://docs.cloud.google.com/free/docs/free-cloud-features
+- Oracle Cloud Free Tier FAQ: https://www.oracle.com/cloud/free/faq/
+
+### Screening conclusion
+
+Render Free + Neon Free may be evaluated as a **temporary synthetic-data staging combination only**, subject to account eligibility, terms, region selection, outbound-traffic behavior and confirmation that no payment method or paid feature is required. Render's sleep/restart behavior makes it unsuitable as a production availability target, and its own free Postgres must not be used because it expires after 30 days without backups.
+
+No provider is selected. No account was created or connected. No billing method, secret, domain, database or deployment was configured. The staging test must be disposable and teardown must be proven. A separate durable zero-cost production architecture remains unresolved.
+
 ## 3. Disposable staging topology
 
 - One private application container from a pinned image digest/source SHA.
