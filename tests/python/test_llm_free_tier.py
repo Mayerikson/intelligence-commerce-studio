@@ -83,7 +83,8 @@ class FreeTierRegistryTests(unittest.TestCase):
             "backup": Adapter("b/free"),
             "stale": Adapter("s/free"),
         }
-        eligible = registry.eligible(adapters, {}, today=date(2026, 12, 16))
+        usage = {name: {"calls": 0, "tokens_est": 0} for name in adapters}
+        eligible = registry.eligible(adapters, usage, today=date(2026, 12, 16))
         self.assertEqual([item.plan.provider for item in eligible], ["primary", "backup"])
 
     def test_unknown_usage_and_missing_adapter_fail_closed(self):
