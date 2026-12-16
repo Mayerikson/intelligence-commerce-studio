@@ -495,8 +495,23 @@ class CloudHandler(BaseHTTPRequestHandler):
                     provider = str(raw.get("provider", "UNKNOWN"))
                     # Missing reconciliation data is unknown, never an implicit zero.
                     consumed = usage.get(provider, {"calls": None, "tokens_est": None})
-                    status = "INVALID_CONFIGURATION"
                     internal_calls = internal_tokens = None
+                    age = None
+                    # Report the first operational gate before constructing optional
+                    # provider adapters. A missing credential or an unavailable
+                    # adapter must never mask authorization or unknown quota usage.
+                    if not settings.external_enabled:
+                        status = "DISABLED"
+                    elif not inference_authorized:
+                        status = "AUTHORIZATION_REQUIRED"
+                    elif provider in duplicate_providers or not model_configuration_valid:
+                        status = "INVALID_CONFIGURATION"
+                    elif (type(consumed.get("calls")) is not int
+                          or consumed.get("tokens_est") is None
+                          or type(consumed.get("tokens_est")) is not int):
+                        status = "USAGE_UNKNOWN"
+                    else:
+                        status = "INVALID_CONFIGURATION"
                     try:
                         plan = FreeTierPlan(
                             provider=raw["provider"], model=raw["model"],
@@ -515,43 +530,38 @@ class CloudHandler(BaseHTTPRequestHandler):
                         internal_calls = plan.internal_call_ceiling()
                         internal_tokens = plan.internal_token_ceiling()
                         age = (datetime.now(timezone.utc).date() - plan.verified_on).days
-                        key_env = raw.get(
-                            "api_key_env",
-                            "ICS_OPENROUTER_KEY" if provider == "openrouter" else "",
-                        )
-                        credential = os.getenv(key_env, "").strip() if isinstance(key_env, str) else ""
-                        fingerprint = hashlib.sha256(credential.encode()).hexdigest() if credential else None
-                        if (not isinstance(key_env, str) or not re.fullmatch(
-                            r"ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY", key_env
-                        ) or (fingerprint and fingerprint in duplicate_fingerprints)):
-                            raise ValueError("invalid_provider_credential_binding")
-                        base_url = raw.get(
-                            "base_url",
-                            "https://openrouter.ai/api/v1" if provider == "openrouter" else "",
-                        )
-                        adapter = OpenAICompatible(
-                            model=plan.model, api_key=os.getenv(key_env, ""),
-                            enabled=settings.external_enabled, base_url=base_url,
-                            project="ics", provider_name=provider,
-                        )
-                        if not settings.external_enabled:
-                            status = "DISABLED"
-                        elif not inference_authorized:
-                            status = "AUTHORIZATION_REQUIRED"
-                        elif provider in duplicate_providers or not model_configuration_valid:
-                            status = "INVALID_CONFIGURATION"
-                        elif consumed.get("tokens_est") is None:
-                            status = "USAGE_UNKNOWN"
-                        elif age < 0 or age > settings.free_tier_max_age_days:
-                            status = "STALE_EVIDENCE"
-                        elif not adapter.available:
-                            status = "CREDENTIAL_MISSING"
-                        elif (consumed.get("calls", 0) >= internal_calls
-                              or consumed.get("tokens_est", 0) >= internal_tokens):
-                            status = "QUOTA_EXHAUSTED"
-                        else:
-                            status = "READY"
+                        if status == "INVALID_CONFIGURATION" and settings.external_enabled and inference_authorized and provider not in duplicate_providers and model_configuration_valid and type(consumed.get("calls")) is int and type(consumed.get("tokens_est")) is int:
+                            key_env = raw.get(
+                                "api_key_env",
+                                "ICS_OPENROUTER_KEY" if provider == "openrouter" else "",
+                            )
+                            credential = os.getenv(key_env, "").strip() if isinstance(key_env, str) else ""
+                            fingerprint = hashlib.sha256(credential.encode()).hexdigest() if credential else None
+                            if (not isinstance(key_env, str) or not re.fullmatch(
+                                r"ICS_OPENROUTER(?:_[A-Z0-9_]{1,40})?_KEY", key_env
+                            ) or (fingerprint and fingerprint in duplicate_fingerprints)):
+                                raise ValueError("invalid_provider_credential_binding")
+                            base_url = raw.get(
+                                "base_url",
+                                "https://openrouter.ai/api/v1" if provider == "openrouter" else "",
+                            )
+                            adapter = OpenAICompatible(
+                                model=plan.model, api_key=os.getenv(key_env, ""),
+                                enabled=settings.external_enabled, base_url=base_url,
+                                project="ics", provider_name=provider,
+                            )
+                            if age < 0 or age > settings.free_tier_max_age_days:
+                                status = "STALE_EVIDENCE"
+                            elif not adapter.available:
+                                status = "CREDENTIAL_MISSING"
+                            elif (consumed["calls"] >= internal_calls
+                                  or consumed["tokens_est"] >= internal_tokens):
+                                status = "QUOTA_EXHAUSTED"
+                            else:
+                                status = "READY"
                     except Exception:
+                        if status not in ("DISABLED", "AUTHORIZATION_REQUIRED", "USAGE_UNKNOWN"):
+                            status = "INVALID_CONFIGURATION"
                         age = None
                     providers.append({
                         "provider": provider,
