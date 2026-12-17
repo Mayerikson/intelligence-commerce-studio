@@ -222,7 +222,7 @@ class VoiceRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "role_invalid"):
             self.registry.assign("unknown", "test-voice", owner_authorized=True, confirm=True)
         with self.assertRaisesRegex(ValueError, "role_mismatch"):
-            self.registry.assign("presenter", "test-voice", owner_authorized=True, confirm=True)
+            self.registry.assign("seller", "test-voice", owner_authorized=True, confirm=True)
         with self.assertRaisesRegex(ValueError, "confirmation_required"):
             self.registry.assign("presenter", "test-voice",
                                  owner_authorized=True, confirm=False)
