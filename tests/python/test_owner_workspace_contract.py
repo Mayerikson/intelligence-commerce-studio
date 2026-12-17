@@ -282,6 +282,25 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('verification_status', LEDGER)
         self.assertIn('catalog_promotion', SERVER)
 
+    def test_owner_workspace_exposes_immutable_human_evidence_review(self):
+        required_ids = {
+            "product-evidence-review-form", "product-evidence-review-details",
+            "product-evidence-review-status", "cancel-product-evidence-review",
+        }
+        html_ids = set(re.findall(r'\\bid="([^"]+)"', HTML))
+        self.assertTrue(required_ids.issubset(html_ids))
+        self.assertIn('name="decision"', HTML)
+        self.assertIn('value="VERIFIED"', HTML)
+        self.assertIn('value="REJECTED"', HTML)
+        self.assertIn('name="reviewer_note"', HTML)
+        self.assertIn('name="confirm"', HTML)
+        self.assertIn('item.payload_sha256', JS)
+        self.assertIn('item.evidence_id', JS)
+        self.assertIn('/review', JS)
+        self.assertIn('catalog_promotion', SERVER)
+        self.assertIn('ics:product-intelligence:approve', SERVER)
+        self.assertIn('[hidden]{display:none!important}', (ROOT / "src/affiliate_automation/studio/web/owner.css").read_text(encoding="utf-8"))
+
     def test_whatsapp_schedule_exposes_original_sheet_row(self):
         self.assertIn('item.source_row||"UNKNOWN"', JS)
         self.assertIn('<th>Linha na origem</th>', HTML)
