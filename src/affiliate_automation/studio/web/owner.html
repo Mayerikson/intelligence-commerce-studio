@@ -18,8 +18,6 @@
       <p id="login-status" class="status" role="status">Validando configuração de identidade.</p>
     </section>
     <section id="workspace" hidden>
-      <div class="welcome"><div><p class="eyebrow">PAINEL DO PROPRIETÁRIO</p><h1>Visão geral</h1><p class="muted">Dados importados e evidências registradas no ICS.</p></div><span id="connection" class="pill">Aguardando conexão</span></div>
-      <div id="error" class="notice error" hidden role="alert"></div>
       <section class="panel">
         <div class="section-head"><div><p class="eyebrow">CAMPAIGN INTAKE</p><h2>Importar campanha original</h2></div><span class="pill">Importação não destrutiva</span></div>
         <p class="footnote">Importa somente o workbook original: seis links, 17 linhas diárias, roteiros, mensagens e estrutura de resultados para o armazenamento cloud. O plano simplificado de seis publicações é um artefato separado e não será mesclado aqui. Nomes, preços, vendedores e comissões não confirmados permanecem UNKNOWN. Nenhum link é promovido automaticamente ao catálogo.</p>
@@ -29,6 +27,8 @@
         </form>
         <div id="campaign-import-result" class="notice" hidden role="status"></div>
       </section>
+      <div class="welcome"><div><p class="eyebrow">PAINEL DO PROPRIETÁRIO</p><h1>Visão geral</h1><p class="muted">Dados importados e evidências registradas no ICS.</p></div><span id="connection" class="pill">Aguardando conexão</span></div>
+      <div id="error" class="notice error" hidden role="alert"></div>
       <div class="metrics">
         <article class="metric"><span>Fontes de produto</span><strong id="source-count">—</strong><small>Registros importados</small></article>
         <article class="metric"><span>Identidades pendentes</span><strong id="unresolved-count">—</strong><small>Exigem evidência</small></article>
@@ -148,6 +148,47 @@
           <label>Fontes dos direitos de mídia<select id="pi-media-evidence" multiple size="3"></select></label>
           <label>Fonte que confirma o preço<select id="pi-price-evidence"><option value="">UNKNOWN / sem preço</option></select></label>
           <label>Fonte da avaliação do produto (se houver nota)<select id="pi-review-evidence"><option value="">UNKNOWN / sem avaliação</option></select></label>
+          <fieldset class="pi-audience-fit">
+            <legend>Público e contexto de compra</legend>
+            <p class="footnote">Registre hipóteses de público somente quando houver fonte. UNKNOWN não gera persona nem inferência automática.</p>
+            <label>Status do público<select name="audience_fit_status"><option value="unknown">UNKNOWN</option><option value="documented">Documentado com evidência</option></select></label>
+            <label>Segmento de público<input name="audience_target_segment" maxlength="300" placeholder="Quem é o público descrito pela fonte?"></label>
+            <label>Problema ou necessidade<input name="audience_main_customer_problem" maxlength="500" placeholder="Qual necessidade está documentada?"></label>
+            <label>Contexto de compra<input name="audience_purchase_context" maxlength="500"></label>
+            <label>Conceito de demonstração<input name="audience_demo_concept" maxlength="500"></label>
+            <label>Diferenciação documentada<input name="audience_differentiation" maxlength="500"></label>
+            <label>Evidências do público<select id="pi-audience-evidence" multiple size="3"></select></label>
+            <label>Nota e limitações<textarea name="audience_note" maxlength="1000"></textarea></label>
+          </fieldset>
+          <fieldset class="pi-risk-review">
+            <legend>Logística, vendedor, devoluções, qualidade e taxas</legend>
+            <p class="footnote">Registro de cobertura de evidências, não um score de risco. “Documentado” exige fonte e nota; não há classificação automática de risco baixo/médio/alto.</p>
+            <div class="pi-criterion">
+              <label>Identidade do vendedor<select name="risk_seller_status"><option value="unknown">UNKNOWN</option><option value="documented">Documentado com evidência</option><option value="not_applicable">Não aplicável</option></select></label>
+              <label>Evidências do vendedor<select id="pi-risk-seller-evidence" multiple size="3"></select></label>
+              <label>Nota sobre o vendedor<textarea name="risk_seller_note" maxlength="1000"></textarea></label>
+            </div>
+            <div class="pi-criterion">
+              <label>Entrega e frete<select name="risk_fulfillment_status"><option value="unknown">UNKNOWN</option><option value="documented">Documentado com evidência</option><option value="not_applicable">Não aplicável</option></select></label>
+              <label>Evidências de entrega/frete<select id="pi-risk-fulfillment-evidence" multiple size="3"></select></label>
+              <label>Nota sobre entrega/frete<textarea name="risk_fulfillment_note" maxlength="1000"></textarea></label>
+            </div>
+            <div class="pi-criterion">
+              <label>Política de devolução<select name="risk_returns_status"><option value="unknown">UNKNOWN</option><option value="documented">Documentado com evidência</option><option value="not_applicable">Não aplicável</option></select></label>
+              <label>Evidências de devolução<select id="pi-risk-returns-evidence" multiple size="3"></select></label>
+              <label>Nota sobre devolução<textarea name="risk_returns_note" maxlength="1000"></textarea></label>
+            </div>
+            <div class="pi-criterion">
+              <label>Qualidade e alegações do produto<select name="risk_quality_status"><option value="unknown">UNKNOWN</option><option value="documented">Documentado com evidência</option><option value="not_applicable">Não aplicável</option></select></label>
+              <label>Evidências de qualidade<select id="pi-risk-quality-evidence" multiple size="3"></select></label>
+              <label>Nota sobre qualidade<textarea name="risk_quality_note" maxlength="1000"></textarea></label>
+            </div>
+            <div class="pi-criterion">
+              <label>Taxas do marketplace<select name="risk_fees_status"><option value="unknown">UNKNOWN</option><option value="documented">Documentado com evidência</option><option value="not_applicable">Não aplicável</option></select></label>
+              <label>Evidências de taxas<select id="pi-risk-fees-evidence" multiple size="3"></select></label>
+              <label>Nota sobre taxas<textarea name="risk_fees_note" maxlength="1000"></textarea></label>
+            </div>
+          </fieldset>
           <div>
             <strong>Critérios da avaliação</strong>
             <p class="footnote">Informe de 1 a 3 critérios nesta tela. Os pesos e a nota mínima são definidos pelo operador; não há pesos padrão inventados.</p>
@@ -209,7 +250,7 @@
           <label><input type="checkbox" name="commission_checked" required> Comissão e fonte foram conferidas; UNKNOWN foi mantido quando necessário</label>
           <label><input type="checkbox" name="media_rights_checked" required> Direitos e limitações de mídia foram conferidos</label>
           <label><input type="checkbox" name="scoring_checked" required> Critérios, pesos, notas e decisão foram conferidos</label>
-          <label><input type="checkbox" name="unknowns_acknowledged" required> Campos desconhecidos e riscos foram reconhecidos</label>
+          <label><input type="checkbox" name="unknowns_acknowledged" required> Campos desconhecidos, logística, vendedor, devoluções, qualidade e taxas foram reconhecidos</label>
           <label>Justificativa do proprietário<textarea name="owner_note" maxlength="2000" required></textarea></label>
           <div class="dialog-actions"><button type="submit" class="button primary">Aprovar shortlist</button></div>
         </form>
