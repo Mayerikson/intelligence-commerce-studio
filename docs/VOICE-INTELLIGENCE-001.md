@@ -71,6 +71,38 @@ This owner decision supersedes the previous "next experiment" ordering above whe
 - Exact model/configuration identity, source, SHA-256 values and applicable model/engine license must be independently verified before any test. No local command or workstation operation is part of the owner's operating workflow; any future test must run in an approved hosted environment or be performed by development/CI without asking the owner to operate a local runtime.
 - If Helena fails the human quality gate, the owner must be able to select another voice profile without changing the Content Engine or downstream rendering contracts.
 
+
+## Model artifact and commercial-rights review — Piper Helena (2026-12-17)
+
+**Decision: remains an experimental candidate only. No approval, activation, download, synthesis or commercial use.**
+
+Reviewed the current public repository for `brunodbarros/piper-tts-pt_BR-helena-medium`:
+- Hugging Face repository metadata declares `license: mit`; the model card describes a pt-BR, medium, 22,050 Hz VITS/ONNX voice.
+- The visible repository file list contains README, ONNX model, ONNX configuration and a sample WAV; it does not contain a Piper `MODEL_CARD`.
+- The visible README does not identify the training dataset, dataset license, any fine-tuning base, speaker identity/consent, or a commercial voice-use grant.
+- The MIT repository metadata is not, by itself, proof of the dataset's license, the speaker's consent, or the full training-chain rights.
+
+The current Piper project documentation distinguishes the engine license from voice rights:
+- The Piper engine is GPL-3.0-or-later.
+- Piper grants no license over voice models; rights depend on training data and the person who trained the voice.
+- The voice's `MODEL_CARD` identifies the dataset license and training lineage.
+- The official Piper commercial-use list identifies `pt_BR-cadu-medium` and `pt_BR-faber-medium`, but does not list `pt_BR-helena-medium`. Absence from that list is not proof of infringement; it means the complete commercial training chain is not confirmed by that list.
+
+Official evidence:
+- Model repository and declared MIT metadata: https://huggingface.co/brunodbarros/piper-tts-pt_BR-helena-medium
+- Piper voice licensing: https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md
+- Piper commercial-use list: https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md
+- Piper engine repository/license: https://github.com/OHF-Voice/piper1-gpl
+
+Required before any owner approval:
+1. Obtain the exact training dataset URL and its license, plus the full fine-tuning/base-model lineage.
+2. Obtain the model author's written confirmation of rights to the recordings and permission for commercial use of the resulting voice model; confirm speaker consent/authorization where applicable.
+3. Obtain the matching `MODEL_CARD` or equivalent provenance record and retain it with the model.
+4. Independently verify the exact model/configuration bytes and SHA-256 values, and the Piper engine version/license.
+5. Complete a human audition and all six voice-quality scores; the registry's 4/5 threshold remains mandatory.
+
+Until these gates are met, Helena remains `candidate`; the MIT tag must not be interpreted as commercial clearance. If evidence cannot be obtained, retain the candidate as ineligible and evaluate another voice through the existing provider-neutral profile workflow. No provider fallback or automatic activation is permitted.
+
 ### Provider portability
 
 The architecture must be able to accommodate these provider families through explicit adapters:
