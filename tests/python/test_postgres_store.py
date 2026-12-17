@@ -235,6 +235,64 @@ class PostgresStoreContractTests(unittest.TestCase):
         self.assertEqual(sum(replay for _, replay in results), 5)
         self.assertTrue(all(record["decision"] == "VERIFIED" for record, _ in results))
 
+    def test_conflicting_concurrent_owner_reviews_allow_only_one_decision(self):
+        source_id = "ML01"
+        token = uuid.uuid4().hex
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            intake_path = Path(directory) / "intake.json"
+            intake_path.write_text(json.dumps({
+                "schema_version": "ics.product-evidence-intake.v1",
+                "source": {"sha256": "d" * 64},
+                "offers": [{"source_id": source_id}],
+            }), encoding="utf-8")
+            payload = {
+                "field_name": "price_brl",
+                "source_type": "official_marketplace_listing",
+                "source_url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": now.isoformat(),
+                "valid_until": (now + timedelta(days=7)).isoformat(),
+                "fact": "Preço observado: R$ 120,00",
+                "limitation": "Preço pode mudar.",
+            }
+            evidence, _ = ProductEvidenceLedger(self.store, intake_path).submit(
+                source_id, payload, idempotency_key="pg-conflict-" + token,
+                actor_subject="owner-pg-conflict", expected_intake_sha256="d" * 64,
+            )
+
+            def review_once(decision):
+                connection = PostgresStore(DSN)
+                try:
+                    review_payload = {
+                        "decision": decision,
+                        "evidence_sha256": evidence["payload_sha256"],
+                        "reviewer_note": "Decisão concorrente auditável.",
+                        "confirm": True,
+                    }
+                    return ProductEvidenceLedger(connection, intake_path).review(
+                        source_id, evidence["evidence_id"], review_payload,
+                        actor_subject="owner-pg-conflict",
+                    )
+                finally:
+                    connection.close()
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futures = [pool.submit(review_once, decision) for decision in ("VERIFIED", "REJECTED")]
+                outcomes = []
+                for future in futures:
+                    try:
+                        outcomes.append(("accepted", future.result()))
+                    except ValueError as exc:
+                        outcomes.append(("rejected", str(exc)))
+
+            self.assertEqual(sum(kind == "accepted" for kind, _ in outcomes), 1)
+            self.assertEqual(sum(kind == "rejected" for kind, _ in outcomes), 1)
+            rejected = [value for kind, value in outcomes if kind == "rejected"]
+            self.assertTrue(any("evidence_review_immutable" in value for value in rejected))
+            records = ProductEvidenceLedger(self.store, intake_path).list_for_source(source_id)
+            stored = next(row["review"] for row in records if row["evidence_id"] == evidence["evidence_id"])
+            self.assertIn(stored["decision"], ("VERIFIED", "REJECTED"))
+
     def test_ping_checks_database_connectivity(self):
         self.assertIsNone(self.store.ping())
 
