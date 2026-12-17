@@ -2,6 +2,45 @@
 
 **Canonical delivery:** ICS-AFFILIATE-001, sole P0 delivery tracked by [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
 
+## Mainline changes
+- PR #147 merged as `ced84e5c943383a167d7daa787dd081c6fb5b441`: campaign source register and source-level provenance in Owner Workspace.
+- PR #148 merged as `0147d7078f938d5602f7e62f752a7318264317e0`: physical XLSX sheet/row provenance preserved through parser, Store and Owner Workspace.
+- PR #149 merged as `f30872b8d6a163e43d319fac2911496f2a1de2ff`: synthetic regression coverage for manual source verification, non-promoting identity verification, separate unapproved candidate creation and idempotent workbook re-import.
+- PR #149 exact-HEAD validation passed: Studio Linux 236 tests; Studio Windows 236; complete baseline Linux 547; complete baseline Windows 550. Zero failures, errors, skips or ResourceWarning errors. Cloud Container and PostgreSQL Store contract were not triggered by the test/documentation-only diff.
+- PR #146 is closed as superseded by #149. Current main: `f30872b8d6a163e43d319fac2911496f2a1de2ff`.
+
+## Source reconciliation
+- Existing owner UI, API and service path is reused. A short affiliate link remains a source reference; it is not a verified product listing.
+- Manual verification requires the direct official marketplace listing, observation time, observed fact and limitations.
+- Verification does not create a catalog product. Candidate creation is a separate explicit action and creates an unapproved candidate only.
+- The six original affiliate links and 17 canonical schedule rows remain unchanged. Product identity, price, seller, commission, eligibility and media rights remain UNKNOWN until verified with authorized evidence.
+
+## Cloud-only operating boundary
+- Browser Owner Workspace, OIDC configuration, scoped API and PostgreSQL runtime are implemented in source; none is evidence of a live deployment or browser E2E.
+- Cloud mode fails closed without PostgreSQL and OIDC configuration. `/readyz` checks PostgreSQL backend/ping only; it does not prove login, backup/restore or browser acceptance.
+- A provider-neutral managed-backup acceptance contract exists, but no provider adapter or real isolated restore drill has been completed.
+- Oracle Cloud trial/Always Free was evaluated and declined; do not provision it.
+- Render Free is not approved for production. Neon Free is a possible synthetic-staging database candidate only under the current six-hour restore and no-scheduled-backup limits. No complete zero-cost hosting combination has been accepted.
+- No cloud provider resources have been provisioned. No paid service, billing method, API, production deployment or external account activation.
+
+## Remaining P0 blockers
+1. Owner verification of the six real campaign listings and their commercial evidence.
+2. Select a zero-cost compute + PostgreSQL + OIDC combination that meets the browser, durability and recovery acceptance criteria; if none does, remain unprovisioned.
+3. Prove hosted OIDC, PostgreSQL persistence, provider-managed backup and isolated restore, browser E2E and teardown.
+4. Select a commercially permitted, zero-cost voice/model and durable audio storage before any synthesis.
+5. Keep OpenPost draft-only and retain manual native-platform publishing as fallback until deployment and provider gates pass.
+
+No scraping, short-link resolution, guessed commercial facts, publication, DMs, purchases or financial transactions. Incremental spend remains R$ 0.
+
+## Next sequence
+1. Finish the provider decision and cloud readiness documentation without provisioning.
+2. Keep synthetic Content Engine acceptance while the real six listings remain unverified.
+3. Execute the owner-side source verification only when direct listing evidence is available.
+4. Complete the hosted recovery and browser acceptance gates before claiming operational readiness.
+5. Keep Issue #51 as the single P0 control. PR #140 remains supporting P1 and must not delay the affiliate pilot.
+
+---
+
 ## Mainline updates since the previous checkpoint
 - PR #147 merged: Owner Workspace now exposes the campaign source register and source-level provenance. Merge commit: `ced84e5c943383a167d7daa787dd081c6fb5b441`.
 - PR #148 merged: physical workbook sheet/row provenance is preserved through import, Store persistence and Owner Workspace. Merge commit / current main: `0147d7078f938d5602f7e62f752a7318264317e0`.

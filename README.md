@@ -4,7 +4,7 @@
 
 **The owner uses ICS through a browser. No local installation, terminal commands, local database, or local server is required or expected.** Local SQLite/Streamlit instructions elsewhere in this historical README are for developer/test compatibility only; they are not the approved owner workflow and do not represent a cloud deployment.
 
-The cloud-only operating contract, cost restrictions, and deployment gates are documented in [CLOUD-ONLY-OWNER-CONTRACT-001](docs/CLOUD-ONLY-OWNER-CONTRACT-001.md). The browser UI, provider-managed backup/restore, and production cloud deployment remain pending; a green CI run alone does not mean these are complete.
+The cloud-only operating contract, cost restrictions, and deployment gates are documented in [CLOUD-ONLY-OWNER-CONTRACT-001](docs/CLOUD-ONLY-OWNER-CONTRACT-001.md). The private browser Owner Workspace is implemented in source, but live hosted deployment, interactive browser E2E, provider-managed backup/restore, and production readiness remain pending; a green CI run alone does not mean the cloud application is deployed.
 
 ## Market Intelligence & Affiliate Pilot 001 — implementação local em revisão
 
