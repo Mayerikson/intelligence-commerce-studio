@@ -3,7 +3,7 @@
 **Calendar:** Day 1 of 15. Days 1–3 cloud foundation implementation/CI have been closed early; Product Intelligence work has advanced ahead of its nominal Days 4–6 window. Calendar day count is not advanced by early completion.
 
 - Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51).
-- Current `main` HEAD at checkpoint: `4eaf7b851526a9aee6b076f72f82f3c35f9545fd`.
+- Current `main` HEAD at checkpoint: `732302d21d4b1bd43a2440d14a5f997c55178957`.
 - PR #87 merged (`f214514b075f04e78d4456f46af8c49de2e353eb`); PR #105 merged (`bdd8f9a52f54219da03a2b0af2c2df23f820c752`); PR #106 merged (`bc79afaf34a67e3e62d7b16649e7b0583e0ba388`).
 - PR #106 exact-head Linux/Windows baselines and required Cloud Container/PostgreSQL workflows passed. It provides draft-only OpenPost distribution; no live OpenPost host, credentials, social account, draft or publication exists.
 - Product Intelligence backend/UI readiness, marketplace comparison, evidence coverage and owner-entered profitability scenarios are implemented. Validation against the already-selected real campaign/source records remains incomplete; preserve UNKNOWN rather than infer product identity, price, commission, eligibility or rights.
