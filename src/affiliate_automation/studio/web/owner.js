@@ -506,12 +506,28 @@
     ].filter(value=>value===null||value===undefined||value===""||value==="UNKNOWN").length;
     if(!intakeOffers.length){
       const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";
-      td.textContent=evidenceIntake.unavailable?"Intake indisponível; nenhum dado foi presumido.":"Nenhum registro de evidência disponível.";tr.append(td);intakeRows.append(tr);
+      td.colSpan=6;td.className="empty";td.textContent=evidenceIntake.unavailable?"Intake indisponível; nenhum dado foi presumido.":"Nenhum registro de evidência disponível.";tr.append(td);intakeRows.append(tr);
     }else{
       for(const offer of intakeOffers){
         const tr=document.createElement("tr");
         const values=[offer.source_id,offer.marketplace,offer.source_row,offer.record_status,criticalUnknown(offer)+" de 9"];
         values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"UNKNOWN");tr.append(td);});
+        const action=document.createElement("td");
+        const sourceRecord=(data.product_sources||[]).find(item=>{
+          const recordId=String(item.id||item.source_record_id||"");
+          return recordId.endsWith("-"+String(offer.source_id));
+        });
+        if(!sourceRecord){
+          action.textContent="Importe o workbook original para habilitar a conferência.";
+        }else if(sourceRecord.identity_status==="VERIFIED"){
+          action.textContent="Identidade já conferida · demais campos exigem evidência própria.";
+        }else{
+          const button=document.createElement("button");button.type="button";button.className="button secondary";
+          button.textContent="Conferir anúncio";
+          button.addEventListener("click",()=>openVerification(sourceRecord));
+          action.append(button);
+        }
+        tr.append(action);
         intakeRows.append(tr);
       }
     }
