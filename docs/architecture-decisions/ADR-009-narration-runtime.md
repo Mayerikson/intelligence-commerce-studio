@@ -158,3 +158,42 @@ This section supersedes earlier provisional selections and benchmark instruction
 ### Decision status
 
 The current work is voice-governance reconciliation and a local, zero-cost quality experiment. It does not close narration production, audiovisual rendering or distribution. The production provider remains unselected.
+
+
+## 11. Owner decision — Helena as the initial experimental candidate (2026-12-17)
+
+This owner decision supersedes the previous "next experiment" ordering in section 10 where it conflicts.
+
+- **Initial candidate:** Piper `pt_BR-helena-medium`, for a controlled test only. This is not a production approval, not an active production voice, and not authorization to synthesize, download model files, call an API, or incur a cost.
+- The previously observed weakness remains recorded: the continuous narration sample sounded too much like a news journalist and lacked inviting seller/presenter energy. The owner has selected Helena to be the first candidate to evaluate further, not accepted its final quality.
+- The exact model/configuration identity, source, SHA-256 values and applicable model/engine license must be independently verified before any test. No local command or workstation operation is part of the owner's operating workflow; any future test must run in an approved hosted environment or be performed by the development/CI process without asking the owner to operate a local runtime.
+- If Helena fails the human quality gate, the owner must be able to select another voice profile without changing the Content Engine or downstream rendering contracts.
+
+### Provider portability requirement
+
+Voice selection is provider-neutral. The initial provider families the architecture must be able to accommodate are:
+
+| Provider family | Catalog identity | Runtime status |
+|---|---|---|
+| Piper local | `piper_local` | Experimental candidate only; exact model/license/runtime gates remain open. |
+| Google Cloud TTS | `google_cloud_tts` | Not integrated or approved. |
+| Google Gemini TTS | `google_gemini_api` | Not integrated or approved; cost/entitlement must be verified before any use. |
+| Microsoft Azure Speech | `azure_speech` | Not currently in the registry allowlist; adapter and governance support are future work. |
+| ElevenLabs | `elevenlabs` | Not integrated or approved; pricing, rights and data-processing terms must be verified. |
+
+Additional providers may be added through explicit, separately tested adapters. Listing a provider does not mean the adapter exists or that its free/paid eligibility is known.
+
+A voice profile binds provider ID, model ID/revision, voice ID, locale, intended role, non-secret configuration, rights/license evidence, data-processing acknowledgment when remote, sample/text hashes, evaluation, owner approval and lifecycle history. Provider credentials are held only in a secret manager and never in the voice registry, browser payloads, manifests or logs.
+
+### Browser owner controls
+
+The authenticated browser workspace must eventually let the owner:
+- register and compare candidates from supported providers;
+- choose a voice independently for roles such as seller and presenter;
+- change provider/model/voice/configuration without modifying downstream content packages;
+- retain prior profiles and history, deactivate the current choice, and explicitly return to a previously approved profile;
+- see provider status, price/zero-cost eligibility, license evidence and data-processing implications before selection.
+
+Changing provider, model revision, voice ID, locale or synthesis configuration invalidates approval for the affected profile and any audio artifact bound to its prior identity. A fallback provider must never be selected automatically. Switching is an explicit owner action after rights, privacy, cost, provider adapter and audio review gates pass.
+
+**No Google, Azure or ElevenLabs API call, billing activation, credential provisioning, remote script transfer, audio synthesis, publication or commercial use is authorized by this decision.** The current incremental-spend ceiling remains R$ 0.
