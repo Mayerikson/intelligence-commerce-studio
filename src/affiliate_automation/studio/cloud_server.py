@@ -1206,9 +1206,10 @@ def main(argv=None):
     if not args.host:
         parser.error("ICS_CLOUD_BIND must be explicitly set by the hosting environment")
     try:
-        # Validate the complete browser login contract before opening PostgreSQL.
-        OwnerOIDCClientConfig.from_environment()
+        # Validate API token verification first, then the complete browser
+        # client contract; both checks happen before opening PostgreSQL.
         verifier = OIDCVerifier.from_environment()
+        OwnerOIDCClientConfig.from_environment()
     except RuntimeConfigurationError as exc:
         parser.error(str(exc))
     if not os.environ.get("ICS_CLOUD_OWNER_SUBJECT", "").strip():
