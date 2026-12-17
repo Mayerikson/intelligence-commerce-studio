@@ -297,23 +297,34 @@ class ProductEvidenceLedger:
         # Only observations whose validity window is active participate in the
         # current conflict set; overlapping active facts still fail closed.
         now = datetime.now(timezone.utc)
-        by_field: dict[str, set[str]] = {}
-        for item in rows:
-            if _timestamp(item["valid_until"]) <= now:
-                continue
-            fact_hash = hashlib.sha256(item["fact"].strip().casefold().encode("utf-8")).hexdigest()
-            by_field.setdefault(item["field_name"], set()).add(fact_hash)
         reviews = {
             item.get("evidence_id"): item
             for item in self.store.list("product_evidence_review")
             if item.get("source_id") == source_id
         }
+        by_field: dict[str, set[str]] = {}
+        for item in rows:
+            if _timestamp(item["valid_until"]) <= now:
+                continue
+            review = reviews.get(item["evidence_id"])
+            # A hash-bound owner rejection resolves this observation as unusable.
+            # Keep it in the immutable audit ledger, but do not let it poison the
+            # conflict set for a subsequently submitted replacement fact.
+            rejected = (
+                review is not None
+                and review.get("decision") == "REJECTED"
+                and review.get("evidence_sha256") == item.get("payload_sha256")
+            )
+            if rejected:
+                continue
+            fact_hash = hashlib.sha256(item["fact"].strip().casefold().encode("utf-8")).hexdigest()
+            by_field.setdefault(item["field_name"], set()).add(fact_hash)
         for item in rows:
             stale = _timestamp(item["valid_until"]) <= now
+            review = reviews.get(item["evidence_id"])
             conflict = len(by_field.get(item["field_name"], set())) > 1
             item["freshness_status"] = "STALE" if stale else "CURRENT"
             item["conflict_status"] = "CONFLICT" if conflict else "NO_CONFLICT_DETECTED"
-            review = reviews.get(item["evidence_id"])
             item["review"] = review
             item["verification_status"] = (
                 review["decision"] if review and review.get("evidence_sha256") == item.get("payload_sha256")
