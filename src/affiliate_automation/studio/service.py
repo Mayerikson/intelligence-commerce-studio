@@ -758,8 +758,19 @@ class Studio:
         return self.store.put('campaign',key,dict(name=text(d['name']),contents=refs,
                               partners=partners,approval=None,status='preparing'),d.get('version',0))
 
+    @staticmethod
+    def campaign_approval_snapshot(campaign, destinations):
+        return {
+            'campaign_id': campaign['id'],
+            'name': campaign['name'],
+            'contents': campaign['contents'],
+            'partners': campaign['partners'],
+            'destinations': sorted(set(destinations)),
+        }
+
     def checked_campaign(self,key):
         campaign=self.store.get('campaign',ident(key))
+        destinations=[]
         for ref in campaign['contents']:
             kind=ref.get('kind','content')
             if kind=='content':
@@ -767,19 +778,65 @@ class Studio:
                 if ref['version']!=content['version'] or not content['approval']:
                     raise ValueError('Conteúdo sem aprovação vigente; revise a campanha')
                 self.validate_content(content)
+                destinations.extend(
+                    channel for channel, payload in content.get('channels', {}).items()
+                    if not payload.get('blocked')
+                )
             elif kind=='content_package':
                 package=self.checked_content_package(ref['id'])
                 if ref['version']!=package['version']:
                     raise ValueError('Pacote Content Engine mudou; recrie a campanha')
+                destinations.append(package['package']['brief']['channel'])
             else:
                 raise ValueError('Tipo de conteúdo da campanha inválido')
+        approval=campaign.get('approval')
+        if approval:
+            if campaign.get('status')!='approved_for_manual_export':
+                raise ValueError('Estado da aprovação da campanha inválido')
+            snapshot=self.campaign_approval_snapshot(campaign,destinations)
+            if (approval.get('decision')!='approved_for_manual_export'
+                    or approval.get('campaign_hash')!=digest(snapshot)
+                    or approval.get('destinations')!=snapshot['destinations']
+                    or approval.get('review_hash')!=digest({
+                        'campaign_hash': approval.get('campaign_hash'),
+                        'destinations': approval.get('destinations'),
+                        'decision': approval.get('decision'),
+                    })):
+                raise ValueError('Aprovação da campanha ausente, alterada ou desatualizada')
+        elif campaign.get('status')=='approved_for_manual_export':
+            raise ValueError('Aprovação da campanha ausente ou inválida')
         return campaign
 
     def approve_campaign(self,d):
         campaign=self.checked_campaign(d['id'])
         if d['version']!=campaign['version'] or d.get('destinations_checked') is not True:
             raise ValueError('Confirme destinos e versão da campanha')
-        campaign.update(approval=dict(actor='owner',at=now()),status='approved_for_manual_export')
+        destinations=[]
+        for ref in campaign['contents']:
+            if ref.get('kind','content')=='content':
+                content=self.store.get('content',ref['id'])
+                destinations.extend(
+                    channel for channel, payload in content.get('channels', {}).items()
+                    if not payload.get('blocked')
+                )
+            else:
+                package=self.checked_content_package(ref['id'])
+                destinations.append(package['package']['brief']['channel'])
+        snapshot=self.campaign_approval_snapshot(campaign,destinations)
+        campaign_hash=digest(snapshot)
+        decision='approved_for_manual_export'
+        approved_destinations=snapshot['destinations']
+        review_hash=digest({
+            'campaign_hash': campaign_hash,
+            'destinations': approved_destinations,
+            'decision': decision,
+        })
+        campaign.update(
+            approval=dict(actor='owner',at=now(),decision=decision,
+                          campaign_hash=campaign_hash,destinations=approved_destinations,
+                          review_hash=review_hash),
+            status=decision,
+        )
         return self.store.put('campaign',campaign['id'],campaign,campaign['version'])
 
     def export(self,key):
