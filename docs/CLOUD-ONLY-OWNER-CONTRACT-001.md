@@ -36,6 +36,16 @@ Any local-only code, Streamlit smoke test, SQLite adapter, or developer command 
 9. A contingency cloud option may be evaluated only with an explicit maximum BRL spend, billing alerts, hard usage limits where technically enforceable, and a clear stop condition. Evaluation is not authorization to incur cost.
 10. Keep secrets in the hosting provider's secret manager or protected environment configuration; never commit secrets or put them in logs.
 
+## Provider feasibility update — 2026-12-17
+
+No complete production combination of compute, PostgreSQL, OIDC and recoverability currently satisfies the R$ 0/no-card requirement. See [CLOUD-PROVIDER-FEASIBILITY-001](CLOUD-PROVIDER-FEASIBILITY-001.md) for the current comparison and official sources.
+
+- Railway Free is a possible disposable synthetic-staging candidate only: $5 monthly usage credit, no card, but services and PostgreSQL sleep after 5–10 minutes, only one 0.5 GB volume is available, and scheduled backup schedules are not included on Free. Manual backup storage is billable. No staging resource may be provisioned without separate explicit owner approval.
+- Koyeb Free has no persistent volume on its free web service and scales to zero; its free PostgreSQL is limited to five active hours.
+- Cloudflare Python Workers run on Pyodide; threading is non-functional and the filesystem is ephemeral, so the current threaded Python cloud container is not a drop-in deployment.
+- Cloud Run's no-cost usage quota still requires an active Cloud Billing account and usage above quota is chargeable.
+- These options do not change the existing decision: keep production undeployed until the complete browser, persistence, recovery and cost gates pass.
+
 ## Required deployment sequence
 
 1. Select a compute host that supports the existing Python cloud application, a browser-accessible HTTPS endpoint, stable service operation and the R$ 0 constraint.
