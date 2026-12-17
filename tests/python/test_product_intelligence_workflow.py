@@ -13,6 +13,18 @@ EVIDENCE = [
      "fact": "Painel informa elegibilidade aprovada e comissão de 8,5%", "limitation": "Fixture sintética; validar no programa real"},
     {"url": "https://seller.example.org/media-terms", "observed_at": "2026-12-14T12:10:00Z",
      "fact": "Termos de mídia consultados", "limitation": "Confirmar licença para cada canal"},
+    {"url": "https://seller.example.org/seller-profile", "observed_at": "2026-12-14T12:15:00Z",
+     "fact": "Identidade do vendedor exibida na página oficial", "limitation": "Não prova histórico de desempenho"},
+    {"url": "https://seller.example.org/shipping", "observed_at": "2026-12-14T12:20:00Z",
+     "fact": "Condições de entrega e frete publicadas", "limitation": "Prazo e custo podem variar por CEP"},
+    {"url": "https://seller.example.org/returns", "observed_at": "2026-12-14T12:25:00Z",
+     "fact": "Política de devolução consultada", "limitation": "Confirmar exceções por categoria"},
+    {"url": "https://seller.example.org/specifications", "observed_at": "2026-12-14T12:30:00Z",
+     "fact": "Especificações do produto consultadas", "limitation": "Não constitui teste independente de qualidade"},
+    {"url": "https://affiliate.example.org/fees", "observed_at": "2026-12-14T12:35:00Z",
+     "fact": "Tabela de taxas do marketplace consultada", "limitation": "Verificar alterações e condições por categoria"},
+    {"url": "https://seller.example.org/customer-context", "observed_at": "2026-12-14T12:40:00Z",
+     "fact": "Página descreve uso e contexto do produto", "limitation": "Não demonstra demanda ou conversão"},
 ]
 
 
@@ -26,6 +38,23 @@ def assessment_data(product, offer):
         "commission_evidence_ids": ["O-" + offer["id"] + "-2"],
         "media_rights_notes": "Termos consultados; validar uso por canal.",
         "media_rights_evidence_ids": ["O-" + offer["id"] + "-3"],
+        "audience_fit": {
+            "status": "documented",
+            "target_segment": "Pessoas interessadas em organização doméstica",
+            "main_customer_problem": "Dificuldade para organizar pequenos espaços",
+            "purchase_context": "Busca por solução prática para uso doméstico",
+            "demo_concept": "Demonstrar organização antes/depois sem alegar resultado não medido",
+            "differentiation": "Característica específica descrita na página do produto",
+            "evidence_ids": ["O-" + offer["id"] + "-9"],
+            "note": "Descrição baseada na página consultada; não comprova tamanho de mercado.",
+        },
+        "risk_review": {
+            "seller_identity": {"status": "documented", "evidence_ids": ["O-" + offer["id"] + "-4"], "note": "Identidade apresentada na página oficial."},
+            "fulfillment_shipping": {"status": "documented", "evidence_ids": ["O-" + offer["id"] + "-5"], "note": "Condições de entrega e frete registradas."},
+            "return_policy": {"status": "documented", "evidence_ids": ["O-" + offer["id"] + "-6"], "note": "Política de devolução registrada."},
+            "product_quality": {"status": "documented", "evidence_ids": ["O-" + offer["id"] + "-7"], "note": "Especificações documentadas; sem teste independente."},
+            "marketplace_fees": {"status": "documented", "evidence_ids": ["O-" + offer["id"] + "-8"], "note": "Tabela de taxas consultada."},
+        },
         "price_observed_at": "2026-12-14T12:00:00Z",
         "price_evidence_ids": ["O-" + offer["id"] + "-1"],
         "criteria": [
@@ -68,7 +97,7 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertEqual(result["assessment"]["decision"], "shortlist")
         self.assertEqual(result["assessment"]["score"], "4.33")
         self.assertTrue(result["requires_owner_approval"])
-        self.assertEqual(len(result["evidence"]), 4)
+        self.assertEqual(len(result["evidence"]), 10)
         self.assertEqual(result["inputs"]["commission_evidence_ids"],
                          ["O-" + self.offer["id"] + "-2"])
         self.assertFalse(self.studio.product_intelligence_list()[0]["stale"])
@@ -159,11 +188,106 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         row = self.studio.product_intelligence_readiness()[0]
         self.assertEqual(row["assessment_id"], result["id"])
         self.assertEqual(row["assessment_count"], 1)
-        self.assertEqual(row["latest_evidence_observed_at"], "2026-12-14T12:10:00Z")
+        self.assertEqual(row["latest_evidence_observed_at"], "2026-12-14T12:40:00Z")
         self.assertIn("AFFILIATE_ELIGIBILITY_NOT_CONFIRMED", row["gaps"])
         self.assertIn("ELIGIBILITY_EVIDENCE_MISSING", row["gaps"])
         self.assertIn("MEDIA_RIGHTS_UNKNOWN", row["gaps"])
         self.assertIn("MEDIA_RIGHTS_EVIDENCE_MISSING", row["gaps"])
+
+    def test_documented_audience_fit_is_evidence_linked_and_not_auto_scored(self):
+        result = self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
+        audience = result["inputs"]["audience_fit"]
+        self.assertEqual(audience["status"], "documented")
+        self.assertEqual(audience["target_segment"], "Pessoas interessadas em organização doméstica")
+        self.assertEqual(audience["evidence_ids"], ["O-" + self.offer["id"] + "-9"])
+        self.assertEqual(result["assessment"]["decision"], "shortlist")
+        self.assertNotIn("audience_score", result["assessment"])
+
+    def test_missing_audience_fit_defaults_unknown_and_readiness_reports_gap(self):
+        data = assessment_data(self.product, self.offer)
+        data.pop("audience_fit")
+        result = self.studio.product_intelligence_assess(data)
+        self.assertEqual(result["inputs"]["audience_fit"]["status"], "unknown")
+        row = self.studio.product_intelligence_readiness()[0]
+        self.assertEqual(row["audience_fit_status"], "UNKNOWN")
+        self.assertIn("AUDIENCE_FIT_EVIDENCE_UNKNOWN", row["gaps"])
+
+    def test_documented_audience_fit_requires_segment_problem_evidence_and_note(self):
+        data = assessment_data(self.product, self.offer)
+        data["audience_fit"]["evidence_ids"] = []
+        with self.assertRaisesRegex(ValueError, "exige ao menos uma evidência"):
+            self.studio.product_intelligence_assess(data)
+        data = assessment_data(self.product, self.offer)
+        data["audience_fit"]["target_segment"] = ""
+        with self.assertRaisesRegex(ValueError, "exige segmento, problema e nota"):
+            self.studio.product_intelligence_assess(data)
+        data = assessment_data(self.product, self.offer)
+        data["audience_fit"]["note"] = ""
+        with self.assertRaisesRegex(ValueError, "exige segmento, problema e nota"):
+            self.studio.product_intelligence_assess(data)
+
+    def test_unknown_audience_fit_cannot_contain_unverified_hypotheses(self):
+        data = assessment_data(self.product, self.offer)
+        data["audience_fit"] = {
+            "status": "unknown", "target_segment": "Público presumido",
+            "evidence_ids": [], "note": ""
+        }
+        with self.assertRaisesRegex(ValueError, "UNKNOWN não pode conter hipóteses"):
+            self.studio.product_intelligence_assess(data)
+
+    def test_complete_risk_register_is_evidence_linked_and_not_a_numeric_score(self):
+        result = self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
+        risk = result["inputs"]["risk_review"]
+        self.assertEqual(result["inputs"]["risk_review_status"], "COMPLETE")
+        self.assertEqual(risk["seller_identity"]["evidence_ids"], ["O-" + self.offer["id"] + "-4"])
+        self.assertEqual(result["assessment"]["decision"], "shortlist")
+        self.assertNotIn("risk_score", result["assessment"])
+
+    def test_missing_risk_register_defaults_to_unknown_and_readiness_reports_gaps(self):
+        data = assessment_data(self.product, self.offer)
+        data.pop("risk_review")
+        result = self.studio.product_intelligence_assess(data)
+        self.assertEqual(result["inputs"]["risk_review_status"], "INCOMPLETE")
+        row = self.studio.product_intelligence_readiness()[0]
+        self.assertEqual(row["risk_review_status"], "INCOMPLETE")
+        for gap in (
+            "SELLER_IDENTITY_EVIDENCE_UNKNOWN",
+            "FULFILLMENT_SHIPPING_EVIDENCE_UNKNOWN",
+            "RETURN_POLICY_EVIDENCE_UNKNOWN",
+            "PRODUCT_QUALITY_EVIDENCE_UNKNOWN",
+            "MARKETPLACE_FEES_EVIDENCE_UNKNOWN",
+        ):
+            self.assertIn(gap, row["gaps"])
+
+    def test_documented_risk_factor_requires_owned_evidence_and_note(self):
+        data = assessment_data(self.product, self.offer)
+        data["risk_review"]["seller_identity"]["evidence_ids"] = []
+        with self.assertRaisesRegex(ValueError, "exige ao menos uma evidência"):
+            self.studio.product_intelligence_assess(data)
+        data = assessment_data(self.product, self.offer)
+        data["risk_review"]["seller_identity"]["note"] = ""
+        with self.assertRaisesRegex(ValueError, "note é obrigatório"):
+            self.studio.product_intelligence_assess(data)
+
+    def test_not_applicable_risk_factor_requires_reason_and_cannot_attach_evidence(self):
+        data = assessment_data(self.product, self.offer)
+        data["risk_review"]["fulfillment_shipping"] = {
+            "status": "not_applicable", "evidence_ids": [], "note": ""
+        }
+        with self.assertRaisesRegex(ValueError, "note é obrigatório"):
+            self.studio.product_intelligence_assess(data)
+        data["risk_review"]["fulfillment_shipping"]["note"] = "Não aplicável a este canal."
+        result = self.studio.product_intelligence_assess(data)
+        self.assertEqual(result["inputs"]["risk_review"]["fulfillment_shipping"]["status"], "not_applicable")
+
+    def test_unknown_risk_factor_remains_unranked_and_does_not_invent_a_blocking_score(self):
+        data = assessment_data(self.product, self.offer)
+        data["risk_review"]["return_policy"] = {"status": "unknown", "evidence_ids": [], "note": ""}
+        result = self.studio.product_intelligence_assess(data)
+        self.assertEqual(result["assessment"]["decision"], "shortlist")
+        self.assertEqual(result["inputs"]["risk_review_status"], "INCOMPLETE")
+        row = self.studio.product_intelligence_readiness()[0]
+        self.assertIn("RETURN_POLICY_EVIDENCE_UNKNOWN", row["gaps"])
 
     def test_assessment_rejects_known_commission_without_source_evidence(self):
         data = assessment_data(self.product, self.offer)
@@ -242,6 +366,22 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         rows = self.studio.product_intelligence_list()
         self.assertEqual(rows[0]["id"], result["id"])
         self.assertTrue(rows[0]["stale"])
+
+    def test_risk_review_rejects_unrecognized_nested_fields(self):
+        data = assessment_data(self.product, self.offer)
+        data["risk_review"]["seller_identity"]["reliability_score"] = 5
+        with self.assertRaisesRegex(ValueError, "risk_review.seller_identity contém campos inválidos"):
+            self.studio.product_intelligence_assess(data)
+
+    def test_risk_review_rejects_unknown_top_level_factors(self):
+        data = assessment_data(self.product, self.offer)
+        data["risk_review"]["seller_rating"] = {
+            "status": "documented",
+            "evidence_ids": ["O-" + self.offer["id"] + "-4"],
+            "note": "Fonte",
+        }
+        with self.assertRaisesRegex(ValueError, "risk_review contém fatores inválidos"):
+            self.studio.product_intelligence_assess(data)
 
 
 if __name__ == "__main__":
