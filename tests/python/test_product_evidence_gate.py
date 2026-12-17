@@ -35,8 +35,17 @@ class ProductEvidenceGateTests(unittest.TestCase):
             "freshness_status": "CURRENT",
             "conflict_status": "NO_CONFLICT_DETECTED",
             "verification_status": "VERIFIED",
-            "review": {"decision": "VERIFIED", "evidence_id": "PE-" + ("a" * 32),
-                       "source_id": "ML01", "evidence_sha256": payload_hash},
+            "review": {
+                "review_id": "PR-" + ("c" * 32),
+                "decision": "VERIFIED",
+                "evidence_id": "PE-" + ("a" * 32),
+                "source_id": "ML01",
+                "evidence_sha256": payload_hash,
+                "reviewer_ref": "owner:" + ("d" * 20),
+                "reviewer_note": "Conferido com a fonte oficial.",
+                "reviewed_at": (self.now - timedelta(minutes=30)).isoformat(),
+                "catalog_promotion": False,
+            },
         }
         item.update(overrides)
         return item
@@ -127,6 +136,29 @@ class ProductEvidenceGateTests(unittest.TestCase):
         )
         result = evaluate_source_readiness([item], now=self.now)
         self.assertIn("product_identity:HUMAN_REVIEW_REQUIRED", result["blockers"])
+
+    def test_missing_source_id_blocks_field(self):
+        item = self.observation("seller")
+        item.pop("source_id")
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("seller:EVIDENCE_SOURCE_ID_INVALID", result["blockers"])
+
+    def test_review_requires_auditable_owner_and_timestamp(self):
+        item = self.observation("seller")
+        item["review"].pop("reviewer_ref")
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("seller:HUMAN_REVIEW_REQUIRED", result["blockers"])
+
+    def test_future_human_review_is_rejected(self):
+        item = self.observation(
+            "seller",
+            review={
+                **self.observation("seller")["review"],
+                "reviewed_at": (self.now + timedelta(minutes=1)).isoformat(),
+            },
+        )
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("seller:HUMAN_REVIEW_REQUIRED", result["blockers"])
 
     def test_wrong_source_type_blocks_field(self):
         item = self.observation("media_rights", source_type="official_marketplace_listing")
