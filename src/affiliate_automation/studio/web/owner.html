@@ -271,6 +271,23 @@
           <label><input type="checkbox" name="disclosure_checked" required> Divulgação de afiliado está correta</label>
           <label><input type="checkbox" name="destination_checked" required> Canal e destino foram conferidos</label>
           <label>Nota sobre direitos e limitações<textarea name="rights_note" maxlength="1000" required></textarea></label>
+          <h3>Rubrica editorial CE-012</h3>
+          <p class="muted">Aprovação exige valor editorial específico. Não declare teste, uso, depoimento, resultado ou engajamento que não exista. Esta rubrica registra a revisão do proprietário; não é uma verificação automática da verdade.</p>
+          <label>Ponto de vista específico (mínimo 20 caracteres)<textarea name="point_of_view" minlength="20" maxlength="500" required></textarea></label>
+          <label>Valor original além da descrição do vendedor<textarea name="original_value" minlength="20" maxlength="1000" required></textarea></label>
+          <label>Identidade editorial reconhecível<textarea name="editorial_identity" minlength="20" maxlength="500" required></textarea></label>
+          <label>Continuidade editorial<select name="series_context" required><option value="">Selecione / descreva abaixo</option><option value="series">Parte de uma série</option><option value="standalone">Conteúdo avulso, com justificativa registrada</option></select></label>
+          <label>Base de demonstração<select name="demonstration_basis" required><option value="source_only">Somente fontes documentais</option><option value="no_product_demo">Sem demonstração do produto</option><option value="owner_tested">Teste próprio documentado</option></select></label>
+          <label>Nota sobre demonstração, prova e limitações<textarea name="demonstration_note" minlength="20" maxlength="1200" required></textarea></label>
+          <label>Referência do registro de teste próprio (obrigatória somente quando houve teste)<input type="text" name="demonstration_reference" maxlength="500"></label>
+          <label><input type="checkbox" name="point_of_view_checked" required> O ponto de vista é específico, não um anúncio genérico</label>
+          <label><input type="checkbox" name="original_value_checked" required> O conteúdo acrescenta demonstração, análise, comparação ou informação útil original</label>
+          <label><input type="checkbox" name="editorial_identity_checked" required> A identidade editorial está consistente e reconhecível</label>
+          <label><input type="checkbox" name="series_context_checked" required> A continuidade da série ou a decisão de conteúdo avulso está clara</label>
+          <label><input type="checkbox" name="claim_proportionality_checked" required> A prova é proporcional a cada alegação</label>
+          <label><input type="checkbox" name="no_fabricated_experience_checked" required> Não há experiência, teste ou uso pessoal inventado</label>
+          <label><input type="checkbox" name="no_fabricated_social_proof_checked" required> Não há depoimentos, avaliações ou engajamento fabricados</label>
+          <label><input type="checkbox" name="no_mass_template_checked" required> O conteúdo não é apenas repetição em massa de template</label>
           <div class="dialog-actions"><button type="submit" class="button primary">Aprovar pacote</button></div>
         </form>
       </dialog>
