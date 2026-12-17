@@ -109,6 +109,8 @@ class FreeTierRegistry:
             adapter = adapters.get(plan.provider)
             if adapter is None:
                 continue
+            if getattr(adapter, "name", None) != plan.provider:
+                continue
             if getattr(adapter, "zero_cost", None) is not True:
                 continue
             if getattr(adapter, "model", None) != plan.model:
@@ -237,6 +239,8 @@ class FreeTierPersistentRuntime:
         self.account_call_ceilings = {}
         self.account_token_ceilings = {}
         for plan in registry.plans:
+            if plan.provider not in self.adapters:
+                continue
             account_id = self.account_ids[plan.provider]
             self.account_call_ceilings[account_id] = min(
                 self.account_call_ceilings.get(account_id, plan.internal_call_ceiling()),
@@ -253,10 +257,27 @@ class FreeTierPersistentRuntime:
         for provider in self.adapters:
             account_id = self.account_ids[provider]
             if account_id not in usage_by_account:
+                aliases = sorted(
+                    name for name in self.adapters
+                    if self.account_ids[name] == account_id
+                )
+                snapshot = None
                 try:
-                    usage_by_account[account_id] = self.ledger.account_usage(
-                        account_id, self.project, provider=provider
-                    )
+                    for alias in aliases:
+                        candidate = self.ledger.account_usage(
+                            account_id, self.project, provider=alias
+                        )
+                        if candidate.get("reconciled") is not True:
+                            raise FreeTierPolicyError("account_usage_unreconciled")
+                        if snapshot is not None and (
+                            candidate.get("calls") != snapshot.get("calls")
+                            or candidate.get("tokens_est") != snapshot.get("tokens_est")
+                        ):
+                            raise FreeTierPolicyError("account_usage_alias_mismatch")
+                        snapshot = candidate
+                    if snapshot is None:
+                        raise FreeTierPolicyError("account_usage_unknown")
+                    usage_by_account[account_id] = snapshot
                 except Exception:
                     usage_by_account[account_id] = {
                         "calls": "unknown", "tokens_est": None
@@ -276,6 +297,7 @@ class FreeTierPersistentRuntime:
         registry = self.registry
         adapters = self.adapters
         usage_loader = self._usage
+        selected_model = None
         if self.task_router is None:
             if task_request is not None:
                 raise FreeTierPolicyError("task_router_not_configured")
@@ -346,6 +368,15 @@ class FreeTierPersistentRuntime:
                 task_request, account_usage=account_snapshots,
                 model_usage=model_snapshots,
             )
+            selected_model = next(
+                (item for item in self.task_router.models
+                 if item.route_id == decision.route_id),
+                None,
+            )
+            if (selected_model is None
+                    or selected_model.account_id != decision.account_id
+                    or selected_model.model_id != decision.model_id):
+                raise FreeTierPolicyError("task_route_runtime_binding_mismatch")
             matches = [
                 key for key, candidate in self.adapters.items()
                 if candidate.model == decision.model_id
@@ -381,6 +412,12 @@ class FreeTierPersistentRuntime:
                 daily_tokens=self.limits.daily_tokens,
                 provider_rolling_calls=self.account_call_ceilings[self.account_ids[provider.name]],
                 provider_rolling_tokens=self.account_token_ceilings[self.account_ids[provider.name]],
+                model_rolling_calls=(
+                    selected_model.max_daily_calls if selected_model is not None else None
+                ),
+                model_rolling_tokens=(
+                    selected_model.max_daily_tokens if selected_model is not None else None
+                ),
             )
             persistent = PersistentRuntime(
                 provider, self.ledger, provider_limits,
