@@ -1376,6 +1376,26 @@ class Studio:
         return dict(source_record_id=source_id, product_id=product_id,
                     product_status=product["status"], approved=False, offer_created=False)
 
+    def market_feed_import(self, d):
+        from .market_feed_ingest import ingest_feed
+        return ingest_feed(
+            self.store,
+            feeds=d["feeds"],
+            feed_url=d["feed_url"],
+            payload=d["payload"],
+            observed_at=d["observed_at"],
+            owner_authorized=d.get("owner_authorized") is True,
+        )
+
+    def market_signal_list(self, d=None):
+        from .market_signals import list_signals
+        data = d or {}
+        return list_signals(
+            self.store,
+            signal_kind=data.get("signal_kind"),
+            limit=data.get("limit", 100),
+        )
+
     def state(self):
         return dict(products=self.store.list('product'),offers=self.store.list('offer'),
                     contents=self.store.list('content'),campaigns=self.store.list('campaign'),
