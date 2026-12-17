@@ -1,11 +1,15 @@
 """Service-level tests for the nine-field commercial evidence approval gate."""
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
 from affiliate_automation.studio.service import Studio
 from affiliate_automation.studio.product_intelligence_workflow import _evidence_records
+from affiliate_automation.studio.product_evidence_ledger import ProductEvidenceLedger
 from affiliate_automation.studio.product_evidence_gate import evaluate_source_readiness
 
 
@@ -188,6 +192,43 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
             "seller", "commission_percent", "affiliate_program_eligibility",
             "channel_eligibility", "media_rights",
         })
+
+    def test_expired_historical_fact_does_not_conflict_with_current_fact(self):
+        now = datetime.now(timezone.utc)
+        observations = [
+            {
+                "source_id": "ML01",
+                "evidence_id": "PE-" + ("a" * 32),
+                "field_name": "price_brl",
+                "fact": "Preço anterior: R$ 100,00",
+                "valid_until": (now - timedelta(days=1)).isoformat(),
+                "observed_at": (now - timedelta(days=8)).isoformat(),
+                "payload_sha256": "a" * 64,
+            },
+            {
+                "source_id": "ML01",
+                "evidence_id": "PE-" + ("b" * 32),
+                "field_name": "price_brl",
+                "fact": "Preço atual: R$ 120,00",
+                "valid_until": (now + timedelta(days=7)).isoformat(),
+                "observed_at": now.isoformat(),
+                "payload_sha256": "b" * 64,
+            },
+        ]
+        store = EvidenceStore(observations=observations)
+        with tempfile.TemporaryDirectory() as directory:
+            intake_path = Path(directory) / "intake.json"
+            intake_path.write_text(json.dumps({
+                "schema_version": "ics.product-evidence-intake.v1",
+                "offers": [{"source_id": "ML01"}],
+            }), encoding="utf-8")
+            rows = ProductEvidenceLedger(store, intake_path).list_for_source("ML01")
+
+        by_id = {row["evidence_id"]: row for row in rows}
+        self.assertEqual(by_id["PE-" + ("a" * 32)]["freshness_status"], "STALE")
+        self.assertEqual(by_id["PE-" + ("a" * 32)]["conflict_status"], "NO_CONFLICT_DETECTED")
+        self.assertEqual(by_id["PE-" + ("b" * 32)]["freshness_status"], "CURRENT")
+        self.assertEqual(by_id["PE-" + ("b" * 32)]["conflict_status"], "NO_CONFLICT_DETECTED")
 
     def test_gate_rejects_review_from_different_source_even_with_matching_hash(self):
         observations, reviews = complete_evidence()
