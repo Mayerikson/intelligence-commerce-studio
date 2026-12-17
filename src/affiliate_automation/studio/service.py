@@ -195,6 +195,15 @@ class Studio:
                   commercial_evidence_source_id=d.get('commercial_evidence_source_id'))
         if body['category'] not in CATEGORIES or body['status'] not in ('candidate','approved','rejected'):
             raise ValueError('Categoria ou estado inválido')
+        for existing in self.store.list('product'):
+            if existing['id'] == key and existing.get('commercial_evidence_source_id'):
+                if (body['name'] != existing.get('name')
+                        or body['category'] != existing.get('category')
+                        or body['evidence'] != existing.get('evidence')):
+                    raise ValueError(
+                        'Identidade, categoria e evidências de produto vinculado são imutáveis; '
+                        'crie nova revisão de intake para alterar'
+                    )
         if body['status'] == 'approved':
             raise ValueError('Aprovação exige a rota dedicada de revisão do proprietário')
         if (body['commercial_evidence_source_id'] is not None and
