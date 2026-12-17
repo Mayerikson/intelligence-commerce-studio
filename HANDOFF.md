@@ -1,3 +1,37 @@
+# Current execution checkpoint — 2026-12-17 BRT — PR #173 integrated
+
+**Canonical P0:** [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Incremental budget: R$ 0. Operational readiness target: 2027-01-02.
+
+## Mainline truth
+- Current `main` is exactly `395d8aaad0cd4542cfcd5f2d24a53e9e0cf6b9d8`; verified by comparing `main` with the merge commit (identical, 0 ahead / 0 behind).
+- PR #173 is CLOSED / MERGED by squash. Merge commit: `395d8aaad0cd4542cfcd5f2d24a53e9e0cf6b9d8`. Source head: `7f97bb5a75115a0790036e864ef0f53f97904acc`.
+- PR #172 is CLOSED as superseded, not merged independently. Its owner evidence-review UI capability and regression coverage are included in the PR #173 source head.
+- Exact source-head CI for PR #173: Cloud Container, PostgreSQL Store contract, Market Intelligence Pilot offline, and complete MVP offline homologation — all SUCCESS. Linux and Windows full baseline suites passed, including restart/backup/restore, research workflow and Streamlit smoke.
+- A separate post-merge `push` workflow run for the squash merge SHA was not returned by GitHub at checkpoint time. Do not describe that as a post-merge CI pass; the validated result is the exact PR source-head matrix.
+- GPT is the project's implementation/review maintainer. A second AI/Codex review is not a project prerequisite. CI plus the maintainer's code review and owner authorization are the accepted solo-developer workflow.
+
+## Commercial evidence state
+- Canonical intake: `experiments/affiliate-pilot-001/PRODUCT-EVIDENCE-INTAKE-001.json`.
+- Six offers remain `UNRESOLVED`: ML01–ML04 and AMZ01–AMZ02. Evidence arrays are empty; identity, variant, resolved listing, price, seller, commission, affiliate eligibility, channel eligibility and media rights remain unknown.
+- Preserve the six original affiliate URLs, source rows and workbook SHA-256. Do not resolve short links, scrape, infer product facts or fabricate evidence.
+- The nine-field evidence gate is deterministic and fail-closed. VERIFIED evidence is not product approval; candidate creation is not catalog promotion. Promotion remains disabled until explicit owner approval and all applicable evidence conditions pass.
+- Real listing and affiliate dashboard evidence requires the owner's authenticated marketplace sessions or official documents/screenshots. Do not request passwords, cookies, tokens or other credentials.
+
+## Remaining P0 gates
+1. Capture owner-supplied official evidence for all six offers, recording source URL, observation timestamp, fact and limitation for each field.
+2. Complete zero-cost hosting architecture decision: compute, PostgreSQL, OIDC, persistence, backups and recovery. No provider resource provisioning without separately confirmed R$ 0 eligibility and explicit approval.
+3. Prove hosted OIDC, PostgreSQL persistence, backup/restore, browser E2E and teardown in an approved no-cost environment.
+4. Resolve commercial voice/model rights and human audition; experimental voices remain disabled for commercial use.
+5. Keep OpenPost draft-only; complete results import/reconciliation and final operational readiness report.
+6. Continue only P0 work under Issue #51; avoid unrelated infrastructure expansion.
+
+## Guardrails
+- No paid providers, trial conversion, paid hosting, billing changes, purchases, financial transactions, autonomous publication or production deployment.
+- No fabricated commercial facts, unapproved scraping, affiliate DMs or automatic catalog promotion.
+- Offline CI success does not establish hosted production readiness, real commercial eligibility or sales.
+
+---
+
 # Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15) — after PR #154
 
 **Canonical delivery:** ICS-AFFILIATE-001, sole P0 delivery tracked by [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
