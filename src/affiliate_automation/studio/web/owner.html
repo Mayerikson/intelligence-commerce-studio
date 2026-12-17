@@ -18,6 +18,8 @@
       <p id="login-status" class="status" role="status">Validando configuração de identidade.</p>
     </section>
     <section id="workspace" hidden>
+      <div class="welcome"><div><p class="eyebrow">PAINEL DO PROPRIETÁRIO</p><h1>Visão geral</h1><p class="muted">Dados importados e evidências registradas no ICS.</p></div><span id="connection" class="pill">Aguardando conexão</span></div>
+      <div id="error" class="notice error" hidden role="alert"></div>
       <section class="panel">
         <div class="section-head"><div><p class="eyebrow">CAMPAIGN INTAKE</p><h2>Importar campanha original</h2></div><span class="pill">Importação não destrutiva</span></div>
         <p class="footnote">Importa somente o workbook original: seis links, 17 linhas diárias, roteiros, mensagens e estrutura de resultados para o armazenamento cloud. O plano simplificado de seis publicações é um artefato separado e não será mesclado aqui. Nomes, preços, vendedores e comissões não confirmados permanecem UNKNOWN. Nenhum link é promovido automaticamente ao catálogo.</p>
@@ -27,8 +29,6 @@
         </form>
         <div id="campaign-import-result" class="notice" hidden role="status"></div>
       </section>
-      <div class="welcome"><div><p class="eyebrow">PAINEL DO PROPRIETÁRIO</p><h1>Visão geral</h1><p class="muted">Dados importados e evidências registradas no ICS.</p></div><span id="connection" class="pill">Aguardando conexão</span></div>
-      <div id="error" class="notice error" hidden role="alert"></div>
       <div class="metrics">
         <article class="metric"><span>Fontes de produto</span><strong id="source-count">—</strong><small>Registros importados</small></article>
         <article class="metric"><span>Identidades pendentes</span><strong id="unresolved-count">—</strong><small>Exigem evidência</small></article>
