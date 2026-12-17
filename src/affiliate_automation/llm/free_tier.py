@@ -219,12 +219,13 @@ class FreeTierPersistentRuntime:
         self.model_daily_calls = dict(model_daily_calls or {})
         if any(type(value) is not int or value < 0 for value in self.model_daily_calls.values()):
             raise FreeTierPolicyError("invalid_model_limits")
-        self.account_ids = {name: str(value) for name, value in dict(account_ids or {}).items()}
+        self.account_ids = dict(account_ids or {})
         if set(self.account_ids) - set(self.adapters):
             raise FreeTierPolicyError("unknown_account_route")
         for provider in self.adapters:
             self.account_ids.setdefault(provider, provider)
-        if any(not re.fullmatch(r"[A-Za-z0-9_.:/-]{1,160}", value)
+        if any(not isinstance(value, str)
+               or not re.fullmatch(r"[A-Za-z0-9_.:/-]{1,160}", value)
                for value in self.account_ids.values()):
             raise FreeTierPolicyError("invalid_account_identity")
         self.account_call_ceilings = {}
