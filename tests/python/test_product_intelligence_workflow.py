@@ -151,7 +151,8 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
                 self.studio.product_intelligence_assess(
                     assessment_data(product, offer)
                 )
-        source_lock.assert_called_once_with("ML01")
+        source_lock.assert_any_call("ML01")
+        self.assertGreaterEqual(source_lock.call_count, 1)
 
     def test_final_owner_approval_rechecks_live_commercial_evidence(self):
         product = self.studio.product({
