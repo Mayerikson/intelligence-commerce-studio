@@ -78,7 +78,13 @@ def parse_campaign_workbook(payload: bytes) -> dict:
             intro.append({"label": row[0].strip(), "value": row[1].strip()})
 
         products = _records(book["Produtos e links"], PRODUCT_HEADERS, "Produtos e links")
-        schedule = _records(book["Calendário 17 dias"], SCHEDULE_HEADERS, "Calendário 17 dias")
+        schedule = [
+            row | {"source_sheet": "Calendário 17 dias", "source_row": source_row}
+            for source_row, row in enumerate(
+                _records(book["Calendário 17 dias"], SCHEDULE_HEADERS, "Calendário 17 dias"),
+                start=2,
+            )
+        ]
         scripts = _records(book["Roteiros e textos"], (
             "Formato", "Etapa", "Texto-base copiável", "Personalizar antes de publicar"), "Roteiros e textos")
         messages = _records(book["Mensagens WhatsApp"], (
@@ -91,7 +97,7 @@ def parse_campaign_workbook(payload: bytes) -> dict:
         affiliate_products = []
         references = []
         seen_ids = set()
-        for row in products:
+        for source_row, row in enumerate(products, start=2):
             if row["ID"] == "PESQUISA":
                 references.append(row)
                 continue
@@ -140,6 +146,8 @@ def parse_campaign_workbook(payload: bytes) -> dict:
                 "seller": row["Vendedor/loja"] or None,
                 "source_status": row["Status"] or None,
                 "source_notes": row["Observações"] or None,
+                "source_sheet": "Produtos e links",
+                "source_row": source_row,
                 "identity_status": "UNRESOLVED",
                 "catalog_product_id": None,
                 "promotion_blocked": True,
