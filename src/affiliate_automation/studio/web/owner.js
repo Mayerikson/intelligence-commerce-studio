@@ -20,6 +20,7 @@
   let ownerResults = [];
   let ownerReconciliations = [];
   let ownerPublications = [];
+  let ownerOpenPostDrafts = [];
   const scopes = ["openid","ics:read","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:campaigns:import","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:research:run","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:publications:read","ics:publications:write","ics:dashboard:read","ics:audit:read"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
@@ -282,9 +283,9 @@
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,llmOverview]=await Promise.all([
+    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,openpostDrafts,llmOverview]=await Promise.all([
       api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),api("/api/product-intelligence/readiness"),api("/api/product-intelligence/comparison"),
-      api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard"),api("/api/publications"),
+      api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard"),api("/api/publications"),api("/api/openpost/drafts"),
       api("/api/llm/overview").catch(()=>({unavailable:true,providers:[],deferred_tasks:[]}))
     ]);
     renderDashboard(dashboard);
@@ -300,6 +301,7 @@
     ownerResults=results.items;
     ownerReconciliations=reconciliations.items;
     ownerPublications=publications.items;
+    ownerOpenPostDrafts=openpostDrafts.items;
     const productNames=new Map(products.items.map(item=>[item.id,item.name]));
     const ranking=$("ranking");ranking.replaceChildren();
     const ranked=offers.items.map(item=>({offer:item,score:item.score||{}}))
@@ -459,6 +461,22 @@
     const product=ownerProducts.find(value=>value.id===item.product_id),offer=ownerOffers.find(value=>value.id===item.offer_id);
     return !product||!offer||product.version!==item.product_version||offer.version!==item.offer_version;
   });
+  const updateOpenPostPackageOptions = () => {
+    const campaign=ownerCampaigns.find(item=>item.id===$("openpost-campaign").value);
+    const select=$("openpost-content-package"),previous=select.value;
+    select.replaceChildren();
+    const empty=document.createElement("option");empty.value="";empty.textContent="Selecione um pacote aprovado da campanha";select.append(empty);
+    if(!campaign||!campaign.approval||campaign.status!=="approved_for_manual_export"||campaignHasStaleContent(campaign))return;
+    for(const ref of campaign.contents||[]){
+      if(ref.kind!=="content_package")continue;
+      const item=ownerPackages.find(value=>value.id===ref.id);
+      if(!item||item.version!==ref.version||item.status!=="approved_for_manual_export"||packageIsStale(item))continue;
+      const option=document.createElement("option");option.value=item.id;
+      option.textContent=item.id+" · "+(item.package?.brief?.channel||"destino")+" · v"+item.version;
+      select.append(option);
+    }
+    if(Array.from(select.options).some(option=>option.value===previous))select.value=previous;
+  };
   const updatePublicationContentOptions = () => {
     const campaign=ownerCampaigns.find(item=>item.id===$("publication-campaign").value);
     const contentSelect=$("publication-content"),channelSelect=$("publication-channel");
@@ -641,6 +659,14 @@
       }
     }
 
+    const openpostCampaignSelect=$("openpost-campaign"),previousOpenPostCampaign=openpostCampaignSelect.value;
+    openpostCampaignSelect.replaceChildren();
+    const openpostCampaignEmpty=document.createElement("option");openpostCampaignEmpty.value="";openpostCampaignEmpty.textContent="Selecione uma campanha com pacote aprovado";openpostCampaignSelect.append(openpostCampaignEmpty);
+    for(const campaign of ownerCampaigns.filter(item=>item.approval&&item.status==="approved_for_manual_export"&&!campaignHasStaleContent(item)&&(item.contents||[]).some(ref=>ref.kind==="content_package"))){
+      const option=document.createElement("option");option.value=campaign.id;option.textContent=campaign.name+" · v"+campaign.version;openpostCampaignSelect.append(option);
+    }
+    if(ownerCampaigns.some(item=>item.id===previousOpenPostCampaign&&item.approval&&item.status==="approved_for_manual_export"&&!campaignHasStaleContent(item)))openpostCampaignSelect.value=previousOpenPostCampaign;
+    updateOpenPostPackageOptions();
     const publicationCampaignSelect=$("publication-campaign"),previousPublicationCampaign=publicationCampaignSelect.value;
     publicationCampaignSelect.replaceChildren();
     const publicationCampaignEmpty=document.createElement("option");publicationCampaignEmpty.value="";publicationCampaignEmpty.textContent="Selecione uma campanha aprovada";publicationCampaignSelect.append(publicationCampaignEmpty);
@@ -665,6 +691,25 @@
       }
     }
 
+    const openpostBody=$("openpost-draft-list");openpostBody.replaceChildren();
+    if(!ownerOpenPostDrafts.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhum rascunho OpenPost registrado.";tr.append(td);openpostBody.append(tr);
+    }else{
+      for(const item of ownerOpenPostDrafts.slice().reverse()){
+        const campaign=ownerCampaigns.find(value=>value.id===item.campaign_id);
+        const tr=document.createElement("tr");
+        for(const value of [campaign?.name||item.campaign_id,item.content_package_id,item.destination,item.status,item.external_publication_id||"—"]){
+          const td=document.createElement("td");td.textContent=String(value);tr.append(td);
+        }
+        const action=document.createElement("td");
+        if(item.status==="OUTCOME_UNKNOWN"||item.status==="SUBMITTING"){
+          const retry=document.createElement("button");retry.type="button";retry.className="button secondary";retry.textContent="Reconciliar / tentar novamente";
+          retry.dataset.openpostRetry=item.id;retry.dataset.version=String(item.version);action.append(retry);
+        }else if(item.status==="DRAFT_CREATED")action.textContent="Rascunho criado · não publicado";
+        else action.textContent="Sem repetição automática";
+        tr.append(action);openpostBody.append(tr);
+      }
+    }
     const resultBody=$("result-list");resultBody.replaceChildren();
     if(!ownerResults.length){
       const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhum relatório importado.";tr.append(td);resultBody.append(tr);
@@ -1251,6 +1296,33 @@
         version:selectedCampaign.version,destinations_checked:form.elements.destinations_checked.checked
       });
       $("campaign-approve-dialog").close();await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("openpost-campaign").addEventListener("change",updateOpenPostPackageOptions);
+  $("openpost-draft-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector("button[type='submit']");
+    const campaign=ownerCampaigns.find(item=>item.id===form.elements.campaign_id.value);
+    const packageId=form.elements.content_package_id.value;
+    if(!campaign||!campaign.approval||campaignHasStaleContent(campaign)||!(campaign.contents||[]).some(ref=>ref.kind==="content_package"&&ref.id===packageId)){
+      showError("Selecione uma campanha aprovada e um pacote Content Engine vigente.");return;
+    }
+    button.disabled=true;
+    try{
+      const result=await apiWrite("/api/openpost/drafts","POST",{campaign_id:campaign.id,content_package_id:packageId});
+      const status=$("openpost-draft-status");status.hidden=false;
+      status.textContent=result.draft.status==="DRAFT_CREATED"?"Rascunho criado no OpenPost. Nenhum conteúdo foi agendado ou publicado.":"Solicitação registrada com estado "+result.draft.status+". Verifique a reconciliação antes de repetir.";
+      await render();
+    }catch(error){showError(error.message);}finally{button.disabled=false;}
+  });
+  $("openpost-draft-list").addEventListener("click",async(event)=>{
+    const button=event.target.closest("button[data-openpost-retry]");if(!button)return;
+    button.disabled=true;
+    try{
+      const result=await apiWrite("/api/openpost/drafts/"+encodeURIComponent(button.dataset.openpostRetry)+"/retry","POST",{expected_version:Number(button.dataset.version)});
+      const status=$("openpost-draft-status");status.hidden=false;
+      status.textContent="Reconciliação concluída: "+result.draft.status+". Nenhum conteúdo foi agendado ou publicado.";
+      await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   $("publication-campaign").addEventListener("change",updatePublicationContentOptions);
