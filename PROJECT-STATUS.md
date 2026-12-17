@@ -1,3 +1,31 @@
+# EXECUTION CORRECTION — 2026-12-17 BRT — PR #182 MERGED
+
+**This checkpoint supersedes every earlier statement below that describes ML01–ML04 and AMZ01–AMZ02 as six active commercial offers awaiting owner evidence.** The owner clarified that these six entries were WhatsApp demo/test fixtures, not the real commercial shortlist. PR #182 merged as `86efa0773d17a2369cba509de7a2e7d0b245162b` and corrected the affiliate-pilot README, evidence intake and runbook.
+
+## Current commercial truth
+- The six historical WhatsApp fixture records and their JSON, original URLs, workbook hash and source-row provenance are preserved unchanged for regression/traceability. They are not active offers, are not awaiting commercial validation, and do not count toward Issue #8's ten-product shortlist.
+- Fresh commercial work starts at Issue #6 (niche comparison and owner approval), then Issue #7 (account/program/channel eligibility), then Issue #8 (new real-product shortlist using the existing Product Scorecard).
+- Public research baseline: home/kitchen/organization remains a provisional operational hypothesis; beauty/personal care is a close challenger; simple technology has higher compatibility/warranty/obsolescence friction. No weighted winner is defensible while actual SKU-level commission, authenticated account eligibility, platform-native demand and comparable competitor evidence are unknown.
+- The four-program public eligibility matrix is documented in `docs/affiliate-program-eligibility-matrix-2026-12-17.md`. Public terms do not prove the operator's account approval or a specific SKU's commissionability. Owner-reported Mercado Livre/Amazon approval must be reconfirmed in their dashboards; Shopee/TikTok remain unverified.
+- Existing Product Intelligence, Market Intelligence, Content Engine, Voice Governance and OpenPost draft-only integration are implemented to their documented boundaries. Do not rebuild them. No live OpenPost deployment, connected social account, public publication, paid commission or production voice generation is proven.
+
+## Current P0 path
+1. Complete the comparable niche decision and owner approval in Issue #6.
+2. Reconfirm one usable affiliate program and one eligible public social channel in Issue #7.
+3. Create a fresh ten-product shortlist in Issue #8; require current SKU-specific evidence and at least three viable candidates.
+4. Produce original, rights-cleared content in Issue #9 after product approval.
+5. Validate OpenPost only as a draft-only layer under Issue #12; retain manual publishing as fallback.
+6. Reconcile marketplace results and commissions under Issue #10; start the 14-day measurement clock only after the first approved publication.
+7. Complete the private end-to-end MVP vertical slice and 2027-01-02 readiness review under Issues #13 and #51.
+
+## Operating invariants
+- Incremental budget remains R$ 0. No paid hosting, tools, APIs, ads, purchases, account changes or financial transactions.
+- No scraping, guessed redirects, inferred commission, assumed eligibility, unlicensed media, fabricated product claims or autonomous public posting.
+- Human approval remains mandatory for niche, product, content and any external publication.
+- Do not claim sales, earnings, account approvals, hosted readiness or live integration without source evidence.
+
+---
+
 # EXECUTION CHECKPOINT — 2026-12-17 BRT — PR #179 and #180 merged
 
 **Canonical P0:** [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). No restart of the 15-day plan. Budget remains R$ 0; readiness review remains 2027-01-02.
