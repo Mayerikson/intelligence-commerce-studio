@@ -154,6 +154,46 @@ class SQLiteEvidenceLedgerContractTests(unittest.TestCase):
         self.assertEqual(sum(replay for _, replay in results), 5)
         self.assertTrue(all(record["decision"] == "VERIFIED" for record, _ in results))
 
+    def test_conflicting_concurrent_owner_reviews_allow_only_one_decision(self):
+        evidence, _ = self.ledger.submit(
+            "ML01", self.payload, idempotency_key="sqlite-review-conflict-20261217",
+            actor_subject="owner-sqlite-conflict", expected_intake_sha256=self.intake_sha,
+        )
+        decisions = ("VERIFIED", "REJECTED")
+
+        def review_once(decision):
+            connection = Store(self.root / "ledger.sqlite3")
+            try:
+                payload = {
+                    "decision": decision,
+                    "evidence_sha256": evidence["payload_sha256"],
+                    "reviewer_note": "Decisão concorrente auditável.",
+                    "confirm": True,
+                }
+                return ProductEvidenceLedger(connection, self.intake_path).review(
+                    "ML01", evidence["evidence_id"], payload,
+                    actor_subject="owner-sqlite-conflict",
+                )
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(review_once, decision) for decision in decisions]
+            outcomes = []
+            for future in futures:
+                try:
+                    outcomes.append(("accepted", future.result()))
+                except ValueError as exc:
+                    outcomes.append(("rejected", str(exc)))
+
+        self.assertEqual(sum(kind == "accepted" for kind, _ in outcomes), 1)
+        self.assertEqual(sum(kind == "rejected" for kind, _ in outcomes), 1)
+        rejected = [value for kind, value in outcomes if kind == "rejected"]
+        self.assertTrue(any("evidence_review_immutable" in value for value in rejected))
+        stored = self.ledger.list_for_source("ML01")
+        review = next(row["review"] for row in stored if row["evidence_id"] == evidence["evidence_id"])
+        self.assertIn(review["decision"], decisions)
+
     def test_owner_review_is_idempotent_and_immutable(self):
         evidence, _ = self.ledger.submit(
             "ML01", self.payload, idempotency_key="price-review-20261217",
