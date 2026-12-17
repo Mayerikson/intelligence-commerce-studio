@@ -72,8 +72,17 @@ def promote(studio,data):
             claimed=store.put('research_promotion',key,dict(status='PENDING'),0)
             p=studio.product(dict(id=product_id,name=display,category=b['brief']['category'],
                 audience=b['brief']['audience'],historical_segment=b['brief']['segment'],
-                status='approved',evidence=projections,image=existing.get('image') if existing else None,
+                status='candidate',evidence=projections,image=existing.get('image') if existing else None,
                 legacy_status=existing.get('legacy_status') if existing else None,version=existing['version'] if existing else 0))
+            # Research approval is explicit, but catalog approval must still traverse
+            # the single owner-approval contract used by every other product workflow.
+            p=studio.approve_product(dict(
+                id=p['id'], version=p['version'],
+                identity_checked=True, evidence_checked=True,
+                category_checked=True, rights_checked=True,
+                owner_note='Aprovação humana explícita dos candidatos de pesquisa; '
+                           'evidências e limitações preservadas no manifesto.',
+            ))
             destinations=[dict(kind='product',id=p['id'],version=p['version'],hash=digest({k:v for k,v in p.items() if k not in ('id','version')}))]
             for c,obs in zip(candidates,observations):
                 values={k:o['value'] if eligible(o) else None for k,o in obs.items()}
