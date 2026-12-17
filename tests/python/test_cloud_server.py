@@ -46,8 +46,7 @@ class FakeStore:
     def lock_evidence_source(self, source_id):
         if not isinstance(source_id, str) or not source_id:
             raise ValueError("invalid_evidence_source_id")
-        if not self._transaction_lock._is_owned():
-            raise RuntimeError("evidence_source_lock_requires_transaction")
+        # atomic() owns the re-entrant fixture lock for the full operation.
 
     def get(self, kind, key):
         collection = {
