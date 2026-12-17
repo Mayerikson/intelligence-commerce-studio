@@ -383,6 +383,19 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
                 account_id="new-shared-account",
             )
 
+    def test_account_usage_rejects_provider_alias_mismatch(self):
+        args = dict(
+            project="ics", purpose="contract_test", provider="legacy-route",
+            model="legacy-route/model:free", run_id="usage-binding",
+            operation_id="usage-binding-first", request_hash="2"*64,
+            tokens_est=10, limits=Limits(10),
+        )
+        self.ledger.reserve(**args)
+        with self.assertRaisesRegex(LLMError, "account_identity_conflict"):
+            self.ledger.account_usage(
+                "different-account", "ics", provider="legacy-route"
+            )
+
     def test_legacy_ledger_rows_are_backfilled_to_provider_account_identity(self):
         import sqlite3
         legacy_path = Path(self.tmp.name) / "legacy.sqlite3"
