@@ -282,6 +282,9 @@ class FreeTierPersistentRuntime:
         else:
             if task_request is None:
                 raise FreeTierPolicyError("task_request_required")
+            if task_request.max_output_tokens > self.max_tokens:
+                raise FreeTierPolicyError("task_output_exceeds_runtime_limit")
+            json_mode = json_mode or task_request.requires_json
             from .task_router import AccountUsage, ModelUsage
             history = self.ledger.history(self.project)
             account_snapshots = {}
