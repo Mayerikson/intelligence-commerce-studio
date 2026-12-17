@@ -1,6 +1,6 @@
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from pathlib import Path
 
 from affiliate_automation.studio.service import Studio
@@ -188,6 +188,8 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
                 self.source_id = source_id
                 return []
 
+        atomic = MagicMock(wraps=self.store.atomic)
+        self.store.atomic = atomic
         with patch(
             "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
             EmptyLedger,
@@ -206,6 +208,9 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
                     "unknowns_acknowledged": True,
                     "owner_note": "Teste de bloqueio por ledger desatualizado.",
                 })
+        atomic.assert_called_once()
+        persisted = self.store.get("product_intelligence_assessment", saved["id"])
+        self.assertIsNone(persisted.get("approval"))
 
     def test_assessment_persists_owner_rubric_and_source_links(self):
         result = self.studio.product_intelligence_assess(
