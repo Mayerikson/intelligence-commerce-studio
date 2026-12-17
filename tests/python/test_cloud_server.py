@@ -32,30 +32,33 @@ class FakeStore:
         self.settlements = []
         self.deferred_tasks = []
         self.voice_profiles = {}
+        self.voice_assignments = {}
 
     def get(self, kind, key):
-        if kind != "voice_profile" or key not in self.voice_profiles:
+        collection = {"voice_profile": self.voice_profiles, "voice_assignment": self.voice_assignments}.get(kind)
+        if collection is None or key not in collection:
             raise ValueError("not_found")
-        return self.voice_profiles[key]
+        return collection[key]
 
     def put(self, kind, key, body, expected_version):
-        if kind != "voice_profile":
+        collection = {"voice_profile": self.voice_profiles, "voice_assignment": self.voice_assignments}.get(kind)
+        if collection is None:
             raise ValueError("unsupported")
-        current = self.voice_profiles.get(key)
+        current = collection.get(key)
         actual = current.get("version", 0) if current else 0
         if actual != expected_version:
             raise ValueError("version_conflict")
         result = dict(body)
         result["id"] = key
         result["version"] = actual + 1
-        self.voice_profiles[key] = result
+        collection[key] = result
         return result
 
     def list(self, kind):
         return {"result": self.rows, "product": self.products, "offer": self.offers,
                 "product_intelligence_assessment": self.assessments,
                 "commission_settlement": self.settlements,
-                "llm_deferred_task": self.deferred_tasks, "openpost_draft": [], "voice_profile": list(self.voice_profiles.values())}.get(kind, [])
+                "llm_deferred_task": self.deferred_tasks, "openpost_draft": [], "voice_profile": list(self.voice_profiles.values()), "voice_assignment": list(self.voice_assignments.values())}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
@@ -458,6 +461,28 @@ class CloudServerTests(unittest.TestCase):
         ):
             with self.subTest(required=required):
                 self.assertIn(required, script+html)
+
+    def test_cloud_voice_role_assignment_requires_owner_scope_and_explicit_confirmation(self):
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        status, body = self.request("GET", "/api/voice-assignments", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["items"], [])
+        status, body = self.request("POST", "/api/voice-assignments", headers, {
+            "role": "seller", "profile_id": "missing", "confirm": True,
+        })
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "Registro não encontrado")
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:voices:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/voice-assignments", headers, {
+            "role": "seller", "profile_id": "missing", "confirm": True,
+        })
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+        self.server.verifier = FakeVerifier()
 
     def test_cloud_voice_registry_rejects_missing_scope_other_owner_and_secret_fields(self):
         headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
