@@ -337,6 +337,8 @@ class CloudServerTests(unittest.TestCase):
         for field in (
             "point_of_view", "original_value", "editorial_identity", "series_context",
             "demonstration_basis", "demonstration_note", "demonstration_reference",
+            "point_of_view_checked", "original_value_checked", "editorial_identity_checked",
+            "series_context_checked", "claim_proportionality_checked",
             "no_fabricated_experience_checked", "no_fabricated_social_proof_checked",
             "no_mass_template_checked",
         ):
