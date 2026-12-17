@@ -483,7 +483,7 @@ class CloudServerTests(unittest.TestCase):
             "role": "seller", "profile_id": "missing", "confirm": True,
         })
         self.assertEqual(status, 400)
-        self.assertEqual(body["error"], "Registro não encontrado")
+        self.assertEqual(body["error"], "not_found")
 
         class LimitedVerifier:
             def verify(self, authorization):
