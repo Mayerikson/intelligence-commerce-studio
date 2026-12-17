@@ -208,6 +208,25 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
             studio.store.products["P-001"]["commercial_evidence_source_id"], "ML01"
         )
         self.assertEqual(studio.store.products["P-001"]["status"], "candidate")
+        original_evidence = studio.store.products["P-001"]["evidence"]
+        with self.assertRaisesRegex(ValueError, "Identidade, categoria e evidências"):
+            studio.product({
+                "id": "P-001",
+                "version": 1,
+                "name": "Produto de teste",
+                "category": "Casa e organização",
+                "audience": "Público documentado",
+                "historical_segment": None,
+                "status": "candidate",
+                "commercial_evidence_source_id": "ML01",
+                "evidence": [{
+                    "url": "https://www.mercadolivre.com.br/p/MLB123456",
+                    "observed_at": "2026-12-17T12:00:00Z",
+                    "fact": "Evidência substituída.",
+                    "limitation": "Fonte não vinculada ao ledger.",
+                }],
+            })
+        self.assertEqual(studio.store.products["P-001"]["evidence"], original_evidence)
 
     def test_generic_product_write_cannot_create_approved_product(self):
         studio = object.__new__(Studio)
