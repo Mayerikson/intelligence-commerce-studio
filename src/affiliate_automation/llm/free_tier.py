@@ -249,7 +249,7 @@ class FreeTierPersistentRuntime:
             if account_id not in usage_by_account:
                 try:
                     usage_by_account[account_id] = self.ledger.account_usage(
-                        account_id, self.project
+                        account_id, self.project, provider=provider
                     )
                 except Exception:
                     usage_by_account[account_id] = {
