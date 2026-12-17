@@ -18,7 +18,7 @@ The owner selected Piper `pt_BR-helena-medium` as the initial experimental candi
 | `piper_local` | Piper local runtime | Candidate only; runtime/license gate unresolved. |
 | `google_cloud_tts` | Google Cloud Text-to-Speech | Catalog target; adapter not implemented. |
 | `google_gemini_api` | Google Gemini TTS | Catalog target; adapter not implemented; cost/entitlement unverified. |
-| `azure_speech` | Microsoft Azure Speech | Catalog target; not yet in registry allowlist; adapter not implemented. |
+| `azure_speech` | Microsoft Azure Speech | Catalog-only profile support added by PR #132; provider adapter not implemented. |
 | `elevenlabs` | ElevenLabs | Catalog target; adapter not implemented; pricing/terms unverified. |
 
 The catalog is not a statement of vendor endorsement, account eligibility, availability, free usage or production approval. Additional providers may be added through a reviewed adapter and explicit allowlist change. Credentials MUST be stored only in a server-side secret manager and never in profile metadata, browser payloads, logs, source code or artifact manifests.
