@@ -217,6 +217,7 @@ class ContentEngine:
 class ContentEvaluation:
     """Deterministic structural/content-safety checks; not a subjective quality score."""
 
+    schema_version: str
     status: str
     blockers: tuple[str, ...]
     warnings: tuple[str, ...]
@@ -394,6 +395,7 @@ def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
         "VOICEOVER_DURATION_IS_AN_ESTIMATE_NOT_AUDIO_MEASUREMENT",
     ))
     return ContentEvaluation(
+        schema_version="ics.content-evaluation.v2",
         status="BLOCKED" if blockers else "REVIEWABLE",
         blockers=tuple(dict.fromkeys(blockers)),
         warnings=tuple(warnings),
