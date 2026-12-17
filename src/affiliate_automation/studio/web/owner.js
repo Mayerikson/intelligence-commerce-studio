@@ -173,13 +173,13 @@
     body.replaceChildren();
     if(!sourceId){
       const tr=document.createElement("tr"),td=document.createElement("td");
-      td.colSpan=6;td.className="empty";td.textContent="Selecione uma oferta para consultar evidências.";tr.append(td);body.append(tr);return;
+      td.colSpan=7;td.className="empty";td.textContent="Selecione uma oferta para consultar evidências.";tr.append(td);body.append(tr);return;
     }
     try{
       const result=await api("/api/product-evidence-intake/"+encodeURIComponent(sourceId)+"/evidence");
       if(!result.observations?.length){
         const tr=document.createElement("tr"),td=document.createElement("td");
-        td.colSpan=6;td.className="empty";td.textContent="Nenhuma evidência registrada para esta oferta.";tr.append(td);body.append(tr);
+        td.colSpan=7;td.className="empty";td.textContent="Nenhuma evidência registrada para esta oferta.";tr.append(td);body.append(tr);
       }else{
         for(const item of result.observations){
           const tr=document.createElement("tr");
@@ -194,9 +194,9 @@
               const option=document.createElement("option");option.value=value;option.textContent=label;decision.append(option);
             });
             const note=document.createElement("textarea");
-            note.maxLength=1000;note.required=true;note.placeholder="Justificativa da revisão humana";
+            note.maxLength=1000;note.required=true;note.placeholder="Justificativa da revisão humana";note.setAttribute("aria-label","Justificativa da revisão humana");
             const confirmLabel=document.createElement("label");
-            const confirm=document.createElement("input");confirm.type="checkbox";
+            const confirm=document.createElement("input");confirm.type="checkbox";confirm.setAttribute("aria-label","Confirmo que revisei a fonte e o conteúdo");
             confirmLabel.append(confirm,document.createTextNode(" Confirmo que revisei a fonte e o conteúdo."));
             const reviewButton=document.createElement("button");
             reviewButton.type="button";reviewButton.className="button secondary";reviewButton.textContent="Registrar decisão";
@@ -219,6 +219,7 @@
                 reviewButton.disabled=false;
               }
             });
+            decision.setAttribute("aria-label","Decisão da revisão humana");
             reviewCell.append(decision,note,confirmLabel,reviewButton);
           }
           tr.append(reviewCell);
@@ -229,7 +230,7 @@
       $("product-evidence-action-status").textContent=result.count+" evidência(s): "+pending+" aguardando decisão humana; nenhuma promoção de catálogo foi realizada.";
     }catch(error){
       const tr=document.createElement("tr"),td=document.createElement("td");
-      td.colSpan=6;td.className="empty";td.textContent="Consulta indisponível: "+error.message;tr.append(td);body.append(tr);
+      td.colSpan=7;td.className="empty";td.textContent="Consulta indisponível: "+error.message;tr.append(td);body.append(tr);
     }
   };
   const renderVoices = (items) => {
