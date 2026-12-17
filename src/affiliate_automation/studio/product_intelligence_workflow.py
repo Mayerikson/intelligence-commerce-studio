@@ -212,7 +212,9 @@ def _assess_product_intelligence_unlocked(studio, data: dict) -> dict:
             studio.store,
             Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
         )
-        readiness = evaluate_source_readiness(ledger.list_for_source(source_id))
+        readiness = evaluate_source_readiness(
+            ledger.list_for_source(source_id), expected_source_id=source_id
+        )
         if readiness["status"] != "EVIDENCE_COMPLETE":
             raise ValueError(
                 "Product Intelligence bloqueado: evidências comerciais incompletas ou vencidas ("
@@ -444,7 +446,9 @@ def _approve_product_intelligence_unlocked(studio, data: dict) -> dict:
             studio.store,
             Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
         )
-        readiness = evaluate_source_readiness(ledger.list_for_source(source_id))
+        readiness = evaluate_source_readiness(
+            ledger.list_for_source(source_id), expected_source_id=source_id
+        )
         if readiness["status"] != "EVIDENCE_COMPLETE":
             raise ValueError(
                 "Aprovação Product Intelligence bloqueada: evidências comerciais incompletas ou vencidas ("
