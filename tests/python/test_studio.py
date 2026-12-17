@@ -93,8 +93,8 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(package["content_hash"], self.s.store.get("content_package", package["id"])["content_hash"])
         self.assertTrue(package["package"]["quality_gates"])
         self.assertEqual(package["evaluation"]["status"], "REVIEWABLE")
-        self.assertIn(("affiliate_disclosure", "PASS"), package["evaluation"]["checks"])
-        self.assertIn(("evidence_traceability", "PASS"), package["evaluation"]["checks"])
+        self.assertIn(["affiliate_disclosure", "PASS"], package["evaluation"]["checks"])
+        self.assertIn(["evidence_traceability", "PASS"], package["evaluation"]["checks"])
         approved = self.s.approve_content_package({
             "id": package["id"], "version": package["version"],
             "destination": "Instagram", "claims_checked": True,
