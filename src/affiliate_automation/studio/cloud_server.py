@@ -245,8 +245,12 @@ class CloudHandler(BaseHTTPRequestHandler):
                     self.server.runtime.studio.store,
                     Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
                 )
-                observations = ledger.list_for_source(source_id)
-                readiness = evaluate_source_readiness(observations)
+                # Return a consistent readiness snapshot: serialize this read
+                # with submissions, human reviews and Product Intelligence writes.
+                with self.server.runtime.studio.store.atomic():
+                    self.server.runtime.studio.store.lock_evidence_source(source_id)
+                    observations = ledger.list_for_source(source_id)
+                    readiness = evaluate_source_readiness(observations)
                 return self._send(200, {
                     "source_id": source_id,
                     "readiness": readiness,
