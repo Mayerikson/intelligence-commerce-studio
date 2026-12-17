@@ -547,6 +547,14 @@
         <div class="dialog-actions"><button class="button primary" type="submit">Cadastrar candidato</button></div>
       </form>
       <div class="table-wrap"><table><thead><tr><th>Perfil</th><th>Provedor</th><th>Modelo / voz</th><th>Função</th><th>Estado</th></tr></thead><tbody id="voice-profile-list"><tr><td colspan="5" class="empty">Carregando perfis…</td></tr></tbody></table></div>
+      <div class="dialog-card" id="voice-role-assignments">
+        <h3>Voz ativa por função editorial</h3>
+        <p class="footnote">Atribuição manual e versionada. Apenas perfis ativos cuja função corresponde exatamente ao destino podem ser selecionados. Alterar a atribuição não gera áudio.</p>
+        <label>Função editorial<select id="voice-assignment-role"><option value="seller">Vendedora</option><option value="presenter">Apresentadora</option><option value="documentary_narrator">Narradora documental</option></select></label>
+        <button id="voice-assign" class="button secondary" type="button" disabled>Definir perfil selecionado para esta função</button>
+        <p id="voice-assignment-status" class="footnote" aria-live="polite">Nenhuma atribuição alterada.</p>
+        <div class="table-wrap"><table><thead><tr><th>Função</th><th>Perfil</th><th>Provedor</th><th>Estado</th><th>Data</th></tr></thead><tbody id="voice-assignment-list"><tr><td colspan="5" class="empty">Nenhuma voz atribuída.</td></tr></tbody></table></div>
+      </div>
       <div class="dialog-card">
         <h3>Revisar perfil</h3>
         <label>Perfil<select id="voice-selected"><option value="">Selecione um perfil</option></select></label>
