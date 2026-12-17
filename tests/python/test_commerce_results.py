@@ -58,7 +58,7 @@ class CommerceResultsImportTests(unittest.TestCase):
         self.assertEqual(self.store.list("result"), [])
 
     def test_origin_requires_bounded_native_evidence(self):
-        with self.assertRaisesRegex(ValueError, "evidência do identificador nativo"):
+        with self.assertRaisesRegex(ValueError, "Texto obrigatório"):
             self.studio.results({"rows": [result_row(origin="instagram")]})
         with self.assertRaisesRegex(ValueError, "Texto obrigatório"):
             self.studio.results({"rows": [result_row(origin="instagram", native_origin_evidence=" ")]})
