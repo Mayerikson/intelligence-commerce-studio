@@ -1,10 +1,10 @@
 # Cloud container contract 001
 
-Status: implementation proposal on branch fix/cloud-container-entrypoint-001; not yet merged or deployed.
+Status: container entrypoint integrated on main; image build and fail-closed checks are CI-verified. No provider deployment or live staging startup has been performed.
 
 ## Purpose
 
-The repository Docker image must start the authenticated ICS cloud HTTP service, not the developer CLI help screen. This image is for hosted staging/production only. Local Streamlit and SQLite remain development/test adapters.
+The repository Docker image starts the authenticated ICS cloud HTTP service through the registered `ics-cloud-api` script. This image is for hosted staging/production only. Local Streamlit and SQLite remain development/test adapters.
 
 ## Container behavior
 
@@ -47,10 +47,10 @@ The identity provider must issue access tokens with the configured issuer/audien
 - Provider-managed encrypted backups, retention policy, restore drill, monitoring, error reporting, recovery runbook, network policy, resource sizing and cost controls are external deployment gates; this Dockerfile does not implement them.
 - No cloud provider is selected or provisioned by this change. Oracle Always Free remains conditional on eligibility and regional capacity. No paid fallback is authorized.
 
-## Validation required before merge/deployment
+## Validation required before deployment
 
-1. Build the image in hosted CI from the exact PR commit.
-2. Verify the image contains the ics-cloud-api entrypoint and cloud dependencies.
+1. Build the image in hosted CI from the exact reviewed main commit.
+2. Verify the image contains the `ics-cloud-api` entrypoint and cloud dependencies (CI build already passes).
 3. Start in a disposable staging environment with test-only PostgreSQL and OIDC configuration; verify missing configuration fails closed.
 4. Verify /health (liveness), /readyz (PostgreSQL readiness), /app, /app-config, unauthenticated rejection, wrong-owner rejection and least-privilege scope enforcement.
 5. Verify data survives process restart and a provider-managed isolated restore.
