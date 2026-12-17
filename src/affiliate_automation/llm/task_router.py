@@ -84,6 +84,8 @@ class ProviderAccount:
 
 @dataclass(frozen=True)
 class ModelCapability:
+    """Verified route capability; max_daily_* ceilings are enforced as rolling 24-hour limits."""
+
     route_id: str
     account_id: str
     model_id: str
