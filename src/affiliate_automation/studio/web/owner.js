@@ -539,6 +539,21 @@
       evidenceSourceSelect.append(option);
     }
     if(intakeOffers.some(item=>item.source_id===previousEvidenceSource))evidenceSourceSelect.value=previousEvidenceSource;
+    const productBindingSelect=$("product-evidence-binding");
+    if(productBindingSelect){
+      const previousBinding=productBindingSelect.value;
+      productBindingSelect.replaceChildren();
+      const unbound=document.createElement("option");
+      unbound.value="";unbound.textContent="Cadastro comum — sem vínculo com intake";
+      productBindingSelect.append(unbound);
+      for(const item of intakeOffers){
+        const option=document.createElement("option");
+        option.value=item.source_id;
+        option.textContent=item.source_id+" · "+(item.marketplace||"Marketplace UNKNOWN")+" · "+String(item.record_status||"UNKNOWN");
+        productBindingSelect.append(option);
+      }
+      if(intakeOffers.some(item=>item.source_id===previousBinding))productBindingSelect.value=previousBinding;
+    }
     const criticalFields=[
       ["product_identity","Identidade do produto"],
       ["variant","Variante"],
@@ -1339,7 +1354,15 @@
         evidence:[{url:form.elements.evidence_url.value,observed_at:form.elements.observed_at.value,
           fact:form.elements.fact.value,limitation:form.elements.limitation.value}]
       };
-      await apiWrite("/api/products","POST",payload);form.reset();await render();
+      const evidenceSourceId=form.elements.commercial_evidence_source_id?.value||"";
+      if(evidenceSourceId){
+        await apiWrite("/api/product-evidence-intake/"+encodeURIComponent(evidenceSourceId)+"/candidate","POST",{
+          name:payload.name,category:payload.category,audience:payload.audience,confirm:true
+        });
+      }else{
+        await apiWrite("/api/products","POST",payload);
+      }
+      form.reset();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
   $("offer-form").addEventListener("submit",async(event)=>{
