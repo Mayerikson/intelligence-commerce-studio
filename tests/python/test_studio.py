@@ -131,6 +131,31 @@ class StudioTests(unittest.TestCase):
                 "destination_checked": True, "rights_note": "Teste.",
             })
 
+    def test_content_engine_export_rejects_blocked_quality_evaluation_after_approval(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        })
+        approved = self.s.approve_content_package({
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram", "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "destination_checked": True, "rights_note": "Teste de exportação.",
+        })
+        stored = self.s.store.get("content_package", approved["id"])
+        stored["quality_evaluation"]["status"] = "BLOCKED"
+        stored["quality_evaluation"]["blockers"] = ["BLOCKED_FOR_EXPORT_TEST"]
+        stored["quality_evaluation_hash"] = __import__(
+            "affiliate_automation.studio.store", fromlist=["digest"]
+        ).digest(stored["quality_evaluation"])
+        self.s.store.put("content_package", stored["id"], stored, stored["version"])
+        with self.assertRaisesRegex(ValueError, "Avaliação de qualidade ausente, alterada ou bloqueada"):
+            self.s.checked_content_package(package["id"])
+
     def test_content_engine_requires_explicit_owner_approved_product_intelligence(self):
         product, offer = self.setup_offer(channels=["Instagram"])
         assessment = self._add_product_intelligence_shortlist(product, offer, approve=False)
