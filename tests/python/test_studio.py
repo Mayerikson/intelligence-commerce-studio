@@ -122,7 +122,7 @@ class StudioTests(unittest.TestCase):
         stored = self.s.store.get("content_package", package["id"])
         stored["quality_evaluation"]["status"] = "REVIEWABLE"
         stored["quality_evaluation"]["blockers"] = ["BLOCKED_FOR_TEST"]
-        self.s.store.put("content_package", stored["id"], stored, stored["version"])
+        stored = self.s.store.put("content_package", stored["id"], stored, stored["version"])
         with self.assertRaisesRegex(ValueError, "Avaliação de qualidade ausente, alterada ou bloqueada"):
             self.s.approve_content_package({
                 "id": package["id"], "version": stored["version"],
