@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 from affiliate_automation.studio.campaign_import import (
     PRODUCT_HEADERS, SCHEDULE_HEADERS, SHEET_NAMES, parse_campaign_workbook,
@@ -90,6 +90,26 @@ class CampaignIntakeTests(unittest.TestCase):
             [("Calendário 17 dias", 2), ("Calendário 17 dias", 18)],
         )
         self.assertEqual(len(parsed["references"]), 1)
+
+    def test_parse_preserves_physical_row_numbers_when_blank_rows_exist(self):
+        payload = workbook_bytes()
+        book = load_workbook(io.BytesIO(payload))
+        book["Produtos e links"].insert_rows(4, 1)
+        book["Calendário 17 dias"].insert_rows(3, 1)
+        output = io.BytesIO()
+        book.save(output)
+        book.close()
+
+        parsed = parse_campaign_workbook(output.getvalue())
+        product_rows = {item["source_id"]: item["source_row"] for item in parsed["products"]}
+        self.assertEqual(product_rows["ML01"], 2)
+        self.assertEqual(product_rows["ML02"], 3)
+        self.assertEqual(product_rows["ML03"], 5)
+        self.assertEqual(product_rows["AMZ02"], 8)
+        self.assertEqual(parsed["schedule"][0]["source_row"], 2)
+        self.assertEqual(parsed["schedule"][1]["source_row"], 4)
+        self.assertEqual(parsed["schedule"][-1]["source_row"], 19)
+        self.assertEqual(len(parsed["schedule"]), 17)
 
     def test_affiliate_urls_reject_userinfo_nonstandard_ports_and_fragments(self):
         invalid_urls = (
