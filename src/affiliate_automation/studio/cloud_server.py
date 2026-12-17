@@ -225,6 +225,23 @@ class CloudHandler(BaseHTTPRequestHandler):
                 })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/product-evidence-intake" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                intake_path = Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json"
+                intake = json.loads(intake_path.read_text(encoding="utf-8"))
+                return self._send(200, intake)
+            except FileNotFoundError:
+                return self._send(503, {"error": "product_evidence_intake_unavailable"})
+            except (OSError, json.JSONDecodeError):
+                return self._send(500, {"error": "internal_error"})
         if parsed.path == "/api/campaign-sources" and not parsed.query:
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
