@@ -492,16 +492,13 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
                 }]
             })
 
-    def test_offer_evidence_requires_safe_https_url(self):
-        self.studio.offer(self.offer | {
-            "evidence": [EVIDENCE[0] | {"url": "http://seller.example.org/product"}]
-        })
-        current_product = self.store.get("product", self.product["id"])
-        current_offer = self.store.get("offer", self.offer["id"])
-        with self.assertRaisesRegex(ValueError, "URL HTTPS válida"):
-            self.studio.product_intelligence_assess(
-                assessment_data(current_product, current_offer)
-            )
+    def test_offer_evidence_requires_safe_https_url_at_ingest(self):
+        with self.assertRaises(ValueError):
+            self.studio.offer(self.offer | {
+                "evidence": [EVIDENCE[0] | {
+                    "url": "http://seller.example.org/product"
+                }]
+            })
 
     def test_risk_review_rejects_unrecognized_nested_fields(self):
         data = assessment_data(self.product, self.offer)
