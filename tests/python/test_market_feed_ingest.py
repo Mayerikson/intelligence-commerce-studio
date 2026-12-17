@@ -66,6 +66,12 @@ class MarketFeedIngestTests(unittest.TestCase):
         self.assertFalse(first["commercial_approval_performed"])
         self.assertEqual(len(self.store.list("market_feed_run")), 1)
 
+    def test_replay_with_changed_source_metadata_is_rejected(self):
+        self.run_ingest()
+        changed_source = FEED | {"geo": "US"}
+        with self.assertRaisesRegex(ValueError, "run_identity_conflict"):
+            self.run_ingest(feeds=[changed_source])
+
     def test_missing_description_is_preserved_as_empty_unknown_summary(self):
         payload = b"""<rss version="2.0"><channel>
         <item><title>Trend without description</title><link>https://example.org/no-description</link><guid>no-description</guid></item>
