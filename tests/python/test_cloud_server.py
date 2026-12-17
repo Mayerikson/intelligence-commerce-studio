@@ -1525,9 +1525,10 @@ class CloudServerTests(unittest.TestCase):
             # Deliberately omit client ID and redirect URI.
         }
         with patch.dict("os.environ", env, clear=True):
-            with patch("affiliate_automation.studio.cloud_server.build_studio_runtime") as build_runtime:
-                with self.assertRaises(SystemExit):
-                    cloud_main([])
+            with patch("affiliate_automation.studio.cloud_server.OIDCVerifier.from_environment", return_value=object()):
+                with patch("affiliate_automation.studio.cloud_server.build_studio_runtime") as build_runtime:
+                    with self.assertRaises(SystemExit):
+                        cloud_main([])
         build_runtime.assert_not_called()
 
 
