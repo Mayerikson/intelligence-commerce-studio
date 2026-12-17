@@ -255,6 +255,14 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         })
         self.assertEqual(status, 201)
         package = package_response["content_package"]
+        self.assertEqual(package["quality_evaluation"]["status"], "REVIEWABLE")
+        self.assertEqual(package["quality_evaluation"]["blockers"], [])
+        self.assertTrue(package["quality_evaluation_hash"])
+        status, package_history_before_approval = self.request("GET", "/api/content-packages")
+        self.assertEqual(status, 200)
+        persisted_draft = next(item for item in package_history_before_approval["items"] if item["id"] == package["id"])
+        self.assertEqual(persisted_draft["quality_evaluation"], package["quality_evaluation"])
+        self.assertEqual(persisted_draft["quality_evaluation_hash"], package["quality_evaluation_hash"])
         status, package_approval = self.request("POST", f"/api/content-packages/{package['id']}/approve", {
             "version": package["version"], "destination": "Instagram",
             "claims_checked": True, "rights_checked": True,

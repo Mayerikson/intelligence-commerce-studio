@@ -347,7 +347,7 @@ class Studio:
 
     def generate_content_package(self, d):
         """Persist an evidence-first script package for a current, approved PI shortlist."""
-        from ..content_engine import ClaimEvidence, ContentBrief, ContentEngine
+        from ..content_engine import ClaimEvidence, ContentBrief, ContentEngine, evaluate_content_package
 
         product = self.store.get("product", ident(d["product_id"]))
         offer = self.store.get("offer", ident(d["offer_id"]))
@@ -417,13 +417,18 @@ class Studio:
         version = max((item.get("package_version", 0) for item in prior), default=0) + 1
         package = ContentEngine().generate(brief, version=version)
         package_data = asdict(package)
+        quality_evaluation = asdict(evaluate_content_package(package))
+        quality_evaluation_hash = digest(quality_evaluation)
         body = dict(
             product_id=product["id"], product_version=product["version"],
             offer_id=offer["id"], offer_version=offer["version"],
             product_intelligence_id=assessment["id"],
             product_intelligence_version=assessment["version"],
             package_version=version, package=package_data,
-            content_hash=package.content_hash, status="draft",
+            content_hash=package.content_hash,
+            quality_evaluation=quality_evaluation,
+            quality_evaluation_hash=quality_evaluation_hash,
+            status="draft",
             approval=None, created_at=now(),
         )
         return self.store.put("content_package", package.content_id, body, 0)
@@ -436,6 +441,12 @@ class Studio:
         if record.get("status") != "draft" or record.get("approval"):
             raise ValueError("Pacote não está pendente de aprovação")
         package = record["package"]
+        quality_evaluation = record.get("quality_evaluation")
+        if (not isinstance(quality_evaluation, dict)
+                or digest(quality_evaluation) != record.get("quality_evaluation_hash")
+                or quality_evaluation.get("status") != "REVIEWABLE"
+                or quality_evaluation.get("blockers")):
+            raise ValueError("Avaliação de qualidade ausente, alterada ou bloqueada")
         if package.get("brief", {}).get("channel") != d.get("destination"):
             raise ValueError("Destino informado difere do canal do pacote")
         product = self.store.get("product", record["product_id"])
@@ -495,6 +506,12 @@ class Studio:
             "rights_note": approval.get("rights_note"),
         }):
             raise ValueError("Hash da revisão humana do pacote não confere")
+        quality_evaluation = record.get("quality_evaluation")
+        if (not isinstance(quality_evaluation, dict)
+                or digest(quality_evaluation) != record.get("quality_evaluation_hash")
+                or quality_evaluation.get("status") != "REVIEWABLE"
+                or quality_evaluation.get("blockers")):
+            raise ValueError("Avaliação de qualidade ausente, alterada ou bloqueada")
         if any(str(gate).startswith("BLOCKED_") for gate in package.get("quality_gates", ())):
             raise ValueError("Pacote contém bloqueio de qualidade")
         product = self.store.get("product", record["product_id"])

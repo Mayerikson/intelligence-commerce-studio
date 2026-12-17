@@ -86,6 +86,14 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn("delta_vs_lowest_brl", SERVICE)
         self.assertIn("same_product_identity_only_no_profitability_inference", SERVER)
 
+    def test_content_engine_quality_evaluation_is_persisted_and_visible(self):
+        self.assertIn("quality_evaluation", SERVICE)
+        self.assertIn("quality_evaluation_hash", SERVICE)
+        self.assertIn("Avaliação de qualidade ausente, alterada ou bloqueada", SERVICE)
+        self.assertIn('item.quality_evaluation?.status', JS)
+        self.assertIn('Bloqueios:', JS)
+        self.assertIn('Verificações:', JS)
+
     def test_content_engine_packages_are_selectable_in_campaigns(self):
         self.assertIn('approvedPackages', JS)
         self.assertIn('campaignSelect.append(option)', JS)
