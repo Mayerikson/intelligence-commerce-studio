@@ -196,7 +196,8 @@ class FreeTierPersistentRuntime:
 
     def __init__(self, registry, adapters, ledger, limits, *, project="ics",
                  purpose="inference", namespace="public", config_version="1",
-                 max_tokens=1200, model_daily_calls=None, account_ids=None):
+                 max_tokens=1200, model_daily_calls=None, account_ids=None,
+                 task_router=None):
         from .persistence import Limits, label
 
         if not isinstance(limits, Limits):
@@ -210,6 +211,11 @@ class FreeTierPersistentRuntime:
             raise FreeTierPolicyError("paid_provider_denied")
         self.registry = registry
         self.adapters = dict(adapters)
+        self.task_router = task_router
+        if task_router is not None:
+            from .task_router import TaskModelRouter
+            if not isinstance(task_router, TaskModelRouter):
+                raise FreeTierPolicyError("invalid_task_router")
         self.plan_by_provider = {plan.provider: plan for plan in registry.plans}
         self.ledger = ledger
         self.limits = limits
@@ -263,10 +269,68 @@ class FreeTierPersistentRuntime:
         return usage
 
     def complete(self, messages, *, operation_id=None, json_mode=False,
-                 cache_allowed=False):
+                 cache_allowed=False, task_request=None):
         from .persistence import Limits, PersistentRuntime
 
         operation_id = operation_id or uuid4().hex
+        registry = self.registry
+        adapters = self.adapters
+        usage_loader = self._usage
+        if self.task_router is None:
+            if task_request is not None:
+                raise FreeTierPolicyError("task_router_not_configured")
+        else:
+            if task_request is None:
+                raise FreeTierPolicyError("task_request_required")
+            from .task_router import AccountUsage, ModelUsage
+            history = self.ledger.history(self.project)
+            account_snapshots = {}
+            model_snapshots = {}
+            for model in self.task_router.models:
+                account = self.task_router.accounts.get(model.account_id)
+                if account is None:
+                    continue
+                if account.account_id not in account_snapshots:
+                    try:
+                        raw = self.ledger.account_usage(account.account_id, self.project)
+                        account_snapshots[account.account_id] = AccountUsage(
+                            raw["calls"], raw["tokens_est"]
+                        )
+                    except Exception:
+                        continue
+                matching = [
+                    row for row in history
+                    if row.get("account_id") == account.account_id
+                    and row.get("model") == model.model_id
+                ]
+                model_snapshots[model.route_id] = ModelUsage(
+                    sum(row.get("calls", 1) for row in matching),
+                    sum(row.get("tokens_est", 0) for row in matching),
+                )
+            decision = self.task_router.select(
+                task_request, account_usage=account_snapshots,
+                model_usage=model_snapshots,
+            )
+            provider_key = decision.route_id
+            adapter = self.adapters.get(provider_key)
+            plan = self.plan_by_provider.get(provider_key)
+            if (adapter is None or plan is None
+                    or adapter.model != decision.model_id
+                    or self.account_ids.get(provider_key) != decision.account_id
+                    or plan.provider != decision.provider):
+                raise FreeTierPolicyError("task_route_runtime_binding_mismatch")
+            # Task-routed calls are pinned to the deterministic eligible route.
+            # Ambiguous outcomes never replay; a proven pre-dispatch rejection defers
+            # rather than silently changing the task's model-quality decision.
+            from .free_tier import FreeTierRegistry
+            registry = FreeTierRegistry([plan], max_age_days=self.registry.max_age_days)
+            adapters = {provider_key: adapter}
+            usage_loader = lambda: {
+                provider_key: {
+                    "calls": account_snapshots[decision.account_id].calls,
+                    "tokens_est": account_snapshots[decision.account_id].tokens_est,
+                }
+            }
 
         def dispatch(provider, request_messages):
             plan = self.plan_by_provider[provider.name]
@@ -295,6 +359,6 @@ class FreeTierPersistentRuntime:
             )
 
         orchestrator = FreeTierOrchestrator(
-            self.registry, self.adapters, self._usage
+            registry, adapters, usage_loader
         )
         return orchestrator.execute(messages, dispatch=dispatch)
