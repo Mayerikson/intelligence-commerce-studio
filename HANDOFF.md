@@ -1,3 +1,19 @@
+# Canonical execution checkpoint — 2026-12-17
+
+**This section supersedes conflicting historical status notes below.** Resolve the current main SHA directly from GitHub.
+
+- PR #87 (cloud-first authenticated Owner Workspace, OIDC owner/scope enforcement, PostgreSQL-only runtime and assisted affiliate workflow) merged as `f214514b075f04e78d4456f46af8c49de2e353eb`.
+- PR #104 (campaign approval snapshot guard) merged as `6d8533003a6ea1415ac255fef9d1b67a5a792723`.
+- PR #105 (pinned OpenPost v9.16.0 draft-only HTTP client) merged as `bdd8f9a52f54219da03a2b0af2c2df23f820c752`.
+- PR #106 is open/Draft: owner-scoped cloud API to create/list/retry persisted OpenPost drafts, bound to the approved campaign and content-package revisions. HEAD at checkpoint: `7e85a6574b043de9f5bae24e30459eb6153cc408`. Exact-HEAD Cloud Container, PostgreSQL Store Contract, MVP complete Linux/Windows, and Market Intelligence Linux/Windows workflows are running; do not merge until all required checks pass.
+- PR #106 uses the immutable package content, stores its request body/hash/idempotency key before the external request, makes repeated create calls read-only, and requires an explicit retry for uncertain outcomes. It never schedules or publishes.
+- The Owner Workspace UI for OpenPost draft creation/list/reconciliation is not yet implemented. No OpenPost instance, VM, DNS, HTTPS, database, token, social account, backup or restore has been provisioned. No live draft request or public publication has occurred.
+- OpenPost upstream is pinned to v9.16.0 commit `2a7826346741fa3a758ea70364e4bb29f88a0802`; license AGPL-3.0-only. License obligations and actual Oracle Always Free eligibility/capacity remain deployment gates.
+- Issue #51 remains the single principal P0. Continue cloud-first/browser-only. Do not depend on the owner's PC, local SQLite or local Streamlit for production. Biblr integration remains deferred under Issue #84.
+- Next sequence: finish PR #106 exact-HEAD CI; build the Owner Workspace draft controls; complete independent security/license and zero-cost hosting gates; only then deploy a disposable environment and verify one owner-approved draft. No schedule, publication, DMs, purchases or paid services.
+
+---
+
 # Current owner decision — cloud-first, 2026-12-16
 
 **Read this section first.** The repository's current operational direction is cloud-first and browser-only. Windows/local SQLite/Streamlit are development and homologation tools, not the owner's production workflow.
