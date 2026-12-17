@@ -328,32 +328,6 @@ class CloudHandler(BaseHTTPRequestHandler):
             except Exception:
                 return self._send(500, {"error": "internal_error"})
 
-        if parsed.path == "/api/voices" or (parsed.path.startswith("/api/voices/") and not parsed.query):
-            try:
-                principal = self.server.verifier.verify(self.headers.get("Authorization"))
-            except Exception:
-                return self._send(401, {"error": "unauthorized"})
-            if "ics:voices:read" not in principal.scopes:
-                return self._send(403, {"error": "insufficient_scope"})
-            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
-                return self._send(403, {"error": "owner_access_required"})
-            registry = VoiceRegistry(self.server.runtime.studio.store)
-            try:
-                if parsed.path == "/api/voices":
-                    items = registry.list()
-                    return self._send(200, {"items": items, "count": len(items),
-                                            "source_of_truth": "versioned_voice_registry",
-                                            "generation": "DISABLED"})
-                profile_id = parsed.path[len("/api/voices/"):]
-                if not profile_id or "/" in profile_id or len(profile_id) > 80:
-                    return self._send(404, {"error": "not_found"})
-                return self._send(200, {"profile": registry.checked(profile_id),
-                                        "generation": "DISABLED"})
-            except ValueError:
-                return self._send(404, {"error": "voice_profile_not_found"})
-            except Exception:
-                return self._send(500, {"error": "internal_error"})
-
         if parsed.path in ("/api/voices", "/api/voice-assignments") and not parsed.query:
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
