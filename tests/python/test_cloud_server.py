@@ -718,6 +718,56 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "owner_access_required")
 
+    def test_product_evidence_readiness_endpoint_is_owner_scoped_and_fail_closed(self):
+        status, body = self.request(
+            "GET", "/api/product-evidence-intake/ML01/readiness",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["source_id"], "ML01")
+        readiness = body["readiness"]
+        self.assertEqual(readiness["status"], "BLOCKED")
+        self.assertEqual(readiness["required_field_count"], 9)
+        self.assertEqual(readiness["verified_field_count"], 0)
+        self.assertIn("product_identity:EVIDENCE_MISSING", readiness["blockers"])
+        self.assertFalse(body["catalog_promotion"])
+        self.assertFalse(body["approval_granted"])
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(
+                    subject="test-owner",
+                    scopes=frozenset({"ics:product-intelligence:approve"}),
+                )
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request(
+            "GET", "/api/product-evidence-intake/ML01/readiness",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(
+                    subject="other-owner",
+                    scopes=frozenset({"ics:product-intelligence:read"}),
+                )
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request(
+            "GET", "/api/product-evidence-intake/ML01/readiness",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+
+        self.server.verifier = FakeVerifier()
+        status, body = self.request(
+            "GET", "/api/product-evidence-intake/UNKNOWN/readiness",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 404)
+
     def test_product_evidence_review_is_owner_only_immutable_and_hash_bound(self):
         intake_path = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
         intake = json.loads(intake_path.read_text(encoding="utf-8"))
