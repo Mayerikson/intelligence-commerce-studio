@@ -187,7 +187,13 @@
           values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"UNKNOWN");tr.append(td);});
           const reviewCell=document.createElement("td");
           if(item.review){
-            reviewCell.textContent=item.review.decision+" · "+String(item.review.reviewed_at||"");
+            const decisionLine=document.createElement("strong");
+            decisionLine.textContent=item.review.decision+" · "+String(item.review.reviewed_at||"");
+            const reviewerNote=document.createElement("p");
+            reviewerNote.textContent=String(item.review.reviewer_note||"Sem justificativa registrada.");
+            const reviewerRef=document.createElement("small");
+            reviewerRef.textContent=String(item.review.reviewer_ref||"Revisor não identificado");
+            reviewCell.append(decisionLine,reviewerNote,reviewerRef);
           }else{
             const decision=document.createElement("select");
             [["VERIFIED","Verificar"],["REJECTED","Rejeitar"]].forEach(([value,label])=>{
