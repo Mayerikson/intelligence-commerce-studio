@@ -73,7 +73,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('file.size>2_000_000', JS)
         self.assertIn('form.elements.source_import_confirm.checked', JS)
         self.assertEqual(JS.count('apiWrite("/api/campaign-import","POST"'), 1)
-        self.assertIn("Nenhum produto é promovido ao catálogo", HTML)
+        self.assertIn("nenhum produto é promovido ao catálogo", HTML)
         self.assertIn("UNKNOWN", HTML)
 
     def test_product_intelligence_readiness_panel_is_wired_to_cloud_api(self):
