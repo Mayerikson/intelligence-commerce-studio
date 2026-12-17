@@ -912,6 +912,47 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "owner_access_required")
 
+    def test_evidence_review_rejects_future_observations(self):
+        intake_path = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
+        intake = json.loads(intake_path.read_text(encoding="utf-8"))
+        headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "future-review-evidence-0001",
+            "If-Match": intake["source"]["sha256"],
+        }
+        payload = {
+            "field_name": "product_identity",
+            "source_type": "official_marketplace_listing",
+            "source_url": "https://www.amazon.com.br/dp/B0ABC12345",
+            "observed_at": "2099-01-01T12:00:00Z",
+            "valid_until": "2099-02-01T12:00:00Z",
+            "fact": "Observação sintética com data futura.",
+            "limitation": "Fixture de teste; não é evidência comercial real.",
+        }
+        status, created = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", headers, payload
+        )
+        self.assertEqual(status, 201)
+        evidence = created["evidence"]
+        review_path = (
+            "/api/product-evidence-intake/ML01/evidence/"
+            + evidence["evidence_id"] + "/review"
+        )
+        review_payload = {
+            "decision": "VERIFIED",
+            "evidence_sha256": evidence["payload_sha256"],
+            "reviewer_note": "Não verificar observação futura.",
+            "confirm": True,
+        }
+        status, body = self.request(
+            "POST", review_path,
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            review_payload,
+        )
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"], "future_evidence_cannot_be_verified")
+
     def test_evidence_review_fails_closed_for_stale_and_conflicting_observations(self):
         intake_path = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
         intake = json.loads(intake_path.read_text(encoding="utf-8"))
