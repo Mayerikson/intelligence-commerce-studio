@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Protocol
 from urllib import request, error
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlencode, urlparse, urlsplit
 
 from .policy import ProviderBlocked, AuthorizationPolicy
 
@@ -25,10 +25,19 @@ class IntelligenceProvider(Protocol):
 
 
 def https(url: str) -> str:
-    p = urlparse(url)
-    if (p.scheme != 'https' or not p.hostname or p.username or p.password
-            or p.port not in (None, 443) or any(c.isspace() for c in url)):
-        raise ValueError('Use URL HTTPS sem credenciais')
+    if not isinstance(url, str) or any(c.isspace() for c in url):
+        raise ValueError('Use URL HTTPS sem credenciais e com porta válida')
+    try:
+        p = urlsplit(url)
+        port = p.port  # Force validation; urllib raises for malformed/out-of-range ports.
+        hostname = p.hostname
+    except ValueError:
+        raise ValueError('Use URL HTTPS sem credenciais e com porta válida') from None
+    if (p.scheme.lower() != 'https' or not hostname
+            or p.username is not None or p.password is not None
+            or port not in (None, 443) or p.fragment
+            or p.netloc.endswith(':')):
+        raise ValueError('Use URL HTTPS sem credenciais e com porta válida')
     return url
 
 
