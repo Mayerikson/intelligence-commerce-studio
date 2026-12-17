@@ -358,6 +358,9 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn("sessionStorage", body)
         self.assertIn('endpoint.protocol!=="https:"', body)
         self.assertIn('endpoint.username || endpoint.password', body)
+        self.assertIn("syncPackageDemonstrationReference", body)
+        self.assertIn("editorial_review:{", body)
+        self.assertIn("no_mass_template_checked", body)
         self.assertNotIn("localStorage", body)
 
     def test_owner_oidc_configuration_fails_closed_when_missing(self):
