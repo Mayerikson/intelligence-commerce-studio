@@ -215,13 +215,14 @@
     const scores=["pronunciation","naturalness","prosody","clarity","warmth","brand_fit"];
     const labels={pronunciation:"Pronúncia",naturalness:"Naturalidade",prosody:"Prosódia",clarity:"Clareza",warmth:"Acolhimento",brand_fit:"Aderência à marca"};
     const av=a.evaluation?.scores||{},bv=b.evaluation?.scores||{};
-    addRow("Provedor / modelo / voz",[a.provider_id,a.model_id,a.voice_id].join(" / "),[b.provider_id,b.model_id,b.voice_id].join(" / "));
-    addRow("Idioma / função",a.language+" / "+a.intended_role,b.language+" / "+b.intended_role);
-    addRow("Estado / direitos",a.status+" / "+(a.rights?.confirmed?"confirmados":"pendentes"),b.status+" / "+(b.rights?.confirmed?"confirmados":"pendentes"));
     const joined=(...values)=>values.filter(value=>typeof value==="string"&&value.trim()).join(" / ")||"Não informado";
+    addRow("Provedor / modelo / voz",joined(a.provider_id,a.model_id,a.voice_id),joined(b.provider_id,b.model_id,b.voice_id));
+    addRow("Idioma / função",joined(a.language,a.intended_role),joined(b.language,b.intended_role));
+    const rightsState=(profile)=>profile.rights?.confirmed===true?"confirmados":profile.rights?.confirmed===false?"não confirmado":"não informado";
+    addRow("Estado / direitos",joined(a.status,rightsState(a)),joined(b.status,rightsState(b)));
     const rightsReviewer=(profile)=>joined(profile.rights?.reviewer,profile.rights?.reviewed_at);
     const processing=(profile)=>!profile.data_processing?.required?"não aplicável":profile.data_processing.accepted?joined("aceito",profile.data_processing.service_tier):"pendente";
-    const license=(profile)=>joined(profile.model_provenance?.license_evidence_ref,profile.model_provenance?.commercial_use_confirmed?"uso comercial confirmado":"uso comercial pendente");
+    const license=(profile)=>profile.provider_kind!=="local"?"não aplicável a provedor remoto":profile.model_provenance?joined(profile.model_provenance.license_evidence_ref,profile.model_provenance.commercial_use_confirmed?"uso comercial confirmado":"uso comercial pendente"):"proveniência/licença pendente";
     addRow("Evidência de direitos",a.rights?.evidence_ref,b.rights?.evidence_ref);
     addRow("Revisor de direitos / data",rightsReviewer(a),rightsReviewer(b));
     addRow("Processamento remoto",processing(a),processing(b));
