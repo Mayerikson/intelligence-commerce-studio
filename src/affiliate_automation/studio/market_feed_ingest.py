@@ -61,12 +61,21 @@ def ingest_feed(store, *, feeds: list[dict], feed_url: str, payload: bytes | str
         "payload_sha256": payload_hash,
     })[:24]
     with store.atomic():
-        saved = [save_signal(store, signal) for signal in signals]
         try:
             prior = store.get("market_feed_run", run_id)
         except ValueError:
             prior = None
-        if prior is None:
+        if prior is not None:
+            if (prior.get("payload_sha256") != payload_hash
+                    or prior.get("feed_url") != config["feed_url"]):
+                raise ValueError("market_feed_run_identity_conflict")
+            saved = []
+            for signal_id in prior.get("signal_ids", []):
+                record = store.get("market_signal", signal_id)
+                saved.append(record | {"insert_status": "already_exists"})
+            run = prior
+        else:
+            saved = [save_signal(store, signal) for signal in signals]
             run = store.put("market_feed_run", run_id, {
                 "schema_version": "ics.market-feed-run.v1",
                 "source_id": config["source_id"],
@@ -78,10 +87,6 @@ def ingest_feed(store, *, feeds: list[dict], feed_url: str, payload: bytes | str
                 "network_request_performed": False,
                 "owner_authorized": True,
             }, 0)
-        else:
-            run = prior
-            if run.get("payload_sha256") != payload_hash:
-                raise ValueError("market_feed_run_identity_conflict")
     return {
         "run": run,
         "signals": saved,
