@@ -21,7 +21,7 @@
 
 ## Current pull-request and branch audit
 - Branch inventory returned 172 branches across two pages; many are historical implementation, stacked or documentation branches, not 172 active work items.
-- 18 open PRs were found. The only substantial current implementation PR is #140 (P1 deterministic account-scoped task router), still Draft. Its exact HEAD `aae7461db7c950562d8b3616d4a0bced7605bd9a` has four successful workflow runs (PostgreSQL, full Linux/Windows baseline, Cloud Container and Market Intelligence). However, comparison with current main shows 68 commits ahead and 33 behind; its earlier “0 behind” body statement is stale. Do not merge without deliberate rebase/reconciliation and fresh exact-HEAD CI. It is supporting P1 and must not delay Issue #51.
+- 19 open PRs were found. The only substantial current implementation PR is #140 (P1 deterministic account-scoped task router), still Draft. Its exact HEAD `aae7461db7c950562d8b3616d4a0bced7605bd9a` has four successful workflow runs (PostgreSQL, full Linux/Windows baseline, Cloud Container and Market Intelligence). However, comparison with current main shows 68 commits ahead and 33 behind; its earlier “0 behind” body statement is stale. Do not merge without deliberate rebase/reconciliation and fresh exact-HEAD CI. It is supporting P1 and must not delay Issue #51.
 - PR #138 is a one-file ADR-012 proposal, 1 commit ahead / 38 behind current main; documentation-only and deferred.
 - PR #80 is a three-file Free Compute Orchestrator proposal, 3 ahead / 108 behind and currently not mergeable; no provisioning is authorized.
 - PRs #36–#39 are fully behind current main (0 commits ahead in compare); treat as historical/superseded candidates for later housekeeping, not active work.
