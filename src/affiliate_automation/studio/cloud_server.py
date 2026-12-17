@@ -1121,6 +1121,8 @@ class CloudHandler(BaseHTTPRequestHandler):
                 source_id = self.path.split("/")[3]
                 if not re.fullmatch(r"(?:ML0[1-4]|AMZ0[1-2])", source_id):
                     return self._send(404, {"error": "not_found"})
+                if set(payload) != {"name", "category", "audience", "confirm"}:
+                    return self._send(400, {"error": "invalid_evidence_candidate_schema"})
                 result = self.server.runtime.studio.create_product_from_evidence_source({
                     "source_id": source_id,
                     "name": payload.get("name"),
