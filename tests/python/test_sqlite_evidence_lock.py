@@ -1,9 +1,12 @@
 """SQLite source-lock and transaction contract tests."""
+import json
 import tempfile
 import threading
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from affiliate_automation.studio.product_evidence_ledger import ProductEvidenceLedger
 from affiliate_automation.studio.store import Store
 
 
@@ -64,6 +67,85 @@ class SQLiteEvidenceLockTests(unittest.TestCase):
         self.assertFalse(errors, f"competing writer failed: {errors!r}")
         saved = self.store.get("contract-test-evidence-lock", "writer-1")
         self.assertEqual(saved["value"], "committed")
+
+
+class SQLiteEvidenceLedgerContractTests(unittest.TestCase):
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.root = Path(self.tempdir.name)
+        self.store = Store(self.root / "ledger.sqlite3")
+        self.intake_path = self.root / "intake.json"
+        self.intake_sha = "a" * 64
+        self.intake_path.write_text(json.dumps({
+            "schema_version": "ics.product-evidence-intake.v1",
+            "source": {"sha256": self.intake_sha},
+            "offers": [{"source_id": "ML01"}],
+        }), encoding="utf-8")
+        self.ledger = ProductEvidenceLedger(self.store, self.intake_path)
+        now = datetime.now(timezone.utc)
+        self.payload = {
+            "field_name": "price_brl",
+            "source_type": "official_marketplace_listing",
+            "source_url": "https://www.mercadolivre.com.br/p/MLB123456",
+            "observed_at": now.isoformat(),
+            "valid_until": (now + timedelta(days=7)).isoformat(),
+            "fact": "Preço observado: R$ 120,00",
+            "limitation": "Preço pode mudar.",
+        }
+
+    def tearDown(self):
+        self.store.close()
+        self.tempdir.cleanup()
+
+    def test_submission_is_idempotent_and_rejects_payload_reuse(self):
+        first, replay = self.ledger.submit(
+            "ML01", self.payload, idempotency_key="price-check-20261217",
+            actor_subject="owner-123", expected_intake_sha256=self.intake_sha,
+        )
+        second, replayed = self.ledger.submit(
+            "ML01", self.payload, idempotency_key="price-check-20261217",
+            actor_subject="owner-123", expected_intake_sha256=self.intake_sha,
+        )
+        self.assertFalse(replay)
+        self.assertTrue(replayed)
+        self.assertEqual(first["evidence_id"], second["evidence_id"])
+        self.assertEqual(first["payload_sha256"], second["payload_sha256"])
+
+        changed = dict(self.payload, fact="Preço observado: R$ 125,00")
+        with self.assertRaisesRegex(ValueError, "idempotency_key_conflict"):
+            self.ledger.submit(
+                "ML01", changed, idempotency_key="price-check-20261217",
+                actor_subject="owner-123", expected_intake_sha256=self.intake_sha,
+            )
+
+    def test_owner_review_is_idempotent_and_immutable(self):
+        evidence, _ = self.ledger.submit(
+            "ML01", self.payload, idempotency_key="price-review-20261217",
+            actor_subject="owner-123", expected_intake_sha256=self.intake_sha,
+        )
+        review_payload = {
+            "decision": "VERIFIED",
+            "evidence_sha256": evidence["payload_sha256"],
+            "reviewer_note": "Conferido na página oficial.",
+            "confirm": True,
+        }
+        first, replay = self.ledger.review(
+            "ML01", evidence["evidence_id"], review_payload, actor_subject="owner-123",
+        )
+        second, replayed = self.ledger.review(
+            "ML01", evidence["evidence_id"], review_payload, actor_subject="owner-123",
+        )
+        self.assertFalse(replay)
+        self.assertTrue(replayed)
+        self.assertEqual(first["review_id"], second["review_id"])
+        self.assertEqual(first["evidence_sha256"], evidence["payload_sha256"])
+
+        changed_decision = dict(review_payload, decision="REJECTED")
+        with self.assertRaisesRegex(ValueError, "evidence_review_immutable"):
+            self.ledger.review(
+                "ML01", evidence["evidence_id"], changed_decision,
+                actor_subject="owner-123",
+            )
 
 
 if __name__ == "__main__":
