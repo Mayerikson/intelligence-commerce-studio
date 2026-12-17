@@ -420,7 +420,7 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertEqual(groups[0]["contribution_comparison_status"], "SCENARIO_COMPARABLE")
         rows = {row["offer_id"]: row for row in groups[0]["offers"]}
         self.assertIsNotNone(rows[self.offer["id"]]["contribution_scenario"])
-        self.assertEqual(rows[self.offer["id"]]["contribution_scenario"]["basis"], "owner_supplied_scenario_only")
+        self.assertEqual(rows[self.offer["id"]]["contribution_scenario"]["basis"], "owner_supplied_scenario")
         self.assertFalse(rows[self.offer["id"]]["contribution_scenario"]["actual_payout"])
         self.assertEqual(rows[self.offer["id"]]["contribution_rank"], 1)
         self.assertEqual(rows[second["id"]]["contribution_rank"], 2)
