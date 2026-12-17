@@ -449,6 +449,59 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(row["account_id"], account_id)
         self.assertEqual(row["model"], "vendor/small:free")
 
+    def test_task_model_quota_uses_rolling_24h_not_lifetime_history(self):
+        from datetime import datetime, timedelta, timezone
+        import sqlite3
+
+        adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
+        account_id = "rolling-model-quota-account"
+        self.ledger.reserve(
+            project="ics", purpose="task_router_contract",
+            provider="openrouter-small", model=adapter.model,
+            run_id="historical", operation_id="historical-model-call",
+            request_hash="a" * 64, tokens_est=10, limits=Limits(10),
+            account_id=account_id,
+        )
+        old = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()
+        old_day = old[:10]
+        with sqlite3.connect(self.path) as connection:
+            connection.execute(
+                "UPDATE runtime_ledger SET day=?,created_at=? WHERE operation_id=?",
+                (old_day, old, "historical-model-call"),
+            )
+        router = TaskModelRouter(
+            [ProviderAccount(
+                account_id=account_id, provider="openrouter",
+                billing_mode="free_tier", verified_on=date.today(),
+                evidence_url="https://openrouter.ai/docs/limits",
+                evidence_kind="official_limits", account_region="BR",
+                eligibility_verified=True, max_daily_calls=100,
+                max_daily_tokens=100_000, reserve_percent=20,
+            )],
+            [ModelCapability(
+                route_id="small-route", account_id=account_id,
+                model_id=adapter.model, task_quality={"classify": 0.95},
+                max_context_tokens=16_000, max_output_tokens=4_000,
+                supports_json=True, zero_cost=True, paid_fallbacks=False,
+                verified_on=date.today(), benchmark_revision="rolling-v1",
+                priority=1, max_daily_calls=1, max_daily_tokens=30_000,
+                evidence_url="https://openrouter.ai/models/vendor/small",
+            )],
+        )
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1)]),
+            {"openrouter-small": adapter}, self.ledger, Limits(10),
+            purpose="task_router_contract",
+            account_ids={"openrouter-small": account_id}, task_router=router,
+        )
+        result = runtime.complete(
+            [{"role": "user", "content": "classify"}],
+            operation_id="current-model-call",
+            task_request=TaskRequest("classify", 10, 10),
+        )
+        self.assertEqual(result["model"], adapter.model)
+        self.assertEqual(adapter.calls, 1)
+
     def test_task_router_rejects_output_above_runtime_limit(self):
         adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
         runtime = FreeTierPersistentRuntime(
