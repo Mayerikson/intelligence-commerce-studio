@@ -78,7 +78,7 @@ def complete_evidence():
             "field_name": field,
             "source_type": source_type,
             "source_url": "https://www.mercadolivre.com.br/p/MLB123456",
-            "observed_at": now.isoformat(),
+            "observed_at": (now - timedelta(minutes=10)).isoformat(),
             "valid_until": (now + timedelta(days=7)).isoformat(),
             "fact": "Fato conferido para " + field,
             "limitation": "Limitação documentada.",
@@ -166,6 +166,19 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
             approved_b["approval"]["commercial_evidence_snapshot"]["fields"]["product_identity"]["evidence_sha256"],
             {"PE-" + str(1).zfill(32): "f" * 64},
         )
+
+    def test_product_approval_rejects_evidence_from_another_intake_source(self):
+        observations, reviews = complete_evidence()
+        observations[0]["source_id"] = "AMZ01"
+        observations[0]["review"] = dict(
+            observations[0]["review"], source_id="AMZ01"
+        )
+        studio = self.studio_with_product(
+            source_id="ML01", observations=observations, reviews=reviews
+        )
+        with self.assertRaisesRegex(ValueError, "EVIDENCE_SOURCE_MISMATCH"):
+            studio.approve_product(self.approval_payload())
+        self.assertEqual(studio.store.products["P-001"]["status"], "candidate")
 
     def test_direct_product_approval_rechecks_all_nine_fields_and_succeeds_when_complete(self):
         observations, reviews = complete_evidence()
