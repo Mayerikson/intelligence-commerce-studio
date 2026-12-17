@@ -7,6 +7,9 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
+
+from affiliate_automation.studio import product_evidence_ledger
 
 from affiliate_automation.postgres_security import postgres_connect_options
 from affiliate_automation.studio.product_evidence_ledger import ProductEvidenceLedger
@@ -335,6 +338,57 @@ class PostgresStoreContractTests(unittest.TestCase):
             )
             self.assertFalse(replay)
             self.assertEqual(rejected["decision"], "REJECTED")
+
+    def test_verified_review_replay_survives_evidence_expiry(self):
+        source_id = "ML01"
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            intake_path = Path(directory) / "intake.json"
+            intake_path.write_text(json.dumps({
+                "schema_version": "ics.product-evidence-intake.v1",
+                "source": {"sha256": "f" * 64},
+                "offers": [{"source_id": source_id}],
+            }), encoding="utf-8")
+            payload = {
+                "field_name": "price_brl",
+                "source_type": "official_marketplace_listing",
+                "source_url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": now.isoformat(),
+                "valid_until": (now + timedelta(days=7)).isoformat(),
+                "fact": "Preço observado: R$ 120,00",
+                "limitation": "Preço pode mudar.",
+            }
+            ledger = ProductEvidenceLedger(self.store, intake_path)
+            evidence, _ = ledger.submit(
+                source_id, payload, idempotency_key="pg-expiry-" + uuid.uuid4().hex,
+                actor_subject="owner-pg-expiry", expected_intake_sha256="f" * 64,
+            )
+            review_payload = {
+                "decision": "VERIFIED",
+                "evidence_sha256": evidence["payload_sha256"],
+                "reviewer_note": "Verificado enquanto vigente.",
+                "confirm": True,
+            }
+            original, replay = ledger.review(
+                source_id, evidence["evidence_id"], review_payload,
+                actor_subject="owner-pg-expiry",
+            )
+            self.assertFalse(replay)
+
+            class FutureDateTime(datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    return datetime.now(tz) + timedelta(days=8)
+
+            with patch.object(product_evidence_ledger, "datetime", FutureDateTime):
+                historical, was_replay = ledger.review(
+                    source_id, evidence["evidence_id"], review_payload,
+                    actor_subject="owner-pg-expiry",
+                )
+            self.assertTrue(was_replay)
+            self.assertEqual(historical["review_id"], original["review_id"])
+            self.assertEqual(historical["reviewed_at"], original["reviewed_at"])
+            self.assertEqual(historical["decision"], "VERIFIED")
 
     def test_ping_checks_database_connectivity(self):
         self.assertIsNone(self.store.ping())
