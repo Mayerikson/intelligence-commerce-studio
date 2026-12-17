@@ -322,7 +322,7 @@ class VoiceRegistry:
                 profile = self.checked(profile_id)
                 valid = (
                     assignment_integrity
-                    profile.get("status") == "active"
+                    and profile.get("status") == "active"
                     and profile.get("intended_role") == assignment.get("role")
                     and (profile.get("approval") or {}).get("approval_hash")
                     == assignment.get("profile_approval_hash")
