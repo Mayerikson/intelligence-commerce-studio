@@ -223,6 +223,40 @@ class ContentEvaluation:
     checks: tuple[tuple[str, str], ...]
 
 
+
+def content_package_from_dict(data: dict) -> ContentPackage:
+    """Rebuild an immutable package from its persisted JSON-compatible mapping."""
+    brief_data = dict(data["brief"])
+    brief_data["evidence"] = tuple(
+        ClaimEvidence(**item) for item in brief_data.get("evidence", ())
+    )
+    brief = ContentBrief(**brief_data)
+    scenes = tuple(
+        Scene(
+            order=item["order"],
+            visual_direction=item["visual_direction"],
+            voice_over=item["voice_over"],
+            on_screen_text=item["on_screen_text"],
+            evidence_ids=tuple(item.get("evidence_ids", ())),
+        )
+        for item in data.get("scenes", ())
+    )
+    return ContentPackage(
+        content_id=data["content_id"],
+        version=data["version"],
+        brief=brief,
+        hooks=tuple(data.get("hooks", ())),
+        script=data["script"],
+        scenes=scenes,
+        caption=data["caption"],
+        call_to_action=data["call_to_action"],
+        affiliate_disclosure=data["affiliate_disclosure"],
+        quality_gates=tuple(data.get("quality_gates", ())),
+        requires_human_review=data.get("requires_human_review", True),
+        status=data.get("status", "draft"),
+    )
+
+
 def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
     """Evaluate traceability and release gates without pretending to fact-check sources.
 
