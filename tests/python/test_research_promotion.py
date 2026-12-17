@@ -25,6 +25,8 @@ class ResearchPromotionTests(unittest.TestCase):
     def test_atomic_promotion_two_offers_and_complete_lineage(self):
         m=promote(self.s,self.payload)
         self.assertEqual(len(self.store.list('product')),1);self.assertEqual(len(self.store.list('offer')),2)
+        self.assertEqual(self.store.list('product')[0]['status'], 'candidate')
+        self.assertNotIn('approval', self.store.list('product')[0])
         self.assertTrue(validate_manifest(self.store,m));self.assertEqual(len(m['evidences']),2)
         self.assertEqual(len(m['sources']),2)
         self.assertEqual({(v['candidate']['id'],v['field']) for v in m['field_mapping']},
