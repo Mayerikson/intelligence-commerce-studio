@@ -1,16 +1,31 @@
-# Canonical execution checkpoint — 2026-12-17
+# Canonical execution checkpoint — 2026-12-16
 
-**This section supersedes conflicting historical status notes below.** Resolve the current main SHA directly from GitHub.
+**This section supersedes conflicting historical status notes below.** Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Current `main` SHA is recorded in Issue #51 and `PROJECT-STATUS.md`.
 
-- PR #87 (cloud-first authenticated Owner Workspace, OIDC owner/scope enforcement, PostgreSQL-only runtime and assisted affiliate workflow) merged as `f214514b075f04e78d4456f46af8c49de2e353eb`.
-- PR #104 (campaign approval snapshot guard) merged as `6d8533003a6ea1415ac255fef9d1b67a5a792723`.
-- PR #105 (pinned OpenPost v9.16.0 draft-only HTTP client) merged as `bdd8f9a52f54219da03a2b0af2c2df23f820c752`.
-- PR #106 merged into `main` as `bc79afaf34a67e3e62d7b16649e7b0583e0ba388` (merge of head `6119d32bca7260514af8af93a7779ea85c435db9`). The latest application-code commit was `0261b119c497db8ab7dfc050a684f97e1b5cba8d`; the subsequent PR head change was documentation-only. All four required workflows passed on the exact PR head `6119d32`: Cloud Container, PostgreSQL Store Contract, Market Intelligence Linux/Windows and complete baseline Linux/Windows. The full Windows suite ran without platform exclusions, including cross-process runtime restart, backup/restore, research lifecycle and Streamlit loopback smoke.
-- PR #106 uses the immutable package content, stores its request body/hash/idempotency key before the external request, makes repeated create calls read-only, and requires an explicit retry for uncertain outcomes. It never schedules or publishes.
-- The Owner Workspace now includes OpenPost draft creation/list/reconciliation controls. The UI/API is CI-homologated but not yet connected to a deployed OpenPost service. No OpenPost instance, VM, DNS, HTTPS, database, token, social account, backup or restore has been provisioned. No live draft request or public publication has occurred.
-- OpenPost upstream is pinned to v9.16.0 commit `2a7826346741fa3a758ea70364e4bb29f88a0802`; license AGPL-3.0-only. The engineering policy now requires a separate, unmodified, private single-owner service and preserves upstream notices; legal review is required before modification, redistribution or third-party use. The educational Oracle offer is excluded and OCI is not selected. Render Free + Neon Free is a candidate for disposable synthetic staging only, not production; no durable zero-cost production host has been proven.
-- Issue #51 remains the single principal P0. Continue cloud-first/browser-only. Do not depend on the owner's PC, local SQLite or local Streamlit for production. Biblr integration remains deferred under Issue #84.
-- Next sequence: preserve the documented OpenPost license boundary; verify current provider eligibility and zero-cost limits before any account creation or provisioning; use Render Free + Neon Free only if the owner separately authorizes disposable synthetic staging, never as production. The `ics-cloud-api` Docker entrypoint is already integrated. A real distribution round-trip still requires a durable host, separate OpenPost deployment, HTTPS, PostgreSQL, persistent media, backups/restore, OIDC and an authorized social account. Until then, keep the draft-only integration and manual distribution fallback. After the distribution gate is resolved, continue audiovisual production and commercial measurement. No paid services, external publication, DMs or purchases.
+## Calendar and phase
+- Calendar position: **Day 1 of 15** (16/12/2026). Days 1–3 foundation implementation/CI were closed early; Product Intelligence work has advanced into its nominal Days 4–6 phase. Early phase completion does not change the calendar day count.
+
+## Verified repository state
+- PR #87 merged as `f214514b075f04e78d4456f46af8c49de2e353eb`.
+- PR #104 merged as `6d8533003a6ea1415ac255fef9d1b67a5a792723`.
+- PR #105 merged as `bdd8f9a52f54219da03a2b0af2c2df23f820c752`.
+- PR #106 merged as `bc79afaf34a67e3e62d7b16649e7b0583e0ba388`; all four required exact-PR-head workflows passed, including complete Linux and Windows baselines.
+- Docker image entrypoint is `ics-cloud-api`; the old CLI `--help` entrypoint finding is obsolete.
+- OpenPost draft-only controls are integrated in the authenticated cloud Owner Workspace. No OpenPost service, live token, connected social account, real draft or public publication exists.
+- OpenPost v9.16.0 remains separate and unmodified under the documented AGPL-3.0-only engineering boundary. Legal review is required before modification, redistribution or third-party service use.
+
+## Active development
+- Product Intelligence readiness, evidence coverage, audience-fit brief, marketplace comparison and explicit owner-entered profitability scenarios are implemented. Remaining acceptance is validation against the already-selected real campaign/source records; preserve UNKNOWN for unsupported facts.
+- PR #101 is OPEN / Draft and not mergeable. Initial Linux/Windows CI failed because tests compared tuple literals with JSON-deserialized lists. The test assertions were corrected in `dcfce6dabe046657c1fbf1bb04d43fd460d4eceb`; exact-head CI has not yet been observed, so it remains NOT_VERIFIED.
+- PR #101 includes local Streamlit rendering. The canonical owner workflow remains the authenticated cloud Owner Workspace; local Streamlit is development/homologation only and cannot be called hosted functionality.
+
+## Deployment and release gates
+- No cloud provider deployment or durable zero-cost production host is proven. Render + Neon is only a candidate for disposable synthetic staging; OCI educational tenancy is excluded and conventional OCI is not selected.
+- Real distribution round-trip still requires eligible zero-cost hosting, separate OpenPost deployment, HTTPS/OIDC, PostgreSQL, persistent media, backup/restore and an authorized social account. Until then, manual distribution remains the fallback.
+- No paid services, payment method, provider account, production deployment, external publication, DMs, purchases or financial transactions.
+- Continue Issue #51 in order: finish PI validation; complete Content Engine quality gates and audiovisual production; complete distribution only if all deployment gates pass; then integrate affiliate measurement/reconciliation and finalize MVP recovery/readiness.
+
+---
 
 ---
 
