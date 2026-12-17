@@ -19,6 +19,95 @@ from ..product_intelligence import (
 from .store import digest, now
 
 
+_RISK_FACTORS = {
+    "seller_identity": "SELLER_IDENTITY_EVIDENCE_UNKNOWN",
+    "fulfillment_shipping": "FULFILLMENT_SHIPPING_EVIDENCE_UNKNOWN",
+    "return_policy": "RETURN_POLICY_EVIDENCE_UNKNOWN",
+    "product_quality": "PRODUCT_QUALITY_EVIDENCE_UNKNOWN",
+    "marketplace_fees": "MARKETPLACE_FEES_EVIDENCE_UNKNOWN",
+}
+
+
+def _risk_review(data: dict, known_ids: set[str]) -> dict:
+    """Capture evidence coverage without inventing a numeric risk score."""
+    raw = data.get("risk_review")
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict) or set(raw) - set(_RISK_FACTORS):
+        raise ValueError("risk_review contém fatores inválidos")
+    result = {}
+    for factor in _RISK_FACTORS:
+        item = raw.get(factor, {})
+        if not isinstance(item, dict):
+            raise ValueError(f"risk_review.{factor} deve ser um objeto")
+        if set(item) - {"status", "evidence_ids", "note"}:
+            raise ValueError(f"risk_review.{factor} contém campos inválidos")
+        status = item.get("status", "unknown")
+        if status not in ("documented", "unknown", "not_applicable"):
+            raise ValueError(f"risk_review.{factor}.status inválido")
+        refs = _refs(
+            item.get("evidence_ids", []),
+            f"risk_review.{factor}.evidence_ids",
+            known_ids,
+            required=status == "documented",
+        )
+        note = item.get("note", "")
+        if not isinstance(note, str) or len(note) > 1000:
+            raise ValueError(f"risk_review.{factor}.note inválido")
+        if status in ("documented", "not_applicable") and not note.strip():
+            raise ValueError(f"risk_review.{factor}.note é obrigatório")
+        if status != "documented" and refs:
+            raise ValueError(f"risk_review.{factor} só pode vincular evidência quando documentado")
+        result[factor] = {
+            "status": status,
+            "evidence_ids": list(refs),
+            "note": note.strip(),
+        }
+    return result
+
+
+def _risk_review_gaps(risk_review: dict) -> list[str]:
+    return [
+        gap_code for factor, gap_code in _RISK_FACTORS.items()
+        if (risk_review.get(factor) or {}).get("status", "unknown") == "unknown"
+    ]
+
+
+def _audience_fit(data: dict, known_ids: set[str]) -> dict:
+    """Capture audience hypotheses only when the operator links source evidence."""
+    raw = data.get("audience_fit")
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict) or set(raw) - {
+        "status", "target_segment", "main_customer_problem", "purchase_context",
+        "demo_concept", "differentiation", "evidence_ids", "note",
+    }:
+        raise ValueError("audience_fit contém campos inválidos")
+    status = raw.get("status", "unknown")
+    if status not in ("documented", "unknown"):
+        raise ValueError("audience_fit.status inválido")
+    fields = {}
+    for name, limit in (
+        ("target_segment", 300), ("main_customer_problem", 500),
+        ("purchase_context", 500), ("demo_concept", 500),
+        ("differentiation", 500), ("note", 1000),
+    ):
+        value = raw.get(name, "")
+        if not isinstance(value, str) or len(value) > limit:
+            raise ValueError(f"audience_fit.{name} inválido")
+        fields[name] = value.strip()
+    refs = _refs(
+        raw.get("evidence_ids", []), "audience_fit.evidence_ids",
+        known_ids, required=status == "documented",
+    )
+    if status == "documented":
+        if not fields["target_segment"] or not fields["main_customer_problem"] or not fields["note"]:
+            raise ValueError("audience_fit documentado exige segmento, problema e nota")
+    elif refs or any(fields.values()):
+        raise ValueError("audience_fit UNKNOWN não pode conter hipóteses ou evidências")
+    return {"status": status, **fields, "evidence_ids": list(refs)}
+
+
 def _decimal(value, field: str, *, optional: bool = False) -> Decimal | None:
     if value is None and optional:
         return None
@@ -117,6 +206,9 @@ def assess_product_intelligence(studio, data: dict) -> dict:
         data.get("media_rights_evidence_ids", []), "media_rights_evidence_ids",
         known_ids, required=media_rights is not None,
     )
+    risk_review = _risk_review(data, known_ids)
+    risk_gaps = _risk_review_gaps(risk_review)
+    audience_fit = _audience_fit(data, known_ids)
 
     price = _decimal(offer.get("price"), "price_brl", optional=True)
     price_at = data.get("price_observed_at")
@@ -161,6 +253,13 @@ def assess_product_intelligence(studio, data: dict) -> dict:
         commission_source=commission_source,
         eligibility=eligibility,
         media_rights_notes=media_rights,
+        risk_notes=tuple(
+            f"{factor}: {item['note']}" for factor, item in risk_review.items()
+            if item["note"]
+        ),
+        main_customer_problem=audience_fit["main_customer_problem"] or None,
+        demo_concept=audience_fit["demo_concept"] or None,
+        differentiation=audience_fit["differentiation"] or None,
         evidence=evidence,
     )
 
@@ -219,6 +318,9 @@ def assess_product_intelligence(studio, data: dict) -> dict:
             "price_evidence_ids": list(price_refs),
             "review_observed_at": review_at,
             "review_evidence_ids": list(review_refs),
+            "risk_review": risk_review,
+            "risk_review_status": "COMPLETE" if not risk_gaps else "INCOMPLETE",
+            "audience_fit": audience_fit,
         },
         "assessment": {
             "score": str(result.score) if result.score is not None else None,
@@ -369,6 +471,11 @@ def product_intelligence_readiness(studio) -> list[dict]:
                     gaps.append("PRICE_EVIDENCE_MISSING")
                 if offer.get("rating") is not None and not inputs.get("review_evidence_ids"):
                     gaps.append("REVIEW_EVIDENCE_MISSING")
+                risk_review = inputs.get("risk_review") or {}
+                gaps.extend(_risk_review_gaps(risk_review))
+                audience_fit = inputs.get("audience_fit") or {"status": "unknown"}
+                if audience_fit.get("status", "unknown") == "unknown":
+                    gaps.append("AUDIENCE_FIT_EVIDENCE_UNKNOWN")
                 decision = (latest.get("assessment") or {}).get("decision")
                 if decision != "shortlist":
                     gaps.append("PI_DECISION_NOT_SHORTLIST")
@@ -391,6 +498,16 @@ def product_intelligence_readiness(studio) -> list[dict]:
                 "assessment_decision": (latest.get("assessment") or {}).get("decision") if latest else None,
                 "assessment_stale": latest.get("stale") if latest else None,
                 "approval_current": latest.get("approval_current") if latest else False,
+                "risk_review_status": (
+                    "NOT_REVIEWED" if latest is None else "STALE" if latest.get("stale")
+                    else (latest.get("inputs") or {}).get("risk_review_status", "INCOMPLETE")
+                ),
+                "risk_review": (latest.get("inputs") or {}).get("risk_review", {}) if latest else {},
+                "audience_fit_status": (
+                    "NOT_REVIEWED" if latest is None else "STALE" if latest.get("stale")
+                    else (latest.get("inputs") or {}).get("audience_fit", {}).get("status", "unknown").upper()
+                ),
+                "audience_fit": (latest.get("inputs") or {}).get("audience_fit", {}) if latest else {},
                 "gaps": sorted(set(gaps)),
                 "readiness": "READY_FOR_CONTENT_REVIEW" if not gaps else "ACTION_REQUIRED",
             })
