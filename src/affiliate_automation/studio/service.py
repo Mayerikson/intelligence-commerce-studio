@@ -336,7 +336,7 @@ class Studio:
                 "offers": rows,
                 "limitations": ["Comparação restrita ao mesmo product_id do catálogo.",
                                 "Preço e comissão são dados registrados; frete, taxas, devoluções e custos operacionais só entram na comparação separada quando explicitamente informados em cenários completos do proprietário; não são inferidos.",
-                                "Contribuição compara somente cenários atuais, explícitos e completos para todas as ofertas do grupo; não é lucro realizado nem payout.",
+                                "Contribuição compara somente cenários atuais, explícitos e completos para todas as ofertas do grupo; frete, taxas e devoluções não informados continuam excluídos; não é lucro realizado nem payout.",
                                 "Sem cenário atual para cada oferta, nenhuma posição de contribuição é atribuída."],
             })
         return sorted(result, key=lambda item: (item["product_name"].casefold(), item["product_id"]))
