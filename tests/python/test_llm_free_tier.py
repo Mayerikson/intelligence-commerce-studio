@@ -181,10 +181,12 @@ class PersistentAdapter:
         self.fail = fail
         self.calls = 0
         self.last_json_mode = None
+        self.last_max_tokens = None
 
     def complete(self, messages, **kwargs):
         self.calls += 1
         self.last_json_mode = kwargs.get("json_mode")
+        self.last_max_tokens = kwargs.get("max_tokens")
         if self.fail:
             raise TimeoutError("ambiguous network outcome")
         return Completion('{"ok":true}', self.model, {"total_tokens": 5})
@@ -460,6 +462,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(small.calls, 1)
         self.assertEqual(large.calls, 0)
         self.assertTrue(small.last_json_mode)
+        self.assertEqual(small.last_max_tokens, 100)
         row = self.ledger.history("ics")[-1]
         self.assertEqual(row["account_id"], account_id)
         self.assertEqual(row["model"], "vendor/small:free")
