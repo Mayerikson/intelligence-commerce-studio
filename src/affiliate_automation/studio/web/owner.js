@@ -1203,7 +1203,24 @@
         version:selectedPackage.version,destination:form.elements.destination.value,
         claims_checked:form.elements.claims_checked.checked,rights_checked:form.elements.rights_checked.checked,
         disclosure_checked:form.elements.disclosure_checked.checked,destination_checked:form.elements.destination_checked.checked,
-        rights_note:form.elements.rights_note.value
+        rights_note:form.elements.rights_note.value,
+        editorial_review:{
+          point_of_view:form.elements.point_of_view.value,
+          original_value:form.elements.original_value.value,
+          editorial_identity:form.elements.editorial_identity.value,
+          series_context:form.elements.series_context.value,
+          demonstration_basis:form.elements.demonstration_basis.value,
+          demonstration_note:form.elements.demonstration_note.value,
+          demonstration_reference:form.elements.demonstration_reference.value.trim()||null,
+          point_of_view_checked:form.elements.point_of_view_checked.checked,
+          original_value_checked:form.elements.original_value_checked.checked,
+          editorial_identity_checked:form.elements.editorial_identity_checked.checked,
+          series_context_checked:form.elements.series_context_checked.checked,
+          claim_proportionality_checked:form.elements.claim_proportionality_checked.checked,
+          no_fabricated_experience_checked:form.elements.no_fabricated_experience_checked.checked,
+          no_fabricated_social_proof_checked:form.elements.no_fabricated_social_proof_checked.checked,
+          no_mass_template_checked:form.elements.no_mass_template_checked.checked
+        }
       });
       $("package-approve-dialog").close();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
