@@ -492,6 +492,9 @@ def _approve_product_intelligence_unlocked(studio, data: dict) -> dict:
 
 def product_intelligence_readiness(studio) -> list[dict]:
     """Summarize per-offer evidence, assessment and approval gaps without guessing."""
+    from .product_evidence_gate import evaluate_source_readiness
+    from .product_evidence_ledger import ProductEvidenceLedger
+
     products = studio.store.list("product")
     offers = studio.store.list("offer")
     assessments = list_product_intelligence_assessments(studio)
@@ -501,6 +504,24 @@ def product_intelligence_readiness(studio) -> list[dict]:
 
     rows = []
     for product in products:
+        source_id = product.get("commercial_evidence_source_id")
+        source_blockers = []
+        if source_id:
+            ledger = ProductEvidenceLedger(
+                studio.store,
+                Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+            )
+            with studio.store.atomic():
+                studio.store.lock_evidence_source(source_id)
+                source_readiness = evaluate_source_readiness(
+                    ledger.list_for_source(source_id),
+                    expected_source_id=source_id,
+                )
+            if source_readiness["status"] != "EVIDENCE_COMPLETE":
+                source_blockers = [
+                    "COMMERCIAL_EVIDENCE:" + blocker
+                    for blocker in source_readiness["blockers"]
+                ]
         product_offers = [offer for offer in offers if offer.get("product_id") == product["id"]]
         for offer in product_offers:
             offer_assessments = by_offer.get(offer["id"], [])
@@ -508,7 +529,7 @@ def product_intelligence_readiness(studio) -> list[dict]:
             product_evidence = list(product.get("evidence") or [])
             offer_evidence = list(offer.get("evidence") or [])
             evidence = product_evidence + offer_evidence
-            gaps = []
+            gaps = list(source_blockers)
 
             if not product.get("category"):
                 gaps.append("PRODUCT_CATEGORY_UNKNOWN")
