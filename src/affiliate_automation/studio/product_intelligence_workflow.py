@@ -40,6 +40,8 @@ def _risk_review(data: dict, known_ids: set[str]) -> dict:
         item = raw.get(factor, {})
         if not isinstance(item, dict):
             raise ValueError(f"risk_review.{factor} deve ser um objeto")
+        if set(item) - {"status", "evidence_ids", "note"}:
+            raise ValueError(f"risk_review.{factor} contém campos inválidos")
         status = item.get("status", "unknown")
         if status not in ("documented", "unknown", "not_applicable"):
             raise ValueError(f"risk_review.{factor}.status inválido")
