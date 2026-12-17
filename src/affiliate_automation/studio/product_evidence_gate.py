@@ -136,6 +136,7 @@ def evaluate_source_readiness(
                     or review.get("evidence_sha256") != payload_hash
                     or not re.fullmatch(r"owner:[a-f0-9]{20}", str(review.get("reviewer_ref", "")))
                     or not review_time
+                    or review_time < observed
                     or review_time > instant
                     or not isinstance(review.get("reviewer_note"), str)
                     or not review.get("reviewer_note", "").strip()
