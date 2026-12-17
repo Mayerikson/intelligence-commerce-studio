@@ -935,6 +935,9 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('payload.version=selectedSource.version', js)
         self.assertIn('ics:products:write', js)
         self.assertIn('identity_status', js)
+        self.assertIn('/readiness', js)
+        self.assertIn('verified_field_count', js)
+        self.assertIn('PRONTIDÃO INDISPONÍVEL', js)
         self.assertNotIn("localStorage", js)
 
     def test_product_intelligence_comparison_is_owner_scoped_and_returns_catalog_groups(self):
