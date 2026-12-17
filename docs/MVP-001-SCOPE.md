@@ -1,6 +1,46 @@
+# EXECUTION STATUS ADDENDUM — 2026-12-17 BRT
+
+**This addendum supersedes the original header status and the original immediate execution order below wherever they conflict with the current repository state.** The original scope and constraints remain the approved product definition; its initial planning estimates are historical and are not the active delivery schedule.
+
+**Current state:** approved scope; substantial engineering modules already implemented on `main`; commercial and live-operations acceptance remain incomplete. Do not restart the 15-day plan or rebuild completed modules.
+
+## Implementation and acceptance matrix
+
+| Scope area | Current evidence-based state | Remaining acceptance |
+|---|---|---|
+| Product Intelligence | Implemented: evidence-backed candidate/scoring workflow, provenance, owner review, fail-closed nine-field gate and regression coverage. | New real candidates must pass the existing gate; no WhatsApp demo fixture is a commercial offer. |
+| Market Intelligence | Implemented: bounded, allowlisted signal ingestion and owner-scoped cloud/panel contracts. | Verify useful current signals for the approved niche; do not equate offers/views with demand or sales. |
+| Content Engine | Implemented: content package persistence, quality/claims/disclosure/rights evaluation and editorial review. | Produce and human-approve real pilot assets after product approval. |
+| Voice Intelligence | Governance/registry and rights gates implemented. | Production voice/provider is not approved; commercial license, cost, provenance and human audition remain required. |
+| Approval Gate | Implemented: immutable owner review and version-bound evidence/content controls. | Exercise on real approved product/content; publication remains a separate human decision. |
+| OpenPost adapter | Draft-only client/workflow implemented. | No live OpenPost deployment or connected social account is proven; complete zero-cost deployment/security/backup and draft reconciliation or retain manual fallback. |
+| Commerce & Measurement | Data contracts and reconciliation scope exist; real pilot results are not evidenced. | Import authorized platform exports and distinguish attributed, approved/cancelled orders and pending/approved/paid commissions. |
+| Cloud foundation | OIDC/container/PostgreSQL contracts and staging blueprint exist. | Hosted OIDC, provider-managed persistence/backups, browser E2E and teardown remain unproven. No paid provisioning. |
+| End-to-end MVP | Partial engineering coverage; commercial inputs and live operational gates remain outstanding. | Pass private end-to-end acceptance from real candidate through approved draft and reconciled import. Public posting is not required for software acceptance. |
+
+## Current execution sequence — no restart
+
+1. **Issue #6:** finish the owner decision on niche. Current evidence supports Home/Kitchen/Organization as a provisional low-friction first test; Beauty/Personal Care remains a close challenger. Do not assign a weighted numerical winner while actual SKU commissions, account eligibility and comparable native demand evidence are unknown. Owner approval is still required before fixing profile identity.
+2. **Issue #7:** reconfirm one affiliate program and one eligible public channel in the authenticated owner dashboard. The public matrix is documented in `docs/affiliate-program-eligibility-matrix-2026-12-17.md`; public policy is not proof of account approval or SKU commissionability.
+3. **Issue #8:** create a fresh ten-product shortlist with current source evidence and at least three viable candidates. The six WhatsApp entries are historical test fixtures only and remain unchanged.
+4. **Issue #9:** produce original, rights-cleared content for approved products; no false first-person testing claims.
+5. **Issue #12:** validate OpenPost draft-only operation within R$ 0, or use manual native publishing as a human-operated fallback.
+6. **Issue #10:** measure results from authorized platform reports. Start the 14-day clock only after the first approved publication.
+7. **Issue #13 / #51:** complete private end-to-end technical acceptance and the 2027-01-02 readiness review.
+
+## Guardrails retained
+
+- Incremental cash budget R$ 0; no paid hosting, APIs, ads, tools, purchases or trial conversion.
+- No autonomous scraping, publication, purchases, DMs, account changes or financial transactions.
+- No inferred commission, eligibility, sales, voice rights or live deployment status.
+- Human approval remains mandatory for niche, products, content and external publication.
+- Preserve existing modules, fixtures, evidence history and provenance; do not rewrite them to fit a new plan.
+
+---
+
 # ICS MVP 001 — Affiliate Engine
 
-**Status:** approved scope; implementation not started.  
+**Status:** approved scope; implementation partially delivered; see the dated execution addendum above for the current source-of-truth status.  
 **Decision date:** 2026-12-10.  
 **Owner direction:** internal-first; browser-only access; cloud-hosted; incremental cash budget R$ 0; assisted autonomy with mandatory human approval.  
 **Primary commercial experiment:** Affiliate Pilot 001.  
