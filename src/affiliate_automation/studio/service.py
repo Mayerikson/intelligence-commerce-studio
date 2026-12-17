@@ -1265,21 +1265,34 @@ class Studio:
         if not isinstance(rows,list) or not 1<=len(rows)<=200:
             raise ValueError('Importe até 200 linhas por lote')
         cleaned=[]
+        seen_keys=set()
         for row in rows:
+            if not isinstance(row,dict):
+                raise ValueError('Linha de resultado inválida')
             market=row['marketplace']
             if market not in MARKETPLACES:
                 raise ValueError('Programa inválido')
-            key='M-'+digest([market,text(row['report_id'],120),text(row['row_id'],120)])[:24]
+            report_id=text(row['report_id'],120)
+            row_id=text(row['row_id'],120)
+            key='M-'+digest([market,report_id,row_id])[:24]
+            if key in seen_keys:
+                raise ValueError('Lote contém linha duplicada para o mesmo relatório e identificador')
+            seen_keys.add(key)
             metrics={k:numeric(row.get(k),1000000000,True) for k in
                      ('clicks','orders_attributed','orders_approved','cancelled',
                       'commission_pending_cents','commission_approved_cents','commission_paid_cents')}
-            body=dict(marketplace=market,report_id=row['report_id'],row_id=row['row_id'],
+            origin=row.get('origin') or 'UNKNOWN'
+            if origin!='UNKNOWN':
+                origin=text(origin,80)
+                native_origin_evidence=text(row.get('native_origin_evidence'),500)
+            else:
+                native_origin_evidence=row.get('native_origin_evidence')
+                if native_origin_evidence is not None:
+                    native_origin_evidence=text(native_origin_evidence,500)
+            body=dict(marketplace=market,report_id=report_id,row_id=row_id,
                       period=text(row['period'],100),source=https(row['source']),metrics=metrics,
-                      origin=row.get('origin') or 'UNKNOWN',
-                      native_origin_evidence=row.get('native_origin_evidence'),
+                      origin=origin,native_origin_evidence=native_origin_evidence,
                       attribution='reported_only')
-            if body['origin']!='UNKNOWN' and not body['native_origin_evidence']:
-                raise ValueError('Origem exige evidência do identificador nativo')
             old=self.store.history('result',key)
             if old and old[-1]['body']!=body:
                 raise ValueError('Linha conflitante; use revisão distinta do relatório, preservando histórico')
