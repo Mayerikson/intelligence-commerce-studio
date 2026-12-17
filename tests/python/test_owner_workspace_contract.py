@@ -179,7 +179,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('id="market-signals-status"', HTML)
         self.assertIn('/api/market-signals?limit=100', JS)
         self.assertIn('renderMarketSignals', JS)
-        self.assertIn('collection automática: NÃO REALIZADA', JS)
+        self.assertIn('coleta automática: NÃO REALIZADA', JS)
         self.assertIn('aprovação comercial: NÃO REALIZADA', JS)
         self.assertIn('UNVERIFIED', (ROOT / "src" / "affiliate_automation" / "studio" / "market_signals.py").read_text(encoding="utf-8"))
 
