@@ -45,7 +45,7 @@ def _published(value: str | None) -> str | None:
             parsed = parsedate_to_datetime(value.strip())
         except (TypeError, ValueError, OverflowError):
             return None
-    if parsed.tzinfo is None:
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
         return None
     return parsed.astimezone(timezone.utc).isoformat()
 
