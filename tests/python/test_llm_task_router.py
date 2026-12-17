@@ -61,6 +61,7 @@ class TaskModelRouterTests(unittest.TestCase):
         )
         self.assertEqual(result.route_id, "small")
         self.assertEqual(result.account_calls_remaining, 1)
+        self.assertEqual(result.model_tokens_remaining, 30_000)
 
     def test_account_quota_exhaustion_blocks_every_model_on_account(self):
         router = TaskModelRouter(
@@ -174,6 +175,29 @@ class TaskModelRouterTests(unittest.TestCase):
         self.assertEqual(report["routes"][0]["account_calls_remaining"], 78)
         self.assertNotIn("api_key", str(report).lower())
         self.assertNotIn("prompt", report["routes"][0])
+
+    def test_owner_report_blocks_untrusted_model_evidence_and_exhausted_tokens(self):
+        capability = ModelCapability(
+            route_id="untrusted-route", account_id="openrouter-account-a",
+            model_id="vendor/untrusted:free", task_quality={"classify": 0.95},
+            max_context_tokens=16_000, max_output_tokens=4_000,
+            supports_json=True, zero_cost=True, paid_fallbacks=False,
+            verified_on=TODAY, benchmark_revision="bench-v1", priority=1,
+            max_daily_calls=10, max_daily_tokens=100,
+            evidence_url="https://example.invalid/models/vendor/untrusted",
+            evidence_kind="official_model_catalog",
+        )
+        router = TaskModelRouter([account()], [capability])
+        report = router.owner_report(
+            account_usage={"openrouter-account-a": AccountUsage(0, 0)},
+            model_usage={"untrusted-route": ModelUsage(0, 100)},
+            today=TODAY,
+        )
+        route = report["routes"][0]
+        self.assertEqual(route["status"], "blocked")
+        self.assertIn("model_evidence_not_official", route["reason"])
+        self.assertIn("model_token_ceiling_reached", route["reason"])
+        self.assertEqual(route["model_tokens_remaining"], 0)
 
     def test_owner_report_marks_unknown_usage_blocked(self):
         router = TaskModelRouter(
