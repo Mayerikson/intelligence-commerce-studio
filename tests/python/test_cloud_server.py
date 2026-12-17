@@ -873,7 +873,7 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(body["error"], "explicit_review_confirmation_required")
 
-    def test_owner_workspace_includes_human_evidence_verification_flow(self):    def test_owner_workspace_includes_human_evidence_verification_flow(self):
+    def test_owner_workspace_includes_human_evidence_verification_flow(self):
         from pathlib import Path
         web = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "web"
         html = (web / "owner.html").read_text(encoding="utf-8")
