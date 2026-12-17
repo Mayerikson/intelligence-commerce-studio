@@ -228,6 +228,39 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(manifest["publication"], "NOT_PUBLISHED")
             self.assertEqual(manifest["content_refs"][0]["kind"], "content_package")
 
+    def test_campaign_export_rejects_changed_approval_snapshot(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        })
+        self.s.approve_content_package({
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram", "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "destination_checked": True, "rights_note": "Direitos conferidos.",
+        })
+        campaign = self.s.campaign({
+            "name": "Campanha íntegra", "content_ids": [package["id"]],
+            "partners": ["parceira-1"],
+        })
+        approved = self.s.approve_campaign({
+            "id": campaign["id"], "version": campaign["version"],
+            "destinations_checked": True,
+        })
+        self.assertEqual(approved["approval"]["decision"], "approved_for_manual_export")
+        self.assertEqual(approved["approval"]["destinations"], ["Instagram"])
+        self.assertTrue(approved["approval"]["campaign_hash"])
+        self.assertTrue(approved["approval"]["review_hash"])
+        tampered = self.store.get("campaign", approved["id"])
+        tampered["partners"] = ["parceira-2"]
+        self.store.put("campaign", tampered["id"], tampered, tampered["version"])
+        with self.assertRaisesRegex(ValueError, "Aprovação da campanha ausente, alterada ou desatualizada"):
+            self.s.export(campaign["id"])
+
     def test_content_engine_requires_current_product_intelligence_shortlist(self):
         product, offer = self.setup_offer(channels=["Instagram"])
         payload = {
