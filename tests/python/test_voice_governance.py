@@ -135,7 +135,7 @@ class VoiceRegistryTests(unittest.TestCase):
         )
         self.assertEqual(updated["status"], "under_evaluation")
         self.assertIsNone(updated["approval"])
-        with self.assertRaisesRegex(ValueError, "not_ready_for_approval"):
+        with self.assertRaisesRegex(ValueError, "must_be_approved_before_activation"):
             self.registry.activate("test-voice", owner_authorized=True)
 
     def test_remote_consent_cannot_be_used_for_local_provider(self):
