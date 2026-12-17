@@ -367,6 +367,22 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertEqual(rows[0]["id"], result["id"])
         self.assertTrue(rows[0]["stale"])
 
+    def test_risk_review_rejects_unrecognized_nested_fields(self):
+        data = assessment_data(self.product, self.offer)
+        data["risk_review"]["seller_identity"]["reliability_score"] = 5
+        with self.assertRaisesRegex(ValueError, "risk_review.seller_identity contém campos inválidos"):
+            self.studio.product_intelligence_assess(data)
+
+    def test_risk_review_rejects_unknown_top_level_factors(self):
+        data = assessment_data(self.product, self.offer)
+        data["risk_review"]["seller_rating"] = {
+            "status": "documented",
+            "evidence_ids": ["O-" + self.offer["id"] + "-4"],
+            "note": "Fonte",
+        }
+        with self.assertRaisesRegex(ValueError, "risk_review contém fatores inválidos"):
+            self.studio.product_intelligence_assess(data)
+
 
 if __name__ == "__main__":
     unittest.main()
