@@ -57,6 +57,11 @@ class ProductEvidenceGateTests(unittest.TestCase):
         result = evaluate_source_readiness(self.complete_observations(), now=self.now)
         self.assertEqual(result["status"], "EVIDENCE_COMPLETE")
         self.assertEqual(result["verified_field_count"], 9)
+        for field in REQUIRED_FIELDS:
+            self.assertEqual(
+                result["fields"][field]["evidence_sha256"],
+                {"PE-" + ("a" * 32): "a" * 64},
+            )
         self.assertFalse(result["approval_granted"])
         self.assertFalse(result["catalog_promotion"])
 
