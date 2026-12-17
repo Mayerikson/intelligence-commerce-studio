@@ -1084,7 +1084,7 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('product-evidence-intake/', js)
         self.assertIn('Registrar decisão', js)
         self.assertIn('evidence_sha256:item.payload_sha256', js)
-        self.assertIn('Confirmação e informe a justificativa', js)
+        self.assertIn('Marque a confirmação e informe a justificativa da revisão humana.', js)
         self.assertIn('REJECTED', js)
         self.assertIn("item.review.reviewer_note", js)
         self.assertIn("item.review.reviewer_ref", js)
