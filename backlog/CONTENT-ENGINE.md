@@ -21,4 +21,14 @@
 - Séries e ativos reutilizáveis devem aumentar continuidade e reconhecimento sem repetir templates mecanicamente.
 - Visualizações, likes e volume de publicações não substituem cliques atribuídos, vendas aprovadas, margem ou feedback real.
 
-CE foundation implementation: deterministic evidence-first package builder is merged. The next slice adds deterministic structural evaluation for evidence traceability, disclosure placement, human-review status and explicit unverified affiliate destinations. The evaluator does not claim to verify source truth, freshness, rights or destination eligibility. CE-001–CE-012 end-to-end acceptance remains BACKLOG until integration, persistence, UI and human approval are verified.
+CE foundation and deterministic quality evaluator are merged. CE-012 remains an editorial acceptance rubric, not a substitute for factual review.
+
+### CE-QG-001 — integração da avaliação estrutural
+
+- [x] Persistir o resultado do avaliador junto ao pacote imutável.
+- [x] Exibir checks, bloqueios e limitações na interface local.
+- [x] Recalcular os quality gates no momento da aprovação; não confiar somente no resultado persistido.
+- [x] Bloquear aprovação se evidências, divulgação, referências ou revisão humana falharem.
+- [ ] Validar a integração em Linux e Windows no CI.
+
+A avaliação estrutural não confirma veracidade/atualidade da fonte, direitos de mídia, teste de produto nem elegibilidade comercial externa. A aprovação humana continua obrigatória. CE-001–CE-012 permanecem em andamento até a aceitação ponta a ponta.
