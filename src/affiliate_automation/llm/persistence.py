@@ -33,11 +33,14 @@ class Limits:
     daily_tokens: int | None = None
     provider_rolling_calls: int | None = None
     provider_rolling_tokens: int | None = None
+    model_rolling_calls: int | None = None
+    model_rolling_tokens: int | None = None
 
     def __post_init__(self):
         if type(self.daily_calls) is not int:raise ValueError('daily_calls_required')
         for v in (self.daily_calls,self.purpose_calls,self.model_calls,
-                  self.daily_tokens,self.provider_rolling_calls,self.provider_rolling_tokens):
+                  self.daily_tokens,self.provider_rolling_calls,self.provider_rolling_tokens,
+                  self.model_rolling_calls,self.model_rolling_tokens):
             if v is not None and (type(v) is not int or v<0):
                 raise ValueError('invalid_ledger_limit')
 
@@ -189,6 +192,20 @@ class Ledger:
                     (project,account_id,cutoff)).fetchone()[0]
                 if provider_tokens+tokens_est>limits.provider_rolling_tokens:
                     raise LLMError('provider_rolling_token_limit')
+            if limits.model_rolling_calls is not None:
+                model_calls=c.execute(
+                    'SELECT COALESCE(SUM(calls),0) FROM runtime_ledger '
+                    'WHERE project=? AND account_id=? AND model=? AND created_at>=?',
+                    (project,account_id,model,cutoff)).fetchone()[0]
+                if model_calls+1>limits.model_rolling_calls:
+                    raise LLMError('model_rolling_call_limit')
+            if limits.model_rolling_tokens is not None:
+                model_tokens=c.execute(
+                    'SELECT COALESCE(SUM(tokens_est),0) FROM runtime_ledger '
+                    'WHERE project=? AND account_id=? AND model=? AND created_at>=?',
+                    (project,account_id,model,cutoff)).fetchone()[0]
+                if model_tokens+tokens_est>limits.model_rolling_tokens:
+                    raise LLMError('model_rolling_token_limit')
             rows=c.execute('SELECT purpose,model,calls,tokens_est FROM runtime_ledger WHERE project=? AND day=?',(project,day)).fetchall()
             if limits.purpose_calls is not None and sum(r['calls'] for r in rows if r['purpose']==purpose)+1>limits.purpose_calls:
                 raise LLMError('purpose_call_limit')
@@ -400,7 +417,8 @@ class PersistentRuntime:
                 except LLMError as exc:
                     if propagate_errors and str(exc) in (
                         'daily_call_limit', 'provider_rolling_call_limit',
-                        'provider_rolling_token_limit'
+                        'provider_rolling_token_limit', 'model_rolling_call_limit',
+                        'model_rolling_token_limit'
                     ):
                         raise PreDispatchCapacityError('quota_rejected_before_dispatch') from None
                     if propagate_errors and str(exc) in (
