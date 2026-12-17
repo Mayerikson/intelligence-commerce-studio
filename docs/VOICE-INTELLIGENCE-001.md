@@ -110,3 +110,8 @@ The authenticated owner workspace includes a side-by-side metadata comparison fo
 ### Additional evidence surfaced in candidate comparison
 
 The side-by-side view also surfaces rights evidence reference/reviewer/date, remote data-processing acknowledgment and service tier, and local model provenance (source, license evidence, commercial-use confirmation, model/config SHA-256). These are displayed as recorded metadata; the UI does not independently verify external licenses, rights documents or vendor terms. Missing evidence remains visibly unavailable and must be reviewed before owner approval.
+
+
+### Comparison semantics clarification
+
+Missing rights confirmation is rendered as “not informed”, an explicit negative confirmation as “not confirmed”, and a positive confirmation as “confirmed”. Local-model license provenance is marked pending when required metadata is absent; remote-provider profiles display the local model-file license field as not applicable rather than implying a local model artifact is missing. Provider/model/voice and locale/role identifiers omit absent components instead of rendering empty separators. These labels reflect registry metadata only and do not independently validate rights or vendor terms.
