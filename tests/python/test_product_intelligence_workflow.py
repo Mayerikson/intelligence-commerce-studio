@@ -476,7 +476,6 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
             "https:///missing-host",
             "https://user:pass@seller.example.org/product",
             "https://seller.example.org/product#fragment",
-            "https://seller.example.org:bad/product",
         )
         for url in invalid_urls:
             with self.subTest(url=url):
@@ -491,6 +490,14 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
                     )
                 self.studio.product(current_product | {"evidence": [EVIDENCE[0]]})
                 self.product = self.store.get("product", self.product["id"])
+
+    def test_product_evidence_rejects_malformed_port_at_ingest(self):
+        with self.assertRaisesRegex(ValueError, "porta válida"):
+            self.studio.product(self.product | {
+                "evidence": [EVIDENCE[0] | {
+                    "url": "https://seller.example.org:bad/product"
+                }]
+            })
 
     def test_offer_evidence_requires_safe_https_url(self):
         self.studio.offer(self.offer | {
