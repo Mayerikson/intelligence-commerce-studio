@@ -620,7 +620,7 @@ class Studio:
 
     def prepare_narration_request(self, d):
         """Persist an idempotent narration preflight for an approved package; never synthesize."""
-        from ..narration import build_narration_request
+        from .narration import build_narration_request
 
         package_record = self.checked_content_package(ident(d["id"]))
         if type(d.get("version")) is not int or d["version"] != package_record["version"]:
@@ -648,7 +648,7 @@ class Studio:
 
     def checked_narration_request(self, key):
         """Revalidate a preflight against the current package and approval before any future provider call."""
-        from ..narration import build_narration_request
+        from .narration import build_narration_request
 
         request = self.store.get("narration_request", ident(key))
         if (request.get("status") != "PREPARED_PROVIDER_UNSELECTED"
