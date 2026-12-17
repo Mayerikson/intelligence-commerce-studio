@@ -285,8 +285,10 @@ class FreeTierPersistentRuntime:
             if task_request.max_output_tokens > self.max_tokens:
                 raise FreeTierPolicyError("task_output_exceeds_runtime_limit")
             json_mode = json_mode or task_request.requires_json
+            from datetime import datetime, timedelta, timezone
             from .task_router import AccountUsage, ModelUsage
             history = self.ledger.history(self.project)
+            cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
             account_snapshots = {}
             model_snapshots = {}
             for model in self.task_router.models:
@@ -301,15 +303,26 @@ class FreeTierPersistentRuntime:
                         )
                     except Exception:
                         continue
-                matching = [
-                    row for row in history
-                    if row.get("account_id") == account.account_id
-                    and row.get("model") == model.model_id
-                ]
-                model_snapshots[model.route_id] = ModelUsage(
-                    sum(row.get("calls", 1) for row in matching),
-                    sum(row.get("tokens_est", 0) for row in matching),
-                )
+                matching = []
+                timestamps_valid = True
+                for row in history:
+                    if (row.get("account_id") != account.account_id
+                            or row.get("model") != model.model_id):
+                        continue
+                    try:
+                        created = datetime.fromisoformat(row["created_at"])
+                        if created.tzinfo is None:
+                            raise ValueError("naive_ledger_timestamp")
+                    except (KeyError, TypeError, ValueError):
+                        timestamps_valid = False
+                        break
+                    if created.astimezone(timezone.utc) >= cutoff:
+                        matching.append(row)
+                if timestamps_valid:
+                    model_snapshots[model.route_id] = ModelUsage(
+                        sum(row.get("calls", 1) for row in matching),
+                        sum(row.get("tokens_est", 0) for row in matching),
+                    )
             decision = self.task_router.select(
                 task_request, account_usage=account_snapshots,
                 model_usage=model_snapshots,
