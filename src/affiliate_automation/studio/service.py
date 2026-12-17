@@ -89,6 +89,8 @@ def _editorial_review(data):
         raise ValueError("Base de demonstração CE-012 inválida")
     reference = data.get("demonstration_reference")
     if basis == "owner_tested":
+        if not isinstance(reference, str) or not reference.strip():
+            raise ValueError("Teste próprio exige referência do registro de demonstração")
         reference = text(reference, 500)
         if len(reference) < 5:
             raise ValueError("Teste próprio exige referência do registro de demonstração")
