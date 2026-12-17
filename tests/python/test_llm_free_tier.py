@@ -1,6 +1,7 @@
 """Offline tests for the fail-closed free-tier provider registry."""
 import tempfile
 import unittest
+from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -11,6 +12,10 @@ from affiliate_automation.llm.free_tier import (
 )
 from affiliate_automation.llm.persistence import Ledger, Limits
 from affiliate_automation.llm.runtime import Completion, LLMError
+from affiliate_automation.llm.task_router import (
+    AccountUsage, ModelCapability, ModelUsage, ProviderAccount,
+    TaskModelRouter, TaskRequest,
+)
 from affiliate_automation.studio.store import Store
 
 
@@ -175,9 +180,11 @@ class PersistentAdapter:
         self.available = True
         self.fail = fail
         self.calls = 0
+        self.last_json_mode = None
 
     def complete(self, messages, **kwargs):
         self.calls += 1
+        self.last_json_mode = kwargs.get("json_mode")
         if self.fail:
             raise TimeoutError("ambiguous network outcome")
         return Completion('{"ok":true}', self.model, {"total_tokens": 5})
@@ -271,6 +278,301 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0]["provider"], "primary")
         self.assertEqual(history[0]["state"], "UNKNOWN")
+
+
+    def test_account_quota_is_shared_across_provider_aliases(self):
+        primary = PersistentAdapter("primary", "primary/model:free")
+        alias = PersistentAdapter("alias", "alias/model:free")
+        plans = [
+            self.plan("primary", primary.model, 1),
+            self.plan("alias", alias.model, 2),
+        ]
+        # One shared account pool with an internal ceiling of one call.
+        plans = [
+            FreeTierPlan(
+                provider=plan.provider, model=plan.model,
+                billing_mode=plan.billing_mode, verified_on=plan.verified_on,
+                evidence_url=plan.evidence_url, evidence_kind=plan.evidence_kind,
+                account_region=plan.account_region, eligibility_verified=True,
+                max_daily_calls=2, max_daily_tokens=100_000,
+                reserve_percent=50, priority=plan.priority,
+            )
+            for plan in plans
+        ]
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry(plans), {"primary": primary, "alias": alias},
+            self.ledger, Limits(10), purpose="contract_test",
+            account_ids={"primary": "shared-openrouter-account",
+                         "alias": "shared-openrouter-account"},
+        )
+        first = runtime.complete(
+            [{"role": "user", "content": "first"}],
+            operation_id="shared-account-first",
+        )
+        self.assertEqual(first["model"], "primary/model:free")
+        primary.available = False
+        with self.assertRaises(NoFreeCapacityError):
+            runtime.complete(
+                [{"role": "user", "content": "second"}],
+                operation_id="shared-account-second",
+            )
+        self.assertEqual(alias.calls, 0)
+        rows = self.ledger.history()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["account_id"], "shared-openrouter-account")
+        self.assertEqual(
+            self.ledger.account_usage("shared-openrouter-account")["calls"], 1
+        )
+
+    def test_concurrent_model_alias_reservations_share_atomic_account_ceiling(self):
+        import threading
+
+        barrier = threading.Barrier(2)
+        outcomes = []
+        lock = threading.Lock()
+
+        def reserve(provider, model, operation_id):
+            barrier.wait()
+            try:
+                result = self.ledger.reserve(
+                    project="ics", purpose="contract_test", provider=provider,
+                    model=model, run_id="parallel", operation_id=operation_id,
+                    request_hash=(("a" if provider == "alpha" else "b") * 64),
+                    tokens_est=10, limits=Limits(10, provider_rolling_calls=1),
+                    account_id="one-shared-account",
+                )
+                outcome = ("reserved", result["id"])
+            except LLMError as exc:
+                outcome = ("blocked", str(exc))
+            with lock:
+                outcomes.append(outcome)
+
+        threads = [
+            threading.Thread(target=reserve, args=("alpha", "alpha/model:free", "parallel-a")),
+            threading.Thread(target=reserve, args=("beta", "beta/model:free", "parallel-b")),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sum(item[0] == "reserved" for item in outcomes), 1)
+        self.assertEqual(sum(item[0] == "blocked" for item in outcomes), 1)
+        self.assertEqual(self.ledger.account_usage("one-shared-account")["calls"], 1)
+
+    def test_provider_alias_cannot_be_rebound_to_a_second_account(self):
+        args = dict(
+            project="ics", purpose="contract_test", provider="alpha",
+            model="alpha/model:free", run_id="alias-binding",
+            operation_id="alias-binding-first", request_hash="d"*64,
+            tokens_est=10, limits=Limits(10),
+        )
+        self.ledger.reserve(**args, account_id="account-a")
+        with self.assertRaisesRegex(LLMError, "account_identity_conflict"):
+            self.ledger.reserve(
+                **{**args, "operation_id": "alias-binding-second",
+                   "request_hash": "e"*64},
+                account_id="account-b",
+            )
+
+    def test_legacy_provider_usage_cannot_be_silently_reassigned(self):
+        args = dict(
+            project="ics", purpose="contract_test", provider="legacy",
+            model="legacy/model:free", run_id="legacy-binding",
+            operation_id="legacy-binding-first", request_hash="f"*64,
+            tokens_est=10, limits=Limits(10),
+        )
+        self.ledger.reserve(**args)
+        with self.assertRaisesRegex(LLMError, "account_identity_conflict"):
+            self.ledger.reserve(
+                **{**args, "operation_id": "legacy-binding-second",
+                   "request_hash": "1"*64},
+                account_id="new-shared-account",
+            )
+
+    def test_task_router_selects_verified_model_and_dispatches_only_that_route(self):
+        small = PersistentAdapter("openrouter-small", "vendor/small:free")
+        large = PersistentAdapter("openrouter-large", "vendor/large:free")
+        account_id = "shared-task-router-account"
+        plans = [
+            self.plan("openrouter-small", small.model, 1),
+            self.plan("openrouter-large", large.model, 2),
+        ]
+        router = TaskModelRouter(
+            [ProviderAccount(
+                account_id=account_id, provider="openrouter",
+                billing_mode="free_tier", verified_on=date.today(),
+                evidence_url="https://openrouter.ai/docs/limits",
+                evidence_kind="official_limits", account_region="BR",
+                eligibility_verified=True, max_daily_calls=100,
+                max_daily_tokens=100_000, reserve_percent=20,
+            )],
+            [
+                ModelCapability(
+                    route_id="small-route", account_id=account_id,
+                    model_id=small.model, task_quality={"classify": 0.96},
+                    max_context_tokens=16_000, max_output_tokens=4_000,
+                    supports_json=True, zero_cost=True, paid_fallbacks=False,
+                    verified_on=date.today(), benchmark_revision="offline-test-v1",
+                    priority=1, max_daily_calls=30, max_daily_tokens=30_000,
+                    evidence_url="https://openrouter.ai/models/vendor/small",
+                ),
+                ModelCapability(
+                    route_id="large-route", account_id=account_id,
+                    model_id=large.model, task_quality={"classify": 0.90},
+                    max_context_tokens=32_000, max_output_tokens=8_000,
+                    supports_json=True, zero_cost=True, paid_fallbacks=False,
+                    verified_on=date.today(), benchmark_revision="offline-test-v1",
+                    priority=2, max_daily_calls=20, max_daily_tokens=40_000,
+                    evidence_url="https://openrouter.ai/models/vendor/large",
+                ),
+            ],
+        )
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry(plans),
+            {"openrouter-small": small, "openrouter-large": large},
+            self.ledger, Limits(10), purpose="task_router_contract",
+            account_ids={"openrouter-small": account_id,
+                         "openrouter-large": account_id},
+            task_router=router,
+        )
+        result = runtime.complete(
+            [{"role": "user", "content": "classify safely"}],
+            operation_id="task-router-integration",
+            task_request=TaskRequest("classify", 100, 100, minimum_quality=0.85,
+                                       requires_json=True),
+        )
+        self.assertEqual(result["model"], "vendor/small:free")
+        self.assertEqual(small.calls, 1)
+        self.assertEqual(large.calls, 0)
+        self.assertTrue(small.last_json_mode)
+        row = self.ledger.history("ics")[-1]
+        self.assertEqual(row["account_id"], account_id)
+        self.assertEqual(row["model"], "vendor/small:free")
+
+    def test_task_model_quota_uses_rolling_24h_not_lifetime_history(self):
+        from datetime import datetime, timedelta, timezone
+        import sqlite3
+
+        adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
+        account_id = "rolling-model-quota-account"
+        self.ledger.reserve(
+            project="ics", purpose="task_router_contract",
+            provider="openrouter-small", model=adapter.model,
+            run_id="historical", operation_id="historical-model-call",
+            request_hash="a" * 64, tokens_est=10, limits=Limits(10),
+            account_id=account_id,
+        )
+        old = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()
+        old_day = old[:10]
+        with closing(sqlite3.connect(self.path)) as connection:
+            with connection:
+                connection.execute(
+                    "UPDATE runtime_ledger SET day=?,created_at=? WHERE operation_id=?",
+                    (old_day, old, "historical-model-call"),
+                )
+                connection.execute(
+                    "UPDATE quota SET day=? WHERE provider=? AND day=?",
+                    (old_day, account_id, datetime.now(timezone.utc).date().isoformat()),
+                )
+        router = TaskModelRouter(
+            [ProviderAccount(
+                account_id=account_id, provider="openrouter",
+                billing_mode="free_tier", verified_on=date.today(),
+                evidence_url="https://openrouter.ai/docs/limits",
+                evidence_kind="official_limits", account_region="BR",
+                eligibility_verified=True, max_daily_calls=100,
+                max_daily_tokens=100_000, reserve_percent=20,
+            )],
+            [ModelCapability(
+                route_id="small-route", account_id=account_id,
+                model_id=adapter.model, task_quality={"classify": 0.95},
+                max_context_tokens=16_000, max_output_tokens=4_000,
+                supports_json=True, zero_cost=True, paid_fallbacks=False,
+                verified_on=date.today(), benchmark_revision="rolling-v1",
+                priority=1, max_daily_calls=1, max_daily_tokens=30_000,
+                evidence_url="https://openrouter.ai/models/vendor/small",
+            )],
+        )
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1)]),
+            {"openrouter-small": adapter}, self.ledger, Limits(10),
+            purpose="task_router_contract",
+            account_ids={"openrouter-small": account_id}, task_router=router,
+        )
+        result = runtime.complete(
+            [{"role": "user", "content": "classify"}],
+            operation_id="current-model-call",
+            task_request=TaskRequest("classify", 10, 10),
+        )
+        self.assertEqual(result["model"], adapter.model)
+        self.assertEqual(adapter.calls, 1)
+
+    def test_task_router_rejects_output_above_runtime_limit(self):
+        adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1)]),
+            {"openrouter-small": adapter}, self.ledger, Limits(10),
+            purpose="task_router_contract",
+            task_router=TaskModelRouter([], []), max_tokens=100,
+        )
+        with self.assertRaisesRegex(FreeTierPolicyError, "task_output_exceeds_runtime_limit"):
+            runtime.complete(
+                [{"role": "user", "content": "test"}],
+                task_request=TaskRequest("classify", 10, 101),
+            )
+
+    def test_task_router_enabled_requires_explicit_task_request(self):
+        adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1)]),
+            {"openrouter-small": adapter}, self.ledger, Limits(10),
+            purpose="task_router_contract",
+            task_router=TaskModelRouter([], []),
+        )
+        with self.assertRaisesRegex(FreeTierPolicyError, "task_request_required"):
+            runtime.complete([{"role": "user", "content": "test"}])
+
+    def test_account_usage_rejects_provider_alias_mismatch(self):
+        args = dict(
+            project="ics", purpose="contract_test", provider="legacy-route",
+            model="legacy-route/model:free", run_id="usage-binding",
+            operation_id="usage-binding-first", request_hash="2"*64,
+            tokens_est=10, limits=Limits(10),
+        )
+        self.ledger.reserve(**args)
+        with self.assertRaisesRegex(LLMError, "account_identity_conflict"):
+            self.ledger.account_usage(
+                "different-account", "ics", provider="legacy-route"
+            )
+
+    def test_legacy_ledger_rows_are_backfilled_to_provider_account_identity(self):
+        import sqlite3
+        legacy_path = Path(self.tmp.name) / "legacy.sqlite3"
+        with closing(sqlite3.connect(legacy_path)) as connection:
+            with connection:
+                connection.execute(
+                    "CREATE TABLE quota(day TEXT NOT NULL,provider TEXT NOT NULL,"
+                    "used INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,provider))"
+                )
+                connection.execute(
+                    """CREATE TABLE runtime_ledger(
+                    id TEXT PRIMARY KEY,project TEXT NOT NULL,purpose TEXT NOT NULL,
+                    provider TEXT NOT NULL,model TEXT NOT NULL,day TEXT NOT NULL,
+                    run_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,
+                    calls INTEGER NOT NULL CHECK(calls=1),tokens_est INTEGER NOT NULL,
+                    tokens_actual INTEGER,state TEXT NOT NULL,created_at TEXT NOT NULL,
+                    finished_at TEXT,UNIQUE(project,purpose,provider,operation_id))"""
+                )
+                connection.execute(
+                    "INSERT INTO runtime_ledger VALUES(?,?,?,?,?,?,?,?,?,1,?,NULL,?,?,NULL)",
+                    ("legacy-id","ics","contract_test","legacy-provider",
+                     "legacy/model:free","2026-12-17","legacy-run","legacy-operation",
+                     "c"*64,10,"COMPLETED","2026-12-17T00:00:00+00:00"),
+                )
+        migrated = Ledger(legacy_path)
+        row = migrated.history("ics")[0]
+        self.assertEqual(row["account_id"], "legacy-provider")
 
 
 if __name__ == "__main__":

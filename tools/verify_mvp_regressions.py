@@ -22,7 +22,10 @@ sys.addaudithook(offline)
 with warnings.catch_warnings(record=True) as seen:
     warnings.simplefilter('always', ResourceWarning)
     discovered = unittest.defaultTestLoader.discover(str(ROOT / 'tests/python'), pattern='test*.py')
-    postgres_modules = {'test_postgres_store', 'test_postgres_ledger', 'test_postgres_port_contract'}
+    postgres_modules = {
+        'test_postgres_store', 'test_postgres_ledger',
+        'test_postgres_port_contract', 'test_postgres_llm_account_quota',
+    }
 
     def offline_only(suite):
         filtered = unittest.TestSuite()

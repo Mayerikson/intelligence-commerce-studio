@@ -73,11 +73,14 @@ class Ledger:
           'CREATE TABLE IF NOT EXISTS runtime_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)',
           '''CREATE TABLE IF NOT EXISTS runtime_ledger(
           id TEXT PRIMARY KEY,project TEXT NOT NULL,purpose TEXT NOT NULL,provider TEXT NOT NULL,
-          model TEXT NOT NULL,day TEXT NOT NULL,run_id TEXT NOT NULL,operation_id TEXT NOT NULL,
+          model TEXT NOT NULL,account_id TEXT NOT NULL DEFAULT '',day TEXT NOT NULL,run_id TEXT NOT NULL,operation_id TEXT NOT NULL,
           request_hash TEXT NOT NULL,calls INTEGER NOT NULL CHECK(calls=1),tokens_est INTEGER NOT NULL,
           tokens_actual INTEGER,state TEXT NOT NULL CHECK(state IN ('RESERVED','COMPLETED','FAILED','UNKNOWN')),
           created_at TEXT NOT NULL,finished_at TEXT,
           UNIQUE(project,purpose,provider,operation_id))''',
+          '''CREATE TABLE IF NOT EXISTS runtime_account_aliases(
+          project TEXT NOT NULL,provider TEXT NOT NULL,account_id TEXT NOT NULL,
+          created_at TEXT NOT NULL,PRIMARY KEY(project,provider))''',
           '''CREATE TABLE IF NOT EXISTS runtime_claims(
           key TEXT PRIMARY KEY,reservation_id TEXT NOT NULL REFERENCES runtime_ledger(id),
           lease_until REAL NOT NULL)''',
@@ -92,9 +95,16 @@ class Ledger:
             if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='quota'").fetchone():
                 raise ValueError('studio_quota_table_required')
             for sql in statements:c.execute(sql)
+            columns={r['name'] for r in c.execute('PRAGMA table_info(runtime_ledger)')}
+            if 'account_id' not in columns:
+                c.execute("ALTER TABLE runtime_ledger ADD COLUMN account_id TEXT NOT NULL DEFAULT ''")
+                c.execute("UPDATE runtime_ledger SET account_id=provider WHERE account_id=''")
+            c.execute('CREATE INDEX IF NOT EXISTS runtime_account_window ON runtime_ledger(project,account_id,created_at)')
             versions=[r[0] for r in c.execute('SELECT version FROM runtime_migrations')]
-            if set(versions)-{1}:raise ValueError('unsupported_runtime_schema')
+            if set(versions)-{1,2,3}:raise ValueError('unsupported_runtime_schema')
             c.execute('INSERT OR IGNORE INTO runtime_migrations VALUES(1,?)',(utc(),))
+            c.execute('INSERT OR IGNORE INTO runtime_migrations VALUES(2,?)',(utc(),))
+            c.execute('INSERT OR IGNORE INTO runtime_migrations VALUES(3,?)',(utc(),))
 
     def _cached(self,c,key):
         c.execute('DELETE FROM runtime_cache WHERE expires_at<=?',(time.time(),))
@@ -117,12 +127,36 @@ class Ledger:
         with self.connection() as c:return self._cached(c,key)
 
     def reserve(self,*,project,purpose,provider,model,run_id,operation_id,request_hash,
-                tokens_est,limits,key=None):
+                tokens_est,limits,key=None,account_id=None):
+        account_id = label(account_id or provider)
         for v in (project,purpose,provider,model,run_id,operation_id):label(v)
         if type(tokens_est) is not int or not 0<=tokens_est<=1000000:
             raise ValueError('invalid_estimate')
         if not re.fullmatch('[a-f0-9]{64}',request_hash):raise ValueError('invalid_hash')
         with self.connection() as c:
+            alias = c.execute(
+                'SELECT account_id FROM runtime_account_aliases WHERE project=? AND provider=?',
+                (project, provider),
+            ).fetchone()
+            if alias and alias['account_id'] != account_id:
+                raise LLMError('account_identity_conflict')
+            if not alias:
+                legacy_rows = c.execute(
+                    'SELECT 1 FROM runtime_ledger WHERE project=? AND provider=? '
+                    'AND account_id<>? LIMIT 1',
+                    (project, provider, account_id),
+                ).fetchone()
+                legacy_quota_provider = provider if project == 'ics' else project + '/' + provider
+                legacy_quota = c.execute(
+                    'SELECT 1 FROM quota WHERE provider=? AND used>0 LIMIT 1',
+                    (legacy_quota_provider,),
+                ).fetchone() if legacy_quota_provider != (account_id if project == 'ics' else project + '/' + account_id) else None
+                if legacy_rows or legacy_quota:
+                    raise LLMError('account_identity_requires_reconciliation')
+                c.execute(
+                    'INSERT INTO runtime_account_aliases VALUES(?,?,?,?)',
+                    (project, provider, account_id, utc()),
+                )
             old=c.execute('SELECT * FROM runtime_ledger WHERE project=? AND purpose=? AND provider=? AND operation_id=?',
                           (project,purpose,provider,operation_id)).fetchone()
             if old:
@@ -138,21 +172,21 @@ class Ledger:
                     return dict(status='UNKNOWN',id=claim['id'])
                 if claim and claim['state']=='UNKNOWN':return dict(status='UNKNOWN',id=claim['id'])
             day=utc()[:10]
-            quota_provider=provider if project=='ics' else project+'/'+provider
+            quota_provider=account_id if project=='ics' else project+'/'+account_id
             c.execute('INSERT OR IGNORE INTO quota VALUES(?,?,0)',(day,quota_provider))
             used=c.execute('SELECT used FROM quota WHERE day=? AND provider=?',(day,quota_provider)).fetchone()[0]
             if used+1>limits.daily_calls:raise LLMError('daily_call_limit')
             cutoff=(datetime.now(timezone.utc)-timedelta(hours=24)).isoformat(timespec='seconds')
             if limits.provider_rolling_calls is not None:
                 provider_calls=c.execute(
-                    'SELECT COALESCE(SUM(calls),0) FROM runtime_ledger WHERE project=? AND provider=? AND created_at>=?',
-                    (project,provider,cutoff)).fetchone()[0]
+                    'SELECT COALESCE(SUM(calls),0) FROM runtime_ledger WHERE project=? AND account_id=? AND created_at>=?',
+                    (project,account_id,cutoff)).fetchone()[0]
                 if provider_calls+1>limits.provider_rolling_calls:
                     raise LLMError('provider_rolling_call_limit')
             if limits.provider_rolling_tokens is not None:
                 provider_tokens=c.execute(
-                    'SELECT COALESCE(SUM(tokens_est),0) FROM runtime_ledger WHERE project=? AND provider=? AND created_at>=?',
-                    (project,provider,cutoff)).fetchone()[0]
+                    'SELECT COALESCE(SUM(tokens_est),0) FROM runtime_ledger WHERE project=? AND account_id=? AND created_at>=?',
+                    (project,account_id,cutoff)).fetchone()[0]
                 if provider_tokens+tokens_est>limits.provider_rolling_tokens:
                     raise LLMError('provider_rolling_token_limit')
             rows=c.execute('SELECT purpose,model,calls,tokens_est FROM runtime_ledger WHERE project=? AND day=?',(project,day)).fetchall()
@@ -164,8 +198,8 @@ class Ledger:
                 raise LLMError('daily_token_limit')
             rid=uuid4().hex
             c.execute('UPDATE quota SET used=used+1 WHERE day=? AND provider=?',(day,quota_provider))
-            c.execute('INSERT INTO runtime_ledger VALUES(?,?,?,?,?,?,?,?,?,1,?,NULL,\'RESERVED\',?,NULL)',
-                      (rid,project,purpose,provider,model,day,run_id,operation_id,request_hash,tokens_est,utc()))
+            c.execute("INSERT INTO runtime_ledger (id,project,purpose,provider,model,account_id,day,run_id,operation_id,request_hash,calls,tokens_est,tokens_actual,state,created_at,finished_at) VALUES(?,?,?,?,?,?,?,?,?,?,1,?,NULL,'RESERVED',?,NULL)",
+                      (rid,project,purpose,provider,model,account_id,day,run_id,operation_id,request_hash,tokens_est,utc()))
             if key:c.execute('INSERT OR REPLACE INTO runtime_claims VALUES(?,?,?)',(key,rid,time.time()+self.lease_seconds))
             return dict(status='NEW',id=rid)
 
@@ -205,6 +239,63 @@ class Ledger:
 
     def history(self,project='ics'):
         with self.connection() as c:return [dict(r) for r in c.execute('SELECT * FROM runtime_ledger WHERE project=? ORDER BY created_at,id',(project,))]
+
+    def account_usage(self, account_id, project='ics', *, now=None, provider=None):
+        """Return reconciled account-scoped rolling-24h usage; mismatch is UNKNOWN."""
+        account_id = label(account_id)
+        instant = now or datetime.now(timezone.utc)
+        if instant.tzinfo is None:
+            raise ValueError('timezone_aware_now_required')
+        cutoff = (instant - timedelta(hours=24)).isoformat(timespec='seconds')
+        current_day = instant.date().isoformat()
+        previous_day = (instant.date() - timedelta(days=1)).isoformat()
+        quota_provider = account_id if project == 'ics' else project + '/' + account_id
+        with self.connection() as c:
+            if provider is not None:
+                provider = label(provider)
+                alias = c.execute(
+                    'SELECT account_id FROM runtime_account_aliases WHERE project=? AND provider=?',
+                    (project, provider),
+                ).fetchone()
+                if alias and alias['account_id'] != account_id:
+                    raise LLMError('account_identity_conflict')
+                if not alias:
+                    legacy_rows = c.execute(
+                        'SELECT 1 FROM runtime_ledger WHERE project=? AND provider=? '
+                        'AND account_id<>? LIMIT 1',
+                        (project, provider, account_id),
+                    ).fetchone()
+                    legacy_provider = provider if project == 'ics' else project + '/' + provider
+                    legacy_quota = c.execute(
+                        'SELECT 1 FROM quota WHERE provider=? AND used>0 LIMIT 1',
+                        (legacy_provider,),
+                    ).fetchone() if legacy_provider != quota_provider else None
+                    if legacy_rows or legacy_quota:
+                        raise LLMError('account_identity_requires_reconciliation')
+            quota_rows = c.execute(
+                'SELECT day,used FROM quota WHERE provider=? AND day IN (?,?)',
+                (quota_provider, previous_day, current_day),
+            ).fetchall()
+            daily_rows = c.execute(
+                'SELECT day,COUNT(*) AS calls FROM runtime_ledger '
+                'WHERE project=? AND account_id=? AND day IN (?,?) GROUP BY day',
+                (project, account_id, previous_day, current_day),
+            ).fetchall()
+            rolling = c.execute(
+                'SELECT COALESCE(SUM(calls),0) AS calls,'
+                'COALESCE(SUM(tokens_est),0) AS tokens_est '
+                'FROM runtime_ledger WHERE project=? AND account_id=? AND created_at>=?',
+                (project, account_id, cutoff),
+            ).fetchone()
+        quota = {r['day']: r['used'] for r in quota_rows}
+        daily = {r['day']: r['calls'] for r in daily_rows}
+        reconciled = all(quota.get(day, 0) == daily.get(day, 0)
+                         for day in (previous_day, current_day))
+        return {
+            'calls': max(rolling['calls'], sum(quota.values())),
+            'tokens_est': rolling['tokens_est'] if reconciled else None,
+            'reconciled': reconciled,
+        }
 
     def provider_usage(self, project='ics', day=None):
         """Return reconciled rolling-24h usage; unmatched daily quota rows make tokens unknown."""
@@ -264,12 +355,13 @@ class Ledger:
 class PersistentRuntime:
     """Evolves Runtime through its provider port, with no business-domain coupling."""
     def __init__(self,provider,ledger,limits,*,project='ics',purpose='inference',namespace='public',
-                 config_version='1',max_tokens=1200,budget=None):
+                 config_version='1',max_tokens=1200,budget=None,account_id=None):
         for v in (project,purpose,namespace,config_version):label(v)
         if getattr(provider,'project',project)!=project:raise ValueError('provider_project_mismatch')
         if provider.zero_cost is not True:raise ValueError('paid_provider_denied')
         self.provider,self.ledger,self.limits=provider,ledger,limits
         self.project,self.purpose,self.namespace,self.config_version=project,purpose,namespace,config_version
+        self.account_id=label(account_id or provider.name)
         self.max_tokens,self.budget=max_tokens,budget
 
     def complete(self,messages,*,operation_id,json_mode=False,cache_allowed=False,
@@ -283,7 +375,7 @@ class PersistentRuntime:
         serialized=canonical(messages)
         if len(serialized.encode())>24000:raise LLMError('input_too_large')
         key=hashlib.sha256(canonical([self.project,self.purpose,self.namespace,self.config_version,
-              self.provider.name,getattr(self.provider,'cache_identity',self.provider.name),self.provider.model,self.max_tokens,json_mode,
+              self.provider.name,getattr(self.provider,'cache_identity',self.provider.name),self.account_id,self.provider.model,self.max_tokens,json_mode,
               hashlib.sha256(serialized.encode()).hexdigest()]).encode()).hexdigest()
         self.ledger.check_operation(self.project,self.purpose,self.provider.name,operation_id,key)
         if cache_allowed:
@@ -304,7 +396,7 @@ class PersistentRuntime:
                         provider=provider.name,model=provider.model,run_id=runtime.run_id,
                         operation_id=operation_id,request_hash=key,
                         tokens_est=len(serialized.encode())+owner.max_tokens,limits=owner.limits,
-                        key=key if cache_allowed else None))
+                        key=key if cache_allowed else None,account_id=owner.account_id))
                 except LLMError as exc:
                     if propagate_errors and str(exc) in (
                         'daily_call_limit', 'provider_rolling_call_limit',
