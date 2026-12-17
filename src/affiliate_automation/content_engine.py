@@ -60,6 +60,7 @@ class ContentBrief:
     channel: str
     evidence: tuple[ClaimEvidence, ...] = ()
     affiliate_url: Optional[str] = None
+    affiliate_destination_verified: bool = False
     duration_seconds: int = 30
 
     def __post_init__(self) -> None:
@@ -70,6 +71,8 @@ class ContentBrief:
             _required(getattr(self, field), field, limit)
         if self.channel not in _CHANNELS:
             raise ValueError("canal não suportado")
+        if type(self.affiliate_destination_verified) is not bool:
+            raise ValueError("affiliate_destination_verified deve ser booleano")
         if not 10 <= self.duration_seconds <= 180:
             raise ValueError("duration_seconds deve ficar entre 10 e 180")
         if len(self.evidence) > 30:
@@ -178,10 +181,11 @@ class ContentEngine:
         gates = []
         if not brief.evidence:
             gates.append("BLOCKED_NO_PRODUCT_EVIDENCE")
-        # An HTTPS URL is not proof of an authorized affiliate destination.
+        # A URL alone is not verification. Only the trusted Studio service may
+        # set this flag after checking the current owner-approved offer record.
         if not brief.affiliate_url:
             gates.append("BLOCKED_AFFILIATE_URL_MISSING")
-        else:
+        elif not brief.affiliate_destination_verified:
             gates.append("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED")
         gates.extend(("HUMAN_FACT_CHECK_REQUIRED", "MEDIA_RIGHTS_REVIEW_REQUIRED",
                       "DESTINATION_AND_DISCLOSURE_REVIEW_REQUIRED"))
@@ -259,14 +263,16 @@ def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
         blockers.append("BLOCKED_AFFILIATE_DISCLOSURE_MISSING")
         checks.append(("affiliate_disclosure", "FAIL"))
 
-    # A supplied URL is only syntax-checked HTTPS. Ownership, redirect chain,
-    # destination identity and program eligibility require external evidence.
-    if package.brief.affiliate_url:
-        blockers.append("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED")
-        checks.append(("affiliate_destination", "NOT_VERIFIED"))
-    else:
+    # Verification is asserted only by the trusted Studio service after it
+    # validates the current owner-approved offer/link record.
+    if not package.brief.affiliate_url:
         blockers.append("BLOCKED_AFFILIATE_URL_MISSING")
         checks.append(("affiliate_destination", "FAIL"))
+    elif package.brief.affiliate_destination_verified:
+        checks.append(("affiliate_destination", "PASS"))
+    else:
+        blockers.append("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED")
+        checks.append(("affiliate_destination", "NOT_VERIFIED"))
 
     if package.status == "draft" and package.requires_human_review:
         checks.append(("human_review_gate", "PASS"))
