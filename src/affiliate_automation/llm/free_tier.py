@@ -399,7 +399,8 @@ class FreeTierPersistentRuntime:
             provider_key = matches[0]
             adapter = self.adapters[provider_key]
             plan = self.plan_by_provider[provider_key]
-            if (getattr(adapter, "name", None) != plan.provider
+            if (decision.provider != plan.provider
+                    or getattr(adapter, "name", None) != plan.provider
                     or not adapter.model.endswith(":free")):
                 raise FreeTierPolicyError("task_route_runtime_binding_mismatch")
             # Task-routed calls are pinned to the deterministic eligible route.
