@@ -418,6 +418,9 @@ def _approve_product_intelligence_unlocked(studio, data: dict) -> dict:
     offer = studio.store.get("offer", record["offer_id"])
     source_id = product.get("commercial_evidence_source_id")
     if source_id:
+        # Hold the same source lock used by ledger submission/review until the
+        # approval transaction commits; this closes the cross-record TOCTOU race.
+        studio.store.lock_evidence_source(source_id)
         # Recheck the live ledger at the final owner decision, not only when
         # the assessment was created. A stale assessment cannot authorize approval.
         from .product_evidence_ledger import ProductEvidenceLedger
