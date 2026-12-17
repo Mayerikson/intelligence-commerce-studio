@@ -1047,6 +1047,23 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["error"], "invalid_campaign_workbook_size")
         self.assertEqual(calls, [])
 
+    def test_campaign_workbook_import_rejects_oversized_json_transport_before_persistence(self):
+        import base64
+        calls = []
+        self.server.runtime.studio.import_campaign_workbook = lambda workbook: calls.append(workbook)
+        payload = {
+            "filename": "ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx",
+            "content_base64": base64.b64encode(b"x" * 2_100_001).decode("ascii"),
+        }
+        status, body = self.request(
+            "POST", "/api/campaign-import",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            payload,
+        )
+        self.assertEqual(status, 413)
+        self.assertEqual(body["error"], "invalid_body_size")
+        self.assertEqual(calls, [])
+
     def test_campaign_workbook_import_requires_dedicated_scope(self):
         class LimitedVerifier:
             def verify(self, authorization):
