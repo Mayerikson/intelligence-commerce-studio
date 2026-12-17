@@ -157,14 +157,14 @@ class StudioTests(unittest.TestCase):
             "channel": "Instagram",
         })
         approved = self.s.approve_content_package({
-            "id": package["id"], "version": approved["version"],
+            "id": package["id"], "version": package["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
             "destination_checked": True, "editorial_review": editorial_review_payload(),
             "rights_note": "Direitos conferidos na fixture.",
         })
         payload = {
-            "id": package["id"], "version": package["version"],
+            "id": package["id"], "version": approved["version"],
             "destination": "Instagram",
         }
         first = self.s.prepare_narration_request(payload)
@@ -198,14 +198,14 @@ class StudioTests(unittest.TestCase):
             "channel": "Instagram",
         })
         approved = self.s.approve_content_package({
-            "id": package["id"], "version": approved["version"],
+            "id": package["id"], "version": package["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
             "destination_checked": True, "editorial_review": editorial_review_payload(),
             "rights_note": "Direitos conferidos na fixture.",
         })
         request = self.s.prepare_narration_request({
-            "id": package["id"], "version": package["version"],
+            "id": package["id"], "version": approved["version"],
             "destination": "Instagram",
         })
         stored = self.store.get("narration_request", request["id"])
@@ -224,14 +224,14 @@ class StudioTests(unittest.TestCase):
             "channel": "Instagram",
         })
         approved = self.s.approve_content_package({
-            "id": package["id"], "version": approved["version"],
+            "id": package["id"], "version": package["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
             "destination_checked": True, "editorial_review": editorial_review_payload(),
             "rights_note": "Direitos conferidos na fixture.",
         })
         request = self.s.prepare_narration_request({
-            "id": package["id"], "version": package["version"],
+            "id": package["id"], "version": approved["version"],
             "destination": "Instagram",
         })
         self.s.offer(offer | {"version": offer["version"], "price": 45})
