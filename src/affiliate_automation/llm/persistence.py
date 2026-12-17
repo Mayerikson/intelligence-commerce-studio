@@ -78,6 +78,9 @@ class Ledger:
           tokens_actual INTEGER,state TEXT NOT NULL CHECK(state IN ('RESERVED','COMPLETED','FAILED','UNKNOWN')),
           created_at TEXT NOT NULL,finished_at TEXT,
           UNIQUE(project,purpose,provider,operation_id))''',
+          '''CREATE TABLE IF NOT EXISTS runtime_account_aliases(
+          project TEXT NOT NULL,provider TEXT NOT NULL,account_id TEXT NOT NULL,
+          created_at TEXT NOT NULL,PRIMARY KEY(project,provider))''',
           '''CREATE TABLE IF NOT EXISTS runtime_claims(
           key TEXT PRIMARY KEY,reservation_id TEXT NOT NULL REFERENCES runtime_ledger(id),
           lease_until REAL NOT NULL)''',
@@ -130,6 +133,29 @@ class Ledger:
             raise ValueError('invalid_estimate')
         if not re.fullmatch('[a-f0-9]{64}',request_hash):raise ValueError('invalid_hash')
         with self.connection() as c:
+            alias = c.execute(
+                'SELECT account_id FROM runtime_account_aliases WHERE project=? AND provider=?',
+                (project, provider),
+            ).fetchone()
+            if alias and alias['account_id'] != account_id:
+                raise LLMError('account_identity_conflict')
+            if not alias:
+                legacy_rows = c.execute(
+                    'SELECT 1 FROM runtime_ledger WHERE project=? AND provider=? '
+                    'AND account_id<>? LIMIT 1',
+                    (project, provider, account_id),
+                ).fetchone()
+                legacy_quota_provider = provider if project == 'ics' else project + '/' + provider
+                legacy_quota = c.execute(
+                    'SELECT 1 FROM quota WHERE provider=? AND used>0 LIMIT 1',
+                    (legacy_quota_provider,),
+                ).fetchone() if legacy_quota_provider != (account_id if project == 'ics' else project + '/' + account_id) else None
+                if legacy_rows or legacy_quota:
+                    raise LLMError('account_identity_requires_reconciliation')
+                c.execute(
+                    'INSERT INTO runtime_account_aliases VALUES(?,?,?,?)',
+                    (project, provider, account_id, utc()),
+                )
             old=c.execute('SELECT * FROM runtime_ledger WHERE project=? AND purpose=? AND provider=? AND operation_id=?',
                           (project,purpose,provider,operation_id)).fetchone()
             if old:
