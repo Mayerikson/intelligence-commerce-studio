@@ -47,7 +47,7 @@ jobs:
           with warnings.catch_warnings(record=True) as seen:
               warnings.simplefilter('always', ResourceWarning)
               suite=unittest.TestSuite()
-              postgres_modules=('test_postgres_store','test_postgres_ledger','test_postgres_port_contract')
+              postgres_modules=('test_postgres_store','test_postgres_ledger','test_postgres_port_contract','test_postgres_llm_account_quota')
               def add_offline_tests(discovered):
                   for item in discovered:
                       if isinstance(item, unittest.TestSuite):
