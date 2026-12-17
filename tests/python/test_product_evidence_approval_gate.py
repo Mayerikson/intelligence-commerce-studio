@@ -145,6 +145,36 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
             "channel_eligibility", "media_rights",
         })
 
+    def test_catalog_normalizer_preserves_intake_evidence_metadata(self):
+        studio = object.__new__(Studio)
+        studio.store = EvidenceStore()
+        saved = studio.product({
+            "id": "EVID-METADATA",
+            "name": "Produto com evidência vinculada",
+            "category": "Casa e organização",
+            "audience": "Público documentado",
+            "historical_segment": None,
+            "status": "candidate",
+            "commercial_evidence_source_id": "ML01",
+            "evidence": [{
+                "url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": "2026-12-17T12:00:00Z",
+                "fact": "Preço observado.",
+                "limitation": "Pode mudar.",
+                "field_name": "price_brl",
+                "evidence_id": "PE-PRICE-METADATA-001",
+                "source_type": "official_marketplace_listing",
+                "payload_sha256": "a" * 64,
+                "valid_until": "2026-12-24T12:00:00Z",
+            }],
+        })
+        item = saved["evidence"][0]
+        self.assertEqual(item["evidence_id"], "PE-PRICE-METADATA-001")
+        self.assertEqual(item["field_name"], "price_brl")
+        self.assertEqual(item["source_type"], "official_marketplace_listing")
+        self.assertEqual(item["payload_sha256"], "a" * 64)
+        self.assertEqual(item["valid_until"], "2026-12-24T12:00:00Z")
+
     def test_product_intelligence_preserves_immutable_intake_evidence_ids(self):
         product = {
             "id": "EVID-test",
