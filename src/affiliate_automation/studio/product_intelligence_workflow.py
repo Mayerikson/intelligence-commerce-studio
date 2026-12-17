@@ -157,8 +157,14 @@ def _evidence_records(product: dict, offer: dict) -> tuple[ProductEvidence, ...]
                 raise ValueError(
                     f"Evidência {scope} {index} não possui URL HTTPS válida"
                 )
+            source_evidence_id = item.get("evidence_id")
+            evidence_id = (
+                source_evidence_id
+                if isinstance(source_evidence_id, str) and source_evidence_id
+                else f"{scope[:1].upper()}-{entity['id']}-{index}"
+            )
             records.append(ProductEvidence(
-                evidence_id=f"{scope[:1].upper()}-{entity['id']}-{index}",
+                evidence_id=evidence_id,
                 field_name=item.get("field_name", "unclassified"),
                 source=parsed.hostname.lower(),
                 source_url=url,
