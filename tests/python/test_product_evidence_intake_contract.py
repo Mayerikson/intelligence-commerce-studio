@@ -64,6 +64,10 @@ class ProductEvidenceIntakeContractTests(unittest.TestCase):
         self.assertIn("official_affiliate_dashboard", policy["allowed_source_types"])
         self.assertIn("official_program_terms", policy["allowed_source_types"])
 
+    def test_packaged_intake_matches_the_canonical_experiment_manifest(self):
+        packaged = ROOT / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
+        self.assertEqual(json.loads(packaged.read_text(encoding="utf-8")), self.intake)
+
     def test_amazon_ranking_reference_is_not_a_seventh_offer(self):
         ids = {item["source_id"] for item in self.intake["offers"]}
         self.assertNotIn("PESQUISA", ids)
