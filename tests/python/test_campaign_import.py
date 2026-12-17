@@ -95,6 +95,9 @@ class CampaignIntakeTests(unittest.TestCase):
             "https://meli.la",
             "http://meli.la/a1",
             "https://evil.example/a1",
+            "https://meli.la./a1",
+            "https://MELI.LA/a1",
+            "https://meli.la:0443/a1",
             "https://meli.la/a1\ttracking",
         )
         for invalid_url in invalid_urls:
