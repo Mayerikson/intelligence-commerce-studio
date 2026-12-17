@@ -51,7 +51,11 @@ class MarketSignalContractTests(unittest.TestCase):
         self.assertNotEqual(first["id"], changed["id"])
 
     def test_rejects_non_https_urls_and_embedded_credentials(self):
-        for url in ("http://example.com/feed", "https://user:pass@example.com/feed"):
+        for url in (
+            "http://example.com/feed",
+            "https://user:pass@example.com/feed",
+            "https://example.com/feed#client-state",
+        ):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 build_signal(signal(source_url=url))
 
