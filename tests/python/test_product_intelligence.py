@@ -41,10 +41,10 @@ class ProductIntelligenceTests(unittest.TestCase):
         )
 
     def test_score_is_weighted_and_coverage_is_explicit(self):
-        product = candidate(evidence=(evidence("utility"), evidence("demo"), evidence("price")))
+        product = candidate(evidence=(evidence("utility"), evidence("demonstrability"), evidence("price")))
         observations = (
             CriterionObservation("utility", Decimal("5"), ("EV-utility",)),
-            CriterionObservation("demonstrability", Decimal("4"), ("EV-demo",)),
+            CriterionObservation("demonstrability", Decimal("4"), ("EV-demonstrability",)),
             CriterionObservation("price", Decimal("3"), ("EV-price",)),
         )
         result = self.scorer.assess(product, observations)
@@ -53,9 +53,9 @@ class ProductIntelligenceTests(unittest.TestCase):
         self.assertEqual(result.decision, Decision.SHORTLIST)
 
     def test_missing_observation_reduces_coverage_and_holds(self):
-        product = candidate()
+        product = candidate(evidence=(evidence("utility"),))
         result = self.scorer.assess(product, (
-            CriterionObservation("utility", Decimal("5"), ("EV-price",)),
+            CriterionObservation("utility", Decimal("5"), ("EV-utility",)),
         ))
         self.assertEqual(result.coverage, Decimal("0.5000"))
         self.assertEqual(result.missing_criteria, ("demonstrability", "price"))
@@ -63,10 +63,12 @@ class ProductIntelligenceTests(unittest.TestCase):
 
     def test_unknown_eligibility_or_commission_blocks_shortlist(self):
         product = candidate(eligibility=Eligibility.UNKNOWN, commission_percent=None,
-                            commission_source=None)
+                            commission_source=None,
+                            evidence=(evidence("utility"), evidence("demonstrability"),
+                                      evidence("price")))
         result = self.scorer.assess(product, (
-            CriterionObservation("utility", Decimal("5"), ("EV-price",)),
-            CriterionObservation("demonstrability", Decimal("5"), ("EV-price",)),
+            CriterionObservation("utility", Decimal("5"), ("EV-utility",)),
+            CriterionObservation("demonstrability", Decimal("5"), ("EV-demonstrability",)),
             CriterionObservation("price", Decimal("5"), ("EV-price",)),
         ))
         self.assertEqual(result.decision, Decision.HOLD)
@@ -87,6 +89,13 @@ class ProductIntelligenceTests(unittest.TestCase):
                 CriterionObservation("utility", Decimal("5"), ("EV-NOT-FOUND",)),
             ))
 
+    def test_score_rejects_evidence_from_a_different_criterion(self):
+        product = candidate(evidence=(evidence("price"),))
+        with self.assertRaisesRegex(ValueError, "outro critério"):
+            self.scorer.assess(product, (
+                CriterionObservation("utility", Decimal("5"), ("EV-price",)),
+            ))
+
     def test_commission_uses_exact_supplied_price_base_and_rate(self):
         result = estimate_gross_commission(Decimal("49.90"), Decimal("8.5"))
         self.assertEqual(result, CommissionEstimate(
@@ -105,10 +114,12 @@ class ProductIntelligenceTests(unittest.TestCase):
             candidate(price_observed_at="2026-12-15T12:00:00")
 
     def test_zero_price_and_non_integer_review_count_are_blocked(self):
-        product = candidate(price_brl=Decimal("0"))
+        product = candidate(price_brl=Decimal("0"),
+                            evidence=(evidence("utility"), evidence("demonstrability"),
+                                      evidence("price")))
         result = self.scorer.assess(product, (
-            CriterionObservation("utility", Decimal("5"), ("EV-price",)),
-            CriterionObservation("demonstrability", Decimal("5"), ("EV-price",)),
+            CriterionObservation("utility", Decimal("5"), ("EV-utility",)),
+            CriterionObservation("demonstrability", Decimal("5"), ("EV-demonstrability",)),
             CriterionObservation("price", Decimal("5"), ("EV-price",)),
         ))
         self.assertEqual(result.decision, Decision.HOLD)
@@ -117,10 +128,12 @@ class ProductIntelligenceTests(unittest.TestCase):
             candidate(review_count=True)
 
     def test_zero_commission_blocks_shortlist(self):
-        product = candidate(commission_percent=Decimal("0"))
+        product = candidate(commission_percent=Decimal("0"),
+                            evidence=(evidence("utility"), evidence("demonstrability"),
+                                      evidence("price")))
         result = self.scorer.assess(product, (
-            CriterionObservation("utility", Decimal("5"), ("EV-price",)),
-            CriterionObservation("demonstrability", Decimal("5"), ("EV-price",)),
+            CriterionObservation("utility", Decimal("5"), ("EV-utility",)),
+            CriterionObservation("demonstrability", Decimal("5"), ("EV-demonstrability",)),
             CriterionObservation("price", Decimal("5"), ("EV-price",)),
         ))
         self.assertEqual(result.decision, Decision.HOLD)

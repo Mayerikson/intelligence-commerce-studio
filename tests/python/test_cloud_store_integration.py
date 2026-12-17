@@ -26,6 +26,7 @@ from affiliate_automation.studio.xlsx_import import template_xlsx
 EVIDENCE = [{
     "url": "https://www.amazon.com.br/dp/EXAMPLE",
     "observed_at": "2026-12-13T00:00:00Z",
+    "field_name": "utility",
     "fact": "Registro sintético para validar preço, comissão, elegibilidade e direitos no teste",
     "limitation": "Fixture local; não constitui evidência comercial nem deve ser usada em produção",
 }]
