@@ -228,6 +228,7 @@ class Studio:
             source_id = product.get("commercial_evidence_source_id")
             commercial_evidence_snapshot = None
             if source_id:
+                self.store.lock_evidence_source(source_id)
                 from .product_evidence_ledger import ProductEvidenceLedger
                 from .product_evidence_gate import evaluate_source_readiness
                 ledger = ProductEvidenceLedger(
@@ -387,6 +388,14 @@ class Studio:
         return dict(imported=len(saved),products=saved)
 
     def offer(self,d):
+        product = self.store.get("product", ident(d["product_id"]))
+        source_id = product.get("commercial_evidence_source_id")
+        with self.store.atomic():
+            if source_id:
+                self.store.lock_evidence_source(source_id)
+            return self._offer_locked(d)
+
+    def _offer_locked(self,d):
         product=self.store.get('product',ident(d['product_id']))
         if product.get('status') == 'rejected':
             raise ValueError('Produto rejeitado não pode receber novas ofertas')
