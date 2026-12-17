@@ -147,3 +147,17 @@ A auditoria adversarial reprovou o aceite integral; correções autorizadas em a
 **ICS ↔ Biblr audiovisual integration is FUTURE / DEFERRED.** It is recorded only in [Issue #84](https://github.com/Mayerikson/intelligence-commerce-studio/issues/84), to be considered after 2027-01-02 readiness and a separate audit. Do not implement, merge, cherry-pick or spend time on it during the 15-day delivery. Park these experimental branches unchanged: `feat/ics-biblr-handoff-contract-v1` (ICS) and `feat/ics-approved-package-ingest-v1` (Biblr). Their contents are exploratory, not production integration.
 
 **Immediate execution priority:** return to the Day 1–3 foundation/reconciliation gate in Issue #51: confirm the operator-authenticated workbook import and persistence evidence, reconcile current main against the acceptance criteria, then proceed only to the next unmet P0 deliverable. Do not divert to integration or unrelated voice benchmarking. Record each actual test state as PASS / FAIL / NOT_RUN; do not infer completion from documentation or commits.
+
+
+## Execution checkpoint — 2026-12-17 — PR #107 merged
+
+- Calendar: Day 2 of the approved 15-day ICS-AFFILIATE-001 window (16–30 Dec 2026); readiness target remains 2027-01-02.
+- PR #107 merged to main as `e20cbdbd2b4db52751081980adacd69c61bc4da8`.
+- Exact PR HEAD `dc204c9cba6e27263c3472036b65415c755c09f4`: Cloud Container PASS; PostgreSQL Store contract PASS; Market Intelligence PASS on Ubuntu + Windows; complete MVP baseline PASS on Ubuntu + Windows.
+- Change: one canonical authenticated campaign workbook intake in Owner Workspace; explicit owner confirmation; 2 MB client-side size gate; regression coverage for one form/handler. No parser or persistence duplication.
+- Post-merge workflow runs on the merge SHA were not present at the last check; the PASS results above are exact-PR-HEAD CI, not post-merge runs.
+- No actual workbook upload/import, hosted OIDC, cloud provisioning, persistent hosted DB, backup/restore, external account connection, publication or spend occurred.
+- Six original affiliate URLs remain unresolved. Product identity, price, seller, commission, eligibility and media rights remain UNKNOWN. Real-record Product Intelligence validation is BLOCKED until attributable source evidence and an authorized hosted import path exist.
+- Evidence freshness thresholds remain undefined by the owner; do not invent stale-age limits.
+- Next single action: close the durable R$ 0 hosting/staging feasibility gate; keep hosted operations NOT_RUN until a qualifying provider and persistence/backup controls are proven.
+- Biblr integration remains deferred under Issue #84; no new commercial workstream was opened.
