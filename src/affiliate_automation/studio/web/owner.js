@@ -499,11 +499,21 @@
     $("schedule-count").textContent=data.schedule_sources.length;
     const intakeRows=$("product-evidence-intake-rows");intakeRows.replaceChildren();
     const intakeOffers=Array.isArray(evidenceIntake.offers)?evidenceIntake.offers:[];
-    const criticalUnknown=offer=>[
-      offer.product_identity,offer.variant,offer.resolved_listing_url,offer.price_brl,
-      offer.seller,offer.commission_percent,offer.affiliate_program_eligibility,
-      offer.channel_eligibility,offer.media_rights
-    ].filter(value=>value===null||value===undefined||value===""||value==="UNKNOWN").length;
+    const criticalFields=[
+      ["product_identity","Identidade do produto"],
+      ["variant","Variante"],
+      ["resolved_listing_url","URL direta do anúncio"],
+      ["price_brl","Preço atual"],
+      ["seller","Vendedor"],
+      ["commission_percent","Comissão"],
+      ["affiliate_program_eligibility","Elegibilidade do programa"],
+      ["channel_eligibility","Elegibilidade do canal"],
+      ["media_rights","Direitos de mídia"],
+    ];
+    const missingCriticalFields=offer=>criticalFields
+      .filter(([key])=>offer[key]===null||offer[key]===undefined||offer[key]===""||offer[key]==="UNKNOWN")
+      .map(([,label])=>label);
+    const criticalUnknown=offer=>missingCriticalFields(offer).length;
     if(!intakeOffers.length){
       const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";
       td.colSpan=6;td.className="empty";td.textContent=evidenceIntake.unavailable?"Intake indisponível; nenhum dado foi presumido.":"Nenhum registro de evidência disponível.";tr.append(td);intakeRows.append(tr);
@@ -531,6 +541,24 @@
           button.addEventListener("click",()=>openVerification(sourceRecord));
           action.append(button);
         }
+        const missing=missingCriticalFields(offer);
+        const pending=document.createElement("details");
+        pending.className="intake-pending-fields";
+        const pendingSummary=document.createElement("summary");
+        pendingSummary.textContent=missing.length
+          ?"Ver "+missing.length+" pendências"
+          :"Campos críticos preenchidos; aprovação ainda depende de evidências e revisão.";
+        pending.append(pendingSummary);
+        if(missing.length){
+          const list=document.createElement("ul");
+          for(const label of missing){
+            const item=document.createElement("li");
+            item.textContent=label;
+            list.append(item);
+          }
+          pending.append(list);
+        }
+        action.append(pending);
         tr.append(action);
         intakeRows.append(tr);
       }
