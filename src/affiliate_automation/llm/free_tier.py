@@ -311,18 +311,23 @@ class FreeTierPersistentRuntime:
                 task_request, account_usage=account_snapshots,
                 model_usage=model_snapshots,
             )
-            provider_key = decision.route_id
-            adapter = self.adapters.get(provider_key)
-            plan = self.plan_by_provider.get(provider_key)
-            if (adapter is None or plan is None
-                    or adapter.model != decision.model_id
-                    or self.account_ids.get(provider_key) != decision.account_id
-                    or plan.provider != decision.provider):
+            matches = [
+                key for key, candidate in self.adapters.items()
+                if candidate.model == decision.model_id
+                and self.account_ids.get(key) == decision.account_id
+                and key in self.plan_by_provider
+            ]
+            if len(matches) != 1:
+                raise FreeTierPolicyError("task_route_runtime_binding_mismatch")
+            provider_key = matches[0]
+            adapter = self.adapters[provider_key]
+            plan = self.plan_by_provider[provider_key]
+            if (getattr(adapter, "name", None) != plan.provider
+                    or not adapter.model.endswith(":free")):
                 raise FreeTierPolicyError("task_route_runtime_binding_mismatch")
             # Task-routed calls are pinned to the deterministic eligible route.
             # Ambiguous outcomes never replay; a proven pre-dispatch rejection defers
             # rather than silently changing the task's model-quality decision.
-            from .free_tier import FreeTierRegistry
             registry = FreeTierRegistry([plan], max_age_days=self.registry.max_age_days)
             adapters = {provider_key: adapter}
             usage_loader = lambda: {
