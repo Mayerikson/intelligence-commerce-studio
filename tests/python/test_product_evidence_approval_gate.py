@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import unittest
 
 from affiliate_automation.studio.service import Studio
+from affiliate_automation.studio.product_intelligence_workflow import _evidence_records
 
 
 class EvidenceStore:
@@ -143,6 +144,27 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
             "seller", "commission_percent", "affiliate_program_eligibility",
             "channel_eligibility", "media_rights",
         })
+
+    def test_product_intelligence_preserves_immutable_intake_evidence_ids(self):
+        product = {
+            "id": "EVID-test",
+            "evidence": [{
+                "url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": "2026-12-17T12:00:00Z",
+                "fact": "Preço anunciado.",
+                "limitation": "Preço sujeito a alteração.",
+                "field_name": "price_brl",
+                "evidence_id": "PE-PRICE-IMMUTABLE-001",
+                "source_type": "official_marketplace_listing",
+                "payload_sha256": "a" * 64,
+                "valid_until": "2026-12-24T12:00:00Z",
+            }],
+        }
+        offer = {"id": "O-test", "evidence": []}
+        records = _evidence_records(product, offer)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0].evidence_id, "PE-PRICE-IMMUTABLE-001")
+        self.assertEqual(records[0].field_name, "price_brl")
 
     def test_evidence_source_candidate_creation_fails_closed_before_catalog_write(self):
         studio = object.__new__(Studio)
