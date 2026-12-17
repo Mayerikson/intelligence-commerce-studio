@@ -11,6 +11,10 @@ from affiliate_automation.llm.free_tier import (
 )
 from affiliate_automation.llm.persistence import Ledger, Limits
 from affiliate_automation.llm.runtime import Completion, LLMError
+from affiliate_automation.llm.task_router import (
+    AccountUsage, ModelCapability, ModelUsage, ProviderAccount,
+    TaskModelRouter, TaskRequest,
+)
 from affiliate_automation.studio.store import Store
 
 
@@ -382,6 +386,75 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
                    "request_hash": "1"*64},
                 account_id="new-shared-account",
             )
+
+    def test_task_router_selects_verified_model_and_dispatches_only_that_route(self):
+        small = PersistentAdapter("openrouter-small", "vendor/small:free")
+        large = PersistentAdapter("openrouter-large", "vendor/large:free")
+        account_id = "shared-task-router-account"
+        plans = [
+            self.plan("openrouter-small", small.model, 1),
+            self.plan("openrouter-large", large.model, 2),
+        ]
+        router = TaskModelRouter(
+            [ProviderAccount(
+                account_id=account_id, provider="openrouter",
+                billing_mode="free_tier", verified_on=date.today(),
+                evidence_url="https://openrouter.ai/docs/limits",
+                evidence_kind="official_limits", account_region="BR",
+                eligibility_verified=True, max_daily_calls=100,
+                max_daily_tokens=100_000, reserve_percent=20,
+            )],
+            [
+                ModelCapability(
+                    route_id="small-route", account_id=account_id,
+                    model_id=small.model, task_quality={"classify": 0.96},
+                    max_context_tokens=16_000, max_output_tokens=4_000,
+                    supports_json=True, zero_cost=True, paid_fallbacks=False,
+                    verified_on=date.today(), benchmark_revision="offline-test-v1",
+                    priority=1, max_daily_calls=30, max_daily_tokens=30_000,
+                    evidence_url="https://openrouter.ai/models/vendor/small",
+                ),
+                ModelCapability(
+                    route_id="large-route", account_id=account_id,
+                    model_id=large.model, task_quality={"classify": 0.90},
+                    max_context_tokens=32_000, max_output_tokens=8_000,
+                    supports_json=True, zero_cost=True, paid_fallbacks=False,
+                    verified_on=date.today(), benchmark_revision="offline-test-v1",
+                    priority=2, max_daily_calls=20, max_daily_tokens=40_000,
+                    evidence_url="https://openrouter.ai/models/vendor/large",
+                ),
+            ],
+        )
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry(plans),
+            {"openrouter-small": small, "openrouter-large": large},
+            self.ledger, Limits(10), purpose="task_router_contract",
+            account_ids={"openrouter-small": account_id,
+                         "openrouter-large": account_id},
+            task_router=router,
+        )
+        result = runtime.complete(
+            [{"role": "user", "content": "classify safely"}],
+            operation_id="task-router-integration",
+            task_request=TaskRequest("classify", 100, 100, minimum_quality=0.85),
+        )
+        self.assertEqual(result["model"], "vendor/small:free")
+        self.assertEqual(small.calls, 1)
+        self.assertEqual(large.calls, 0)
+        row = self.ledger.history("ics")[-1]
+        self.assertEqual(row["account_id"], account_id)
+        self.assertEqual(row["model"], "vendor/small:free")
+
+    def test_task_router_enabled_requires_explicit_task_request(self):
+        adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1)]),
+            {"openrouter-small": adapter}, self.ledger, Limits(10),
+            purpose="task_router_contract",
+            task_router=TaskModelRouter([], []),
+        )
+        with self.assertRaisesRegex(FreeTierPolicyError, "task_request_required"):
+            runtime.complete([{"role": "user", "content": "test"}])
 
     def test_account_usage_rejects_provider_alias_mismatch(self):
         args = dict(
