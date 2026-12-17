@@ -227,5 +227,10 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('"source_sheet": "Produtos e links"', (ROOT / "src" / "affiliate_automation" / "studio" / "campaign_import.py").read_text(encoding="utf-8"))
         self.assertIn('"source_row": source_row', (ROOT / "src" / "affiliate_automation" / "studio" / "campaign_import.py").read_text(encoding="utf-8"))
 
+    def test_whatsapp_schedule_exposes_original_sheet_row(self):
+        self.assertIn('item.source_row||"UNKNOWN"', JS)
+        self.assertIn('<th>Linha na origem</th>', HTML)
+        self.assertIn('td.colSpan=11', JS)
+
 if __name__ == "__main__":
     unittest.main()
