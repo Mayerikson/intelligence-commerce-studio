@@ -168,6 +168,70 @@ class ProductEvidenceLedger:
                 raise ValueError("idempotency_key_conflict")
             return existing, True
 
+    def review(self, source_id: str, evidence_id: str, payload: dict, *,
+               actor_subject: str) -> tuple[dict, bool]:
+        """Record one immutable owner decision bound to the exact evidence hash."""
+        if not isinstance(payload, dict) or set(payload) != {
+            "decision", "evidence_sha256", "reviewer_note", "confirm"
+        }:
+            raise ValueError("invalid_evidence_review_schema")
+        if payload["confirm"] is not True:
+            raise ValueError("explicit_review_confirmation_required")
+        decision = payload["decision"]
+        if decision not in ("VERIFIED", "REJECTED"):
+            raise ValueError("invalid_evidence_review_decision")
+        note = payload["reviewer_note"]
+        if not isinstance(note, str) or not note.strip() or len(note) > 1000:
+            raise ValueError("invalid_evidence_review_note")
+        if not re.fullmatch(r"PE-[a-f0-9]{32}", evidence_id or ""):
+            raise KeyError("unknown_evidence")
+        if source_id not in {item.get("source_id") for item in self._intake().get("offers", [])}:
+            raise KeyError("unknown_source_id")
+        try:
+            evidence = self.store.get("product_evidence_observation", evidence_id)
+        except ValueError as exc:
+            raise KeyError("unknown_evidence") from exc
+        if evidence.get("source_id") != source_id:
+            raise KeyError("unknown_evidence")
+        expected_hash = evidence.get("payload_sha256")
+        if not isinstance(expected_hash, str) or payload["evidence_sha256"] != expected_hash:
+            raise ValueError("evidence_revision_conflict")
+        current = next((item for item in self.list_for_source(source_id)
+                        if item.get("evidence_id") == evidence_id), None)
+        if current is None:
+            raise KeyError("unknown_evidence")
+        if current["freshness_status"] != "CURRENT":
+            raise ValueError("stale_evidence_cannot_be_verified")
+        if current["conflict_status"] == "CONFLICT":
+            raise ValueError("conflicting_evidence_cannot_be_verified")
+        reviewer_ref = "owner:" + hashlib.sha256(actor_subject.encode("utf-8")).hexdigest()[:20]
+        review_id = "PR-" + hashlib.sha256(
+            (evidence_id + "\0" + expected_hash).encode("utf-8")
+        ).hexdigest()[:32]
+        clean = {
+            "review_id": review_id,
+            "source_id": source_id,
+            "evidence_id": evidence_id,
+            "evidence_sha256": expected_hash,
+            "decision": decision,
+            "reviewer_ref": reviewer_ref,
+            "reviewer_note": note.strip(),
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            "catalog_promotion": False,
+        }
+        try:
+            return self.store.put(
+                "product_evidence_review", review_id, clean, 0, actor=reviewer_ref
+            ), False
+        except ValueError:
+            existing = self.store.get("product_evidence_review", review_id)
+            comparable = {key: value for key, value in existing.items()
+                          if key not in ("id", "version", "reviewed_at")}
+            expected = {key: value for key, value in clean.items() if key != "reviewed_at"}
+            if comparable != expected:
+                raise ValueError("evidence_review_immutable")
+            return existing, True
+
     def list_for_source(self, source_id: str) -> list[dict]:
         intake = self._intake()
         if source_id not in {item.get("source_id") for item in intake.get("offers", [])}:
@@ -180,10 +244,21 @@ class ProductEvidenceLedger:
         for item in rows:
             fact_hash = hashlib.sha256(item["fact"].strip().casefold().encode("utf-8")).hexdigest()
             by_field.setdefault(item["field_name"], set()).add(fact_hash)
+        reviews = {
+            item.get("evidence_id"): item
+            for item in self.store.list("product_evidence_review")
+            if item.get("source_id") == source_id
+        }
         now = datetime.now(timezone.utc)
         for item in rows:
             stale = _timestamp(item["valid_until"]) <= now
             conflict = len(by_field.get(item["field_name"], set())) > 1
             item["freshness_status"] = "STALE" if stale else "CURRENT"
             item["conflict_status"] = "CONFLICT" if conflict else "NO_CONFLICT_DETECTED"
+            review = reviews.get(item["evidence_id"])
+            item["review"] = review
+            item["verification_status"] = (
+                review["decision"] if review and review.get("evidence_sha256") == item.get("payload_sha256")
+                else "SUBMITTED_UNVERIFIED"
+            )
         return sorted(rows, key=lambda item: (item["field_name"], item["observed_at"], item["evidence_id"]))

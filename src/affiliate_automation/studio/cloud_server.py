@@ -741,6 +741,63 @@ class CloudHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         evidence_path = urlsplit(self.path)
         evidence_parts = evidence_path.path.split("/")
+        if (
+            len(evidence_parts) == 7
+            and evidence_parts[1:3] == ["api", "product-evidence-intake"]
+            and evidence_parts[4] == "evidence"
+            and evidence_parts[6] == "review"
+        ):
+            source_id, evidence_id = evidence_parts[3], evidence_parts[5]
+            if evidence_path.query or not re.fullmatch(r"(?:ML0[1-4]|AMZ0[1-2])", source_id):
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:approve" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 4096:
+                return self._send(413 if length > 4096 else 400, {"error": "invalid_body_size"})
+            try:
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    return self._send(400, {"error": "json_object_required"})
+                ledger = ProductEvidenceLedger(
+                    self.server.runtime.studio.store,
+                    Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+                )
+                review, idempotent = ledger.review(
+                    source_id, evidence_id, payload, actor_subject=principal.subject
+                )
+                return self._send(200 if idempotent else 201, {
+                    "review": review,
+                    "idempotent": idempotent,
+                    "verification": review["decision"],
+                    "catalog_promotion": False,
+                })
+            except json.JSONDecodeError:
+                return self._send(400, {"error": "invalid_json"})
+            except KeyError:
+                return self._send(404, {"error": "not_found"})
+            except ValueError as exc:
+                error = str(exc)
+                status = 409 if error in (
+                    "evidence_revision_conflict", "stale_evidence_cannot_be_verified",
+                    "conflicting_evidence_cannot_be_verified", "evidence_review_immutable",
+                ) else 400
+                return self._send(status, {"error": error if re.fullmatch(r"[a-z_]{1,64}", error) else "invalid_evidence_review"})
+            except RuntimeError:
+                return self._send(503, {"error": "product_evidence_intake_unavailable"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
         if len(evidence_parts) == 5 and evidence_parts[1:3] == ["api", "product-evidence-intake"] and evidence_parts[4] == "evidence":
             source_id = evidence_parts[3]
             if evidence_path.query or not re.fullmatch(r"(?:ML0[1-4]|AMZ0[1-2])", source_id):

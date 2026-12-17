@@ -34,12 +34,14 @@ class FakeStore:
         self.voice_profiles = {}
         self.voice_assignments = {}
         self.evidence_observations = {}
+        self.evidence_reviews = {}
 
     def get(self, kind, key):
         collection = {
             "voice_profile": self.voice_profiles,
             "voice_assignment": self.voice_assignments,
             "product_evidence_observation": self.evidence_observations,
+            "product_evidence_review": self.evidence_reviews,
         }.get(kind)
         if collection is None or key not in collection:
             raise ValueError("not_found")
@@ -50,6 +52,7 @@ class FakeStore:
             "voice_profile": self.voice_profiles,
             "voice_assignment": self.voice_assignments,
             "product_evidence_observation": self.evidence_observations,
+            "product_evidence_review": self.evidence_reviews,
         }.get(kind)
         if collection is None:
             raise ValueError("unsupported")
@@ -68,7 +71,8 @@ class FakeStore:
                 "product_intelligence_assessment": self.assessments,
                 "commission_settlement": self.settlements,
                 "llm_deferred_task": self.deferred_tasks, "openpost_draft": [], "voice_profile": list(self.voice_profiles.values()), "voice_assignment": list(self.voice_assignments.values()),
-                "product_evidence_observation": list(self.evidence_observations.values())}.get(kind, [])
+                "product_evidence_observation": list(self.evidence_observations.values()),
+                "product_evidence_review": list(self.evidence_reviews.values())}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
@@ -713,6 +717,161 @@ class CloudServerTests(unittest.TestCase):
         )
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "owner_access_required")
+
+    def test_product_evidence_review_is_owner_only_immutable_and_hash_bound(self):
+        intake_path = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
+        intake = json.loads(intake_path.read_text(encoding="utf-8"))
+        write_headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "review-flow-evidence-0001",
+            "If-Match": intake["source"]["sha256"],
+        }
+        observation = {
+            "field_name": "product_identity",
+            "source_type": "official_marketplace_listing",
+            "source_url": "https://www.amazon.com.br/dp/B0ABC12345",
+            "observed_at": "2026-12-17T12:00:00Z",
+            "valid_until": "2027-01-17T12:00:00Z",
+            "fact": "Nome exibido no anúncio oficial.",
+            "limitation": "Identidade conferida apenas nesta página.",
+        }
+        status, created = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence",
+            write_headers, observation,
+        )
+        self.assertEqual(status, 201)
+        evidence = created["evidence"]
+        review_path = (
+            "/api/product-evidence-intake/ML01/evidence/"
+            + evidence["evidence_id"] + "/review"
+        )
+        review_payload = {
+            "decision": "VERIFIED",
+            "evidence_sha256": evidence["payload_sha256"],
+            "reviewer_note": "Fonte oficial conferida manualmente.",
+            "confirm": True,
+        }
+        review_headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+        }
+        status, body = self.request("POST", review_path, review_headers, review_payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["verification"], "VERIFIED")
+        self.assertFalse(body["catalog_promotion"])
+
+        status, body = self.request("POST", review_path, review_headers, review_payload)
+        self.assertEqual(status, 200)
+        self.assertTrue(body["idempotent"])
+
+        status, observations = self.request(
+            "GET", "/api/product-evidence-intake/ML01/evidence",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(observations["observations"][0]["verification_status"], "VERIFIED")
+
+        stale = dict(review_payload, evidence_sha256="0" * 64)
+        status, body = self.request("POST", review_path, review_headers, stale)
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"], "evidence_revision_conflict")
+
+        changed = dict(review_payload, decision="REJECTED")
+        status, body = self.request("POST", review_path, review_headers, changed)
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"], "evidence_review_immutable")
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:product-intelligence:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", review_path, review_headers, review_payload)
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner", scopes=frozenset({"ics:product-intelligence:approve"}))
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request("POST", review_path, review_headers, review_payload)
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+
+    def test_evidence_review_fails_closed_for_stale_and_conflicting_observations(self):
+        intake_path = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
+        intake = json.loads(intake_path.read_text(encoding="utf-8"))
+        headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+            "If-Match": intake["source"]["sha256"],
+        }
+
+        def submit(key, fact, observed, valid_until):
+            payload = {
+                "field_name": "product_identity",
+                "source_type": "official_marketplace_listing",
+                "source_url": "https://www.amazon.com.br/dp/B0ABC12345",
+                "observed_at": observed,
+                "valid_until": valid_until,
+                "fact": fact,
+                "limitation": "Apenas o fato declarado foi observado.",
+            }
+            status, body = self.request(
+                "POST", "/api/product-evidence-intake/ML01/evidence",
+                dict(headers, **{"Idempotency-Key": key}), payload,
+            )
+            self.assertEqual(status, 201)
+            return body["evidence"]
+
+        stale = submit(
+            "stale-review-evidence-0001", "Anúncio histórico.",
+            "2026-11-01T12:00:00Z", "2026-11-02T12:00:00Z",
+        )
+        stale_path = (
+            "/api/product-evidence-intake/ML01/evidence/"
+            + stale["evidence_id"] + "/review"
+        )
+        review_headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+        }
+        stale_payload = {
+            "decision": "VERIFIED",
+            "evidence_sha256": stale["payload_sha256"],
+            "reviewer_note": "Tentativa de revisão de evidência expirada.",
+            "confirm": True,
+        }
+        status, body = self.request("POST", stale_path, review_headers, stale_payload)
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"], "stale_evidence_cannot_be_verified")
+
+        first = submit(
+            "conflict-review-evidence-0001", "Produto identificado como modelo A.",
+            "2026-12-17T12:00:00Z", "2027-01-17T12:00:00Z",
+        )
+        second = submit(
+            "conflict-review-evidence-0002", "Produto identificado como modelo B.",
+            "2026-12-17T12:01:00Z", "2027-01-17T12:00:00Z",
+        )
+        conflict_path = (
+            "/api/product-evidence-intake/ML01/evidence/"
+            + first["evidence_id"] + "/review"
+        )
+        conflict_payload = {
+            "decision": "VERIFIED",
+            "evidence_sha256": first["payload_sha256"],
+            "reviewer_note": "Não deve aprovar observação conflitante.",
+            "confirm": True,
+        }
+        status, body = self.request("POST", conflict_path, review_headers, conflict_payload)
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"], "conflicting_evidence_cannot_be_verified")
+
+        invalid_confirmation = dict(conflict_payload, confirm=False)
+        status, body = self.request("POST", conflict_path, review_headers, invalid_confirmation)
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "explicit_review_confirmation_required")
 
     def test_owner_workspace_includes_human_evidence_verification_flow(self):
         from pathlib import Path
