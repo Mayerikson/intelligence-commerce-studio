@@ -179,7 +179,10 @@ class ContentEngine:
         if not brief.evidence:
             gates.append("BLOCKED_NO_PRODUCT_EVIDENCE")
         # An HTTPS URL is not proof of an authorized affiliate destination.
-        gates.append("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED")
+        if not brief.affiliate_url:
+            gates.append("BLOCKED_AFFILIATE_URL_MISSING")
+        else:
+            gates.append("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED")
         gates.extend(("HUMAN_FACT_CHECK_REQUIRED", "MEDIA_RIGHTS_REVIEW_REQUIRED",
                       "DESTINATION_AND_DISCLOSURE_REVIEW_REQUIRED"))
         caption = (
