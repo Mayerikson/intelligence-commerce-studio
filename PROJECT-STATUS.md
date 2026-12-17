@@ -3,11 +3,11 @@
 **Calendar:** Day 1 of 15. Days 1–3 cloud foundation implementation/CI have been closed early; Product Intelligence work has advanced ahead of its nominal Days 4–6 window. Calendar day count is not advanced by early completion.
 
 - Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51).
-- Current `main` HEAD at checkpoint: `cc051c9e5834e71e47af3978bf2852bf6a3f3eed`.
+- Current `main` HEAD at checkpoint: `88af3db7fe41eae84d803f6a4eed3087bc507e4b`.
 - PR #87 merged (`f214514b075f04e78d4456f46af8c49de2e353eb`); PR #105 merged (`bdd8f9a52f54219da03a2b0af2c2df23f820c752`); PR #106 merged (`bc79afaf34a67e3e62d7b16649e7b0583e0ba388`).
 - PR #106 exact-head Linux/Windows baselines and required Cloud Container/PostgreSQL workflows passed. It provides draft-only OpenPost distribution; no live OpenPost host, credentials, social account, draft or publication exists.
 - Product Intelligence backend/UI readiness, marketplace comparison, evidence coverage and owner-entered profitability scenarios are implemented. Validation against the already-selected real campaign/source records remains incomplete; preserve UNKNOWN rather than infer product identity, price, commission, eligibility or rights.
-- PR #101 remains OPEN / Draft. First CI attempt failed on two assertions comparing tuples with JSON lists; corrected on branch in `dcfce6dabe046657c1fbf1bb04d43fd460d4eceb`. No exact-head workflow run was returned after the fix, so CI is NOT_VERIFIED. PR is currently not mergeable. Its local Streamlit view is not the cloud Owner Workspace and cannot replace the authenticated browser interface.
+- PR #103 superseded PR #101 and merged the Content Engine quality evaluation into the cloud Owner Workspace, with integrity-hashed evaluation persisted and rechecked for approval/export. PR #101 was closed without merge to avoid duplicating/regressing the newer implementation. Its branch-only test fix was not ported.
 - Cloud deployment remains NOT_VERIFIED. No durable zero-cost production host has been proven. Render/Neon is only a possible disposable synthetic staging option. OCI educational tenancy remains excluded; conventional OCI is not selected.
 - OpenPost v9.16.0 remains separate, unmodified and AGPL-3.0-only; the engineering boundary is documented, not a legal opinion.
 
