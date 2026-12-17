@@ -1254,16 +1254,40 @@ class Studio:
                 history = self.store.history("campaign_product_source", key)
                 body = row | {"campaign_id": campaign_id,
                               "source_sha256": parsed["source_sha256"]}
-                immutable_source = {field: value for field, value in body.items() if field not in ("identity_status", "catalog_product_id", "promotion_blocked")}
-                if not history or any(history[-1]["body"].get(field) != value for field, value in immutable_source.items()):
+                immutable_source = {
+                    field: value for field, value in body.items()
+                    if field not in (
+                        "identity_status", "catalog_product_id", "promotion_blocked",
+                        "source_sheet", "source_row",
+                    )
+                }
+                if not history or any(
+                    history[-1]["body"].get(field) != value
+                    for field, value in immutable_source.items()
+                ):
                     raise ValueError("Registro de link de campanha conflitante; reconciliação necessária.")
+                for field in ("source_sheet", "source_row"):
+                    existing_value = history[-1]["body"].get(field)
+                    if existing_value is not None and existing_value != body[field]:
+                        raise ValueError("Proveniência da linha de campanha conflitante; reconciliação necessária.")
             for index, row in enumerate(parsed["schedule"], start=1):
                 key = campaign_id + "-S" + str(index).zfill(3)
                 history = self.store.history("campaign_schedule_source", key)
                 body = row | {"campaign_id": campaign_id, "source_sha256": parsed["source_sha256"],
                               "source_row": index + 1}
-                if not history or any(history[-1]["body"].get(field) != value for field, value in body.items()):
+                immutable_schedule = {
+                    field: value for field, value in body.items()
+                    if field not in ("source_sheet", "source_row")
+                }
+                if not history or any(
+                    history[-1]["body"].get(field) != value
+                    for field, value in immutable_schedule.items()
+                ):
                     raise ValueError("Registro de calendário conflitante; reconciliação necessária.")
+                for field in ("source_sheet", "source_row"):
+                    existing_value = history[-1]["body"].get(field)
+                    if existing_value is not None and existing_value != body[field]:
+                        raise ValueError("Proveniência da linha de calendário conflitante; reconciliação necessária.")
             return dict(campaign_id=campaign_id, idempotent=True,
                         products=len(parsed["products"]), schedule_rows=len(parsed["schedule"]),
                         catalog_promotions=0, reconciliation=parsed["reconciliation"])
