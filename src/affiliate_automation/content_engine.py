@@ -235,17 +235,23 @@ def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
     warnings: list[str] = []
     checks: list[tuple[str, str]] = []
 
+    script = package.script if isinstance(package.script, str) else ""
+    caption = package.caption if isinstance(package.caption, str) else ""
     evidence_by_id = {item.evidence_id: item for item in package.brief.evidence}
     if evidence_by_id:
         checks.append(("evidence_present", "PASS"))
         missing_script_evidence = []
-        missing_script_limitations = []
+        missing_limitations = []
         for evidence_id, item in evidence_by_id.items():
-            if item.fact not in package.script or item.source_url not in package.script:
+            if item.fact not in script or item.source_url not in script:
                 missing_script_evidence.append(evidence_id)
                 blockers.append("BLOCKED_EVIDENCE_NOT_RENDERED:" + evidence_id)
-            if item.limitation not in package.script:
-                missing_script_limitations.append(evidence_id)
+            scene_has_limitation = any(
+                isinstance(scene.voice_over, str) and item.limitation in scene.voice_over
+                for scene in package.scenes
+            )
+            if item.limitation not in script or not scene_has_limitation:
+                missing_limitations.append(evidence_id)
                 blockers.append("BLOCKED_EVIDENCE_LIMITATION_NOT_RENDERED:" + evidence_id)
         checks.append((
             "evidence_traceability",
@@ -253,7 +259,7 @@ def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
         ))
         checks.append((
             "evidence_limitations",
-            "FAIL" if missing_script_limitations else "PASS",
+            "FAIL" if missing_limitations else "PASS",
         ))
     else:
         blockers.append("BLOCKED_NO_PRODUCT_EVIDENCE")
@@ -300,10 +306,13 @@ def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
     scene_evidence_missing = []
     for evidence_id, item in evidence_by_id.items():
         linked_scenes = [
-            scene for scene in package.scenes if evidence_id in scene.evidence_ids
+            scene for scene in package.scenes
+            if evidence_id in (scene.evidence_ids or ())
         ]
         if linked_scenes and not any(
-            item.fact in scene.voice_over and item.source_url in scene.voice_over
+            isinstance(scene.voice_over, str)
+            and item.fact in scene.voice_over
+            and item.source_url in scene.voice_over
             for scene in linked_scenes
         ):
             scene_evidence_missing.append(evidence_id)
@@ -314,7 +323,12 @@ def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
     else:
         checks.append(("scene_evidence_references", "PASS"))
 
-    if package.scenes and _DISCLOSURE in package.caption and _DISCLOSURE in package.scenes[-1].voice_over:
+    if (
+        package.scenes
+        and _DISCLOSURE in caption
+        and isinstance(package.scenes[-1].voice_over, str)
+        and _DISCLOSURE in package.scenes[-1].voice_over
+    ):
         checks.append(("affiliate_disclosure", "PASS"))
     else:
         blockers.append("BLOCKED_AFFILIATE_DISCLOSURE_MISSING")
@@ -334,6 +348,28 @@ def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
     else:
         blockers.append("BLOCKED_HUMAN_REVIEW_GATE_MISSING")
         checks.append(("human_review_gate", "FAIL"))
+
+    required_copy = {
+        "script": script,
+        "caption": caption,
+        "call_to_action": package.call_to_action,
+        "affiliate_disclosure": package.affiliate_disclosure,
+    }
+    missing_copy = [
+        name for name, value in required_copy.items()
+        if not isinstance(value, str) or not value.strip()
+    ]
+    if missing_copy:
+        blockers.extend("BLOCKED_COPY_SECTION_MISSING:" + name for name in missing_copy)
+        checks.append(("required_copy_sections", "FAIL"))
+    else:
+        checks.append(("required_copy_sections", "PASS"))
+
+    if not package.hooks or any(not isinstance(hook, str) or not hook.strip() for hook in package.hooks):
+        blockers.append("BLOCKED_HOOKS_MISSING_OR_INCOMPLETE")
+        checks.append(("hooks", "FAIL"))
+    else:
+        checks.append(("hooks", "PASS"))
 
     voice_over = " ".join(
         scene.voice_over for scene in package.scenes
