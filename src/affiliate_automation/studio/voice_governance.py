@@ -163,6 +163,8 @@ class VoiceRegistry:
         }
         profile["approval"] = None
         profile["activation"] = None
+        if profile["status"] in ("approved", "active"):
+            profile["status"] = "under_evaluation"
         return self.store.put("voice_profile", profile_id, profile, profile["version"])
 
     def approve(self, profile_id: str, *, owner_authorized: bool) -> dict:
@@ -253,6 +255,8 @@ class VoiceRegistry:
             if (approval.get("decision") != "approved"
                     or approval.get("approval_hash") != digest(payload)):
                 raise ValueError("voice_approval_integrity_failed")
+            if profile["status"] == "active" and not isinstance(profile.get("activation"), dict):
+                raise ValueError("voice_activation_missing")
         return profile
 
     def list(self, limit: int = 100) -> list[dict]:
