@@ -177,6 +177,21 @@ def _evidence_records(product: dict, offer: dict) -> tuple[ProductEvidence, ...]
 
 
 def assess_product_intelligence(studio, data: dict) -> dict:
+    """Serialize PI assessment with evidence submission/review for its source."""
+    if not isinstance(data, dict):
+        raise ValueError("Avaliação deve ser um objeto")
+    product_id = data.get("product_id")
+    if not isinstance(product_id, str) or not product_id:
+        raise ValueError("product_id e offer_id são obrigatórios")
+    with studio.store.atomic():
+        product = studio.store.get("product", product_id)
+        source_id = product.get("commercial_evidence_source_id")
+        if source_id:
+            studio.store.lock_evidence_source(source_id)
+        return _assess_product_intelligence_unlocked(studio, data)
+
+
+def _assess_product_intelligence_unlocked(studio, data: dict) -> dict:
     """Score an explicit owner-supplied PI rubric and persist its versioned snapshot."""
     if not isinstance(data, dict):
         raise ValueError("Avaliação deve ser um objeto")
