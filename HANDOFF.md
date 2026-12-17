@@ -1,3 +1,26 @@
+# Current execution checkpoint — 2026-12-17 BRT — PR #175 merged
+
+**Canonical P0:** [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Incremental budget: R$ 0. Readiness target: 2027-01-02.
+
+## Mainline and research
+- Current `main`: `6b43cd51ae2d41aa32ef57ec6bc0b356bc3ed25e`; verified identical to the PR #175 squash merge commit (0 ahead / 0 behind).
+- PR #175 merged: refreshed `experiments/affiliate-pilot-001/NICHE-RESEARCH.md` and `docs/SOURCES-REGISTER.md` with public evidence from TikTok Newsroom, CNDL/SPC Brasil, NIQ Ebit/E-Commerce Brasil and JoomPulse.
+- Updated research keeps Home/Kitchen/Organization as a provisional first test; Beauty/Personal Care is a close challenger; simple Technology remains viable but carries greater compatibility/warranty/obsolescence verification.
+- No weighted profitability score or validated niche is declared. Affiliate commissions, account eligibility, competitor sample and SKU-level demand remain unverified and require owner dashboards/manual evidence.
+- PR #175 was documentation/research only; no runtime code, product records, account settings or operational state changed. No separate post-merge push workflow was returned for the docs-only merge SHA.
+
+## Remaining P0 gates
+1. Owner-supplied evidence for the six affiliate offers and actual commission/eligibility data.
+2. Owner approval of niche after comparable evidence and SKU-level screening.
+3. Zero-cost hosted architecture decision and hosted OIDC/PostgreSQL/backup-restore/browser E2E/teardown proof.
+4. Commercial voice/model rights and human audition.
+5. OpenPost remains draft-only; results import/reconciliation and readiness report remain pending.
+
+## Guardrails
+R$ 0 incremental budget. No paid provider, trial conversion, provisioning, purchase, billing change, financial transaction, autonomous/public publishing, scraping, guessed commissions or automatic catalog promotion. CI/offline evidence does not establish hosted production or commercial readiness.
+
+---
+
 # Current execution checkpoint — 2026-12-17 BRT — PR #173 integrated
 
 **Canonical P0:** [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Incremental budget: R$ 0. Operational readiness target: 2027-01-02.
