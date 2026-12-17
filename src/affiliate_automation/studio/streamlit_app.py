@@ -22,11 +22,12 @@ from .radar_alerts import acknowledge_alert, sync_review_alerts
 from .scoring import WEIGHTS
 from .service import CATEGORIES, CHANNELS, Studio
 from .content_ui import render_content
+from .voice_ui import render_voice_intelligence
 from .store import Store
 
 PAGE_NAMES = (
     'Visão Geral', 'Opportunity Radar', 'Produtos', 'Ofertas', 'Conteúdo',
-    'Pesquisa', 'Alertas', 'Histórico', 'Configurações',
+    'Pesquisa', 'Alertas', 'Histórico', 'Voice Intelligence', 'Configurações',
 )
 _LOGIN_RESULT_KEY = '_ics_login_result'
 _PRODUCT_IMPORT_PREVIEW_KEY = '_ics_product_import_preview'
@@ -938,6 +939,8 @@ def main() -> None:
             _alerts(studio)
         elif page == 'Histórico':
             _history(studio, state)
+        elif page == 'Voice Intelligence':
+            render_voice_intelligence(studio)
         elif page == 'Configurações':
             _settings(studio, store)
     except Exception as exc:
