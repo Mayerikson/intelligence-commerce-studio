@@ -260,7 +260,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
             "product-evidence-form", "product-evidence-source",
             "product-evidence-action-status", "product-evidence-observations",
         }
-        html_ids = set(re.findall(r'\\bid="([^"]+)"', HTML))
+        html_ids = set(re.findall(r'\bid="([^"]+)"', HTML))
         self.assertTrue(required_ids.issubset(html_ids))
         self.assertIn('id="product-evidence-form"', HTML)
         self.assertIn('name="field_name"', HTML)
