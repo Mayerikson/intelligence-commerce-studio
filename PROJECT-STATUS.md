@@ -3,7 +3,7 @@
 **This section supersedes older status statements below.** Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Approved execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
 
 ## Mainline reconciliation
-- Current main HEAD: `b687884e075c25f8cc4c2e541d8c7ed72204fc1f` (PR #141 squash merge).
+- Functional mainline baseline before the docs-only checkpoint PR #142: `b687884e075c25f8cc4c2e541d8c7ed72204fc1f` (PR #141 squash merge). PR #142 then reconciled these status documents without changing runtime code.
 - PR #137 merged as `54059ee254198a48029fb9c4b82a0880858504c3` after exact-head checks passed: Cloud Container, PostgreSQL Store contract, Market Intelligence Linux/Windows and complete Linux/Windows baselines.
 - PR #141 merged as `b687884e075c25f8cc4c2e541d8c7ed72204fc1f`; exact tested head `f8bceb8d1bdee0a409dfb68efb6ee9111c0675ea`. Market Intelligence Linux/Windows and complete Linux/Windows baselines passed.
 - PR #141 removes fabricated scoring provenance; missing criteria remain UNKNOWN, partial coverage is explicit, incomplete scores cannot be prioritized, and evidence timestamps require timezone-aware ISO-8601.
