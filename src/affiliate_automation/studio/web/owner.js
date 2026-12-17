@@ -218,11 +218,15 @@
     addRow("Provedor / modelo / voz",[a.provider_id,a.model_id,a.voice_id].join(" / "),[b.provider_id,b.model_id,b.voice_id].join(" / "));
     addRow("Idioma / função",a.language+" / "+a.intended_role,b.language+" / "+b.intended_role);
     addRow("Estado / direitos",a.status+" / "+(a.rights?.confirmed?"confirmados":"pendentes"),b.status+" / "+(b.rights?.confirmed?"confirmados":"pendentes"));
+    const joined=(...values)=>values.filter(value=>typeof value==="string"&&value.trim()).join(" / ")||"Não informado";
+    const rightsReviewer=(profile)=>joined(profile.rights?.reviewer,profile.rights?.reviewed_at);
+    const processing=(profile)=>!profile.data_processing?.required?"não aplicável":profile.data_processing.accepted?joined("aceito",profile.data_processing.service_tier):"pendente";
+    const license=(profile)=>joined(profile.model_provenance?.license_evidence_ref,profile.model_provenance?.commercial_use_confirmed?"uso comercial confirmado":"uso comercial pendente");
     addRow("Evidência de direitos",a.rights?.evidence_ref,b.rights?.evidence_ref);
-    addRow("Revisor de direitos / data",a.rights?.reviewer+" / "+a.rights?.reviewed_at,b.rights?.reviewer+" / "+b.rights?.reviewed_at);
-    addRow("Processamento remoto",a.data_processing?.required?(a.data_processing.accepted?"aceito · "+a.data_processing.service_tier:"pendente"):"não aplicável",b.data_processing?.required?(b.data_processing.accepted?"aceito · "+b.data_processing.service_tier:"pendente"):"não aplicável");
+    addRow("Revisor de direitos / data",rightsReviewer(a),rightsReviewer(b));
+    addRow("Processamento remoto",processing(a),processing(b));
     addRow("Proveniência do modelo",a.model_provenance?.source_ref,b.model_provenance?.source_ref);
-    addRow("Licença / uso comercial",a.model_provenance?.license_evidence_ref+(a.model_provenance?.commercial_use_confirmed?" · confirmado":" · pendente"),b.model_provenance?.license_evidence_ref+(b.model_provenance?.commercial_use_confirmed?" · confirmado":" · pendente"));
+    addRow("Licença / uso comercial",license(a),license(b));
     addRow("SHA-256 do modelo",a.model_provenance?.model_sha256,b.model_provenance?.model_sha256);
     addRow("SHA-256 da configuração",a.model_provenance?.config_sha256,b.model_provenance?.config_sha256);
     for(const key of scores)addRow(labels[key],av[key]===undefined?"Sem avaliação":av[key]+"/5",bv[key]===undefined?"Sem avaliação":bv[key]+"/5");
