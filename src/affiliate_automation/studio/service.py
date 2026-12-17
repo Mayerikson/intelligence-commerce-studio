@@ -202,6 +202,7 @@ class Studio:
             if not product.get("evidence"):
                 raise ValueError("Produto sem evidência verificável não pode ser aprovado")
             source_id = product.get("commercial_evidence_source_id")
+            commercial_evidence_snapshot = None
             if source_id:
                 from .product_evidence_ledger import ProductEvidenceLedger
                 from .product_evidence_gate import evaluate_source_readiness
@@ -215,6 +216,14 @@ class Studio:
                         "Aprovação comercial bloqueada: evidências incompletas (" +
                         "; ".join(readiness["blockers"][:18]) + ")"
                     )
+                commercial_evidence_snapshot = {
+                    "schema_version": readiness["schema_version"],
+                    "source_id": source_id,
+                    "verified_field_count": readiness["verified_field_count"],
+                    "required_field_count": readiness["required_field_count"],
+                    "fields": readiness["fields"],
+                    "catalog_promotion": False,
+                }
             required = ("identity_checked", "evidence_checked", "category_checked", "rights_checked")
             if not all(d.get(key) is True for key in required):
                 raise ValueError("Todos os itens da revisão humana são obrigatórios")
@@ -230,6 +239,7 @@ class Studio:
                 "category": product["category"],
                 "evidence": product["evidence"],
                 "commercial_evidence_source_id": source_id,
+                "commercial_evidence_snapshot": commercial_evidence_snapshot,
                 "checks": checks,
                 "owner_note": owner_note,
             })
@@ -243,6 +253,7 @@ class Studio:
                 "checks": checks,
                 "owner_note": owner_note,
                 "commercial_evidence_source_id": source_id,
+                "commercial_evidence_snapshot": commercial_evidence_snapshot,
             }
             return self.store.put("product", product["id"], product, product["version"])
 
