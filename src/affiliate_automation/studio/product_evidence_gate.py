@@ -64,12 +64,27 @@ def evaluate_source_readiness(
     instant = instant.astimezone(timezone.utc)
 
     grouped = {field: [] for field in REQUIRED_FIELDS}
+    identity_signatures = {}
+    materialized = []
     for item in observations:
         if not isinstance(item, dict):
             continue
+        materialized.append(item)
         field = item.get("field_name")
         if field in grouped:
             grouped[field].append(item)
+        evidence_id = item.get("evidence_id")
+        if isinstance(evidence_id, str):
+            signature = (
+                item.get("source_id"),
+                field,
+                item.get("payload_sha256"),
+            )
+            identity_signatures.setdefault(evidence_id, set()).add(signature)
+    reused_evidence_ids = {
+        evidence_id for evidence_id, signatures in identity_signatures.items()
+        if len(signatures) > 1
+    }
 
     fields = {}
     blockers = []
@@ -101,6 +116,9 @@ def evaluate_source_readiness(
                 reasons.add("SOURCE_TYPE_NOT_AUTHORIZED")
                 continue
             evidence_id = item.get("evidence_id")
+            if isinstance(evidence_id, str) and evidence_id in reused_evidence_ids:
+                reasons.add("EVIDENCE_ID_REUSED")
+                continue
             if not isinstance(evidence_id, str) or not re.fullmatch(r"PE-[a-f0-9]{32}", evidence_id):
                 reasons.add("EVIDENCE_ID_INVALID")
                 continue
