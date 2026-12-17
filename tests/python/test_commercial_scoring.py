@@ -43,6 +43,16 @@ class CommercialScoreEvidenceTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 commercial_score({"demand": item})
 
+    def test_observation_timestamp_must_be_timezone_aware_iso8601(self):
+        for timestamp in ("not-a-date", "2026-12-17", "2026-12-17T12:00:00"):
+            with self.subTest(timestamp=timestamp), self.assertRaises(ValueError):
+                commercial_score({"demand": evidence(observed_at=timestamp)})
+        result = commercial_score({"demand": evidence(
+            observed_at="2026-12-17T12:00:00-03:00"
+        )})
+        self.assertEqual(result["criteria"]["demand"]["observed_at"],
+                         "2026-12-17T12:00:00-03:00")
+
     def test_nonfinite_and_boolean_scores_are_rejected(self):
         for value in (math.nan, math.inf, -math.inf, True):
             with self.subTest(value=value), self.assertRaises(ValueError):
