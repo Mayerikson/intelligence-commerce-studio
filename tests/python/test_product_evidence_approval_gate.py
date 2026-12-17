@@ -5,6 +5,7 @@ import unittest
 
 from affiliate_automation.studio.service import Studio
 from affiliate_automation.studio.product_intelligence_workflow import _evidence_records
+from affiliate_automation.studio.product_evidence_gate import evaluate_source_readiness
 
 
 class EvidenceStore:
@@ -144,6 +145,27 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
             "seller", "commission_percent", "affiliate_program_eligibility",
             "channel_eligibility", "media_rights",
         })
+
+    def test_gate_rejects_review_from_different_source_even_with_matching_hash(self):
+        observations, reviews = complete_evidence()
+        observations[0]["review"] = dict(observations[0]["review"], source_id="AMZ01")
+        result = evaluate_source_readiness(observations)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn(
+            "product_identity:HUMAN_REVIEW_REQUIRED",
+            result["blockers"],
+        )
+        self.assertFalse(result["approval_granted"])
+        self.assertFalse(result["catalog_promotion"])
+
+    def test_gate_rejects_malformed_evidence_identity_and_non_hex_hash(self):
+        observations, _ = complete_evidence()
+        observations[0]["evidence_id"] = "PE-not-a-valid-id"
+        observations[1]["payload_sha256"] = "z" * 64
+        result = evaluate_source_readiness(observations)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("product_identity:EVIDENCE_ID_INVALID", result["blockers"])
+        self.assertIn("variant:EVIDENCE_HASH_INVALID", result["blockers"])
 
     def test_catalog_normalizer_preserves_intake_evidence_metadata(self):
         studio = object.__new__(Studio)
