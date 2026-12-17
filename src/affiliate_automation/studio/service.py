@@ -162,6 +162,11 @@ class Studio:
         key=ident(d.get('id') or 'P-'+uuid4().hex[:12])
         name=text(d['name'])
         for existing in self.store.list('product'):
+            if existing['id'] == key and existing.get('commercial_evidence_source_id'):
+                if d.get('commercial_evidence_source_id') != existing['commercial_evidence_source_id']:
+                    raise ValueError('Vínculo de evidência comercial não pode ser removido ou substituído')
+                if d.get('status', existing.get('status')) == 'approved' and existing.get('status') != 'approved':
+                    raise ValueError('Use a rota de aprovação do proprietário; status não pode ser elevado no cadastro')
             if existing['name'].casefold()==name.casefold() and existing['id']!=key:
                 raise ValueError('Produto já existe. Associe outra oferta ao mesmo ID.')
             if existing['id']==key and existing.get('historical_segment')!=d.get('historical_segment'):
