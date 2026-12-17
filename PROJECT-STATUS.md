@@ -1,3 +1,32 @@
+# Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15; PR #143 merged)
+
+**This section supersedes older status statements below.** Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Approved execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
+
+## Mainline reconciliation after PR #143
+- PR #143 — Product Intelligence Evidence Binding — merged to `main` as `072e90b41c06c05771f7b5812e6974a0d7dea7ed`.
+- Exact tested PR head: `971c715d67e9237e800dab39d2973dc134bfe3e9`.
+- Exact-head validation reported PASS for PostgreSQL Store contract, Cloud Container, Market Intelligence Pilot Linux/Windows, and complete offline MVP baseline Linux/Windows.
+- The scorer now requires each scored observation to reference existing evidence whose declared `field_name` matches that criterion. Legacy evidence without `field_name` remains in its original persisted shape and is treated as `unclassified`; it cannot substantiate a scored criterion.
+- Regression coverage rejects cross-criterion evidence reuse. The merge did not modify the six original campaign source links or the 17-row schedule.
+- The post-merge commit status endpoint returned no separate status entries. Validation is therefore attributed to the exact tested PR head, not represented as a new post-merge CI run.
+
+## Current delivery truth
+- Product Intelligence implementation and provenance hardening are integrated. Real-record acceptance remains BLOCKED: the six original short links and all 17 schedule rows must remain unchanged. Product identity, price, seller, commission, eligibility and media rights remain UNKNOWN until supported by authorized source evidence. Do not guess destinations, scrape, or promote incomplete records.
+- Content Engine structural evaluation and CE-012 owner-attested editorial review are implemented. The provider-neutral narration preflight is already present on main; states remain `PREPARED_PROVIDER_UNSELECTED` and `NOT_GENERATED`.
+- No TTS provider or voice is production-approved. Kokoro Dora and Piper Helena remain NOT APPROVED. License, provenance, commercial rights, zero-cost eligibility, data handling, durable audio storage, WAV validation and separate human listening approval remain required before synthesis.
+- OpenPost remains a separate draft-only distribution layer. No connected social account, live draft, public publication, or automated publishing is proven.
+- Hosted OIDC, actual provider PostgreSQL, provider-managed backup/restore, browser E2E and teardown remain NOT_RUN/NOT_PROVEN. No hosting resources have been provisioned.
+- Incremental spend remains R$ 0. No paid fallback, billing, production deployment, publication, DMs, purchases or financial transactions.
+
+## Next sequence — single P0 path
+1. Reconcile the original six campaign source records using only the original source material and permitted evidence; preserve all six links and the 17-row schedule. If source destinations or account-side facts cannot be verified, keep the corresponding fields UNKNOWN and record the blocker.
+2. Continue Content Engine acceptance on synthetic fixtures; do not represent synthetic acceptance as real campaign validation.
+3. Keep narration provider dispatch and audio generation disabled until the voice, license, cost, data-processing and durable-storage gates are satisfied.
+4. Continue the draft-only distribution and cloud readiness gates without provisioning resources that could incur cost.
+5. Keep Issue #51 as the sole principal P0 tracker. PR #140 task-based model routing is supporting P1 work, remains Draft with exact-head CI/adversarial defects unresolved, and must not displace or delay this delivery.
+
+---
+
 # Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15)
 
 **This section supersedes older status statements below.** Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Approved execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
