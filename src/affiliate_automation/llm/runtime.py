@@ -132,6 +132,7 @@ class NoRedirect(request.HTTPRedirectHandler):
 
 class OpenAICompatible:
     """OpenAI-compatible adapter with explicit provider identity and activation."""
+    provider_family = "openrouter"
     zero_cost = True
     paid_fallbacks = False
 
