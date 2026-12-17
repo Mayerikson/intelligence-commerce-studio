@@ -20,15 +20,6 @@
     <section id="workspace" hidden>
       <div class="welcome"><div><p class="eyebrow">PAINEL DO PROPRIETÁRIO</p><h1>Visão geral</h1><p class="muted">Dados importados e evidências registradas no ICS.</p></div><span id="connection" class="pill">Aguardando conexão</span></div>
       <div id="error" class="notice error" hidden role="alert"></div>
-      <section class="panel">
-        <div class="section-head"><div><p class="eyebrow">CAMPAIGN INTAKE</p><h2>Importar campanha original</h2></div><span class="pill">Importação não destrutiva</span></div>
-        <p class="footnote">Importa somente o workbook original: seis links, 17 linhas diárias, roteiros, mensagens e estrutura de resultados para o armazenamento cloud. O plano simplificado de seis publicações é um artefato separado e não será mesclado aqui. Nomes, preços, vendedores e comissões não confirmados permanecem UNKNOWN. Nenhum link é promovido automaticamente ao catálogo.</p>
-        <form id="campaign-import-form" class="dialog-card">
-          <label>Workbook original XLSX<input id="campaign-workbook" name="workbook" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
-          <div class="dialog-actions"><button type="submit" class="button primary">Validar e importar campanha</button></div>
-        </form>
-        <div id="campaign-import-result" class="notice" hidden role="status"></div>
-      </section>
       <div class="metrics">
         <article class="metric"><span>Fontes de produto</span><strong id="source-count">—</strong><small>Registros importados</small></article>
         <article class="metric"><span>Identidades pendentes</span><strong id="unresolved-count">—</strong><small>Exigem evidência</small></article>
@@ -305,7 +296,7 @@
         <div class="section-head"><div><p class="eyebrow">PRODUCT INTELLIGENCE</p><h2>Fontes da campanha</h2></div><button id="refresh" class="button secondary">Atualizar</button></div>
         <div class="dialog-card">
           <h3>Preservar workbook de planejamento (opcional)</h3>
-          <p class="footnote">Importa somente os registros-fonte e o calendário para o Store cloud. Não cria produtos no catálogo, não aprova ofertas e não é requisito para operar o ICS. Use apenas o arquivo original com o nome esperado.</p>
+          <p class="footnote">Preserva os seis links selecionados, as 17 linhas do calendário, roteiros, mensagens e estrutura de resultados no Store cloud. O plano simplificado de seis publicações é separado. Nomes, preços, vendedores e comissões não confirmados permanecem UNKNOWN; nenhum produto é promovido ao catálogo. Limite: 2 MB.</p>
           <form id="campaign-source-import-form">
             <label>Workbook original<input id="campaign-source-file" type="file" accept=".xlsx" required></label>
             <label><input type="checkbox" name="source_import_confirm" required> Confirmo que este é o workbook de planejamento original e autorizo preservar seus registros-fonte no ICS cloud.</label>

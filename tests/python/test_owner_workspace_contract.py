@@ -66,6 +66,16 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('import_campaign_workbook(workbook)', SERVER)
         self.assertIn('catalog_promotions', SERVER)
 
+    def test_campaign_workbook_has_one_explicitly_confirmed_intake_path(self):
+        self.assertEqual(HTML.count('id="campaign-source-import-form"'), 1)
+        self.assertNotIn('id="campaign-import-form"', HTML)
+        self.assertIn('name="source_import_confirm" required', HTML)
+        self.assertIn('file.size>2_000_000', JS)
+        self.assertIn('form.elements.source_import_confirm.checked', JS)
+        self.assertEqual(JS.count('apiWrite("/api/campaign-import","POST"'), 1)
+        self.assertIn("nenhum produto é promovido ao catálogo", HTML)
+        self.assertIn("UNKNOWN", HTML)
+
     def test_product_intelligence_readiness_panel_is_wired_to_cloud_api(self):
         self.assertIn('id="pi-readiness"', HTML)
         self.assertIn('/api/product-intelligence/readiness', JS)
