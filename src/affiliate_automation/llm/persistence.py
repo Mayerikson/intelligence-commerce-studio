@@ -101,9 +101,10 @@ class Ledger:
                 c.execute("UPDATE runtime_ledger SET account_id=provider WHERE account_id=''")
             c.execute('CREATE INDEX IF NOT EXISTS runtime_account_window ON runtime_ledger(project,account_id,created_at)')
             versions=[r[0] for r in c.execute('SELECT version FROM runtime_migrations')]
-            if set(versions)-{1,2}:raise ValueError('unsupported_runtime_schema')
+            if set(versions)-{1,2,3}:raise ValueError('unsupported_runtime_schema')
             c.execute('INSERT OR IGNORE INTO runtime_migrations VALUES(1,?)',(utc(),))
             c.execute('INSERT OR IGNORE INTO runtime_migrations VALUES(2,?)',(utc(),))
+            c.execute('INSERT OR IGNORE INTO runtime_migrations VALUES(3,?)',(utc(),))
 
     def _cached(self,c,key):
         c.execute('DELETE FROM runtime_cache WHERE expires_at<=?',(time.time(),))
