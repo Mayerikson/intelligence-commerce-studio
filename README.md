@@ -6,6 +6,8 @@
 
 The cloud-only operating contract, cost restrictions, and deployment gates are documented in [CLOUD-ONLY-OWNER-CONTRACT-001](docs/CLOUD-ONLY-OWNER-CONTRACT-001.md). The private browser Owner Workspace is implemented in source, but live hosted deployment, interactive browser E2E, provider-managed backup/restore, and production readiness remain pending; a green CI run alone does not mean the cloud application is deployed.
 
+Current provider comparison: [CLOUD-PROVIDER-FEASIBILITY-001](docs/CLOUD-PROVIDER-FEASIBILITY-001.md). Railway Free is staging-only and requires separate approval before provisioning.
+
 ## Market Intelligence & Affiliate Pilot 001 — implementação local em revisão
 
 A branch `feat/market-intelligence-pilot-001` evolui a main com painel privado loopback, administrador local único, catálogo persistente, fontes, score comercial, comparação de ofertas, links manuais, campanhas e exportação para parceiras externas. Os seis módulos continuam preservados. Veja [operação e Windows CMD](docs/STUDIO-LOCAL.md) e [matriz/evidências](docs/validation/STUDIO-2026-12-13.md). Provedores externos e publicação permanecem desativados por padrão. Nenhuma oferta, comissão ou venda foi presumida. As seções históricas abaixo não descrevem integralmente esta branch.

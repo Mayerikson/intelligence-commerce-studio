@@ -1,43 +1,54 @@
-# Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15)
+# Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15) — after PR #151
 
 **Canonical delivery:** ICS-AFFILIATE-001, sole P0 delivery tracked by [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
 
-## Mainline changes
-- PR #147 merged as `ced84e5c943383a167d7daa787dd081c6fb5b441`: campaign source register and source-level provenance in Owner Workspace.
-- PR #148 merged as `0147d7078f938d5602f7e62f752a7318264317e0`: physical XLSX sheet/row provenance preserved through parser, Store and Owner Workspace.
-- PR #149 merged as `f30872b8d6a163e43d319fac2911496f2a1de2ff`: synthetic regression coverage for manual source verification, non-promoting identity verification, separate unapproved candidate creation and idempotent workbook re-import.
-- PR #149 exact-HEAD validation passed: Studio Linux 236 tests; Studio Windows 236; complete baseline Linux 547; complete baseline Windows 550. Zero failures, errors, skips or ResourceWarning errors. Cloud Container and PostgreSQL Store contract were not triggered by the test/documentation-only diff.
-- PR #146 is closed as superseded by #149. Current main: `f30872b8d6a163e43d319fac2911496f2a1de2ff`.
+## Current mainline
+- Current `main`: `6f6c9b9f6ce969bbe445e8780b841abdeb8aef5e`.
+- PR #147 merged: source register and source-level provenance (`ced84e5c943383a167d7daa787dd081c6fb5b441`).
+- PR #148 merged: physical XLSX sheet/row provenance (`0147d7078f938d5602f7e62f752a7318264317e0`).
+- PR #149 merged: source verification/candidate-reconciliation regression tests (`f30872b8d6a163e43d319fac2911496f2a1de2ff`).
+- PR #150 merged: cloud-only and zero-cost hosting documentation (`393db997f3474c3efa358d579366897d0c2b8f23`).
+- PR #151 merged: complete OIDC browser-client preflight before PostgreSQL initialization (`6f6c9b9f6ce969bbe445e8780b841abdeb8aef5e`).
+- PR #151 exact-HEAD validation: all six checks PASS. Studio Linux/Windows 554/236; complete baseline Linux/Windows 554/557; PostgreSQL Store contract PASS; cloud container build and fail-closed smoke PASS. Cloud-specific groups: owner contract 21, OIDC 15, HTTP boundary 88, real Store HTTP integration 2, Studio regression 39. No failures, errors, skips or ResourceWarning errors.
+- PR #146 remains closed as superseded by #149. PR #140 remains supporting P1/Draft and must not displace P0.
+
+## Latest engineering correction
+- The same typed browser OIDC client configuration is now used by `/app-config` and process startup.
+- Startup validates API issuer/audience/JWKS, browser client ID/audience/HTTPS callback, exact `/app` redirect path and owner subject before constructing the runtime/PostgreSQL connection.
+- Invalid URL credentials, fragments, issuer query strings, malformed ports, raw whitespace/control characters and oversized values fail closed.
+- No OIDC account or provider was configured; no live deployment occurred.
+
+## Provider feasibility
+- No complete production combination of compute + PostgreSQL + OIDC + recoverability currently satisfies the R$ 0/no-card constraint.
+- Railway Free is the strongest disposable synthetic-staging candidate only: $5 monthly usage credit, no card, up to three services and one 0.5 GB volume, but services/DB sleep after 5–10 minutes and scheduled backups are not included on Free; backup storage is billable.
+- Koyeb Free has no persistent volume on its free web instance, scales to zero, and its free PostgreSQL is limited to five active hours.
+- Cloudflare Python Workers are not a drop-in host for the current threaded Python HTTP server; threading is non-functional in the runtime and the filesystem is ephemeral.
+- Cloud Run free quotas require an active Cloud Billing account and usage beyond quotas is chargeable.
+- Oracle Cloud remains declined. Render Free remains rejected for production. Neon Free remains a synthetic database candidate only.
+- No provider resources have been provisioned. Railway staging requires a separate explicit approval.
 
 ## Source reconciliation
-- Existing owner UI, API and service path is reused. A short affiliate link remains a source reference; it is not a verified product listing.
-- Manual verification requires the direct official marketplace listing, observation time, observed fact and limitations.
-- Verification does not create a catalog product. Candidate creation is a separate explicit action and creates an unapproved candidate only.
-- The six original affiliate links and 17 canonical schedule rows remain unchanged. Product identity, price, seller, commission, eligibility and media rights remain UNKNOWN until verified with authorized evidence.
+- Six affiliate source references and 17 canonical schedule rows remain unchanged.
+- Short URLs are not verified listings. Verification requires direct official marketplace listing evidence recorded by the owner.
+- Verification does not create a catalog product. Candidate creation is separate and leaves the candidate unapproved.
+- Product identity, price, seller, commission, eligibility and media rights remain UNKNOWN until supported by authorized evidence.
 
-## Cloud-only operating boundary
-- Browser Owner Workspace, OIDC configuration, scoped API and PostgreSQL runtime are implemented in source; none is evidence of a live deployment or browser E2E.
-- Cloud mode fails closed without PostgreSQL and OIDC configuration. `/readyz` checks PostgreSQL backend/ping only; it does not prove login, backup/restore or browser acceptance.
-- A provider-neutral managed-backup acceptance contract exists, but no provider adapter or real isolated restore drill has been completed.
-- Oracle Cloud trial/Always Free was evaluated and declined; do not provision it.
-- Render Free is not approved for production. Neon Free is a possible synthetic-staging database candidate only under the current six-hour restore and no-scheduled-backup limits. No complete zero-cost hosting combination has been accepted.
-- No cloud provider resources have been provisioned. No paid service, billing method, API, production deployment or external account activation.
+## Remaining P0 gates
+1. Owner verification of six real listings and commercial evidence.
+2. Decide whether to approve a disposable Railway Free synthetic staging experiment; do not provision without that approval.
+3. Select a production-capable zero-cost compute/PostgreSQL/OIDC/recovery combination or keep the application undeployed.
+4. Prove hosted OIDC, PostgreSQL persistence, backup/restore, browser E2E and teardown.
+5. Approve a commercially permitted zero-cost voice/model and durable audio storage before synthesis.
+6. Keep OpenPost draft-only; complete results import/reconciliation and final operational readiness report.
 
-## Remaining P0 blockers
-1. Owner verification of the six real campaign listings and their commercial evidence.
-2. Select a zero-cost compute + PostgreSQL + OIDC combination that meets the browser, durability and recovery acceptance criteria; if none does, remain unprovisioned.
-3. Prove hosted OIDC, PostgreSQL persistence, provider-managed backup and isolated restore, browser E2E and teardown.
-4. Select a commercially permitted, zero-cost voice/model and durable audio storage before any synthesis.
-5. Keep OpenPost draft-only and retain manual native-platform publishing as fallback until deployment and provider gates pass.
+## Current planning estimate
+- Engineering completion of P0: 80–85% (planning estimate).
+- Operational readiness: 60–65% (planning estimate; not a formal acceptance score).
+- Day 2 of 15; 13 days remain in the 16–30 December execution window. Readiness target remains 02/01/2027.
+- Passing offline tests does not prove production deployment or commercial product validation.
 
-No scraping, short-link resolution, guessed commercial facts, publication, DMs, purchases or financial transactions. Incremental spend remains R$ 0.
+No scraping, guessed commercial facts, publication, DMs, purchases or financial transactions. Incremental spend remains R$ 0.
 
-## Next sequence
-1. Finish the provider decision and cloud readiness documentation without provisioning.
-2. Keep synthetic Content Engine acceptance while the real six listings remain unverified.
-3. Execute the owner-side source verification only when direct listing evidence is available.
-4. Complete the hosted recovery and browser acceptance gates before claiming operational readiness.
-5. Keep Issue #51 as the single P0 control. PR #140 remains supporting P1 and must not delay the affiliate pilot.
 
 ---
 
