@@ -125,7 +125,10 @@ def evidence(items):
         # ISO timestamp validation reused from the core.
         from ..models import validate_timestamp
         validate_timestamp(e['observed_at'],'observed_at')
-        clean.append(dict(url=url,observed_at=e['observed_at'],
+        field_name = e.get('field_name', 'unclassified')
+        if not isinstance(field_name, str) or not field_name.strip() or len(field_name) > 120:
+            raise ValueError('field_name da evidência deve ser texto não vazio de até 120 caracteres')
+        clean.append(dict(field_name=text(field_name,120),url=url,observed_at=e['observed_at'],
                           fact=text(e['fact'],2000),limitation=text(e['limitation'],1000)))
     return clean
 
