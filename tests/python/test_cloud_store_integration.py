@@ -88,6 +88,18 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         raw = response.read()
         return response.status, json.loads(raw) if raw else {}
 
+    def test_owner_product_evidence_intake_is_read_only_and_preserves_unknowns(self):
+        status, intake = self.request("GET", "/api/product-evidence-intake")
+        self.assertEqual(status, 200)
+        self.assertEqual(intake["schema_version"], "ics.product-evidence-intake.v1")
+        self.assertEqual(intake["status"], "OWNER_EVIDENCE_REQUIRED")
+        self.assertEqual(len(intake["offers"]), 6)
+        self.assertTrue(all(item["record_status"] == "UNRESOLVED" for item in intake["offers"]))
+        self.assertTrue(all(item["catalog_promotion"] is False for item in intake["offers"]))
+        self.assertTrue(all(item["product_identity"] is None for item in intake["offers"]))
+        self.assertEqual(self.store.list("product"), [])
+        self.assertEqual(self.store.list("offer"), [])
+
     def test_owner_workspace_csv_xlsx_batch_intake_uses_cloud_store_and_confirmation(self):
         status, csv_template = self.request("GET", "/api/products/template?format=csv")
         self.assertEqual(status, 200)
