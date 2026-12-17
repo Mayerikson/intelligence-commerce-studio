@@ -24,6 +24,7 @@
   let ownerVoices = [];
   let ownerVoiceAssignments = [];
   let productEvidenceIntake = null;
+  let selectedEvidenceReview = null;
   let selectedVoiceId = null;
   const voiceExecutionBoundary = "provider_dispatch: NOT_PERFORMED; generation: DISABLED";
   const scopes = ["openid","ics:read","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:campaigns:import","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:research:run","ics:market-intelligence:read","ics:market-intelligence:import","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:publications:read","ics:publications:write","ics:dashboard:read","ics:audit:read","ics:voices:read","ics:voices:write","ics:voices:evaluate","ics:voices:approve","ics:voices:activate"];
@@ -171,27 +172,56 @@
   const renderProductEvidenceObservations = async (sourceId) => {
     const body=$("product-evidence-observations");
     body.replaceChildren();
+    $("product-evidence-review-form").hidden=true;
+    selectedEvidenceReview=null;
     if(!sourceId){
       const tr=document.createElement("tr"),td=document.createElement("td");
-      td.colSpan=6;td.className="empty";td.textContent="Selecione uma oferta para consultar evidências.";tr.append(td);body.append(tr);return;
+      td.colSpan=7;td.className="empty";td.textContent="Selecione uma oferta para consultar evidências.";tr.append(td);body.append(tr);return;
     }
     try{
       const result=await api("/api/product-evidence-intake/"+encodeURIComponent(sourceId)+"/evidence");
       if(!result.observations?.length){
         const tr=document.createElement("tr"),td=document.createElement("td");
-        td.colSpan=6;td.className="empty";td.textContent="Nenhuma evidência registrada para esta oferta.";tr.append(td);body.append(tr);
+        td.colSpan=7;td.className="empty";td.textContent="Nenhuma evidência registrada para esta oferta.";tr.append(td);body.append(tr);
       }else{
         for(const item of result.observations){
           const tr=document.createElement("tr");
           const values=[item.field_name,item.source_type,item.observed_at,item.valid_until,item.verification_status,item.conflict_status];
           values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"UNKNOWN");tr.append(td);});
-          body.append(tr);
+          const actionCell=document.createElement("td");
+          if(item.review){
+            actionCell.textContent=item.review.decision+" · "+String(item.review.reviewed_at||"");
+            actionCell.title=String(item.review.reviewer_note||"");
+          }else if(item.verification_status==="SUBMITTED_UNVERIFIED"&&item.freshness_status==="CURRENT"&&item.conflict_status!=="CONFLICT"){
+            const button=document.createElement("button");
+            button.type="button";button.className="button secondary";button.textContent="Revisar";
+            button.addEventListener("click",()=>{
+              selectedEvidenceReview={sourceId,item};
+              const details=[
+                "Evidência: "+String(item.evidence_id||"UNKNOWN"),
+                "Campo: "+String(item.field_name||"UNKNOWN"),
+                "Fonte: "+String(item.source_url||"UNKNOWN"),
+                "Fato observado: "+String(item.fact||"UNKNOWN"),
+                "Limitação: "+String(item.limitation||"UNKNOWN"),
+                "SHA-256: "+String(item.payload_sha256||"UNKNOWN"),
+                "Validade: "+String(item.valid_until||"UNKNOWN")
+              ].join("\n");
+              $("product-evidence-review-details").textContent=details;
+              $("product-evidence-review-form").hidden=false;
+              $("product-evidence-review-status").textContent="Revise a fonte original e registre uma decisão explícita.";
+              $("product-evidence-review-form").scrollIntoView({behavior:"smooth",block:"nearest"});
+            });
+            actionCell.append(button);
+          }else{
+            actionCell.textContent=item.freshness_status!=="CURRENT"?"Bloqueada: vencida":item.conflict_status==="CONFLICT"?"Bloqueada: conflito":"Sem revisão";
+          }
+          tr.append(actionCell);body.append(tr);
         }
       }
-      $("product-evidence-action-status").textContent=result.count+" evidência(s) registrada(s). Todas permanecem SUBMITTED_UNVERIFIED até revisão humana.";
+      $("product-evidence-action-status").textContent=result.count+" evidência(s) registrada(s). Submissão não equivale a verificação.";
     }catch(error){
-      const tr=document.createElement("tr"),td=document.createElement("td");
-      td.colSpan=6;td.className="empty";td.textContent="Consulta indisponível: "+error.message;tr.append(td);body.append(tr);
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="empty";
+      td.textContent="Consulta indisponível: "+error.message;tr.append(td);body.append(tr);
     }
   };
   const renderVoices = (items) => {
@@ -1897,6 +1927,34 @@
   });
 
   $("product-evidence-source").addEventListener("change",event=>renderProductEvidenceObservations(event.currentTarget.value));
+  $("cancel-product-evidence-review").addEventListener("click",()=>{
+    selectedEvidenceReview=null;$("product-evidence-review-form").hidden=true;$("product-evidence-review-form").reset();
+  });
+  $("product-evidence-review-form").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),status=$("product-evidence-review-status");
+    if(!selectedEvidenceReview){status.textContent="Selecione uma evidência antes de revisar.";return;}
+    const {sourceId,item}=selectedEvidenceReview;
+    const payload={
+      decision:form.elements.decision.value,
+      evidence_sha256:item.payload_sha256,
+      reviewer_note:form.elements.reviewer_note.value.trim(),
+      confirm:form.elements.confirm.checked
+    };
+    if(!payload.reviewer_note||!payload.confirm){status.textContent="Informe a nota e confirme a revisão explícita.";return;}
+    button.disabled=true;status.textContent="Registrando decisão humana imutável…";
+    try{
+      const result=await apiWrite(
+        "/api/product-evidence-intake/"+encodeURIComponent(sourceId)+"/evidence/"+encodeURIComponent(item.evidence_id)+"/review",
+        "POST",payload
+      );
+      status.textContent=(result.idempotent?"Decisão existente recuperada. ":"Decisão registrada. ")+
+        result.verification+"; promoção ao catálogo permanece desabilitada.";
+      form.reset();form.hidden=true;selectedEvidenceReview=null;
+      await renderProductEvidenceObservations(sourceId);
+    }catch(error){status.textContent="Revisão bloqueada: "+error.message;}
+    finally{button.disabled=false;}
+  });
   $("product-evidence-form").addEventListener("submit",async event=>{
     event.preventDefault();
     const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),status=$("product-evidence-action-status");
