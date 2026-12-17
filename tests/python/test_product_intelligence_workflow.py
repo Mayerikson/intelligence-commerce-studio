@@ -8,22 +8,31 @@ from affiliate_automation.studio.store import Store
 
 EVIDENCE = [
     {"url": "https://seller.example.org/product", "observed_at": "2026-12-14T12:00:00Z",
+     "field_name": "price",
      "fact": "Preço observado R$ 49,90", "limitation": "Preço pode mudar"},
     {"url": "https://affiliate.example.org/panel", "observed_at": "2026-12-14T12:05:00Z",
+     "field_name": "commission",
      "fact": "Painel informa elegibilidade aprovada e comissão de 8,5%", "limitation": "Fixture sintética; validar no programa real"},
     {"url": "https://seller.example.org/media-terms", "observed_at": "2026-12-14T12:10:00Z",
+     "field_name": "media_rights",
      "fact": "Termos de mídia consultados", "limitation": "Confirmar licença para cada canal"},
     {"url": "https://seller.example.org/seller-profile", "observed_at": "2026-12-14T12:15:00Z",
+     "field_name": "seller_identity",
      "fact": "Identidade do vendedor exibida na página oficial", "limitation": "Não prova histórico de desempenho"},
     {"url": "https://seller.example.org/shipping", "observed_at": "2026-12-14T12:20:00Z",
+     "field_name": "fulfillment_shipping",
      "fact": "Condições de entrega e frete publicadas", "limitation": "Prazo e custo podem variar por CEP"},
     {"url": "https://seller.example.org/returns", "observed_at": "2026-12-14T12:25:00Z",
+     "field_name": "return_policy",
      "fact": "Política de devolução consultada", "limitation": "Confirmar exceções por categoria"},
     {"url": "https://seller.example.org/specifications", "observed_at": "2026-12-14T12:30:00Z",
+     "field_name": "product_quality",
      "fact": "Especificações do produto consultadas", "limitation": "Não constitui teste independente de qualidade"},
     {"url": "https://affiliate.example.org/fees", "observed_at": "2026-12-14T12:35:00Z",
+     "field_name": "marketplace_fees",
      "fact": "Tabela de taxas do marketplace consultada", "limitation": "Verificar alterações e condições por categoria"},
     {"url": "https://seller.example.org/customer-context", "observed_at": "2026-12-14T12:40:00Z",
+     "field_name": "demonstrability",
      "fact": "Página descreve uso e contexto do produto", "limitation": "Não demonstra demanda ou conversão"},
 ]
 
@@ -61,7 +70,7 @@ def assessment_data(product, offer):
             {"name": "utility", "weight": "3", "score": "5",
              "evidence_ids": ["P-" + product["id"] + "-1"], "rationale": "Evidência observada"},
             {"name": "demonstrability", "weight": "2", "score": "4",
-             "evidence_ids": ["O-" + offer["id"] + "-3"], "rationale": "Termos documentados"},
+             "evidence_ids": ["O-" + offer["id"] + "-9"], "rationale": "Contexto de demonstração documentado"},
             {"name": "price", "weight": "1", "score": "3",
              "evidence_ids": ["O-" + offer["id"] + "-1"], "rationale": "Preço observado"},
         ],
@@ -79,7 +88,7 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         product = self.studio.product({
             "id": "PI-P1", "name": "Produto PI teste",
             "category": "Casa e organização", "status": "candidate",
-            "evidence": [EVIDENCE[0]],
+            "evidence": [EVIDENCE[0] | {"field_name": "utility"}],
         })
         offer = self.studio.offer({
             "product_id": product["id"], "marketplace": "Amazon",
