@@ -334,6 +334,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             "/api/results": ("result", "ics:results:read"),
             "/api/reconciliation": ("commission_settlement", "ics:reconciliation:read"),
             "/api/publications": ("publication", "ics:publications:read"),
+            "/api/openpost/drafts": ("openpost_draft", "ics:publications:read"),
         }
         if parsed.path in collection_scopes and not parsed.query:
             try:
@@ -633,7 +634,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/research/requests", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/publications", "/api/campaign-import", "/api/product-intelligence")
+        allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/research/requests", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/publications", "/api/openpost/drafts", "/api/campaign-import", "/api/product-intelligence")
         research_parts = self.path.split("/")
         research_action = None
         research_request_id = None
@@ -648,6 +649,7 @@ class CloudHandler(BaseHTTPRequestHandler):
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         product_approval = self.path.startswith("/api/products/") and self.path.endswith("/approve")
         pi_approval = self.path.startswith("/api/product-intelligence/") and self.path.endswith("/approve")
+        openpost_retry = (self.path.startswith("/api/openpost/drafts/") and self.path.endswith("/retry"))
         if product_approval:
             product_id = self.path[len("/api/products/"):-len("/approve")]
             if not product_id or "/" in product_id or len(product_id) > 80:
@@ -716,7 +718,7 @@ class CloudHandler(BaseHTTPRequestHandler):
         package_approval = self.path.startswith("/api/content-packages/") and self.path.endswith("/approve")
         source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
         source_candidate = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/candidate")
-        if self.path not in allowed_paths and research_action not in ("request", "run", "material", "review", "reject", "promote") and not campaign_approval and not product_approval and not content_approval and not package_approval and not source_verify and not source_candidate:
+        if self.path not in allowed_paths and research_action not in ("request", "run", "material", "review", "reject", "promote") and not campaign_approval and not product_approval and not content_approval and not package_approval and not source_verify and not source_candidate and not openpost_retry:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -734,6 +736,8 @@ class CloudHandler(BaseHTTPRequestHandler):
             required_scope = "ics:campaigns:verify"
         elif source_candidate:
             required_scope = "ics:products:write"
+        elif openpost_retry or self.path == "/api/openpost/drafts":
+            required_scope = "ics:publications:write"
         else:
             required_scope = {
                 "/api/products": "ics:products:write",
@@ -894,6 +898,15 @@ class CloudHandler(BaseHTTPRequestHandler):
             if self.path == "/api/publications":
                 result = self.server.runtime.studio.publication(payload)
                 return self._send(201, {"publication_record": result, "publication": "HUMAN_REPORTED"})
+            if self.path == "/api/openpost/drafts":
+                result = self.server.runtime.studio.create_openpost_draft(payload)
+                return self._send(201, {"draft": result, "publication": "DRAFT_ONLY", "publish_invoked": False})
+            if openpost_retry:
+                draft_id = self.path[len("/api/openpost/drafts/"):-len("/retry")]
+                if not draft_id or "/" in draft_id or len(draft_id) > 80:
+                    return self._send(404, {"error": "not_found"})
+                result = self.server.runtime.studio.retry_openpost_draft(draft_id, payload)
+                return self._send(200, {"draft": result, "publication": "DRAFT_ONLY", "publish_invoked": False})
             if campaign_approval:
                 campaign_id = self.path[len("/api/campaigns/"):-len("/approve")]
                 if not campaign_id or "/" in campaign_id or len(campaign_id) > 80:
