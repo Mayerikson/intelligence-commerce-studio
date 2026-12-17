@@ -125,7 +125,7 @@ class StudioTests(unittest.TestCase):
         self.s.store.put("content_package", stored["id"], stored, stored["version"])
         with self.assertRaisesRegex(ValueError, "Avaliação de qualidade ausente, alterada ou bloqueada"):
             self.s.approve_content_package({
-                "id": package["id"], "version": package["version"],
+                "id": package["id"], "version": stored["version"],
                 "destination": "Instagram", "claims_checked": True,
                 "rights_checked": True, "disclosure_checked": True,
                 "destination_checked": True, "rights_note": "Teste.",
@@ -200,7 +200,7 @@ class StudioTests(unittest.TestCase):
             "channel": "Instagram", "duration_seconds": 30,
         })
         approved_package = self.s.approve_content_package({
-            "id": package["id"], "version": stored["version"],
+            "id": package["id"], "version": package["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
             "destination_checked": True, "rights_note": "Direitos conferidos na fixture.",
