@@ -741,6 +741,26 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "owner_access_required")
 
+    def test_product_evidence_readiness_passes_expected_source_to_gate(self):
+        blocked = {
+            "status": "BLOCKED",
+            "required_field_count": 9,
+            "verified_field_count": 0,
+            "blockers": ["product_identity:EVIDENCE_SOURCE_MISMATCH"],
+        }
+        with patch(
+            "affiliate_automation.studio.cloud_server.evaluate_source_readiness",
+            return_value=blocked,
+        ) as evaluate:
+            status, body = self.request(
+                "GET", "/api/product-evidence-intake/ML01/readiness",
+                {"Authorization": "Bearer valid"},
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["readiness"]["blockers"], blocked["blockers"])
+        evaluate.assert_called_once()
+        self.assertEqual(evaluate.call_args.kwargs["expected_source_id"], "ML01")
+
     def test_product_evidence_list_endpoint_acquires_source_lock(self):
         source_lock = self.server.runtime.studio.store.lock_evidence_source
         locked_sources = []
