@@ -134,6 +134,21 @@ def evidence(items):
             if not isinstance(field_name, str) or not field_name.strip() or len(field_name) > 120:
                 raise ValueError('field_name da evidência deve ser texto não vazio de até 120 caracteres')
             item['field_name'] = text(field_name,120)
+        # Preserve immutable intake references so Product Intelligence can cite
+        # the exact reviewed source evidence rather than generating replacement IDs.
+        for key, limit in (('evidence_id', 80), ('source_type', 80)):
+            if key in e:
+                item[key] = text(e[key], limit)
+        for key in ('payload_sha256',):
+            if key in e:
+                value = e[key]
+                if not isinstance(value, str) or not re.fullmatch(r'[a-fA-F0-9]{64}', value):
+                    raise ValueError(f'{key} inválido')
+                item[key] = value.lower()
+        if 'valid_until' in e:
+            from ..models import validate_timestamp
+            validate_timestamp(e['valid_until'], 'valid_until')
+            item['valid_until'] = e['valid_until']
         clean.append(item)
     return clean
 
@@ -290,6 +305,11 @@ class Studio:
                     "observed_at": item["observed_at"],
                     "fact": item["fact"],
                     "limitation": item["limitation"],
+                    "field_name": item["field_name"],
+                    "evidence_id": item["evidence_id"],
+                    "source_type": item["source_type"],
+                    "payload_sha256": item["payload_sha256"],
+                    "valid_until": item["valid_until"],
                 }
                 for item in observations
                 if item.get("verification_status") == "VERIFIED"
