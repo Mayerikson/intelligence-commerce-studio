@@ -779,6 +779,15 @@
     $("pi-approve-form").reset();
     $("pi-approve-dialog").showModal();
   };
+  const syncPackageDemonstrationReference = () => {
+    const form=$("package-approve-form");
+    const required=form.elements.demonstration_basis.value==="owner_tested";
+    const reference=form.elements.demonstration_reference;
+    reference.required=required;
+    reference.disabled=!required;
+    reference.placeholder=required?"Informe a referência verificável do teste próprio":"Disponível somente para teste próprio documentado";
+    if(!required)reference.value="";
+  };
   const openPackageApproval = (item) => {
     selectedPackage=item;
     const packageData=item.package||{},brief=packageData.brief||{};
@@ -804,6 +813,7 @@
     ].join("\n\n");
     const form=$("package-approve-form");form.reset();
     form.elements.destination.value=brief.channel||"Instagram";
+    syncPackageDemonstrationReference();
     $("package-approve-dialog").showModal();
   };
   const openContentEdit = (item) => {
@@ -1194,6 +1204,7 @@
       form.reset();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
+  $("package-approve-form").elements.demonstration_basis.addEventListener("change",syncPackageDemonstrationReference);
   $("close-package-approve").addEventListener("click",()=>$("package-approve-dialog").close());
   $("package-approve-form").addEventListener("submit",async(event)=>{
     event.preventDefault();if(!selectedPackage)return;
