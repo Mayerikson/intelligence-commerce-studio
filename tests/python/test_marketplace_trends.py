@@ -113,15 +113,18 @@ class MercadoLivreTrendsTests(unittest.TestCase):
     def test_persist_requires_owner_and_never_approves_products(self):
         with tempfile.TemporaryDirectory() as directory:
             store = Store(Path(directory) / "trends.sqlite3")
-            self.addCleanup(store.close)
-            signals = parse_trends(PAYLOAD, source_url=SOURCE, observed_at="2026-12-17T22:00:00Z")
-            with self.assertRaises(ProviderBlocked):
-                persist_trends(store, signals, owner_authorized=False)
-            result = persist_trends(store, signals, owner_authorized=True)
-            self.assertEqual(result["inserted_count"], 2)
-            self.assertFalse(result["commercial_approval_performed"])
-            self.assertFalse(result["product_promotion_performed"])
-            self.assertEqual(len(store.list("market_signal")), 2)
+            try:
+                signals = parse_trends(PAYLOAD, source_url=SOURCE, observed_at="2026-12-17T22:00:00Z")
+                with self.assertRaises(ProviderBlocked):
+                    persist_trends(store, signals, owner_authorized=False)
+                result = persist_trends(store, signals, owner_authorized=True)
+                self.assertEqual(result["inserted_count"], 2)
+                self.assertFalse(result["commercial_approval_performed"])
+                self.assertFalse(result["product_promotion_performed"])
+                self.assertEqual(len(store.list("market_signal")), 2)
+            finally:
+                # Windows cannot remove the temporary directory while SQLite holds the file.
+                store.close()
 
 
 if __name__ == "__main__":
