@@ -16,7 +16,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from .cloud_auth import OIDCVerifier
+from .cloud_auth import OIDCVerifier, OwnerOIDCClientConfig
+from .runtime_factory import RuntimeConfigurationError
 from .composition import build_studio_runtime
 from .voice_governance import VoiceRegistry
 
@@ -74,28 +75,11 @@ class CloudHandler(BaseHTTPRequestHandler):
             except OSError:
                 return self._send(404, {"error": "asset_not_found"})
         if parsed.path == "/app-config" and not parsed.query:
-            client_id = os.environ.get("ICS_OIDC_CLIENT_ID", "").strip()
-            issuer = os.environ.get("ICS_OIDC_ISSUER", "").strip()
-            redirect_uri = os.environ.get("ICS_OIDC_REDIRECT_URI", "").strip()
-            audience = os.environ.get("ICS_OIDC_AUDIENCE", "").strip()
             try:
-                redirect = urlsplit(redirect_uri)
-                issuer_url = urlsplit(issuer)
-                oidc_config_valid = (
-                    bool(client_id) and bool(audience)
-                    and issuer_url.scheme == "https" and bool(issuer_url.hostname)
-                    and not issuer_url.username and not issuer_url.password
-                    and not issuer_url.query and not issuer_url.fragment
-                    and redirect.scheme == "https" and bool(redirect.hostname)
-                    and not redirect.username and not redirect.password
-                    and redirect.path == "/app" and not redirect.query and not redirect.fragment
-                )
-            except ValueError:
-                oidc_config_valid = False
-            if not oidc_config_valid:
+                client_config = OwnerOIDCClientConfig.from_environment()
+            except RuntimeConfigurationError:
                 return self._send(503, {"error": "owner_oidc_client_not_configured"})
-            return self._send(200, {"client_id": client_id, "issuer": issuer,
-                                    "audience": audience, "redirect_uri": redirect_uri})
+            return self._send(200, client_config.public_payload())
         if self.path == "/health":
             return self._send(200, {"status": "ok"})
         if self.path == "/readyz":
@@ -1221,7 +1205,12 @@ def main(argv=None):
         parser.error("ICS_RUNTIME_MODE=cloud is required")
     if not args.host:
         parser.error("ICS_CLOUD_BIND must be explicitly set by the hosting environment")
-    verifier = OIDCVerifier.from_environment()
+    try:
+        # Validate the complete browser login contract before opening PostgreSQL.
+        OwnerOIDCClientConfig.from_environment()
+        verifier = OIDCVerifier.from_environment()
+    except RuntimeConfigurationError as exc:
+        parser.error(str(exc))
     if not os.environ.get("ICS_CLOUD_OWNER_SUBJECT", "").strip():
         parser.error("ICS_CLOUD_OWNER_SUBJECT must be configured; multi-user mode is not enabled")
     runtime = build_studio_runtime(oidc_verifier=verifier)
