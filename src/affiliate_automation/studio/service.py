@@ -360,6 +360,7 @@ class Studio:
             channel=channel,
             evidence=tuple(evidence_records),
             affiliate_url=offer["affiliate_url"],
+            affiliate_destination_verified=True,
             duration_seconds=d.get("duration_seconds", 30),
         )
         prior = [
