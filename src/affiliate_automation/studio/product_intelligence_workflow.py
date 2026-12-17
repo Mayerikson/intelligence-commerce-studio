@@ -160,7 +160,7 @@ def _evidence_records(product: dict, offer: dict) -> tuple[ProductEvidence, ...]
             records.append(ProductEvidence(
                 evidence_id=f"{scope[:1].upper()}-{entity['id']}-{index}",
                 field_name=f"{scope}_claim_{index}",
-                source=host,
+                source=parsed.hostname.lower(),
                 source_url=url,
                 observed_at=item["observed_at"],
                 excerpt_or_value=item["fact"],
