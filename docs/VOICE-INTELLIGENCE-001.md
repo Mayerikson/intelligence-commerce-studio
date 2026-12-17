@@ -95,3 +95,8 @@ No Google, Azure or ElevenLabs API call, billing activation, credential provisio
 The authenticated Cloud owner workspace now exposes Voice Intelligence candidate registration, profile listing, human evaluation, rights evidence, local model/config provenance, remote data-processing acknowledgment, approval, activation and revocation. Cloud API routes are protected by the configured owner subject and dedicated OIDC scopes: `ics:voices:read`, `ics:voices:write`, `ics:voices:evaluate`, `ics:voices:approve`, and `ics:voices:activate`.
 
 The implementation remains governance-only: no TTS dispatch, provider SDK, audio upload, script transfer, model download, synthesis, billing or publication. The browser's identity-provider client must be configured to issue the added voice scopes before these controls are available in a deployed environment. The local Streamlit view remains a developer interface, not the owner's operational workflow.
+
+
+## Editorial role assignments (PR #135)
+
+The registry supports explicit, versioned assignment of one active, integrity-checked voice profile to each canonical editorial role: `seller`, `presenter`, and `documentary_narrator`. The profile's declared role must exactly match the target role. Each assignment binds to the profile's approval hash; profile revocation, loss of active state, or approval drift marks the assignment stale/ineligible on read. Re-selecting the same profile with the same approval hash is idempotent. Reassignment is an explicit owner-confirmed action and creates a new revision. No automatic fallback, synthesis, provider dispatch or publication is performed.
