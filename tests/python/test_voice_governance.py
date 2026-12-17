@@ -68,6 +68,16 @@ class VoiceRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "sample_sha256"):
             self.registry.record_evaluation("test-voice", evaluation(sample_sha256="unknown"))
 
+    def test_azure_speech_is_catalog_only_remote_candidate(self):
+        profile = self.register("azure_speech", profile_id="azure-voice")
+        self.assertEqual(profile["provider_id"], "azure_speech")
+        self.assertEqual(profile["provider_kind"], "remote")
+        self.assertTrue(profile["data_processing"]["required"])
+        self.assertFalse(profile["data_processing"]["accepted"])
+        self.assertEqual(profile["status"], "candidate")
+        self.assertIsNone(profile["approval"])
+        self.assertIsNone(profile["activation"])
+
     def test_remote_approval_requires_rights_and_data_processing_separately(self):
         self.register("google_gemini_api")
         self.registry.record_evaluation("test-voice", evaluation())
