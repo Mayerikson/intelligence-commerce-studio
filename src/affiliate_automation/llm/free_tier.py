@@ -241,23 +241,23 @@ class FreeTierPersistentRuntime:
             )
 
     def _usage(self):
-        try:
-            snapshot = self.ledger.provider_usage(
-                self.project, datetime.now(timezone.utc).date().isoformat()
-            )
-        except Exception:
-            raise NoFreeCapacityError("quota_usage_unknown") from None
+        usage_by_account = {}
         usage = {}
         for provider in self.adapters:
             account_id = self.account_ids[provider]
-            if account_id not in snapshot:
+            if account_id not in usage_by_account:
                 try:
-                    snapshot[account_id] = self.ledger.account_usage(account_id, self.project)
+                    usage_by_account[account_id] = self.ledger.account_usage(
+                        account_id, self.project
+                    )
                 except Exception:
-                    snapshot[account_id] = {"calls": "unknown", "tokens_est": None}
+                    usage_by_account[account_id] = {
+                        "calls": "unknown", "tokens_est": None
+                    }
+            snapshot = usage_by_account[account_id]
             usage[provider] = {
-                "calls": snapshot[account_id].get("calls", "unknown"),
-                "tokens_est": snapshot[account_id].get("tokens_est"),
+                "calls": snapshot.get("calls", "unknown"),
+                "tokens_est": snapshot.get("tokens_est"),
             }
         return usage
 
