@@ -21,6 +21,7 @@ from .runtime_factory import RuntimeConfigurationError
 from .composition import build_studio_runtime
 from .voice_governance import VoiceRegistry
 from .product_evidence_ledger import ProductEvidenceLedger
+from .product_evidence_gate import evaluate_source_readiness
 
 
 class CloudHandler(BaseHTTPRequestHandler):
@@ -227,6 +228,38 @@ class CloudHandler(BaseHTTPRequestHandler):
             except Exception:
                 return self._send(500, {"error": "internal_error"})
         evidence_parts = parsed.path.split("/")
+        if len(evidence_parts) == 5 and evidence_parts[1:3] == ["api", "product-evidence-intake"] and evidence_parts[4] == "readiness" and not parsed.query:
+            source_id = evidence_parts[3]
+            if not re.fullmatch(r"(?:ML0[1-4]|AMZ0[1-2])", source_id):
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                ledger = ProductEvidenceLedger(
+                    self.server.runtime.studio.store,
+                    Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+                )
+                observations = ledger.list_for_source(source_id)
+                readiness = evaluate_source_readiness(observations)
+                return self._send(200, {
+                    "source_id": source_id,
+                    "readiness": readiness,
+                    "catalog_promotion": False,
+                    "approval_granted": False,
+                    "source_of_truth": "immutable_owner_reviewed_evidence",
+                })
+            except KeyError:
+                return self._send(404, {"error": "not_found"})
+            except RuntimeError:
+                return self._send(503, {"error": "product_evidence_intake_unavailable"})
+            except Exception:
+                return self._send(500, {"error": "product_evidence_readiness_unavailable"})
         if len(evidence_parts) == 5 and evidence_parts[1:3] == ["api", "product-evidence-intake"] and evidence_parts[4] == "evidence" and not parsed.query:
             source_id = evidence_parts[3]
             if not re.fullmatch(r"(?:ML0[1-4]|AMZ0[1-2])", source_id):
