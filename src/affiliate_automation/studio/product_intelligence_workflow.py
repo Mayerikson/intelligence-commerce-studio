@@ -17,6 +17,7 @@ from ..product_intelligence import (
     ProductScorer,
     ScoreCriterion,
 )
+from .product_evidence_gate import evaluate_source_readiness
 from .store import digest, now
 
 
@@ -440,7 +441,6 @@ def _approve_product_intelligence_unlocked(studio, data: dict) -> dict:
         # Recheck the live ledger at the final owner decision, not only when
         # the assessment was created. A stale assessment cannot authorize approval.
         from .product_evidence_ledger import ProductEvidenceLedger
-        from .product_evidence_gate import evaluate_source_readiness
         ledger = ProductEvidenceLedger(
             studio.store,
             Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
@@ -491,7 +491,6 @@ def _approve_product_intelligence_unlocked(studio, data: dict) -> dict:
 
 def product_intelligence_readiness(studio) -> list[dict]:
     """Summarize per-offer evidence, assessment and approval gaps without guessing."""
-    from .product_evidence_gate import evaluate_source_readiness
     from .product_evidence_ledger import ProductEvidenceLedger
 
     products = studio.store.list("product")
