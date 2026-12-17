@@ -35,6 +35,8 @@ def model(route_id, model_id, *, account_id="openrouter-account-a",
         verified_on=verified_on, benchmark_revision="bench-v1",
         priority=priority, max_daily_calls=max_calls,
         max_daily_tokens=max_tokens,
+        evidence_url="https://openrouter.ai/models/vendor/model",
+        evidence_kind="official_model_catalog",
     )
 
 
@@ -121,6 +123,8 @@ class TaskModelRouterTests(unittest.TestCase):
                 max_context_tokens=1000, max_output_tokens=100,
                 supports_json=True, zero_cost=True, paid_fallbacks=True,
                 verified_on=TODAY, benchmark_revision="bench-v1",
+                evidence_url="https://openrouter.ai/models/vendor/model",
+                evidence_kind="official_model_catalog",
             )
 
     def test_model_level_quota_is_additional_to_account_quota(self):
