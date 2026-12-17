@@ -15,7 +15,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:products:approve", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:publications:write", "ics:publications:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve", "ics:market-intelligence:read", "ics:market-intelligence:import"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:products:approve", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:publications:write", "ics:publications:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve", "ics:market-intelligence:read", "ics:market-intelligence:import", "ics:voices:read", "ics:voices:write", "ics:voices:evaluate", "ics:voices:approve", "ics:voices:activate"}))
 
 
 class FakeStore:
@@ -31,6 +31,25 @@ class FakeStore:
         self.assessments = []
         self.settlements = []
         self.deferred_tasks = []
+        self.voice_profiles = {}
+
+    def get(self, kind, key):
+        if kind != "voice_profile" or key not in self.voice_profiles:
+            raise ValueError("not_found")
+        return self.voice_profiles[key]
+
+    def put(self, kind, key, body, expected_version):
+        if kind != "voice_profile":
+            raise ValueError("unsupported")
+        current = self.voice_profiles.get(key)
+        actual = current.get("version", 0) if current else 0
+        if actual != expected_version:
+            raise ValueError("version_conflict")
+        result = dict(body)
+        result["id"] = key
+        result["version"] = actual + 1
+        self.voice_profiles[key] = result
+        return result
 
     def list(self, kind):
         return {"result": self.rows, "product": self.products, "offer": self.offers,
@@ -353,6 +372,56 @@ class CloudServerTests(unittest.TestCase):
                                     {"campaign_id": "K-approved", "content_package_id": "PKG-1"})
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "insufficient_scope")
+
+    def test_cloud_voice_registry_is_owner_scoped_and_metadata_only(self):
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        payload = {
+            "id": "helena-test", "provider_id": "piper_local",
+            "model_id": "pt_BR-helena-medium", "voice_id": "pt_BR-helena-medium",
+            "language": "pt-BR", "intended_role": "seller",
+            "configuration": {"length_scale": 1.0}, "notes": "Experimental candidate only.",
+        }
+        status, body = self.request("POST", "/api/voices", headers, payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["profile"]["status"], "candidate")
+        self.assertEqual(body["generation"], "DISABLED")
+        self.assertEqual(body["provider_dispatch"], "NOT_PERFORMED")
+        status, body = self.request("GET", "/api/voices", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["count"], 1)
+        self.assertEqual(body["items"][0]["id"], "helena-test")
+        status, body = self.request("GET", "/api/voices/helena-test", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["profile"]["provider_id"], "piper_local")
+
+    def test_cloud_voice_registry_rejects_missing_scope_other_owner_and_secret_fields(self):
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        payload = {
+            "id": "unsafe-voice", "provider_id": "piper_local", "model_id": "m",
+            "voice_id": "v", "language": "pt-BR", "intended_role": "seller",
+            "configuration": {"api_key": "must-not-persist"},
+        }
+        status, body = self.request("POST", "/api/voices", headers, payload)
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "voice_registry_must_not_store_credentials")
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:voices:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/voices", headers, payload | {
+            "id": "candidate-2", "configuration": {}
+        })
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner", scopes=frozenset({"ics:voices:read"}))
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request("GET", "/api/voices", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
 
     def test_health_is_process_liveness_only(self):
         status, body = self.request("GET", "/health")
