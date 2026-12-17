@@ -301,6 +301,7 @@ class FreeTierPersistentRuntime:
         adapters = self.adapters
         usage_loader = self._usage
         selected_model = None
+        request_max_tokens = self.max_tokens
         if self.task_router is None:
             if task_request is not None:
                 raise FreeTierPolicyError("task_router_not_configured")
@@ -312,6 +313,7 @@ class FreeTierPersistentRuntime:
                 raise FreeTierPolicyError("invalid_json_mode")
             if task_request.max_output_tokens > self.max_tokens:
                 raise FreeTierPolicyError("task_output_exceeds_runtime_limit")
+            request_max_tokens = task_request.max_output_tokens
             if json_mode and not task_request.requires_json:
                 from dataclasses import replace
                 task_request = replace(task_request, requires_json=True)
@@ -432,7 +434,7 @@ class FreeTierPersistentRuntime:
                 provider, self.ledger, provider_limits,
                 project=self.project, purpose=self.purpose,
                 namespace=self.namespace, config_version=self.config_version,
-                max_tokens=self.max_tokens,
+                max_tokens=request_max_tokens,
                 budget=Budget(max_calls=1, max_tokens_est=26000, max_seconds=15),
                 account_id=self.account_ids[provider.name],
             )
