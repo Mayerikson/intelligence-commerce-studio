@@ -616,6 +616,33 @@ class CloudHandler(BaseHTTPRequestHandler):
             except Exception:
                 return self._send(500, {"error": "llm_overview_unavailable"})
 
+        if parsed.path == "/api/market-signals":
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:market-intelligence:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                query = parse_qs(parsed.query, strict_parsing=True) if parsed.query else {}
+                if set(query) - {"signal_kind", "limit"} or any(len(v) != 1 for v in query.values()):
+                    return self._send(400, {"error": "invalid_market_signal_query"})
+                kind = query.get("signal_kind", [None])[0]
+                limit = int(query.get("limit", ["100"])[0])
+                result = self.server.runtime.studio.market_signal_list({"signal_kind": kind, "limit": limit})
+                return self._send(200, {
+                    "source_of_truth": "versioned_market_signal_store",
+                    "collection_performed": False,
+                    "commercial_approval_performed": False,
+                    **result,
+                })
+            except (ValueError, TypeError):
+                return self._send(400, {"error": "invalid_market_signal_query"})
+            except Exception:
+                return self._send(500, {"error": "market_signals_unavailable"})
+
         if self.path != "/api/state":
             return self._send(404, {"error": "not_found"})
         try:
@@ -634,7 +661,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
-        allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/research/requests", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/publications", "/api/openpost/drafts", "/api/campaign-import", "/api/product-intelligence")
+        allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/research/requests", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/publications", "/api/openpost/drafts", "/api/campaign-import", "/api/product-intelligence", "/api/market-feeds/import")
         research_parts = self.path.split("/")
         research_action = None
         research_request_id = None
@@ -650,6 +677,7 @@ class CloudHandler(BaseHTTPRequestHandler):
         product_approval = self.path.startswith("/api/products/") and self.path.endswith("/approve")
         pi_approval = self.path.startswith("/api/product-intelligence/") and self.path.endswith("/approve")
         openpost_retry = (self.path.startswith("/api/openpost/drafts/") and self.path.endswith("/retry"))
+        market_feed_import = self.path == "/api/market-feeds/import"
         if product_approval:
             product_id = self.path[len("/api/products/"):-len("/approve")]
             if not product_id or "/" in product_id or len(product_id) > 80:
@@ -718,7 +746,7 @@ class CloudHandler(BaseHTTPRequestHandler):
         package_approval = self.path.startswith("/api/content-packages/") and self.path.endswith("/approve")
         source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
         source_candidate = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/candidate")
-        if self.path not in allowed_paths and research_action not in ("request", "run", "material", "review", "reject", "promote") and not campaign_approval and not product_approval and not content_approval and not package_approval and not source_verify and not source_candidate and not openpost_retry:
+        if self.path not in allowed_paths and research_action not in ("request", "run", "material", "review", "reject", "promote") and not campaign_approval and not product_approval and not content_approval and not package_approval and not source_verify and not source_candidate and not openpost_retry and not market_feed_import:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -736,6 +764,8 @@ class CloudHandler(BaseHTTPRequestHandler):
             required_scope = "ics:campaigns:verify"
         elif source_candidate:
             required_scope = "ics:products:write"
+        elif market_feed_import:
+            required_scope = "ics:market-intelligence:import"
         elif openpost_retry or self.path == "/api/openpost/drafts":
             required_scope = "ics:publications:write"
         else:
@@ -764,13 +794,39 @@ class CloudHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             return self._send(400, {"error": "invalid_content_length"})
-        max_body = 2_800_000 if self.path in ("/api/campaign-import", "/api/products/import") or research_action == "material" else 32768
+        max_body = 1_400_000 if market_feed_import else (2_800_000 if self.path in ("/api/campaign-import", "/api/products/import") or research_action == "material" else 32768)
         if length < 2 or length > max_body:
             return self._send(413 if length > max_body else 400, {"error": "invalid_body_size"})
         try:
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 return self._send(400, {"error": "json_object_required"})
+            if market_feed_import:
+                allowed_fields = {"feeds", "feed_url", "content_base64", "observed_at", "confirm"}
+                if set(payload) != allowed_fields or payload.get("confirm") is not True:
+                    return self._send(400, {"error": "explicit_market_feed_confirmation_required"})
+                encoded = payload.get("content_base64")
+                if not isinstance(encoded, str):
+                    return self._send(400, {"error": "invalid_market_feed_payload"})
+                try:
+                    raw_feed = base64.b64decode(encoded, validate=True)
+                except (ValueError, TypeError):
+                    return self._send(400, {"error": "invalid_market_feed_payload"})
+                if not raw_feed or len(raw_feed) > 1_000_000:
+                    return self._send(413, {"error": "market_feed_payload_size_limit"})
+                result = self.server.runtime.studio.market_feed_import({
+                    "feeds": payload.get("feeds"),
+                    "feed_url": payload.get("feed_url"),
+                    "payload": raw_feed,
+                    "observed_at": payload.get("observed_at"),
+                    "owner_authorized": True,
+                })
+                return self._send(200 if result.get("inserted_count") == 0 else 201, {
+                    "market_feed_import": result,
+                    "approval": "UNVERIFIED",
+                    "product_promotion": "NOT_PERFORMED",
+                    "network_request_performed": False,
+                })
             if research_action == "request":
                 result = self.server.runtime.studio.research_brief(payload)
                 return self._send(201, {"research": result})

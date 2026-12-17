@@ -17,4 +17,14 @@
 - Medir presença, precisão da descrição, citações/origens e concorrentes mencionados; distinguir observação, inferência e amostra insuficiente.
 - Não usar scraping não autorizado, prompt stuffing, conteúdo enganoso ou ferramentas pagas sem aprovação e orçamento.
 
-Todos em BACKLOG; nenhum READY.
+### MI-008 — Cloud owner-scoped feed import/read API (IMPLEMENTED IN BRANCH; CI PENDING)
+
+- Added authenticated owner-only `POST /api/market-feeds/import` with dedicated `ics:market-intelligence:import` scope and explicit `confirm: true`.
+- Accepts caller-supplied feed bytes (base64, decoded maximum 1 MB) and a request-scoped allowlist; no HTTP fetch, DNS, redirects, scheduler or background collection is performed.
+- Persists only validated RSS 2.0 / Atom discovery signals as `UNVERIFIED` in the canonical Store. It never promotes a signal to a product or approves commercial claims.
+- Added owner-only `GET /api/market-signals` with dedicated `ics:market-intelligence:read` scope, kind/limit filters, and explicit no-collection/no-approval response flags.
+- The browser OIDC scope request includes both dedicated scopes. Provider-side scope grants and hosted OIDC remain NOT_RUN until the zero-cost staging gate is met.
+- Cloud API tests cover owner/scope boundaries, explicit confirmation, raw payload handoff, and read semantics. Existing parser/ingestion tests cover XML bounds, idempotency, provenance, atomicity and no-network behavior.
+- Google Trends API, Google Alerts email ingestion, automated feed fetching, scheduled collection, scoring and product promotion are NOT implemented.
+
+All MI-001–MI-007 remain BACKLOG; MI-008 is an implemented code candidate pending exact-HEAD CI and merge.

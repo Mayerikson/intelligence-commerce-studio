@@ -15,7 +15,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:products:approve", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:publications:write", "ics:publications:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:products:approve", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:publications:write", "ics:publications:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve", "ics:market-intelligence:read", "ics:market-intelligence:import"}))
 
 
 class FakeStore:
@@ -50,6 +50,17 @@ class FakeStudio:
             free_tier_plans=[], free_tier_max_age_days=7, external_enabled=False
         )
 
+
+    def market_feed_import(self, payload):
+        self.market_feed_payload = payload
+        return {"inserted_count": 2, "duplicate_count": 0, "signal_count": 2,
+                "network_request_performed": False, "commercial_approval_performed": False}
+
+    def market_signal_list(self, payload=None):
+        self.market_signal_query = payload or {}
+        return {"schema_version": "ics.market-signal.v1", "count": 1, "total": 1,
+                "signals": [{"id": "MS-test", "verification_status": "UNVERIFIED"}],
+                "collection_performed": False, "approval_performed": False}
 
     def state(self):
         return {"products": [], "offers": []}
@@ -172,6 +183,59 @@ class CloudServerTests(unittest.TestCase):
         response = self.connection.getresponse()
         body = response.read()
         return response.status, json.loads(body) if body else {}
+
+    def test_market_feed_import_and_signal_read_are_owner_scoped_and_offline(self):
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        raw = b"<rss><channel><item><title>Signal</title><link>https://example.org/item</link></item></channel></rss>"
+        payload = {
+            "feeds": [{"feed_url": "https://example.org/rss.xml", "provider": "curated_rss",
+                       "source_id": "example", "enabled": True, "geo": "BR", "locale": "pt-BR"}],
+            "feed_url": "https://example.org/rss.xml",
+            "content_base64": base64.b64encode(raw).decode("ascii"),
+            "observed_at": "2026-12-17T04:00:00Z",
+            "confirm": True,
+        }
+        status, body = self.request("POST", "/api/market-feeds/import", headers, payload)
+        self.assertEqual(status, 201)
+        imported = self.server.runtime.studio.market_feed_payload
+        self.assertEqual(imported["payload"], raw)
+        self.assertIs(imported["owner_authorized"], True)
+        self.assertFalse(body["network_request_performed"])
+        self.assertEqual(body["approval"], "UNVERIFIED")
+        status, body = self.request("GET", "/api/market-signals?signal_kind=alert&limit=10",
+                                    {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertFalse(body["collection_performed"])
+        self.assertFalse(body["commercial_approval_performed"])
+        self.assertEqual(self.server.runtime.studio.market_signal_query,
+                         {"signal_kind": "alert", "limit": 10})
+
+        unconfirmed = payload | {"confirm": False}
+        status, body = self.request("POST", "/api/market-feeds/import", headers, unconfirmed)
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "explicit_market_feed_confirmation_required")
+
+    def test_market_feed_routes_require_dedicated_scope_and_owner(self):
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:products:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("GET", "/api/market-signals", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        status, body = self.request("POST", "/api/market-feeds/import",
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            {"feeds": [], "feed_url": "https://example.org/rss.xml", "content_base64": "eA==",
+             "observed_at": "2026-12-17T04:00:00Z", "confirm": True})
+        self.assertEqual(status, 403)
+
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner", scopes=frozenset({"ics:market-intelligence:read",
+                                                                                "ics:market-intelligence:import"}))
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request("GET", "/api/market-signals", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
 
     def test_cloud_research_routes_expose_existing_versioned_workflow(self):
         studio = self.server.runtime.studio
