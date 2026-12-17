@@ -436,12 +436,26 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
                          "openrouter-large": account_id},
             task_router=router,
         )
-        result = runtime.complete(
-            [{"role": "user", "content": "classify safely"}],
-            operation_id="task-router-integration",
-            task_request=TaskRequest("classify", 100, 100, minimum_quality=0.85,
-                                       requires_json=True),
-        )
+        captured_limits = []
+        original_reserve = self.ledger.reserve
+
+        def capture_reserve(**kwargs):
+            captured_limits.append(kwargs["limits"])
+            return original_reserve(**kwargs)
+
+        self.ledger.reserve = capture_reserve
+        try:
+            result = runtime.complete(
+                [{"role": "user", "content": "classify safely"}],
+                operation_id="task-router-integration",
+                task_request=TaskRequest("classify", 100, 100, minimum_quality=0.85,
+                                           requires_json=True),
+            )
+        finally:
+            self.ledger.reserve = original_reserve
+        self.assertEqual(len(captured_limits), 1)
+        self.assertEqual(captured_limits[0].model_rolling_calls, 30)
+        self.assertEqual(captured_limits[0].model_rolling_tokens, 30_000)
         self.assertEqual(result["model"], "vendor/small:free")
         self.assertEqual(small.calls, 1)
         self.assertEqual(large.calls, 0)
@@ -507,6 +521,92 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         )
         self.assertEqual(result["model"], adapter.model)
         self.assertEqual(adapter.calls, 1)
+
+    def test_model_rolling_quotas_are_enforced_atomically_across_aliases(self):
+        import threading
+
+        account_id = "model-rolling-account"
+        model_id = "shared/model:free"
+        barrier = threading.Barrier(2)
+        outcomes = []
+        lock = threading.Lock()
+
+        def reserve(provider):
+            barrier.wait()
+            try:
+                result = self.ledger.reserve(
+                    project="ics", purpose="model_rolling_contract",
+                    provider=provider, model=model_id, run_id="parallel-model",
+                    operation_id=f"parallel-{provider}",
+                    request_hash=("a" if provider == "route-a" else "b") * 64,
+                    tokens_est=10,
+                    limits=Limits(
+                        10, model_rolling_calls=1, model_rolling_tokens=100
+                    ),
+                    account_id=account_id,
+                )
+                outcome = ("reserved", result["id"])
+            except LLMError as exc:
+                outcome = ("blocked", str(exc))
+            with lock:
+                outcomes.append(outcome)
+
+        threads = [
+            threading.Thread(target=reserve, args=("route-a",)),
+            threading.Thread(target=reserve, args=("route-b",)),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sum(item[0] == "reserved" for item in outcomes), 1)
+        self.assertEqual(
+            [item[1] for item in outcomes if item[0] == "blocked"],
+            ["model_rolling_call_limit"],
+        )
+
+        token_account = "model-token-account"
+        self.ledger.reserve(
+            project="ics", purpose="model_rolling_contract", provider="token-a",
+            model=model_id, run_id="token-model", operation_id="token-first",
+            request_hash="c" * 64, tokens_est=60,
+            limits=Limits(10, model_rolling_tokens=100), account_id=token_account,
+        )
+        with self.assertRaisesRegex(LLMError, "model_rolling_token_limit"):
+            self.ledger.reserve(
+                project="ics", purpose="model_rolling_contract", provider="token-b",
+                model=model_id, run_id="token-model", operation_id="token-second",
+                request_hash="d" * 64, tokens_est=50,
+                limits=Limits(10, model_rolling_tokens=100), account_id=token_account,
+            )
+
+    def test_all_provider_aliases_are_reconciled_before_selection(self):
+        primary = PersistentAdapter("primary", "primary/model:free", available=False)
+        alias = PersistentAdapter("alias", "alias/model:free")
+        account_id = "alias-reconciliation-account"
+        self.ledger.reserve(
+            project="ics", purpose="contract_test", provider="alias",
+            model=alias.model, run_id="legacy-alias", operation_id="legacy-alias-call",
+            request_hash="e" * 64, tokens_est=10, limits=Limits(10),
+            account_id="different-account",
+        )
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry([
+                self.plan("primary", primary.model, 1),
+                self.plan("alias", alias.model, 2),
+            ]),
+            {"primary": primary, "alias": alias}, self.ledger, Limits(10),
+            purpose="contract_test",
+            account_ids={"primary": account_id, "alias": account_id},
+        )
+        with self.assertRaises(NoFreeCapacityError):
+            runtime.complete(
+                [{"role": "user", "content": "must remain blocked"}],
+                operation_id="alias-conflict-block",
+            )
+        self.assertEqual(primary.calls, 0)
+        self.assertEqual(alias.calls, 0)
 
     def test_task_router_rejects_output_above_runtime_limit(self):
         adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
