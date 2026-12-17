@@ -117,6 +117,11 @@ def evaluate_source_readiness(
                 continue
             accepted.append(item)
 
+        # An unresolved conflict blocks the field even when another observation
+        # is otherwise valid. A clean duplicate must not silently mask conflicting
+        # commercial facts for the same required field.
+        if "EVIDENCE_CONFLICT" in reasons:
+            accepted = []
         if accepted:
             fields[field] = {
                 "status": "VERIFIED_CURRENT",
