@@ -71,3 +71,14 @@ Evidence must be tied to the exact offer, not merely to a marketplace search pag
 - Complete the evidence capture above before any product/offer approval or content package promotion.
 
 No external publication, messaging, purchase, provider provisioning, production mutation or paid resource is authorized by this change.
+
+
+## Row-level provenance audit — 2026-12-17
+
+The raw original XLSX files were re-opened offline and inspected without changing them. The canonical workbook SHA-256 remains `d7eaf58ca04f943a868ca55a5b795620e0b310d30bd9af9ec48658cc93a7ac31`; the simplified workbook remains `7b4ade9903bf684e5a169505e1c645b9446693a6184504b1e726bea987bc2009`.
+
+The canonical `Produtos e links` sheet places ML01–AMZ02 on rows 2–7 and the non-product `PESQUISA` reference on row 8. The `Calendário 17 dias` data occupies rows 2–18 (17 rows). The `Resultados` template also occupies rows 2–18 (17 unfilled rows).
+
+The separate `Plano simples` sheet has its own schedule: six main publication rows 6–11 and one conditional repeat row 12. It remains a separate planning artifact and is not merged into the 17-row calendar.
+
+The campaign parser now attaches `source_sheet` and one-based `source_row` to each selected product source and canonical schedule row. Existing records created before this metadata existed remain idempotently readable; a conflicting non-empty source-row value is rejected. The Owner Workspace shows the sheet and row number alongside the workbook hash and source fields.
