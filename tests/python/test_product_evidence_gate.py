@@ -71,6 +71,25 @@ class ProductEvidenceGateTests(unittest.TestCase):
         result = evaluate_source_readiness([item], now=self.now)
         self.assertIn("seller:EVIDENCE_CONFLICT", result["blockers"])
 
+    def test_unresolved_conflict_blocks_even_when_another_observation_is_verified(self):
+        clean = self.observation("seller")
+        conflicting = self.observation(
+            "seller",
+            evidence_id="PE-" + ("b" * 32),
+            payload_sha256="b" * 64,
+            review={
+                "decision": "VERIFIED",
+                "evidence_id": "PE-" + ("b" * 32),
+                "source_id": "ML01",
+                "evidence_sha256": "b" * 64,
+            },
+            conflict_status="CONFLICT",
+        )
+        result = evaluate_source_readiness([clean, conflicting], now=self.now)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["fields"]["seller"]["status"], "BLOCKED")
+        self.assertIn("seller:EVIDENCE_CONFLICT", result["blockers"])
+
     def test_missing_conflict_status_fails_closed(self):
         item = self.observation("seller")
         item.pop("conflict_status")
