@@ -469,7 +469,7 @@ class CloudServerTests(unittest.TestCase):
                 self.assertIn(f'id="{element_id}"', html)
         for visible_text in (
             "Evidência de direitos", "Processamento remoto", "Proveniência do modelo",
-            "Licença / uso comercial", "const joined=", "rightsReviewer=", "processing=", "license=",
+            "Licença / uso comercial", "const joined=", "rightsState=", "rightsReviewer=", "processing=", "license=",
         ):
             with self.subTest(visible_text=visible_text):
                 self.assertIn(visible_text, html+script)
