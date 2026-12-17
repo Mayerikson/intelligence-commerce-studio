@@ -125,6 +125,16 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
         self.assertEqual(approved["status"], "approved")
         self.assertEqual(approved["approval"]["actor"], "owner")
         self.assertEqual(approved["approval"]["decision"], "approved")
+        snapshot = approved["approval"]["commercial_evidence_snapshot"]
+        self.assertEqual(snapshot["source_id"], "ML01")
+        self.assertEqual(snapshot["verified_field_count"], 9)
+        self.assertEqual(snapshot["required_field_count"], 9)
+        self.assertFalse(snapshot["catalog_promotion"])
+        self.assertEqual(set(snapshot["fields"]), {
+            "product_identity", "variant", "resolved_listing_url", "price_brl",
+            "seller", "commission_percent", "affiliate_program_eligibility",
+            "channel_eligibility", "media_rights",
+        })
 
     def test_evidence_source_candidate_creation_fails_closed_before_catalog_write(self):
         studio = object.__new__(Studio)
