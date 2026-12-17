@@ -129,6 +129,113 @@ class CampaignIntakeTests(unittest.TestCase):
         self.assertEqual(self.store.list("product"), [])
         self.assertEqual(first["catalog_promotions"], 0)
 
+    def test_source_identity_verification_is_manual_official_and_non_promoting(self):
+        payload = workbook_bytes()
+        imported = self.studio.import_campaign_workbook(payload)
+        source_id = imported["campaign_id"] + "-ML01"
+        source = self.store.get("campaign_product_source", source_id)
+
+        invalid = {
+            "source_record_id": source_id, "version": source["version"],
+            "product_name": "Organizador de maquiagem",
+            "category": "Beleza e cuidados pessoais",
+            "destination_url": "https://marketplace.example.invalid/p/MLB123456",
+            "observed_at": "2026-12-17T12:00:00Z",
+            "fact": "Identidade observada em uma página não oficial.",
+            "limitation": "A fonte não pertence ao marketplace oficial.",
+        }
+        with self.assertRaisesRegex(ValueError, "URL direta do anúncio"):
+            self.studio.verify_campaign_product_source(invalid)
+        unchanged = self.store.get("campaign_product_source", source_id)
+        self.assertEqual(unchanged["identity_status"], "UNRESOLVED")
+        self.assertEqual(self.store.list("product"), [])
+        self.assertEqual(self.store.list("offer"), [])
+
+        verified = self.studio.verify_campaign_product_source(invalid | {
+            "destination_url": "https://www.mercadolivre.com.br/p/MLB123456",
+            "fact": "Página direta do anúncio identificada manualmente.",
+            "limitation": "Preço, vendedor, comissão, elegibilidade e direitos ainda não foram verificados.",
+        })
+        self.assertEqual(verified["identity_status"], "VERIFIED")
+        self.assertFalse(verified["catalog_product_created"])
+        self.assertTrue(verified["promotion_blocked"])
+        saved = self.store.get("campaign_product_source", source_id)
+        self.assertEqual(saved["original_affiliate_url"], "https://meli.la/a1")
+        self.assertEqual(
+            saved["identity_verification"]["destination_url"],
+            "https://www.mercadolivre.com.br/p/MLB123456",
+        )
+        self.assertEqual(self.store.list("product"), [])
+        self.assertEqual(self.store.list("offer"), [])
+
+        with self.assertRaisesRegex(ValueError, "já verificada"):
+            self.studio.verify_campaign_product_source({
+                **invalid,
+                "version": saved["version"],
+                "destination_url": "https://www.mercadolivre.com.br/p/MLB999999",
+            })
+
+    def test_candidate_creation_requires_verified_source_and_preserves_provenance(self):
+        payload = workbook_bytes()
+        imported = self.studio.import_campaign_workbook(payload)
+        source_id = imported["campaign_id"] + "-ML01"
+        source = self.store.get("campaign_product_source", source_id)
+        with self.assertRaisesRegex(ValueError, "Verifique a identidade"):
+            self.studio.create_candidate_from_campaign_source({
+                "source_record_id": source_id, "version": source["version"],
+                "audience": "Pessoas que procuram organização para maquiagem",
+            })
+        self.assertEqual(self.store.list("product"), [])
+
+        self.studio.verify_campaign_product_source({
+            "source_record_id": source_id, "version": source["version"],
+            "product_name": "Organizador de maquiagem",
+            "category": "Beleza e cuidados pessoais",
+            "destination_url": "https://www.mercadolivre.com.br/p/MLB123456",
+            "observed_at": "2026-12-17T12:00:00Z",
+            "fact": "A página direta do anúncio identifica o produto como organizador de maquiagem.",
+            "limitation": "A identidade foi verificada; preço, estoque, vendedor, comissão e direitos ainda precisam de evidência própria.",
+        })
+        verified_source = self.store.get("campaign_product_source", source_id)
+        created = self.studio.create_candidate_from_campaign_source({
+            "source_record_id": source_id, "version": verified_source["version"],
+            "audience": "Pessoas que procuram organização para maquiagem",
+        })
+        self.assertEqual(created["product_status"], "candidate")
+        self.assertFalse(created["approved"])
+        self.assertFalse(created["offer_created"])
+        self.assertEqual(len(self.store.list("product")), 1)
+        self.assertEqual(self.store.list("offer"), [])
+
+        product = self.store.get("product", created["product_id"])
+        self.assertEqual(product["name"], "Organizador de maquiagem")
+        self.assertEqual(product["status"], "candidate")
+        self.assertEqual(len(product["evidence"]), 1)
+        self.assertEqual(
+            product["evidence"][0]["url"],
+            "https://www.mercadolivre.com.br/p/MLB123456",
+        )
+        self.assertEqual(
+            product["evidence"][0]["fact"],
+            "A página direta do anúncio identifica o produto como organizador de maquiagem.",
+        )
+        self.assertEqual(
+            product["evidence"][0]["limitation"],
+            "A identidade foi verificada; preço, estoque, vendedor, comissão e direitos ainda precisam de evidência própria.",
+        )
+
+        reconciled = self.store.get("campaign_product_source", source_id)
+        self.assertEqual(reconciled["catalog_product_id"], created["product_id"])
+        self.assertFalse(reconciled["promotion_blocked"])
+        self.assertTrue(reconciled["catalog_candidate_created"])
+
+        repeated = self.studio.import_campaign_workbook(payload)
+        self.assertTrue(repeated["idempotent"])
+        self.assertEqual(len(self.store.list("campaign_product_source")), 6)
+        self.assertEqual(len(self.store.list("campaign_schedule_source")), 17)
+        self.assertEqual(len(self.store.list("product")), 1)
+        self.assertEqual(self.store.list("offer"), [])
+
     def test_tampered_source_revision_blocks_reimport_without_more_records(self):
         payload = workbook_bytes()
         first = self.studio.import_campaign_workbook(payload)
