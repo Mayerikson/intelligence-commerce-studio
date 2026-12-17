@@ -51,13 +51,19 @@ class MarketSignalContractTests(unittest.TestCase):
         self.assertNotEqual(first["id"], changed["id"])
 
     def test_rejects_non_https_urls_and_embedded_credentials(self):
-        for url in ("http://example.com/feed", "https://user:pass@example.com/feed"):
+        for url in (
+            "http://example.com/feed",
+            "https://user:pass@example.com/feed",
+            "https://example.com/feed#client-state",
+        ):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 build_signal(signal(source_url=url))
 
     def test_rejects_invalid_kind_geo_locale_hash_and_timezone(self):
         cases = (
             {"signal_kind": "product_approved"},
+            {"signal_kind": ["trend"]},
+            {"signal_kind": {"unexpected": "object"}},
             {"geo": "BRA"},
             {"locale": "pt-br"},
             {"payload_sha256": "not-a-hash"},
@@ -99,6 +105,11 @@ class MarketSignalContractTests(unittest.TestCase):
         self.assertEqual(self.store.db.execute(
             "SELECT COUNT(*) FROM quota"
         ).fetchone()[0], 0)
+
+    def test_list_rejects_non_string_signal_kind(self):
+        for value in (["alert"], {"kind": "alert"}):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "invalid_kind"):
+                list_signals(self.store, signal_kind=value)
 
     def test_invalid_list_limit_rejected(self):
         for value in (0, 501, True, 1.5):

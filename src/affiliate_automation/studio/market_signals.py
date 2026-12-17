@@ -47,7 +47,8 @@ def _https_url(value, field: str) -> str:
     except ValueError:
         raise ValueError(f"market_signal_invalid_{field}") from None
     if (parsed.scheme.lower() != "https" or not parsed.hostname
-            or parsed.username is not None or parsed.password is not None):
+            or parsed.username is not None or parsed.password is not None
+            or parsed.fragment):
         raise ValueError(f"market_signal_https_required_{field}")
     return raw
 
@@ -57,7 +58,7 @@ def build_signal(data: dict) -> dict:
     if not isinstance(data, dict):
         raise ValueError("market_signal_invalid_payload")
     kind = data.get("signal_kind")
-    if kind not in KINDS:
+    if not isinstance(kind, str) or kind not in KINDS:
         raise ValueError("market_signal_invalid_kind")
 
     provider = _text(data.get("provider"), "provider", 80)
@@ -142,7 +143,9 @@ def save_signal(store, data: dict) -> dict:
 
 def list_signals(store, *, signal_kind: str | None = None, limit: int = 100) -> dict:
     """Read persisted signals without triggering collection or changing review state."""
-    if signal_kind is not None and signal_kind not in KINDS:
+    if signal_kind is not None and (
+        not isinstance(signal_kind, str) or signal_kind not in KINDS
+    ):
         raise ValueError("market_signal_invalid_kind")
     if type(limit) is not int or not 1 <= limit <= 500:
         raise ValueError("market_signal_invalid_limit")
