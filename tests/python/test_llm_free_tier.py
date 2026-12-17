@@ -469,6 +469,10 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
                 "UPDATE runtime_ledger SET day=?,created_at=? WHERE operation_id=?",
                 (old_day, old, "historical-model-call"),
             )
+            connection.execute(
+                "UPDATE quota SET day=? WHERE provider=? AND day=?",
+                (old_day, account_id, datetime.now(timezone.utc).date().isoformat()),
+            )
         router = TaskModelRouter(
             [ProviderAccount(
                 account_id=account_id, provider="openrouter",
