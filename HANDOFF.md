@@ -1,3 +1,55 @@
+# AUDIT CHECKPOINT — 2026-12-17 BRT — current mainline and 15-day delivery
+
+**This checkpoint supersedes earlier status summaries below.** Canonical P0 remains [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Delivery window: 2026-12-16 through 2026-12-30. Readiness review: 2027-01-02. Incremental budget: R$ 0.
+
+## Verified repository state
+- Default branch: `main`.
+- Current `main` SHA: `af8839213de4c4e35e2cf602b1ae08c9cfbfefb0`; comparison `main...af883921` is identical (0 ahead / 0 behind).
+- Latest merge: PR #177, documentation-only multi-account proposal. PR #176 and #175 also merged as documentation/research checkpoints. PR #174 reconciled status after PR #173.
+- PR #173 is merged. It integrates the fail-closed nine-field evidence gate and the owner review UI/test coverage previously developed in PR #172. PR #172 was superseded/closed, not separately merged.
+- PR #173 exact source-head CI passed on Cloud Container, PostgreSQL Store contract, Market Intelligence offline, and full Linux/Windows baseline/integration. The latest main commit is docs-only PR #177; GitHub returned no separate push workflow for that SHA.
+- The six WhatsApp entries were demo/test fixtures, not a real commercial product shortlist. Preserve them for traceability/regression; do not ask the owner to validate them as commercial offers or silently convert them into the pilot shortlist.
+
+## Work already implemented on main — do not repeat
+- Product Intelligence: evidence-backed scoring and risk/contribution analysis, source/workbook provenance, Owner Workspace, append-only evidence intake, immutable owner review, field-level evidence gaps, fail-closed commercial gate and cross-source isolation tests (PRs #85, #96, #99, #102, #141, #143, #147–#173).
+- Market Intelligence: Store-native signal contract, bounded RSS/Atom parsing, allowlisted ingestion, owner-scoped cloud API/panel, manual import controls and HTTPS source validation (PRs #114–#125).
+- Content Engine: content package persistence, quality evaluation, claims/disclosure/rights gates, storyboard integrity, editorial review and narration preflight (PRs #100, #103, #109, #110, #117).
+- Voice governance: versioned registry, rights/provenance gates, role assignments, owner cloud API/workspace and side-by-side candidate comparison (PRs #118, #129, #132–#137). This is governance, not production TTS approval or proof of generated audio.
+- Distribution: immutable campaign approval snapshot, pinned OpenPost draft client and persisted draft workflow (PRs #104–#106). This is draft-only integration; no live OpenPost deployment, connected social account, public post or autonomous publication is proven.
+- Cloud foundation: authenticated container startup, zero-price provider registry, staging blueprint and complete OIDC preflight before database startup (PRs #87, #89, #92, #151). Cloud CI and PostgreSQL contract pass do not prove hosted deployment, live OIDC, provider-managed backups or browser E2E.
+- Evidence review: PR #173 is the integrated source of truth; do not rebuild PR #172 independently.
+
+## Current pull-request and branch audit
+- Branch inventory returned 172 branches across two pages; many are historical implementation, stacked or documentation branches, not 172 active work items.
+- 18 open PRs were found. The only substantial current implementation PR is #140 (P1 deterministic account-scoped task router), still Draft. Its exact HEAD `aae7461db7c950562d8b3616d4a0bced7605bd9a` has four successful workflow runs (PostgreSQL, full Linux/Windows baseline, Cloud Container and Market Intelligence). However, comparison with current main shows 68 commits ahead and 33 behind; its earlier “0 behind” body statement is stale. Do not merge without deliberate rebase/reconciliation and fresh exact-HEAD CI. It is supporting P1 and must not delay Issue #51.
+- PR #138 is a one-file ADR-012 proposal, 1 commit ahead / 38 behind current main; documentation-only and deferred.
+- PR #80 is a three-file Free Compute Orchestrator proposal, 3 ahead / 108 behind and currently not mergeable; no provisioning is authorized.
+- PRs #36–#39 are fully behind current main (0 commits ahead in compare); treat as historical/superseded candidates for later housekeeping, not active work.
+- Other old open PRs (#21–#34, #25, #27–#32) are stacked or diverged from current main. Do not merge blindly or spend current P0 time rebasing them; inspect/close as superseded only in a dedicated cleanup pass.
+
+## Actual completion assessment
+- Engineering implementation of the 15-day scope: approximately 75–80% (planning estimate, not an acceptance score). Most core modules and safety gates already exist.
+- Commercial/operational readiness: approximately 55–65% (planning estimate). Real niche approval, actual program eligibility, real product selection/evidence, production-cleared voice/audio, zero-cost hosted deployment, live draft/publication approval and results/commission reconciliation remain unproven or incomplete.
+- The project is not starting over. Existing implementation is the baseline; remaining work is integration, owner evidence/decisions, real workflow acceptance and operational proof.
+
+## Correct remaining P0 sequence
+1. Finish niche comparison and owner approval under Issue #6. PR #175 refreshed public evidence, but the weighted scorecard and final niche decision are still pending.
+2. Complete actual program eligibility and terms matrix under Issue #7. Do not assume Shopee/TikTok access; start with one program that is actually approved.
+3. Build a fresh, owner-approved real product shortlist under Issue #8. The WhatsApp demo fixtures are not the commercial shortlist.
+4. Complete the first real ContentPackage under Issue #9 using the existing Content Engine; resolve voice/model rights and human audition before commercial TTS/audio use.
+5. Finish OpenPost deployment/security feasibility and the existing draft-only integration under Issue #12. If zero-cost hosted conditions cannot be proven, keep manual publishing as fallback.
+6. Complete the first authorized results/commission import and measurement under Issue #10. Separate clicks, attributed orders, approvals/cancellations and pending/approved/paid commissions.
+7. Close Issue #13 only after the one-niche, one-program, one-channel vertical slice is demonstrated end-to-end and Issue #51 readiness gates are met.
+
+## Deferred scope
+- Hybrid Multi-Account Affiliate Operations is documented in PR #177 and deferred to post-MVP issue #178. No participant profiles, multi-account runtime, 10% fee ledger, family account connections or public SaaS work belongs in the current 15-day critical path.
+- Free Compute Orchestrator, ICS↔Biblr integration and broader provider routing remain supporting/future work.
+
+## Guardrails
+R$ 0 incremental spend. No paid provider, trial conversion, billing change, hosting provisioning, purchase, financial transaction, credential collection, autonomous publication or production deployment without separate explicit approval. Never weaken evidence, authorization, idempotency, rights or quota controls to pass CI.
+
+---
+
 # Current execution checkpoint — 2026-12-17 BRT — PR #175 merged
 
 **Canonical P0:** [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Incremental budget: R$ 0. Readiness target: 2027-01-02.
