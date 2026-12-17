@@ -45,3 +45,14 @@ Scope: Days 4–6 of Issue #51. Statuses distinguish implemented code from hoste
 4. Validate the new owner-scenario contribution comparison with current real offers and explicitly entered costs; it remains a scenario estimate, not verified net payout.
 5. Run exact-HEAD CI and the broader offline regression matrix.
 6. Keep independent review and hosted staging gates separate from code completion.
+
+## Real campaign-source validation gate — 2026-12-16
+
+The canonical owner workbook `ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx` is present in the Library and preserves six selected short links (ML01–ML04 and AMZ01–AMZ02) plus 17 planned schedule rows. Its product-name, confirmed-price, commission and seller fields are blank for all six links; the category is only `Beleza (confirmar)` and each item remains `Pendente identificar anúncio`. The workbook itself explicitly says automatic identification did not work and requires checking the listing before filling these fields.
+
+Consequences:
+- Do not treat the six short links or 17 planned rows as six identified products, approved offers, published posts or commerce results.
+- Do not auto-resolve, scrape, infer or promote these links into the product catalog. Real PI acceptance requires an operator-confirmed product/listing identity and source evidence for price, seller, commission, availability, eligibility and media rights.
+- The separate simplified WhatsApp plan is a distinct planning artifact and must not be merged into the 17-row schedule.
+- The code-side acceptance matrix is implemented; real-record business validation is BLOCKED until the original campaign records are populated/confirmed and imported through the authenticated cloud route after the R$ 0 staging gate is met.
+- No evidence-age threshold or numeric logistics risk score may be invented. Keep unknown fields as UNKNOWN and continue with synthetic regression only where clearly labeled.
