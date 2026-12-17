@@ -239,13 +239,9 @@ class Studio:
                 continue
             grouped.setdefault(product["id"], []).append(offer)
 
-        analyses = self.store.list("profitability_analysis")
-        latest_scenarios = {}
-        for analysis in analyses:
-            offer_id = analysis.get("offer_id")
-            current = latest_scenarios.get(offer_id)
-            if current is None or (analysis.get("version", 0), analysis.get("id", "")) > (current.get("version", 0), current.get("id", "")):
-                latest_scenarios[offer_id] = analysis
+        analyses = {
+            item["id"]: item for item in self.store.list("profitability_analysis")
+        }
 
         result = []
         for product_id, offers in grouped.items():
@@ -277,7 +273,8 @@ class Studio:
             product = products[product_id]
             current_scenarios = {}
             for offer in offers:
-                scenario = latest_scenarios.get(offer["id"])
+                scenario_id = "PA-" + digest(offer["id"])[:16]
+                scenario = analyses.get(scenario_id)
                 if scenario and scenario.get("offer_version") == offer.get("version"):
                     estimate = scenario.get("estimate") or {}
                     contribution = estimate.get("estimated_net_contribution_cents")
@@ -549,12 +546,17 @@ class Studio:
             "tax_cost_cents": d.get("tax_cost_cents"),
             "other_operating_cost_cents": d.get("other_operating_cost_cents"),
         })
-        key = "PA-" + uuid4().hex[:16]
+        key = "PA-" + digest(offer["id"])[:16]
+        try:
+            current = self.store.get("profitability_analysis", key)
+            expected_version = current["version"]
+        except ValueError:
+            expected_version = 0
         body = dict(offer_id=offer["id"], product_id=offer["product_id"],
                     offer_version=offer["version"], owner_cost_inputs_cents={
                         field: estimate["costs_cents"][field] for field in estimate["costs_cents"]
                     }, estimate=estimate)
-        return self.store.put("profitability_analysis", key, body)
+        return self.store.put("profitability_analysis", key, body, expected_version)
 
     def link(self,d):
         offer=self.store.get('offer',ident(d['offer_id']))
