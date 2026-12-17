@@ -1,9 +1,15 @@
 """PostgreSQL Store contract tests; run against disposable CI service database."""
+import json
 import os
+import tempfile
 import unittest
+import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from affiliate_automation.postgres_security import postgres_connect_options
+from affiliate_automation.studio.product_evidence_ledger import ProductEvidenceLedger
 
 try:
     from affiliate_automation.studio.postgres_store import PostgresStore, digest
@@ -66,6 +72,68 @@ class PostgresStoreContractTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.store.close()
+
+    def test_product_evidence_ledger_idempotency_and_immutable_review(self):
+        source_id = "ML01"
+        token = uuid.uuid4().hex
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            intake_path = Path(directory) / "intake.json"
+            intake_path.write_text(json.dumps({
+                "schema_version": "ics.product-evidence-intake.v1",
+                "source": {"sha256": "a" * 64},
+                "offers": [{"source_id": source_id}],
+            }), encoding="utf-8")
+            ledger = ProductEvidenceLedger(self.store, intake_path)
+            payload = {
+                "field_name": "price_brl",
+                "source_type": "official_marketplace_listing",
+                "source_url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": now.isoformat(),
+                "valid_until": (now + timedelta(days=7)).isoformat(),
+                "fact": "Preço observado: R$ 120,00",
+                "limitation": "Preço pode mudar.",
+            }
+            evidence, replay = ledger.submit(
+                source_id, payload, idempotency_key="pg-contract-" + token,
+                actor_subject="owner-contract-test",
+                expected_intake_sha256="a" * 64,
+            )
+            replayed, was_replay = ledger.submit(
+                source_id, payload, idempotency_key="pg-contract-" + token,
+                actor_subject="owner-contract-test",
+                expected_intake_sha256="a" * 64,
+            )
+            self.assertFalse(replay)
+            self.assertTrue(was_replay)
+            self.assertEqual(evidence["evidence_id"], replayed["evidence_id"])
+            self.assertEqual(evidence["payload_sha256"], replayed["payload_sha256"])
+
+            review_payload = {
+                "decision": "VERIFIED",
+                "evidence_sha256": evidence["payload_sha256"],
+                "reviewer_note": "Conferido na página oficial.",
+                "confirm": True,
+            }
+            review, review_replay = ledger.review(
+                source_id, evidence["evidence_id"], review_payload,
+                actor_subject="owner-contract-test",
+            )
+            same_review, same_review_replay = ledger.review(
+                source_id, evidence["evidence_id"], review_payload,
+                actor_subject="owner-contract-test",
+            )
+            self.assertFalse(review_replay)
+            self.assertTrue(same_review_replay)
+            self.assertEqual(review["review_id"], same_review["review_id"])
+            self.assertEqual(review["evidence_sha256"], evidence["payload_sha256"])
+
+            with self.assertRaisesRegex(ValueError, "evidence_review_immutable"):
+                ledger.review(
+                    source_id, evidence["evidence_id"],
+                    dict(review_payload, decision="REJECTED"),
+                    actor_subject="owner-contract-test",
+                )
 
     def test_ping_checks_database_connectivity(self):
         self.assertIsNone(self.store.ping())
