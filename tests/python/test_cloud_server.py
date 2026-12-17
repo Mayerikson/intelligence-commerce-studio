@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 import threading
+from contextlib import contextmanager
 import unittest
 from pathlib import Path
 from http.client import HTTPConnection
@@ -35,6 +36,18 @@ class FakeStore:
         self.voice_assignments = {}
         self.evidence_observations = {}
         self.evidence_reviews = {}
+        self._transaction_lock = threading.RLock()
+
+    @contextmanager
+    def atomic(self):
+        with self._transaction_lock:
+            yield
+
+    def lock_evidence_source(self, source_id):
+        if not isinstance(source_id, str) or not source_id:
+            raise ValueError("invalid_evidence_source_id")
+        if not self._transaction_lock._is_owned():
+            raise RuntimeError("evidence_source_lock_requires_transaction")
 
     def get(self, kind, key):
         collection = {
