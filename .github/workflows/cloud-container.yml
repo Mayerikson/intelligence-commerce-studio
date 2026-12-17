@@ -7,6 +7,9 @@ on:
     branches: [main]
     paths:
       - "Dockerfile"
+      - "render.yaml"
+      - "tests/python/test_deployment_manifest.py"
+      - ".github/workflows/cloud-container.yml"
       - "pyproject.toml"
       - "src/affiliate_automation/studio/cloud_server.py"
       - "src/affiliate_automation/studio/cloud_auth.py"
