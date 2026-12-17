@@ -178,7 +178,8 @@ class ProductEvidenceLedger:
         ]
         by_field: dict[str, set[str]] = {}
         for item in rows:
-            by_field.setdefault(item["field_name"], set()).add(item["payload_sha256"])
+            fact_hash = hashlib.sha256(item["fact"].strip().casefold().encode("utf-8")).hexdigest()
+            by_field.setdefault(item["field_name"], set()).add(fact_hash)
         now = datetime.now(timezone.utc)
         for item in rows:
             stale = _timestamp(item["valid_until"]) <= now
