@@ -362,6 +362,67 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(sum(item[0] == "blocked" for item in outcomes), 1)
         self.assertEqual(self.ledger.account_usage("one-shared-account")["calls"], 1)
 
+
+    def test_concurrent_model_alias_reservations_enforce_atomic_model_ceilings(self):
+        import threading
+
+        def race(account_id, provider_prefix, tokens_est, limits):
+            barrier = threading.Barrier(2)
+            outcomes = []
+            lock = threading.Lock()
+
+            def reserve(provider):
+                barrier.wait()
+                try:
+                    result = self.ledger.reserve(
+                        project="ics", purpose="contract_test", provider=provider,
+                        model="shared/model:free", run_id=provider_prefix,
+                        operation_id=f"{provider_prefix}-{provider}",
+                        request_hash=("a" if provider.endswith("route-a") else "b") * 64,
+                        tokens_est=tokens_est, limits=limits, account_id=account_id,
+                    )
+                    outcome = ("reserved", result["id"])
+                except LLMError as exc:
+                    outcome = ("blocked", str(exc))
+                with lock:
+                    outcomes.append(outcome)
+
+            threads = [
+                threading.Thread(target=reserve, args=(f"{provider_prefix}-route-a",)),
+                threading.Thread(target=reserve, args=(f"{provider_prefix}-route-b",)),
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertTrue(all(not thread.is_alive() for thread in threads))
+            self.assertEqual(sum(item[0] == "reserved" for item in outcomes), 1)
+            self.assertEqual(sum(item[0] == "blocked" for item in outcomes), 1)
+            return outcomes
+
+        call_results = race(
+            "model-call-account", "model-call", 10,
+            Limits(10, model_rolling_calls=1),
+        )
+        self.assertEqual(
+            [item[1] for item in call_results if item[0] == "blocked"],
+            ["model_rolling_call_limit"],
+        )
+
+        token_results = race(
+            "model-token-account", "model-token", 60,
+            Limits(10, model_rolling_tokens=100),
+        )
+        self.assertEqual(
+            [item[1] for item in token_results if item[0] == "blocked"],
+            ["model_rolling_token_limit"],
+        )
+        token_rows = [
+            row for row in self.ledger.history()
+            if row["account_id"] == "model-token-account"
+        ]
+        self.assertEqual(sum(row["tokens_est"] for row in token_rows), 60)
+
     def test_provider_alias_cannot_be_rebound_to_a_second_account(self):
         args = dict(
             project="ics", purpose="contract_test", provider="alpha",

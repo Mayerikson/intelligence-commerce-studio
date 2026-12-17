@@ -122,6 +122,52 @@ class PostgresAccountQuotaContractTests(unittest.TestCase):
                    "tokens_est": 50}
             )
 
+
+    def test_model_rolling_token_quota_is_atomic_under_concurrency(self):
+        account_id = "model-token-race-" + uuid4().hex
+        model_id = "shared/model:free"
+        barrier = threading.Barrier(2)
+        outcomes = []
+        lock = threading.Lock()
+
+        def worker(provider):
+            barrier.wait()
+            try:
+                result = self.ledger.reserve(
+                    project=self.project, purpose="model-token-race",
+                    provider=provider, model=model_id, run_id="model-token-parallel",
+                    operation_id="token-parallel-" + provider,
+                    request_hash=("a" if provider.endswith("route-a") else "b") * 64,
+                    tokens_est=60,
+                    limits=Limits(10, model_rolling_tokens=100),
+                    account_id=account_id,
+                )
+                value = ("reserved", result["id"])
+            except LLMError as exc:
+                value = ("blocked", str(exc))
+            with lock:
+                outcomes.append(value)
+
+        threads = [
+            threading.Thread(target=worker, args=("token-route-a",)),
+            threading.Thread(target=worker, args=("token-route-b",)),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=15)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sum(item[0] == "reserved" for item in outcomes), 1)
+        self.assertEqual(
+            [item[1] for item in outcomes if item[0] == "blocked"],
+            ["model_rolling_token_limit"],
+        )
+        rows = [
+            row for row in self.ledger.history(self.project)
+            if row["account_id"] == account_id and row["model"] == model_id
+        ]
+        self.assertEqual(sum(row["tokens_est"] for row in rows), 60)
+
     def test_concurrent_model_alias_reservations_cannot_exceed_account_ceiling(self):
         account_id = "parallel-" + uuid4().hex
         barrier = threading.Barrier(2)
