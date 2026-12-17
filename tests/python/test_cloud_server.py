@@ -112,6 +112,17 @@ class FakeStudio:
     def offer(self, payload):
         return {"id": "O-test", "product_id": payload["product_id"]}
 
+    def create_product_from_evidence_source(self, payload):
+        if payload.get("confirm") is not True:
+            raise ValueError("explicit_confirmation_required")
+        self.evidence_candidate_payload = payload
+        return {
+            "product": {"id": "EVID-test", "status": "candidate"},
+            "readiness": {"status": "EVIDENCE_COMPLETE", "verified_field_count": 9},
+            "approved": False,
+            "catalog_promotion": False,
+        }
+
     def product_intelligence_list(self, product_id=None):
         return self.store.list("product_intelligence_assessment")
 
@@ -765,6 +776,47 @@ class CloudServerTests(unittest.TestCase):
         status, body = self.request(
             "GET", "/api/product-evidence-intake/UNKNOWN/readiness",
             {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 404)
+
+    def test_evidence_gated_candidate_creation_is_owner_scoped_and_never_approves(self):
+        headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "name": "Produto validado",
+            "category": "Casa e organização",
+            "audience": "Público documentado",
+            "confirm": True,
+        }
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/ML01/candidate", headers, payload
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(body["candidate"]["product"]["status"], "candidate")
+        self.assertEqual(body["candidate"]["readiness"]["verified_field_count"], 9)
+        self.assertEqual(body["approval"], "NOT_GRANTED")
+        self.assertFalse(body["catalog_promotion"])
+        self.assertEqual(
+            self.server.runtime.studio.evidence_candidate_payload["source_id"], "ML01"
+        )
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(
+                    subject="test-owner", scopes=frozenset({"ics:product-intelligence:read"})
+                )
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/ML01/candidate", headers, payload
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+        self.server.verifier = FakeVerifier()
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/UNKNOWN/candidate", headers, payload
         )
         self.assertEqual(status, 404)
 
