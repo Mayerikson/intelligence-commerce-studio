@@ -297,7 +297,26 @@ class FreeTierPersistentRuntime:
                     continue
                 if account.account_id not in account_snapshots:
                     try:
-                        raw = self.ledger.account_usage(account.account_id, self.project)
+                        aliases = [
+                            plan.provider for key, plan in self.plan_by_provider.items()
+                            if self.account_ids.get(key) == account.account_id
+                        ]
+                        if not aliases:
+                            continue
+                        raw = None
+                        for alias in sorted(set(aliases)):
+                            candidate = self.ledger.account_usage(
+                                account.account_id, self.project, provider=alias
+                            )
+                            if raw is not None and (
+                                candidate.get("calls") != raw.get("calls")
+                                or candidate.get("tokens_est") != raw.get("tokens_est")
+                                or candidate.get("reconciled") != raw.get("reconciled")
+                            ):
+                                raise FreeTierPolicyError("account_usage_alias_mismatch")
+                            raw = candidate
+                        if raw.get("reconciled") is not True:
+                            continue
                         account_snapshots[account.account_id] = AccountUsage(
                             raw["calls"], raw["tokens_est"]
                         )
