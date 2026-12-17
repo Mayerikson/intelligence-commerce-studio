@@ -130,6 +130,24 @@ class ContentEngineTests(unittest.TestCase):
         self.assertIn("BLOCKED_EVIDENCE_LIMITATION_NOT_RENDERED:EV-001", evaluation.blockers)
         self.assertIn(("evidence_limitations", "FAIL"), evaluation.checks)
 
+        scene_without_limitation = replace(
+            package.scenes[3],
+            voice_over=package.scenes[3].voice_over.replace(
+                "Limitação da fonte: Informação declarada pelo vendedor; não houve teste independente.",
+                "",
+            ),
+        )
+        scenes = package.scenes[:3] + (scene_without_limitation,) + package.scenes[4:]
+        scene_evaluation = evaluate_content_package(replace(package, scenes=scenes))
+        self.assertIn("BLOCKED_EVIDENCE_LIMITATION_NOT_RENDERED:EV-001", scene_evaluation.blockers)
+
+    def test_evaluator_rejects_missing_required_copy_section(self):
+        from dataclasses import replace
+        package = self.engine.generate(brief(affiliate_destination_verified=True))
+        evaluation = evaluate_content_package(replace(package, call_to_action=" "))
+        self.assertIn("BLOCKED_COPY_SECTION_MISSING:call_to_action", evaluation.blockers)
+        self.assertIn(("required_copy_sections", "FAIL"), evaluation.checks)
+
     def test_voiceover_duration_overrun_is_warning_not_automatic_quality_failure(self):
         package = self.engine.generate(
             brief(affiliate_destination_verified=True, duration_seconds=10)
