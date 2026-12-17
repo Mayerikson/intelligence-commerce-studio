@@ -382,7 +382,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
             tokens_est=10, limits=Limits(10),
         )
         self.ledger.reserve(**args)
-        with self.assertRaisesRegex(LLMError, "account_identity_requires_reconciliation"):
+        with self.assertRaisesRegex(LLMError, "account_identity_conflict"):
             self.ledger.reserve(
                 **{**args, "operation_id": "legacy-binding-second",
                    "request_hash": "1"*64},
