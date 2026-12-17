@@ -26,9 +26,17 @@ class OpportunityRadarTests(unittest.TestCase):
                          'observed_at': '2026-12-10T09:00:00Z',
                          'fact': 'Informação documentada para fixture de teste',
                          'limitation': 'Fixture sintética de teste, não é evidência comercial'}]
-        return self.studio.product({'id': ident, 'name': ident, 'category': category,
+        product = self.studio.product({'id': ident, 'name': ident, 'category': category,
                                     'audience': 'Público declarado no teste',
-                                    'historical_segment': None, 'status': status, 'evidence': evidence})
+                                    'historical_segment': None, 'status': 'candidate', 'evidence': evidence})
+        if status == 'approved':
+            product = self.studio.approve_product({
+                'id': product['id'], 'version': product['version'],
+                'identity_checked': True, 'evidence_checked': True,
+                'category_checked': True, 'rights_checked': True,
+                'owner_note': 'Fixture de teste: revisão humana explícita.',
+            })
+        return product
 
     def _offer(self, product_id, external_id, *, price=None, commission=None, available=None, evidence=None):
         return self.studio.offer({
