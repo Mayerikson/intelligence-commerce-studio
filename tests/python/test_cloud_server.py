@@ -462,6 +462,12 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('"/api/product-intelligence"', js)
         self.assertIn("ics:product-intelligence:write", js)
         self.assertIn("eligibility_evidence_ids", js)
+        self.assertIn('id="campaign-import-form"', html)
+        self.assertIn('id="campaign-workbook"', html)
+        self.assertIn('"/api/campaign-import"', js)
+        self.assertIn("ics:campaigns:import", js)
+        self.assertIn("content_base64", js)
+        self.assertIn("schedule_rows", js)
         self.assertNotIn("localStorage", js)
 
     def test_products_and_offers_read_apis_are_owner_scoped(self):
