@@ -1,13 +1,15 @@
-# Owner Runbook — Product Evidence Capture (Affiliate Pilot 001)
+# Legacy Evidence Runbook — WhatsApp Demo Fixtures (Affiliate Pilot 001)
 
-**Status:** operational guide; does not approve any offer.  
+**Status:** archival/regression reference only; NOT the active commercial product intake. The six records below were WhatsApp demo/test fixtures, not a commercial shortlist. No owner action is required to validate them for the pilot.  
 **Budget:** R$ 0.  
-**Canonical intake:** `experiments/affiliate-pilot-001/PRODUCT-EVIDENCE-INTAKE-001.json`  
+**Preserved fixture data:** `experiments/affiliate-pilot-001/PRODUCT-EVIDENCE-INTAKE-001.json` (retain unchanged for traceability/regression; do not use as the current shortlist)  
 **Original workbook SHA-256:** `d7eaf58ca04f943a868ca55a5b795620e0b310d30bd9af9ec48658cc93a7ac31`
 
 ## 1. Scope and non-goals
 
-This runbook explains how the owner can gather evidence for the six preserved source records. It does not resolve affiliate short links, access accounts, scrape listings, create products, approve offers, or publish content.
+This runbook documents the historical evidence contract associated with six WhatsApp test fixtures. Those records are not the commercial shortlist and must not block the 15-day pilot. Preserve the original URLs, rows and workbook hash for regression/traceability; do not spend owner time resolving or validating them as commercial offers. This document does not resolve affiliate short links, access accounts, scrape listings, create products, approve offers, or publish content.
+
+For the real commercial pilot, wait for the owner-approved niche under Issue #6, then create a fresh shortlist under Issue #8. Use `PRODUCT-SCORECARD.md` for each new candidate and capture evidence from the actual marketplace listing and authenticated affiliate dashboard. Never copy the six fixture IDs or infer products from their links.
 
 Keep the original affiliate URL and source row unchanged. Do not infer a product from a category hint, image, similar listing, search result, or URL slug. Do not treat an identity check as commercial clearance.
 
@@ -73,7 +75,7 @@ Optional commercial checks (seller reputation, shipping, returns, quality, marke
 - Never turn an unknown value into zero, false, or an assumed default.
 - Evidence must be current for the decision being made. A past capture is not a guarantee of today's price, commission or eligibility.
 
-## 6. Six-record checklist
+## 6. Preserved historical fixture inventory — not an action queue
 
 | Source ID | Marketplace | Workbook row | Identity | Commercial evidence | Owner approval |
 |---|---|---:|---|---|---|
@@ -84,9 +86,13 @@ Optional commercial checks (seller reputation, shipping, returns, quality, marke
 | AMZ01 | Amazon | 6 | Pending | Pending | Not approved |
 | AMZ02 | Amazon | 7 | Pending | Pending | Not approved |
 
-These are workflow states, not findings about the actual products.
+These are historical fixture identifiers and source-row references only. They are not current commercial candidates, are not awaiting owner validation for the pilot, and must not be counted toward the ten-product shortlist.
 
-## 7. Approval gate
+## 7. Historical approval contract
+
+The following rules describe the original test evidence contract. They do not create a request to validate ML01–ML04 or AMZ01–AMZ02 as real offers.
+
+## 8. Approval gate
 
 An offer remains blocked if any critical field is missing, stale, contradictory, or supported only by an unattributable source. Identity verification alone is insufficient. All critical fields require attributable evidence and explicit owner approval before catalog promotion.
 
@@ -98,9 +104,9 @@ No approval in this runbook authorizes:
 - public posts, comments or DMs;
 - reuse of media without established rights.
 
-## 8. Evidence submission template
+## 9. Legacy evidence submission template
 
-Copy one block per field and fill it only from an observed source:
+This template is retained only for regression/traceability of the historical fixtures. Do not submit new commercial evidence against these six IDs. For new products, use the owner-approved Issue #8 shortlist and the current Product Scorecard.
 
 ```yaml
 source_id: ML01
