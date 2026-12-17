@@ -2,6 +2,7 @@
 
 **Reviewed release:** OpenPost v9.16.0  
 **Immutable commit:** `2a7826346741fa3a758ea70364e4bb29f88a0802`  
+**Pinned OpenAPI file blob:** `apps/web/openapi.json` at `v9.16.0`, Git blob `3d742c12b0560c41b93d040368c54999425b9632`  
 **License:** AGPL-3.0-only (review required before network-service deployment or distribution).  
 **Review snapshot:** 2026-12-17.
 
