@@ -55,7 +55,7 @@ class MarketFeedIngestTests(unittest.TestCase):
 
     def test_import_is_idempotent_and_records_provenance(self):
         first = self.run_ingest()
-        second = self.run_ingest()
+        second = self.run_ingest(observed_at="2026-12-18T04:00:00Z")
         self.assertEqual(first["signal_count"], 2)
         self.assertEqual(first["inserted_count"], 2)
         self.assertEqual(second["inserted_count"], 0)
