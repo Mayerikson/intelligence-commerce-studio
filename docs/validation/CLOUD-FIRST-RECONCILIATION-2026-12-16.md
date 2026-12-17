@@ -61,3 +61,28 @@ The 15-day window and Issue #51 remain the governing plan. This audit is part of
 ## Explicit non-actions
 
 No cloud account/resource was provisioned. No billing or paid service was activated. No production data was migrated. No local database or token was accessed. No external account was changed. No content was published. Biblr integration remains deferred under Issue #84.
+
+
+## Zero-cost hosting feasibility — 2026-12-17
+
+This is a bounded assessment of two previously considered free-tier components, not a provider approval or deployment authorization.
+
+| Candidate | Published free-tier constraints | Decision for ICS/OpenPost |
+|---|---|---|
+| Render Free Web Service | Sleeps after 15 minutes without inbound traffic; local filesystem is ephemeral; free web services cannot attach persistent disks; Render explicitly says not to use free instances for production. | REJECTED as the operational application host. |
+| Render Free Postgres | 1 GB, expires after 30 days, no backups and no managed connection pooling. | REJECTED as the operational database. |
+| Neon Free Postgres | 100 compute-hours per project/month, 1 GB storage and scale-to-zero after 5 minutes. | Possible disposable development database only; not sufficient evidence of production durability/recovery. |
+
+OpenPost's current self-hosting documentation confirms that its default deployment stores PostgreSQL under `/data/postgres` and media under `/data/media`; it supports S3-compatible media storage as an alternative. Its backup guidance requires preserving database, media, deployment files and secrets as one recovery set; external PostgreSQL/S3 require separate backups. These requirements are not satisfied by an ephemeral application filesystem.
+
+**Decision:** no zero-cost production deployment path has been proven. Do not deploy ICS or OpenPost on Render Free, do not treat a 30-day database as durable, and do not provision any resource or add a payment method to bypass these limits. Oracle Always Free is not assumed available or selected. Keep the integrated draft-only code and manual distribution fallback; resume hosting only when a genuinely durable, zero-cost option is verified or the owner separately changes the budget decision.
+
+**External references (official):**
+- Render free-tier limits: https://render.com/docs/free
+- Render persistent disks: https://render.com/docs/disks
+- Neon free plan limits: https://neon.com/docs/introduction/pro-plan#free-plan
+- OpenPost self-hosting storage/configuration: https://openpo.st/docs/self-hosting/configuration
+- OpenPost backup and restore: https://openpo.st/docs/self-hosting/maintenance
+- OpenPost AGPL-3.0-only license: https://github.com/getopenpost/openpost/blob/main/LICENSE
+
+This assessment is technical, not legal advice. The OpenPost AGPL-3.0-only obligations must be reviewed for the exact intended use and any modifications before deployment.
