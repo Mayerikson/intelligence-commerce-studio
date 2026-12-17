@@ -35,6 +35,7 @@ class AuthorizationPolicy:
         s = self.settings
         if (s.external_enabled is not True
                 or s.research_external_authorized is not True
+                or s.mercado_livre_trends_authorized is not True
                 or os.getenv('ICS_MERCADO_LIVRE_TRENDS_AUTHORIZED') != '1'
                 or os.getenv('ICS_MERCADO_LIVRE_TRENDS_ZERO_COST_CONFIRMED') != '1'):
             raise ProviderBlocked(

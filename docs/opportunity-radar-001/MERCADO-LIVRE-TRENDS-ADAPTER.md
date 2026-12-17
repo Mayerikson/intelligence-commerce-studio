@@ -33,7 +33,7 @@ The documentation does **not** make Trends a product catalog or affiliate API. T
 
 The connector remains unavailable unless all are true:
 1. `Settings.external_enabled=true`.
-2. `Settings.mercado_livre_trends_authorized=true`.
+2. `Settings.mercado_livre_trends_authorized=true` (persisted explicit opt-in; defaults to false).
 3. Environment variable `ICS_MERCADO_LIVRE_ACCESS_TOKEN` contains a valid owner-authorized OAuth token.
 4. Environment variable `ICS_MERCADO_LIVRE_TRENDS_ZERO_COST_CONFIRMED=1` records verified zero-cost use.
 5. The token has the official Business Metrics permission and account/application approval.

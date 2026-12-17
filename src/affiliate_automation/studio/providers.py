@@ -73,6 +73,7 @@ class Settings:
     economic: float = 50
     value: float = 200
     research_external_authorized: bool = False
+    mercado_livre_trends_authorized: bool = False
     research_search_cache_authorized: bool = False
     inference_external_authorized: bool = False
     inference_cache_authorized: bool = False
@@ -90,8 +91,9 @@ class Settings:
 
     def __post_init__(self):
         from ..llm.persistence import label
-        for flag in (self.research_external_authorized,self.research_search_cache_authorized,
-                     self.inference_external_authorized,self.inference_cache_authorized):
+        for flag in (self.research_external_authorized,self.mercado_livre_trends_authorized,
+                     self.research_search_cache_authorized,self.inference_external_authorized,
+                     self.inference_cache_authorized):
             if type(flag) is not bool:raise ValueError('invalid_external_authorization')
         if type(self.cache_enabled) is not bool:
             raise ValueError('invalid_cache_opt_in')
@@ -141,6 +143,7 @@ class Settings:
         credential_count = len(credential_fingerprints)
         return dict(model=self.model or None, research=self.search_provider,
                     external_enabled=self.external_enabled,research_external_authorized=self.research_external_authorized,
+                    mercado_livre_trends_authorized=self.mercado_livre_trends_authorized,
                     inference_external_authorized=self.inference_external_authorized,
                     research_search_cache_authorized=self.research_search_cache_authorized,
                     inference_cache_authorized=self.inference_cache_authorized,cache_enabled=self.cache_enabled,cash_budget_brl=0,
