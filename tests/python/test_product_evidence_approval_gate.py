@@ -1,0 +1,157 @@
+"""Service-level tests for the nine-field commercial evidence approval gate."""
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+import unittest
+
+from affiliate_automation.studio.service import Studio
+
+
+class EvidenceStore:
+    def __init__(self, observations=None, reviews=None):
+        self.products = {}
+        self.observations = observations or []
+        self.reviews = reviews or []
+
+    def get(self, kind, key):
+        if kind != "product" or key not in self.products:
+            raise ValueError("not_found")
+        return dict(self.products[key])
+
+    def list(self, kind):
+        if kind == "product":
+            return [dict(item) for item in self.products.values()]
+        if kind == "product_evidence_observation":
+            return [dict(item) for item in self.observations]
+        if kind == "product_evidence_review":
+            return [dict(item) for item in self.reviews]
+        return []
+
+    def put(self, kind, key, body, expected_version, actor=None):
+        if kind != "product":
+            raise ValueError("unsupported")
+        current = self.products.get(key)
+        actual = current.get("version", 0) if current else 0
+        if actual != expected_version:
+            raise ValueError("version_conflict")
+        saved = dict(body, id=key, version=actual + 1)
+        self.products[key] = saved
+        return dict(saved)
+
+    @contextmanager
+    def atomic(self):
+        yield
+
+
+def complete_evidence():
+    fields = {
+        "product_identity": "official_marketplace_listing",
+        "variant": "official_marketplace_listing",
+        "resolved_listing_url": "official_marketplace_listing",
+        "price_brl": "official_marketplace_listing",
+        "seller": "seller_policy_or_profile",
+        "commission_percent": "official_affiliate_dashboard",
+        "affiliate_program_eligibility": "official_program_terms",
+        "channel_eligibility": "official_affiliate_dashboard",
+        "media_rights": "rights_holder_permission",
+    }
+    now = datetime.now(timezone.utc)
+    observations, reviews = [], []
+    for index, (field, source_type) in enumerate(fields.items(), start=1):
+        evidence_id = "PE-" + str(index).zfill(32)
+        payload_hash = str(index) * 64
+        observations.append({
+            "source_id": "ML01",
+            "evidence_id": evidence_id,
+            "field_name": field,
+            "source_type": source_type,
+            "source_url": "https://www.mercadolivre.com.br/p/MLB123456",
+            "observed_at": now.isoformat(),
+            "valid_until": (now + timedelta(days=7)).isoformat(),
+            "fact": "Fato conferido para " + field,
+            "limitation": "Limitação documentada.",
+            "payload_sha256": payload_hash,
+            "verification_status": "SUBMITTED_UNVERIFIED",
+        })
+        reviews.append({
+            "source_id": "ML01",
+            "evidence_id": evidence_id,
+            "evidence_sha256": payload_hash,
+            "decision": "VERIFIED",
+        })
+    return observations, reviews
+
+
+class CommercialEvidenceApprovalTests(unittest.TestCase):
+    def studio_with_product(self, source_id="ML01", observations=None, reviews=None):
+        studio = object.__new__(Studio)
+        studio.store = EvidenceStore(observations, reviews)
+        studio.store.products["P-001"] = {
+            "id": "P-001",
+            "version": 1,
+            "name": "Produto de teste",
+            "category": "Casa e organização",
+            "status": "candidate",
+            "evidence": [{
+                "url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": "2026-12-17T12:00:00Z",
+                "fact": "Identidade do produto.",
+                "limitation": "Fonte limitada ao anúncio.",
+            }],
+            "commercial_evidence_source_id": source_id,
+        }
+        return studio
+
+    def approval_payload(self):
+        return {
+            "id": "P-001",
+            "version": 1,
+            "identity_checked": True,
+            "evidence_checked": True,
+            "category_checked": True,
+            "rights_checked": True,
+            "owner_note": "Revisão humana concluída.",
+        }
+
+    def test_direct_product_approval_is_blocked_when_nine_fields_are_incomplete(self):
+        studio = self.studio_with_product()
+        with self.assertRaisesRegex(ValueError, "evidências incompletas"):
+            studio.approve_product(self.approval_payload())
+        self.assertEqual(studio.store.products["P-001"]["status"], "candidate")
+
+    def test_direct_product_approval_rechecks_all_nine_fields_and_succeeds_when_complete(self):
+        observations, reviews = complete_evidence()
+        studio = self.studio_with_product(observations=observations, reviews=reviews)
+        approved = studio.approve_product(self.approval_payload())
+        self.assertEqual(approved["status"], "approved")
+        self.assertEqual(approved["approval"]["actor"], "owner")
+        self.assertEqual(approved["approval"]["decision"], "approved")
+
+    def test_evidence_source_candidate_creation_fails_closed_before_catalog_write(self):
+        studio = object.__new__(Studio)
+        studio.store = EvidenceStore()
+        with self.assertRaisesRegex(ValueError, "evidências comerciais incompletas"):
+            studio.create_product_from_evidence_source({
+                "source_id": "ML01",
+                "name": "Produto sem evidência",
+                "category": "Casa e organização",
+                "audience": "Público documentado",
+                "confirm": True,
+            })
+        self.assertEqual(studio.store.products, {})
+
+    def test_evidence_source_candidate_requires_explicit_confirmation(self):
+        studio = object.__new__(Studio)
+        studio.store = EvidenceStore()
+        with self.assertRaisesRegex(ValueError, "Confirmação explícita"):
+            studio.create_product_from_evidence_source({
+                "source_id": "ML01",
+                "name": "Produto",
+                "category": "Casa e organização",
+                "audience": "Público documentado",
+                "confirm": False,
+            })
+        self.assertEqual(studio.store.products, {})
+
+
+if __name__ == "__main__":
+    unittest.main()
