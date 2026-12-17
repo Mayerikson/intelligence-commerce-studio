@@ -48,3 +48,16 @@ Reject or hold candidates when:
 - product requires unverified safety/health claims;
 - compatibility or quality complaints dominate recent reviews;
 - the only creative angle depends on pretending to have tested the item.
+
+
+## Evidence-backed scoring contract (commercial-v1)
+
+The deterministic rubric uses fixed weights: demand 25, affordability 25, commission 15, reputation 15, availability 10 and content potential 10. Each observed criterion must carry a numeric score from 0 to 100, a non-empty source reference, a rationale and an observation timestamp. Missing criteria remain UNKNOWN; they are never converted to zero or filled from category averages.
+
+- **Coverage** is the sum of observed weights divided by 100.
+- **Points** are weighted contributions against the full 100-point rubric. Missing criteria contribute no displayed points but remain null/unknown in the evidence breakdown.
+- **Observed score** is normalized over observed weights only and must always be read with coverage.
+- An incomplete assessment is always classified as **dados insuficientes**, even if the observed subset has a high score. It cannot be shortlisted as a complete opportunity.
+- A complete assessment is classified using the configured thresholds (default: priority 80; trial 65). The score is a curation aid, not a sales or earnings forecast.
+
+This rubric does not establish real demand or profitability by itself. Commission eligibility, price base, stock, seller reputation, rights and audience evidence still require their own current source records and review.
