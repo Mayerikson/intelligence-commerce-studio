@@ -56,3 +56,32 @@ Consequences:
 - The separate simplified WhatsApp plan is a distinct planning artifact and must not be merged into the 17-row schedule.
 - The code-side acceptance matrix is implemented; real-record business validation is BLOCKED until the original campaign records are populated/confirmed and imported through the authenticated cloud route after the R$ 0 staging gate is met.
 - No evidence-age threshold or numeric logistics risk score may be invented. Keep unknown fields as UNKNOWN and continue with synthetic regression only where clearly labeled.
+
+## Owner dashboard evidence intake — Mercado Livre (2026-12-17)
+
+The owner supplied screenshots from the authenticated Mercado Livre affiliate dashboard. A provenance-labelled transcription is maintained in [the niche research record](../experiments/affiliate-pilot-001/NICHE-RESEARCH.md), merged through PR #195.
+
+### What this evidence can support
+
+- Product discovery leads and a first-pass manual review queue.
+- Observed per-card price, displayed commission/gain percentage, rating and cumulative sales indicator where legible.
+- Confirmation that the affiliate interface exposed a “share to earn” flow and completed a link-copy action for the currently displayed item.
+- Exploratory detection of adjacent categories (pet hygiene and creatine/supplements) without automatically expanding the approved niche.
+
+### What it cannot support
+
+- Canonical product/offer creation or identity resolution: listing URLs/IDs and seller identities were not visible in the supplied captures.
+- Current price, stock, shipping, returns, commission base, attribution, payout or channel eligibility beyond the exact visible card fields.
+- Recent search demand, conversion, incremental sales or expected revenue from cumulative “sold” counters.
+- A permanent commission rate from a sponsored “extra gains” campaign label.
+- Product approval, niche selection or the ten-product shortlist in Issue #8.
+
+### Operational state
+
+- Evidence class: OWNER_OBSERVED_DASHBOARD_SCREENSHOT.
+- Verification state: OBSERVED / NOT_INDEPENDENTLY_REVALIDATED.
+- Confidence: moderate for legible displayed fields; UNKNOWN for hidden or unreadable fields.
+- Product Intelligence status: discovery input only; no canonical product or offer was created from these screenshots.
+- Next gate: owner-approved niche, then capture exact listing URL/ID, seller, fresh price, final commission terms, attribution/payout, shipping/returns, channel eligibility and authorized media evidence for each candidate. Only then may the existing versioned Product Intelligence workflow assess and compare offers.
+
+The source record preserves the distinction between marketplace discovery, affiliate monetization evidence and the canonical catalog. No scraping, automatic link creation, product promotion, publication or spending is authorized by these screenshots.
