@@ -158,6 +158,34 @@ class TaskModelRouterTests(unittest.TestCase):
                 model("same", "vendor/a:free"), model("same", "vendor/b:free")
             ])
 
+    def test_owner_report_is_read_only_and_excludes_secrets_and_prompts(self):
+        router = TaskModelRouter(
+            [account()],
+            [model("small", "vendor/small:free")],
+        )
+        account_usage, model_usage = usage(account_calls=2, small=1)
+        report = router.owner_report(
+            account_usage=account_usage, model_usage=model_usage, today=TODAY
+        )
+        self.assertTrue(report["read_only"])
+        self.assertFalse(report["contains_secrets"])
+        self.assertFalse(report["contains_prompts"])
+        self.assertEqual(report["routes"][0]["status"], "eligible_snapshot")
+        self.assertEqual(report["routes"][0]["account_calls_remaining"], 78)
+        self.assertNotIn("api_key", str(report).lower())
+        self.assertNotIn("prompt", report["routes"][0])
+
+    def test_owner_report_marks_unknown_usage_blocked(self):
+        router = TaskModelRouter(
+            [account()], [model("small", "vendor/small:free")]
+        )
+        report = router.owner_report(
+            account_usage={}, model_usage={}, today=TODAY
+        )
+        self.assertEqual(report["routes"][0]["status"], "blocked")
+        self.assertIn("account_usage_unknown", report["routes"][0]["reason"])
+        self.assertIn("model_usage_unknown", report["routes"][0]["reason"])
+
     def test_account_token_ceiling_blocks_route(self):
         router = TaskModelRouter([account()], [model("small", "vendor/small:free")])
         account_usage, model_usage = usage(account_tokens=79_950, small=0)
