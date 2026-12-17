@@ -121,7 +121,7 @@ class ProductEvidenceLedger:
             raise ValueError("invalid_evidence_schema")
         field_name = payload["field_name"]
         source_type = payload["source_type"]
-        if field_name not in FIELDS or source_type not in SOURCE_TYPES:
+        if not isinstance(field_name, str) or not isinstance(source_type, str) or field_name not in FIELDS or source_type not in SOURCE_TYPES:
             raise ValueError("invalid_evidence_classification")
         observed = _timestamp(payload["observed_at"])
         valid_until = _timestamp(payload["valid_until"])
