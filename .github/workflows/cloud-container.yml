@@ -103,6 +103,8 @@ jobs:
             -e ICS_OIDC_ISSUER=https://issuer.example.invalid/ \
             -e ICS_OIDC_AUDIENCE=ics-cloud-ci \
             -e ICS_OIDC_JWKS_URL=https://issuer.example.invalid/.well-known/jwks.json \
+            -e ICS_OIDC_CLIENT_ID=ics-cloud-ci-public-client \
+            -e ICS_OIDC_REDIRECT_URI=https://ics.example.invalid/app \
             -e ICS_CLOUD_OWNER_SUBJECT=ci-owner \
             ics-cloud-api:ci 2>&1)"
           status=$?

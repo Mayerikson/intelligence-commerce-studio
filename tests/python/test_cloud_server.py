@@ -8,7 +8,7 @@ from pathlib import Path
 from http.client import HTTPConnection
 from types import SimpleNamespace
 
-from affiliate_automation.studio.cloud_server import create_server
+from affiliate_automation.studio.cloud_server import create_server, main as cloud_main
 
 
 class FakeVerifier:
@@ -1510,6 +1510,26 @@ class CloudServerTests(unittest.TestCase):
         status, body = self.request("POST", "/api/state", {"Authorization": "Bearer valid"})
         self.assertEqual(status, 404)
         self.assertEqual(body["error"], "not_found")
+
+
+    def test_cloud_startup_rejects_missing_browser_oidc_before_database_initialization(self):
+        from unittest.mock import patch
+
+        env = {
+            "ICS_RUNTIME_MODE": "cloud",
+            "ICS_CLOUD_BIND": "127.0.0.1",
+            "ICS_OIDC_ISSUER": "https://identity.example/",
+            "ICS_OIDC_AUDIENCE": "https://ics.example/api",
+            "ICS_OIDC_JWKS_URL": "https://identity.example/jwks",
+            "ICS_CLOUD_OWNER_SUBJECT": "owner-123",
+            # Deliberately omit client ID and redirect URI.
+        }
+        with patch.dict("os.environ", env, clear=True):
+            with patch("affiliate_automation.studio.cloud_server.OIDCVerifier.from_environment", return_value=object()):
+                with patch("affiliate_automation.studio.cloud_server.build_studio_runtime") as build_runtime:
+                    with self.assertRaises(SystemExit):
+                        cloud_main([])
+        build_runtime.assert_not_called()
 
 
 if __name__ == "__main__":
