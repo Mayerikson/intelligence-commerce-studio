@@ -48,7 +48,12 @@ class FakeStore:
         return collection[key]
 
     def put(self, kind, key, body, expected_version, actor=None):
-        collection = {"voice_profile": self.voice_profiles, "voice_assignment": self.voice_assignments}.get(kind)
+        collection = {
+            "voice_profile": self.voice_profiles,
+            "voice_assignment": self.voice_assignments,
+            "product_evidence_observation": self.evidence_observations,
+            "product_evidence_review": self.evidence_reviews,
+        }.get(kind)
         if collection is None:
             raise ValueError("unsupported")
         current = collection.get(key)
