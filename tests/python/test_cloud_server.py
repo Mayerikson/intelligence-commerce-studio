@@ -36,7 +36,7 @@ class FakeStore:
         return {"result": self.rows, "product": self.products, "offer": self.offers,
                 "product_intelligence_assessment": self.assessments,
                 "commission_settlement": self.settlements,
-                "llm_deferred_task": self.deferred_tasks}.get(kind, [])
+                "llm_deferred_task": self.deferred_tasks, "openpost_draft": []}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
@@ -114,6 +114,14 @@ class FakeStudio:
         return {"id": "PUB-test", "campaign_id": payload["campaign_id"],
                 "content_id": payload["content_id"], "channel": payload["channel"],
                 "method": "human_reported"}
+
+    def create_openpost_draft(self, payload):
+        return {"id": "OPD-test", "status": "DRAFT_CREATED", "publish_invoked": False,
+                "campaign_id": payload["campaign_id"]}
+
+    def retry_openpost_draft(self, draft_id, payload):
+        return {"id": draft_id, "status": "DRAFT_CREATED", "publish_invoked": False,
+                "expected_version": payload["expected_version"]}
 
     def import_campaign_workbook(self, payload):
         if payload != b"verified-xlsx-bytes":
@@ -252,6 +260,35 @@ class CloudServerTests(unittest.TestCase):
             {"Authorization": "Bearer valid"})
         self.assertEqual(status, 200)
         self.assertEqual(body["source_of_truth"], "versioned_studio_store")
+
+    def test_openpost_draft_routes_are_owner_scoped_and_never_publish(self):
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        status, body = self.request("POST", "/api/openpost/drafts", headers,
+                                    {"campaign_id": "K-approved", "content_package_id": "PKG-1"})
+        self.assertEqual(status, 201)
+        self.assertEqual(body["publication"], "DRAFT_ONLY")
+        self.assertFalse(body["publish_invoked"])
+        self.assertEqual(body["draft"]["status"], "DRAFT_CREATED")
+
+        status, body = self.request("POST", "/api/openpost/drafts/OPD-test/retry", headers,
+                                    {"expected_version": 2})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["publication"], "DRAFT_ONLY")
+        self.assertEqual(body["draft"]["expected_version"], 2)
+
+        status, body = self.request("GET", "/api/openpost/drafts",
+                                    {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["source_of_truth"], "versioned_studio_store")
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:publications:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", "/api/openpost/drafts", headers,
+                                    {"campaign_id": "K-approved", "content_package_id": "PKG-1"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
 
     def test_health_is_process_liveness_only(self):
         status, body = self.request("GET", "/health")
