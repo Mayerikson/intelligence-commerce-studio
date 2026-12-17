@@ -66,7 +66,8 @@ def build_signal(data: dict) -> dict:
     canonical_url = _https_url(data.get("canonical_url"), "canonical_url")
     deduplication_key = _text(data.get("deduplication_key"), "deduplication_key", 500)
     title = _text(data.get("title"), "title", 500)
-    summary = _text(data.get("summary", ""), "summary", 2000, optional=True) or ""
+    summary_raw = data.get("summary")
+    summary = "" if summary_raw is None else (_text(summary_raw, "summary", 2000) or "")
     observed_at = _timestamp(data.get("observed_at"), "observed_at")
     published_at = _timestamp(data.get("published_at"), "published_at", optional=True)
     geo = data.get("geo")
