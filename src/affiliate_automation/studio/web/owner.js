@@ -114,11 +114,14 @@
   const renderPiComparison = (groups) => {
     const body=$("pi-comparison");body.replaceChildren();
     const rows=groups.flatMap(group=>group.offers.map(offer=>({group,offer})));
-    if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="empty";td.textContent="Nenhuma oferta cadastrada para comparação.";tr.append(td);body.append(tr);return;}
+    if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=11;td.className="empty";td.textContent="Nenhuma oferta cadastrada para comparação.";tr.append(td);body.append(tr);return;}
     const money=value=>value===null||value===undefined?"UNKNOWN":new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value);
+    const moneyCents=value=>value===null||value===undefined?"UNKNOWN":new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value/100);
     for(const {group,offer} of rows){
       const tr=document.createElement("tr");
-      const values=[group.product_name,offer.marketplace||"UNKNOWN",money(offer.price_brl),offer.price_rank===null?"UNKNOWN":"#"+offer.price_rank,offer.commission_percent===null||offer.commission_percent===undefined?"UNKNOWN":String(offer.commission_percent)+"%",offer.commission_rank===null?"UNKNOWN":"#"+offer.commission_rank,offer.available===true?"Disponível":offer.available===false?"Indisponível":"UNKNOWN",offer.affiliate_link_validated?"Validado":"Pendente"];
+      const scenario=offer.contribution_scenario;
+      const coverage=group.contribution_comparison_status==="SCENARIO_COMPARABLE"?"Completa":group.contribution_comparison_status==="SCENARIO_SINGLE_OFFER"?"Oferta única":"Incompleta — sem ranking";
+      const values=[group.product_name,offer.marketplace||"UNKNOWN",money(offer.price_brl),offer.price_rank===null?"UNKNOWN":"#"+offer.price_rank,offer.commission_percent===null||offer.commission_percent===undefined?"UNKNOWN":String(offer.commission_percent)+"%",offer.commission_rank===null?"UNKNOWN":"#"+offer.commission_rank,offer.available===true?"Disponível":offer.available===false?"Indisponível":"UNKNOWN",offer.affiliate_link_validated?"Validado":"Pendente",scenario?moneyCents(scenario.estimated_net_contribution_cents):"Sem cenário atual",offer.contribution_rank===null||offer.contribution_rank===undefined?"UNKNOWN":"#"+offer.contribution_rank,coverage];
       values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
       body.append(tr);
     }
