@@ -7,6 +7,7 @@ from a local file. This module performs no DNS, HTTP, redirects or scheduling.
 from __future__ import annotations
 
 import hashlib
+from urllib.parse import urlsplit
 
 from .market_feed_parser import parse_feed
 from .market_signals import save_signal
@@ -25,6 +26,21 @@ def _feed_config(value: dict) -> dict:
         item = value.get(key)
         if not isinstance(item, str) or not item.strip() or len(item) > limit:
             raise ValueError(f"market_feed_config_invalid_{key}")
+    # The URL is provenance metadata only; it is never fetched by this importer.
+    # Enforce HTTPS at the server boundary rather than relying on browser checks.
+    try:
+        parsed = urlsplit(value["feed_url"])
+        valid_source_url = (
+            parsed.scheme.lower() == "https"
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+            and not parsed.fragment
+        )
+    except ValueError:
+        valid_source_url = False
+    if not valid_source_url:
+        raise ValueError("market_feed_config_invalid_feed_url")
     return value
 
 

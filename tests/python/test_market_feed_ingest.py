@@ -53,6 +53,22 @@ class MarketFeedIngestTests(unittest.TestCase):
             self.run_ingest(feeds=[disabled])
         self.assertEqual(self.store.list("market_signal"), [])
 
+    def test_feed_source_url_requires_https_host_without_credentials_or_fragment(self):
+        invalid_urls = (
+            "http://example.org/rss.xml",
+            "javascript:alert(1)",
+            "https:///missing-host",
+            "https://user:pass@example.org/rss.xml",
+            "https://example.org/rss.xml#fragment",
+        )
+        for url in invalid_urls:
+            with self.subTest(url=url):
+                changed = FEED | {"feed_url": url}
+                with self.assertRaisesRegex(ValueError, "config_invalid_feed_url"):
+                    self.run_ingest(feeds=[changed], feed_url=url)
+        self.assertEqual(self.store.list("market_signal"), [])
+        self.assertEqual(self.store.list("market_feed_run"), [])
+
     def test_import_is_idempotent_and_records_provenance(self):
         first = self.run_ingest()
         second = self.run_ingest(observed_at="2026-12-18T04:00:00Z")
