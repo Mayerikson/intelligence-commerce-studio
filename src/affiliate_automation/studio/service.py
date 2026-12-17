@@ -180,6 +180,8 @@ class Studio:
                   commercial_evidence_source_id=d.get('commercial_evidence_source_id'))
         if body['category'] not in CATEGORIES or body['status'] not in ('candidate','approved','rejected'):
             raise ValueError('Categoria ou estado inválido')
+        if body['status'] == 'approved':
+            raise ValueError('Aprovação exige a rota dedicada de revisão do proprietário')
         if (body['commercial_evidence_source_id'] is not None and
                 not re.fullmatch(r'(?:ML0[1-4]|AMZ0[1-2])', str(body['commercial_evidence_source_id']))):
             raise ValueError('Fonte de evidência comercial inválida')
