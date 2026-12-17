@@ -26,6 +26,26 @@ def product_data():
                 evidence=EVIDENCE,status='candidate')
 
 
+def editorial_review_payload(**changes):
+    return {
+        "point_of_view": "Comparar a capacidade documentada antes de escolher o organizador.",
+        "original_value": "Explicar como comparar compartimentos e limitações sem simular uso.",
+        "editorial_identity": "Linguagem objetiva, educativa e transparente sobre fontes e limites.",
+        "series_context": "Conteúdo avulso: guia de comparação sem vínculo com uma série.",
+        "demonstration_basis": "source_only",
+        "demonstration_note": "Não houve teste próprio; usar somente fatos documentados e declarar limitações.",
+        "demonstration_reference": None,
+        "point_of_view_checked": True,
+        "original_value_checked": True,
+        "editorial_identity_checked": True,
+        "series_context_checked": True,
+        "claim_proportionality_checked": True,
+        "no_fabricated_experience_checked": True,
+        "no_fabricated_social_proof_checked": True,
+        "no_mass_template_checked": True,
+    } | changes
+
+
 from gate_test_support import authorized_settings,synthetic_environment
 
 class StudioTests(unittest.TestCase):
@@ -104,11 +124,83 @@ class StudioTests(unittest.TestCase):
             "id": package["id"], "version": package["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
-            "destination_checked": True, "rights_note": "Direitos conferidos na fixture.",
+            "destination_checked": True, "editorial_review": editorial_review_payload(), "rights_note": "Direitos conferidos na fixture.",
         })
         self.assertEqual(approved["status"], "approved_for_manual_export")
         self.assertEqual(approved["approval"]["content_hash"], package["content_hash"])
         self.assertEqual(approved["approval"]["destination"], "Instagram")
+
+    def test_content_engine_requires_ce012_review_and_binds_it_to_approval_hash(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        })
+        approval = {
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram", "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "destination_checked": True, "rights_note": "Direitos e limitações conferidos.",
+        }
+        with self.assertRaisesRegex(ValueError, "Rubrica editorial CE-012 obrigatória"):
+            self.s.approve_content_package(approval)
+
+        incomplete = editorial_review_payload(no_fabricated_experience_checked=False)
+        with self.assertRaisesRegex(ValueError, "Atestação editorial CE-012 obrigatória"):
+            self.s.approve_content_package(approval | {"editorial_review": incomplete})
+
+        unsupported_test = editorial_review_payload(
+            demonstration_basis="owner_tested", demonstration_reference=None
+        )
+        with self.assertRaisesRegex(ValueError, "Teste próprio exige referência"):
+            self.s.approve_content_package(approval | {"editorial_review": unsupported_test})
+
+        approved = self.s.approve_content_package(
+            approval | {"editorial_review": editorial_review_payload()}
+        )
+        review = approved["approval"]["editorial_review"]
+        self.assertEqual(review["schema_version"], "ics.ce012-editorial-review.v1")
+        self.assertEqual(review["demonstration_basis"], "source_only")
+        self.assertTrue(review["no_fabricated_experience_checked"])
+
+        stored = self.s.store.get("content_package", package["id"])
+        stored["approval"]["editorial_review"]["original_value"] = "Valor alterado após aprovação."
+        self.s.store.put("content_package", stored["id"], stored, stored["version"])
+        with self.assertRaisesRegex(ValueError, "Hash da revisão humana do pacote"):
+            self.s.checked_content_package(package["id"])
+
+    def test_legacy_content_engine_approval_without_ce012_remains_compatible(self):
+        from affiliate_automation.studio.store import digest
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        })
+        rights_note = "Aprovação histórica anterior à rubrica CE-012."
+        stored = self.s.store.get("content_package", package["id"])
+        stored["status"] = "approved_for_manual_export"
+        stored["approval"] = {
+            "actor": "owner", "at": "2026-12-16T12:00:00Z",
+            "content_hash": stored["content_hash"], "destination": "Instagram",
+            "rights_note": rights_note,
+            "review_hash": digest({
+                "content_hash": stored["content_hash"],
+                "destination": "Instagram",
+                "rights_note": rights_note,
+            }),
+            "decision": "approved_for_manual_export",
+        }
+        self.s.store.put("content_package", stored["id"], stored, stored["version"])
+        self.assertEqual(
+            self.s.checked_content_package(package["id"])["status"],
+            "approved_for_manual_export",
+        )
 
     def test_content_engine_approval_rejects_missing_or_tampered_quality_evaluation(self):
         product, offer = self.setup_offer(channels=["Instagram"])
@@ -128,7 +220,7 @@ class StudioTests(unittest.TestCase):
                 "id": package["id"], "version": stored["version"],
                 "destination": "Instagram", "claims_checked": True,
                 "rights_checked": True, "disclosure_checked": True,
-                "destination_checked": True, "rights_note": "Teste.",
+                "destination_checked": True, "editorial_review": editorial_review_payload(), "rights_note": "Teste.",
             })
 
     def test_content_engine_export_rejects_blocked_quality_evaluation_after_approval(self):
@@ -144,7 +236,7 @@ class StudioTests(unittest.TestCase):
             "id": package["id"], "version": package["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
-            "destination_checked": True, "rights_note": "Teste de exportação.",
+            "destination_checked": True, "editorial_review": editorial_review_payload(), "rights_note": "Teste de exportação.",
         })
         stored = self.s.store.get("content_package", approved["id"])
         stored["quality_evaluation"]["status"] = "BLOCKED"
@@ -203,7 +295,7 @@ class StudioTests(unittest.TestCase):
             "id": package["id"], "version": package["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
-            "destination_checked": True, "rights_note": "Direitos conferidos na fixture.",
+            "destination_checked": True, "editorial_review": editorial_review_payload(), "rights_note": "Direitos conferidos na fixture.",
         })
         campaign = self.s.campaign({
             "name": "Campanha Content Engine", "content_ids": [package["id"]],
@@ -241,7 +333,7 @@ class StudioTests(unittest.TestCase):
             "id": package["id"], "version": package["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
-            "destination_checked": True, "rights_note": "Direitos conferidos.",
+            "destination_checked": True, "editorial_review": editorial_review_payload(), "rights_note": "Direitos conferidos.",
         })
         campaign = self.s.campaign({
             "name": "Campanha íntegra", "content_ids": [package["id"]],
@@ -312,7 +404,7 @@ class StudioTests(unittest.TestCase):
                 "id": package["id"], "version": package["version"],
                 "destination": "Instagram", "claims_checked": True,
                 "rights_checked": True, "disclosure_checked": True,
-                "destination_checked": True, "rights_note": "Direitos conferidos.",
+                "destination_checked": True, "editorial_review": editorial_review_payload(), "rights_note": "Direitos conferidos.",
             })
 
     def test_weighted_score_unknowns_and_boundaries(self):
