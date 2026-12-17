@@ -106,7 +106,15 @@ def parse_campaign_workbook(payload: bytes) -> dict:
             ) or (
                 marketplace == "Amazon" and parsed.hostname == "link.amazon"
             )
-            if parsed.scheme != "https" or not parsed.hostname or not allowed_host:
+            if (
+                parsed.scheme != "https"
+                or not parsed.hostname
+                or not allowed_host
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.port not in (None, 443)
+                or parsed.fragment
+            ):
                 raise ValueError(f"{ident}: link original inválido para o marketplace declarado.")
             affiliate_products.append({
                 "source_id": ident,
