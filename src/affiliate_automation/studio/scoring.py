@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from datetime import datetime
 
 WEIGHTS = dict(demand=25, affordability=25, commission=15, reputation=15,
                availability=10, content=10)
@@ -41,6 +42,12 @@ def commercial_score(criteria: dict, *, priority: float = 80, trial: float = 65)
         if any(not isinstance(field, str) or not field.strip()
                for field in (source, reason, observed_at)):
             raise ValueError("Cada nota exige fonte, justificativa e data")
+        try:
+            timestamp = datetime.fromisoformat(observed_at.strip().replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("observed_at deve ser timestamp ISO-8601") from exc
+        if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+            raise ValueError("observed_at deve incluir fuso horário")
         points = round(value * weight / 100, 2)
         weighted_points += points
         observed_weight += weight
