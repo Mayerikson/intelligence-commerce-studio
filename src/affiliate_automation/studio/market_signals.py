@@ -143,7 +143,9 @@ def save_signal(store, data: dict) -> dict:
 
 def list_signals(store, *, signal_kind: str | None = None, limit: int = 100) -> dict:
     """Read persisted signals without triggering collection or changing review state."""
-    if signal_kind is not None and signal_kind not in KINDS:
+    if signal_kind is not None and (
+        not isinstance(signal_kind, str) or signal_kind not in KINDS
+    ):
         raise ValueError("market_signal_invalid_kind")
     if type(limit) is not int or not 1 <= limit <= 500:
         raise ValueError("market_signal_invalid_limit")
