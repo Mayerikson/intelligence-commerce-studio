@@ -132,7 +132,7 @@ class PostgresStore:
         ).fetchall()
         return [self.get(kind, row["id"]) for row in rows]
 
-    def put(self, kind: str, ident: str, body: dict, expected: int = 0) -> dict:
+    def put(self, kind: str, ident: str, body: dict, expected: int = 0, *, actor: str = 'owner') -> dict:
         clean = {k: v for k, v in body.items() if k not in ("version", "id")}
         # Serialize writers for this logical record, including first insert.
         lock_key = int.from_bytes(
@@ -159,7 +159,7 @@ class PostgresStore:
             )
             self.db.execute(
                 "INSERT INTO events(at,actor,action,ref,hash) VALUES(%s,%s,%s,%s,%s)",
-                (stamp, "owner", kind + ".saved", ident, digest(clean)),
+                (stamp, actor, kind + ".saved", ident, digest(clean)),
             )
         return self.get(kind, ident)
 
