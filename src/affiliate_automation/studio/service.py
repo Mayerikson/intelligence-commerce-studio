@@ -618,6 +618,53 @@ class Studio:
             raise ValueError("Product Intelligence do pacote mudou ou perdeu aprovação")
         return record
 
+    def prepare_narration_request(self, d):
+        """Persist an idempotent narration preflight for an approved package; never synthesize."""
+        from ..narration import build_narration_request
+
+        package_record = self.checked_content_package(ident(d["id"]))
+        if type(d.get("version")) is not int or d["version"] != package_record["version"]:
+            raise ValueError("Pacote mudou; atualize antes de preparar a narração")
+        destination = package_record["package"]["brief"]["channel"]
+        if d.get("destination") != destination:
+            raise ValueError("Destino informado difere do pacote aprovado")
+
+        candidate = build_narration_request(package_record, created_at=now())
+        try:
+            existing = self.store.get("narration_request", candidate.request_id)
+        except ValueError:
+            existing = None
+        if existing is not None:
+            expected = build_narration_request(
+                package_record, created_at=existing.get("created_at", "")
+            )
+            if existing.get("request_hash") != digest(expected.to_dict()):
+                raise ValueError("Registro de preparação da narração foi alterado")
+            return existing
+
+        body = candidate.to_dict()
+        body["request_hash"] = digest(body)
+        return self.store.put("narration_request", candidate.request_id, body, 0)
+
+    def checked_narration_request(self, key):
+        """Revalidate a preflight against the current package and approval before any future provider call."""
+        from ..narration import build_narration_request
+
+        request = self.store.get("narration_request", ident(key))
+        if (request.get("status") != "PREPARED_PROVIDER_UNSELECTED"
+                or request.get("audio_status") != "NOT_GENERATED"
+                or request.get("provider_id") is not None
+                or request.get("voice_id") is not None):
+            raise ValueError("Estado da preparação de narração inválido")
+        package_record = self.checked_content_package(request["content_package_id"])
+        expected = build_narration_request(
+            package_record, created_at=request.get("created_at", "")
+        )
+        if (expected.request_id != request["id"]
+                or digest(expected.to_dict()) != request.get("request_hash")):
+            raise ValueError("Preparação da narração está desatualizada ou foi alterada")
+        return request
+
     def profitability(self, d):
         """Persist a versioned owner scenario against an existing offer revision."""
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
