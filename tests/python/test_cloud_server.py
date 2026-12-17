@@ -469,6 +469,17 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn("content_base64", js)
         self.assertIn("schedule_rows", js)
         self.assertNotIn("localStorage", js)
+        self.assertIn('id="pi-risk-seller-evidence"', html)
+        self.assertIn('name="risk_fulfillment_status"', html)
+        self.assertIn('id="pi-audience-evidence"', html)
+        self.assertIn('name="audience_fit_status"', html)
+        self.assertIn("risk_review", js)
+        self.assertIn("audience_fit", js)
+        self.assertIn("AUDIENCE_FIT_EVIDENCE_UNKNOWN", js)
+        self.assertIn("SELLER_IDENTITY_EVIDENCE_UNKNOWN", js)
+        self.assertNotIn("risk_score", js)
+
+
 
     def test_products_and_offers_read_apis_are_owner_scoped(self):
         self.server.runtime.studio.store.products = [{"id": "P-1", "name": "Produto teste", "status": "candidate"}]
