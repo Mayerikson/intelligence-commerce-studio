@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from affiliate_automation.studio.openpost import OpenPostConfig, OpenPostError
