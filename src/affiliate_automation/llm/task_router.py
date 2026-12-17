@@ -145,9 +145,10 @@ class TaskRequest:
     def __post_init__(self):
         if self.task_class not in TASK_CLASSES:
             raise TaskRoutingError("unsupported_task_class")
-        for value in (self.input_tokens, self.max_output_tokens):
-            if type(value) is not int or value < 0:
-                raise TaskRoutingError("invalid_task_token_estimate")
+        if type(self.input_tokens) is not int or self.input_tokens < 0:
+            raise TaskRoutingError("invalid_task_token_estimate")
+        if type(self.max_output_tokens) is not int or self.max_output_tokens < 1:
+            raise TaskRoutingError("invalid_task_token_estimate")
         if (type(self.minimum_quality) not in (int, float)
                 or not 0 <= self.minimum_quality <= 1):
             raise TaskRoutingError("invalid_quality_threshold")
