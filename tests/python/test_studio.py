@@ -156,8 +156,8 @@ class StudioTests(unittest.TestCase):
             "problem": "Necessidade", "objective": "Comparar fatos",
             "channel": "Instagram",
         })
-        self.s.approve_content_package({
-            "id": package["id"], "version": package["version"],
+        approved = self.s.approve_content_package({
+            "id": package["id"], "version": approved["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
             "destination_checked": True, "editorial_review": editorial_review_payload(),
@@ -197,8 +197,8 @@ class StudioTests(unittest.TestCase):
             "problem": "Necessidade", "objective": "Comparar fatos",
             "channel": "Instagram",
         })
-        self.s.approve_content_package({
-            "id": package["id"], "version": package["version"],
+        approved = self.s.approve_content_package({
+            "id": package["id"], "version": approved["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
             "destination_checked": True, "editorial_review": editorial_review_payload(),
@@ -223,8 +223,8 @@ class StudioTests(unittest.TestCase):
             "problem": "Necessidade", "objective": "Comparar fatos",
             "channel": "Instagram",
         })
-        self.s.approve_content_package({
-            "id": package["id"], "version": package["version"],
+        approved = self.s.approve_content_package({
+            "id": package["id"], "version": approved["version"],
             "destination": "Instagram", "claims_checked": True,
             "rights_checked": True, "disclosure_checked": True,
             "destination_checked": True, "editorial_review": editorial_review_payload(),
