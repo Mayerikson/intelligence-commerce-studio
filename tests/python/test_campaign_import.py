@@ -87,7 +87,9 @@ class CampaignIntakeTests(unittest.TestCase):
             "https://user@meli.la/a1",
             "https://user:password@meli.la/a1",
             "https://meli.la:8443/a1",
+            "https://meli.la:not-a-port/a1",
             "https://meli.la/a1#unexpected-fragment",
+            "https://meli.la/a1\\\n",
         )
         for invalid_url in invalid_urls:
             with self.subTest(url=invalid_url):
