@@ -112,12 +112,13 @@ def parse_campaign_workbook(payload: bytes) -> dict:
                 valid_url = (
                     parsed.scheme == "https"
                     and bool(hostname)
+                    and bool(parsed.path) and parsed.path.startswith("/")
                     and allowed_host
                     and parsed.username is None
                     and parsed.password is None
                     and port in (None, 443)
                     and not parsed.fragment
-                    and not any(ord(char) < 32 or ord(char) == 92 for char in row["Link fornecido"])
+                    and not any(ord(char) < 33 or ord(char) == 92 for char in row["Link fornecido"])
                 )
             except ValueError:
                 valid_url = False
