@@ -525,13 +525,45 @@
       }
     }
     const body=$("sources"); body.replaceChildren();
+    const sourceManifests=new Map((data.campaigns||[]).map(item=>[item.id,item]));
+    const addSourceField=(host,label,value)=>{
+      const row=document.createElement("div");row.className="source-provenance-field";
+      const heading=document.createElement("strong");heading.textContent=label;
+      const content=document.createElement("span");content.textContent=value===null||value===undefined||value===""?"UNKNOWN":String(value);
+      row.append(heading,content);host.append(row);
+    };
+    const addSourceLink=(host,label,value,marketplace,kind)=>{
+      const row=document.createElement("div");row.className="source-provenance-field";
+      const heading=document.createElement("strong");heading.textContent=label;
+      const content=document.createElement("span");
+      let safeUrl=null;
+      try{
+        const parsed=new URL(value);
+        const originalAllowed=kind==="original"&&parsed.protocol==="https:"&&(
+          marketplace==="Mercado Livre"&&parsed.hostname==="meli.la"||
+          marketplace==="Amazon"&&parsed.hostname==="link.amazon"
+        );
+        const destinationAllowed=kind==="destination"&&parsed.protocol==="https:"&&(
+          marketplace==="Mercado Livre"&&(parsed.hostname==="mercadolivre.com.br"||parsed.hostname.endsWith(".mercadolivre.com.br"))||
+          marketplace==="Amazon"&&(parsed.hostname==="amazon.com.br"||parsed.hostname.endsWith(".amazon.com.br"))
+        );
+        if(originalAllowed||destinationAllowed)safeUrl=parsed.href;
+      }catch(_error){safeUrl=null;}
+      if(safeUrl){
+        const anchor=document.createElement("a");anchor.href=safeUrl;anchor.target="_blank";
+        anchor.rel="noopener noreferrer";anchor.textContent=safeUrl;
+        content.append(anchor);
+      }else content.textContent=value||"UNKNOWN";
+      row.append(heading,content);host.append(row);
+    };
     if(!data.product_sources.length){
       const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="Nenhuma fonte importada ainda.";tr.append(td);body.append(tr);
     }else{
       for(const item of data.product_sources){
         const tr=document.createElement("tr");
         const sourceId=item.id||item.source_record_id||"";
-        const values=[sourceId||"—",item.marketplace||"—",item.verified_product_name||item.product_name||item.title||"Identidade não confirmada",item.identity_status||"UNRESOLVED",item.source_url||item.destination_url||item.affiliate_url||"Planilha original"];
+        const originalUrl=item.original_affiliate_url||"UNKNOWN";
+        const values=[sourceId||"—",item.marketplace||"—",item.verified_product_name||item.product_name||item.title||"Identidade não confirmada",item.identity_status||"UNRESOLVED",originalUrl];
         values.forEach((value,index)=>{const td=document.createElement("td");td.textContent=String(value);if(index===3){const tag=document.createElement("span");tag.className="tag"+(value==="VERIFIED"?" verified":"");tag.textContent=value;td.replaceChildren(tag);}tr.append(td);});
         const action=document.createElement("td");
         if(sourceId && item.identity_status!=="VERIFIED"){
@@ -542,8 +574,45 @@
           button.addEventListener("click",()=>openCandidate(item));action.append(button);
         }else if(item.catalog_candidate_created){action.textContent="Candidato criado · não aprovado";}
         else{action.textContent="ID indisponível";}
+        const provenance=document.createElement("details");provenance.className="source-provenance";
+        const summary=document.createElement("summary");summary.textContent="Ver proveniência e campos UNKNOWN";
+        const panel=document.createElement("div");panel.className="source-provenance-panel";
+        const manifest=sourceManifests.get(item.campaign_id)||{};
+        const verification=item.identity_verification||{};
+        addSourceField(panel,"Arquivo de origem",manifest.source_filename);
+        addSourceField(panel,"Aba de origem","Produtos e links");
+        addSourceField(panel,"Campanha",item.campaign_id);
+        addSourceField(panel,"SHA-256 do workbook",item.source_sha256||manifest.source_sha256);
+        addSourceField(panel,"Tamanho original (bytes)",manifest.source_size_bytes);
+        addSourceLink(panel,"Link afiliado original (abrir manualmente)",item.original_affiliate_url,item.marketplace,"original");
+        addSourceLink(panel,"Destino direto conferido",item.destination_url,item.marketplace,"destination");
+        addSourceField(panel,"Categoria informada na planilha (não verificada)",item.category_raw);
+        addSourceField(panel,"Nome verificado",item.verified_product_name);
+        addSourceField(panel,"Categoria verificada",item.verified_category);
+        addSourceField(panel,"Preço informado (R$)",item.price_brl);
+        addSourceField(panel,"Comissão informada (%)",item.commission_percent);
+        addSourceField(panel,"Vendedor/loja",item.seller);
+        addSourceField(panel,"Estado da verificação",item.identity_status||"UNRESOLVED");
+        addSourceField(panel,"Método de verificação",verification.method);
+        addSourceField(panel,"Responsável pela verificação",verification.actor);
+        addSourceField(panel,"Observado em (UTC)",verification.observed_at);
+        addSourceField(panel,"Fato observado",verification.fact);
+        addSourceField(panel,"Limitação declarada",verification.limitation);
+        addSourceField(panel,"Registro de catálogo",item.catalog_product_id||"Nenhum");
+        addSourceField(panel,"Promoção bloqueada",item.promotion_blocked===false?"Não": "Sim");
+        const note=document.createElement("p");note.className="footnote";
+        note.textContent="O link afiliado original é exibido para abertura manual. O ICS não resolve redirecionamentos nem coleta dados externos automaticamente. Campos sem evidência permanecem UNKNOWN.";
+        panel.append(note);provenance.append(summary,panel);action.append(provenance);
         tr.append(action);body.append(tr);
       }
+    }
+    const sourceSummary=$("campaign-source-summary");
+    if(sourceSummary){
+      const manifests=(data.campaigns||[]).length,sourceCount=(data.product_sources||[]).length;
+      const scheduleCount=(data.schedule_sources||[]).length;
+      sourceSummary.textContent=manifests+" workbook(s) preservado(s) · "+sourceCount+" links de origem · "+
+        scheduleCount+" linhas de calendário · "+(data.catalog_promotions||0)+" promoções no catálogo. "+
+        "Identidade, preço, comissão e vendedor não comprovados permanecem UNKNOWN.";
     }
     renderOwnerWorkflows(productNames);
   };
