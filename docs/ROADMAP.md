@@ -273,3 +273,49 @@ Core capabilities:
 **Paid-source policy:** paid providers may be listed and researched in the benchmark, but are not activated under the current R$0 incremental budget. A future paid-source proposal must demonstrate incremental net contribution over the existing free-source baseline, include full cost and uncertainty/downside analysis, and receive separate explicit owner approval of provider, purpose, ceiling and term. No automatic paid fallback or trial-to-paid conversion.
 
 **Delivery boundary:** documentation now records the approved architecture direction only. No live API calls, subscriptions, scraping, account changes, runtime implementation or spend are authorized by this roadmap entry. The current P0 remains ICS-AFFILIATE-001 / Issue #51 through the 2027-01-02 readiness review. SIRO implementation starts only after that gate unless the owner explicitly reprioritizes.
+
+
+## PCCI-DV — Perfil do Consumidor, Contexto e Inteligência de Demanda / Validação
+
+**Status: FUTURE / ROADMAP — evolution of existing Product Intelligence; not part of the active P0 delivery.**  
+**Decision recorded:** 2026-12-17.  
+**Owner-approved initial test segment:** women with income up to two Brazilian minimum wages. This is an owner-defined **working hypothesis**, not a measured audience fact or a permanent market restriction. The owner intends to learn this segment first and later test additional segments.
+
+### Purpose
+
+Improve product and content decisions by combining consumer hypotheses, observed behavior, price response, geographic context, seasonality and marketplace/search trends. PCCI-DV must help answer: which product/problem/price proposition is relevant to which audience, in which geography and period, based on what evidence and with what confidence?
+
+### Integration boundary
+
+- Implement as an evolution of the existing Product Intelligence / Market Intelligence / Commerce Intelligence capabilities.
+- Reuse the canonical product and offer catalog, evidence provenance, scorecards, experiment records, human approval and outcome reconciliation.
+- Do not create a parallel catalog, independent scoring engine, duplicate source registry or second approval system.
+- Keep audience fit, affiliate economics and observed demand as distinct evidence dimensions. Do not allow one to substitute for another.
+- Record source, observation date, geographic coverage, sample size, method, freshness and confidence for every material signal. Missing or incompatible data remains UNKNOWN / INSUFFICIENT_DATA.
+
+### Initial research dimensions
+
+1. **Consumer profile and needs:** begin with the owner-selected segment as a test cohort. Treat gender, income band, household context, price sensitivity and needs as hypotheses unless supported by voluntarily supplied, appropriately aggregated or otherwise authorized evidence. Do not infer an individual's income, gender or sensitive attributes from clicks or purchases.
+2. **Demand and trend:** compare search interest, marketplace category/product trends, public popularity signals, reviews and actual account-native outcomes where available. Distinguish cumulative sold counters, search interest, clicks, orders and approved commissions; they are not interchangeable.
+3. **Geographic context:** support national, regional, state and municipal analysis only at the granularity genuinely supplied by each source. A national trend must never be represented as city-level demand. Maricá/RJ may be used as an exploratory geographic hypothesis if source coverage supports it; do not infer municipal sales from national data.
+4. **Seasonality and context:** test weather/heat, cold, rainfall, holidays and other time-bound needs against historical and current evidence. A climate signal alone does not prove product demand.
+5. **Price response and elasticity:** compare price bands and, where defensible, estimate price elasticity using comparable observations and controlled or quasi-experimental designs. For affiliate content, changes in audience, creative, placement, stock, shipping and promotion are confounders. Do not label a product elastic/inelastic from sales volume alone or from uncontrolled cross-listing comparisons.
+6. **Content and commerce behavior:** connect content reach, retention, clicks, orders, cancellations and approved/paid commissions using consistent denominators, attribution windows and channel definitions.
+
+### Initial experiment design
+
+- Maintain the approved pilot niche: **Casa, Cozinha e Organização Prática**.
+- Start with the owner-selected test audience and formulate a small set of falsifiable hypotheses about consumer problems and accessible price bands.
+- Compare a limited number of content/product propositions (for example: economy, organization and practicality) while holding format, channel and measurement windows as comparable as practical.
+- Define the primary metric, guardrails, sample sufficiency rule, observation window and decision threshold before each test.
+- Report both positive and null results. Avoid declaring a winner from small samples or incomparable exposure.
+- Expand to additional audience segments only through separately recorded experiments and owner review; do not hard-code the initial segment as the permanent customer persona.
+
+### Guardrails and non-goals
+
+- **Current priority remains ICS-AFFILIATE-001 / Issue #51**, including the 2027-01-02 readiness review. The active commercial delivery must not be delayed or reconstructed to implement PCCI-DV.
+- **Incremental budget: R$ 0.** Use existing/free sources and current capabilities. No paid data provider, subscription, trial conversion, purchase, ad spend or new infrastructure.
+- No scraping, bypassing access controls, unauthorized account access or collection of personal/sensitive data.
+- No automatic niche changes, product approvals, public posts, purchases or account mutations. Human approval remains required.
+- PCCI-DV is a roadmap evolution only; no runtime implementation or live data collection is authorized by this entry.
+- Promote implementation only after the current pilot produces sufficient, attributable commercial observations and a separate prioritization review confirms value and feasibility.
