@@ -13,6 +13,7 @@ HTML = (WEB / "owner.html").read_text(encoding="utf-8")
 JS = (WEB / "owner.js").read_text(encoding="utf-8")
 SERVER = (ROOT / "src" / "affiliate_automation" / "studio" / "cloud_server.py").read_text(encoding="utf-8")
 SERVICE = (ROOT / "src" / "affiliate_automation" / "studio" / "service.py").read_text(encoding="utf-8")
+LEDGER = (ROOT / "src" / "affiliate_automation" / "studio" / "product_evidence_ledger.py").read_text(encoding="utf-8")
 
 
 class OwnerWorkspaceContractTests(unittest.TestCase):
