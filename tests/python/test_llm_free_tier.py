@@ -609,6 +609,63 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(primary.calls, 0)
         self.assertEqual(alias.calls, 0)
 
+    def test_runtime_json_mode_requires_a_json_capable_task_route(self):
+        no_json = PersistentAdapter("openrouter-no-json", "vendor/no-json:free")
+        json_capable = PersistentAdapter("openrouter-json", "vendor/json:free")
+        account_id = "json-mode-account"
+        plans = [
+            self.plan("openrouter-no-json", no_json.model, 1),
+            self.plan("openrouter-json", json_capable.model, 2),
+        ]
+        router = TaskModelRouter(
+            [ProviderAccount(
+                account_id=account_id, provider="openrouter",
+                billing_mode="free_tier", verified_on=date.today(),
+                evidence_url="https://openrouter.ai/docs/limits",
+                evidence_kind="official_limits", account_region="BR",
+                eligibility_verified=True, max_daily_calls=100,
+                max_daily_tokens=100_000, reserve_percent=20,
+            )],
+            [
+                ModelCapability(
+                    route_id="no-json-route", account_id=account_id,
+                    model_id=no_json.model, task_quality={"classify": 0.95},
+                    max_context_tokens=16_000, max_output_tokens=4_000,
+                    supports_json=False, zero_cost=True, paid_fallbacks=False,
+                    verified_on=date.today(), benchmark_revision="json-mode-v1",
+                    priority=1, max_daily_calls=20, max_daily_tokens=20_000,
+                    evidence_url="https://openrouter.ai/models/vendor/no-json",
+                ),
+                ModelCapability(
+                    route_id="json-route", account_id=account_id,
+                    model_id=json_capable.model, task_quality={"classify": 0.90},
+                    max_context_tokens=16_000, max_output_tokens=4_000,
+                    supports_json=True, zero_cost=True, paid_fallbacks=False,
+                    verified_on=date.today(), benchmark_revision="json-mode-v1",
+                    priority=2, max_daily_calls=20, max_daily_tokens=20_000,
+                    evidence_url="https://openrouter.ai/models/vendor/json",
+                ),
+            ],
+        )
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry(plans),
+            {"openrouter-no-json": no_json, "openrouter-json": json_capable},
+            self.ledger, Limits(10), purpose="task_router_contract",
+            account_ids={"openrouter-no-json": account_id,
+                         "openrouter-json": account_id},
+            task_router=router,
+        )
+        result = runtime.complete(
+            [{"role": "user", "content": "return JSON"}],
+            operation_id="runtime-json-mode-binding",
+            json_mode=True,
+            task_request=TaskRequest("classify", 100, 100, requires_json=False),
+        )
+        self.assertEqual(result["model"], json_capable.model)
+        self.assertEqual(no_json.calls, 0)
+        self.assertEqual(json_capable.calls, 1)
+        self.assertTrue(json_capable.last_json_mode)
+
     def test_task_router_rejects_output_above_runtime_limit(self):
         adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
         runtime = FreeTierPersistentRuntime(
