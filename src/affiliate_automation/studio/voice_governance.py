@@ -312,9 +312,16 @@ class VoiceRegistry:
         result = []
         for assignment in self.store.list("voice_assignment"):
             profile_id = assignment.get("profile_id")
+            assignment_payload = {key: value for key, value in assignment.items()
+                                  if key not in ("id", "version", "assignment_hash")}
+            assignment_integrity = (
+                assignment.get("schema_version") == "ics.voice-assignment.v1"
+                and assignment.get("assignment_hash") == digest(assignment_payload)
+            )
             try:
                 profile = self.checked(profile_id)
                 valid = (
+                    assignment_integrity
                     profile.get("status") == "active"
                     and profile.get("intended_role") == assignment.get("role")
                     and (profile.get("approval") or {}).get("approval_hash")
