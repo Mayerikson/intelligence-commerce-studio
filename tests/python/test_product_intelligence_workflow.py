@@ -469,6 +469,40 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertEqual(rows[0]["id"], result["id"])
         self.assertTrue(rows[0]["stale"])
 
+    def test_product_evidence_requires_safe_https_url(self):
+        invalid_urls = (
+            "http://seller.example.org/product",
+            "javascript:alert(1)",
+            "https:///missing-host",
+            "https://user:pass@seller.example.org/product",
+            "https://seller.example.org/product#fragment",
+            "https://seller.example.org:bad/product",
+        )
+        for url in invalid_urls:
+            with self.subTest(url=url):
+                self.studio.product(self.product | {
+                    "evidence": [EVIDENCE[0] | {"url": url}]
+                })
+                current_product = self.store.get("product", self.product["id"])
+                current_offer = self.store.get("offer", self.offer["id"])
+                with self.assertRaisesRegex(ValueError, "URL HTTPS válida"):
+                    self.studio.product_intelligence_assess(
+                        assessment_data(current_product, current_offer)
+                    )
+                self.studio.product(current_product | {"evidence": [EVIDENCE[0]]})
+                self.product = self.store.get("product", self.product["id"])
+
+    def test_offer_evidence_requires_safe_https_url(self):
+        self.studio.offer(self.offer | {
+            "evidence": [EVIDENCE[0] | {"url": "http://seller.example.org/product"}]
+        })
+        current_product = self.store.get("product", self.product["id"])
+        current_offer = self.store.get("offer", self.offer["id"])
+        with self.assertRaisesRegex(ValueError, "URL HTTPS válida"):
+            self.studio.product_intelligence_assess(
+                assessment_data(current_product, current_offer)
+            )
+
     def test_risk_review_rejects_unrecognized_nested_fields(self):
         data = assessment_data(self.product, self.offer)
         data["risk_review"]["seller_identity"]["reliability_score"] = 5
