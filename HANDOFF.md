@@ -1,31 +1,30 @@
-# Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15) — after PR #151
+# Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15) — after PR #152
 
 **Canonical delivery:** ICS-AFFILIATE-001, sole P0 delivery tracked by [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
 
 ## Current mainline
-- Current `main`: `6f6c9b9f6ce969bbe445e8780b841abdeb8aef5e`.
+- Current `main`: `e8314ada9d7cf563d8fc90a98f16013085c35702`.
 - PR #147 merged: source register and source-level provenance (`ced84e5c943383a167d7daa787dd081c6fb5b441`).
 - PR #148 merged: physical XLSX sheet/row provenance (`0147d7078f938d5602f7e62f752a7318264317e0`).
 - PR #149 merged: source verification/candidate-reconciliation regression tests (`f30872b8d6a163e43d319fac2911496f2a1de2ff`).
 - PR #150 merged: cloud-only and zero-cost hosting documentation (`393db997f3474c3efa358d579366897d0c2b8f23`).
 - PR #151 merged: complete OIDC browser-client preflight before PostgreSQL initialization (`6f6c9b9f6ce969bbe445e8780b841abdeb8aef5e`).
-- PR #151 exact-HEAD validation: all six checks PASS. Studio Linux/Windows 554/236; complete baseline Linux/Windows 554/557; PostgreSQL Store contract PASS; cloud container build and fail-closed smoke PASS. Cloud-specific groups: owner contract 21, OIDC 15, HTTP boundary 88, real Store HTTP integration 2, Studio regression 39. No failures, errors, skips or ResourceWarning errors.
+- PR #152 merged: current zero-cost provider feasibility and Railway staging-only boundary (`e8314ada9d7cf563d8fc90a98f16013085c35702`). Exact-HEAD four CI lanes passed: Studio Linux/Windows 554/236; full baseline Linux/Windows 554/557; all baseline integration/restart/restore/Streamlit smoke steps passed.
+- PR #151 exact-HEAD six checks passed: Studio Linux/Windows 554/236; full baseline Linux/Windows 554/557; PostgreSQL Store contract and cloud container fail-closed smoke passed.
 - PR #146 remains closed as superseded by #149. PR #140 remains supporting P1/Draft and must not displace P0.
 
-## Latest engineering correction
-- The same typed browser OIDC client configuration is now used by `/app-config` and process startup.
-- Startup validates API issuer/audience/JWKS, browser client ID/audience/HTTPS callback, exact `/app` redirect path and owner subject before constructing the runtime/PostgreSQL connection.
-- Invalid URL credentials, fragments, issuer query strings, malformed ports, raw whitespace/control characters and oversized values fail closed.
-- No OIDC account or provider was configured; no live deployment occurred.
+## Latest engineering and infrastructure state
+- Complete browser OIDC client configuration is validated by the same typed contract in `/app-config` and process startup before PostgreSQL runtime construction.
+- No production-ready compute + PostgreSQL + OIDC + recovery combination has been accepted at R$ 0.
+- Railway Free is the strongest disposable synthetic-staging candidate only: $5 monthly usage credit, no card, up to three services and one 0.5 GB volume, but services/DB sleep after 5–10 minutes and Free has no scheduled backup schedules; backup storage is billable. Staging provisioning requires separate explicit approval.
+- Koyeb Free, Cloudflare Python Workers and Cloud Run were assessed and rejected for the current production constraints. Oracle remains declined; Render Free is not production-approved; Neon Free remains a synthetic database candidate only.
+- No provider resources have been provisioned; no OIDC account configured; no live hosted deployment or browser E2E proven.
 
-## Provider feasibility
-- No complete production combination of compute + PostgreSQL + OIDC + recoverability currently satisfies the R$ 0/no-card constraint.
-- Railway Free is the strongest disposable synthetic-staging candidate only: $5 monthly usage credit, no card, up to three services and one 0.5 GB volume, but services/DB sleep after 5–10 minutes and scheduled backups are not included on Free; backup storage is billable.
-- Koyeb Free has no persistent volume on its free web instance, scales to zero, and its free PostgreSQL is limited to five active hours.
-- Cloudflare Python Workers are not a drop-in host for the current threaded Python HTTP server; threading is non-functional in the runtime and the filesystem is ephemeral.
-- Cloud Run free quotas require an active Cloud Billing account and usage beyond quotas is chargeable.
-- Oracle Cloud remains declined. Render Free remains rejected for production. Neon Free remains a synthetic database candidate only.
-- No provider resources have been provisioned. Railway staging requires a separate explicit approval.
+## Voice and commercial-rights status
+- Piper Helena remains the initial experimental candidate, not an approved or active voice.
+- Its Hugging Face repository declares MIT metadata, but the visible README does not disclose training dataset, dataset license, fine-tuning lineage, speaker consent or commercial voice rights.
+- The official Piper commercial-use list does not list Helena; it does list other pt-BR models. The Piper engine's GPL-3.0-or-later license is separate from the voice/model rights.
+- Helena remains ineligible until dataset/lineage evidence, author/speaker rights confirmation, exact model/config hashes and human audition are completed. No download or synthesis occurred.
 
 ## Source reconciliation
 - Six affiliate source references and 17 canonical schedule rows remain unchanged.
@@ -38,7 +37,7 @@
 2. Decide whether to approve a disposable Railway Free synthetic staging experiment; do not provision without that approval.
 3. Select a production-capable zero-cost compute/PostgreSQL/OIDC/recovery combination or keep the application undeployed.
 4. Prove hosted OIDC, PostgreSQL persistence, backup/restore, browser E2E and teardown.
-5. Approve a commercially permitted zero-cost voice/model and durable audio storage before synthesis.
+5. Obtain commercial voice/model rights and complete human audition; otherwise select a different evidence-cleared voice.
 6. Keep OpenPost draft-only; complete results import/reconciliation and final operational readiness report.
 
 ## Current planning estimate
