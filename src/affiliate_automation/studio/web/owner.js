@@ -280,16 +280,59 @@
       }
     }
   };
+  const renderMarketSignals = (response) => {
+    const body=$("market-signals-list"),status=$("market-signals-status");
+    body.replaceChildren();
+    if(response?.unavailable){
+      status.textContent="Sinais indisponíveis nesta sessão: "+String(response.reason||"recurso não autorizado ou ainda não disponível")+".";
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=6;td.className="empty";td.textContent="Nenhum dado foi presumido.";
+      tr.append(td);body.append(tr);return;
+    }
+    const rows=Array.isArray(response?.signals)?response.signals:[];
+    status.textContent="Registros: "+String(response?.count??rows.length)+" de "+String(response?.total??rows.length)+
+      " · coleta automática: NÃO REALIZADA · aprovação comercial: NÃO REALIZADA.";
+    if(!rows.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=6;td.className="empty";td.textContent="Nenhum sinal importado. Nenhuma demanda é presumida.";
+      tr.append(td);body.append(tr);return;
+    }
+    for(const signal of rows){
+      const tr=document.createElement("tr");
+      const observed=signal.observed_at||"UNKNOWN";
+      const kind=signal.signal_kind==="trend"?"Tendência":signal.signal_kind==="alert"?"Alerta":"UNKNOWN";
+      const title=document.createElement("td");
+      const heading=document.createElement("strong");heading.textContent=signal.title||"Sem título";
+      const summary=document.createElement("p");summary.className="footnote";summary.textContent=signal.summary||"Descrição não fornecida.";
+      title.append(heading,summary);
+      const source=document.createElement("td"),anchor=document.createElement("a");
+      anchor.href=signal.source_url||"#";anchor.target="_blank";anchor.rel="noopener noreferrer";
+      anchor.textContent=signal.provider||"Origem desconhecida";source.append(anchor);
+      const values=[observed,kind,null,null,
+        [signal.geo||"UNKNOWN",signal.locale||"UNKNOWN"].join(" · "),
+        signal.verification_status||"UNKNOWN"];
+      values.forEach((value,index)=>{
+        const td=document.createElement("td");
+        if(index===2)td.append(title);
+        else if(index===3)td.append(source);
+        else td.textContent=String(value);
+        tr.append(td);
+      });
+      body.append(tr);
+    }
+  };
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,openpostDrafts,llmOverview]=await Promise.all([
+    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,openpostDrafts,llmOverview,marketSignals]=await Promise.all([
       api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),api("/api/product-intelligence/readiness"),api("/api/product-intelligence/comparison"),
       api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard"),api("/api/publications"),api("/api/openpost/drafts"),
-      api("/api/llm/overview").catch(()=>({unavailable:true,providers:[],deferred_tasks:[]}))
+      api("/api/llm/overview").catch(()=>({unavailable:true,providers:[],deferred_tasks:[]})),
+      api("/api/market-signals?limit=100").catch(error=>({unavailable:true,reason:error.message}))
     ]);
     renderDashboard(dashboard);
     renderLlmOverview(llmOverview);
+    renderMarketSignals(marketSignals);
     piProducts=products.items;
     piOffers=offers.items;
     ownerProducts=products.items;
@@ -1544,6 +1587,7 @@
   };
   $("signin").addEventListener("click",()=>login().catch(e=>$("login-status").textContent=e.message));
   $("refresh").addEventListener("click",()=>render().catch(e=>showError(e.message)));
+  $("market-signals-refresh").addEventListener("click",()=>loadMarketSignals());
   $("signout").addEventListener("click",()=>{accessToken=null;tokenExpiresAt=0;location.replace("/app");});
   start().catch(e=>{$("signin").disabled=true;$("login-status").textContent=e.message;});
 })();
