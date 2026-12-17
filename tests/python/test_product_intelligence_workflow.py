@@ -425,6 +425,29 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertEqual(rows[self.offer["id"]]["contribution_rank"], 1)
         self.assertEqual(rows[second["id"]]["contribution_rank"], 2)
 
+    def test_profitability_scenario_is_versioned_per_offer_and_latest_cost_inputs_replace_prior_scenario(self):
+        first = self.studio.profitability({
+            "offer_id": self.offer["id"], "offer_version": self.offer["version"],
+            "production_cost_cents": 100, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0, "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0, "return_reserve_cents": 0,
+            "tax_cost_cents": 0, "other_operating_cost_cents": 0,
+        })
+        second = self.studio.profitability({
+            "offer_id": self.offer["id"], "offer_version": self.offer["version"],
+            "production_cost_cents": 500, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0, "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0, "return_reserve_cents": 0,
+            "tax_cost_cents": 0, "other_operating_cost_cents": 0,
+        })
+        self.assertEqual(first["id"], second["id"])
+        self.assertEqual(second["version"], first["version"] + 1)
+        groups = self.studio.product_intelligence_comparison()
+        row = groups[0]["offers"][0]
+        self.assertEqual(row["contribution_scenario"]["analysis_id"], second["id"])
+        self.assertEqual(row["contribution_scenario"]["analysis_version"], second["version"])
+        self.assertEqual(row["contribution_scenario"]["estimated_operating_costs_cents"], 500)
+
     def test_contribution_comparison_ignores_scenarios_from_stale_offer_versions(self):
         self.studio.profitability({
             "offer_id": self.offer["id"], "offer_version": self.offer["version"],
