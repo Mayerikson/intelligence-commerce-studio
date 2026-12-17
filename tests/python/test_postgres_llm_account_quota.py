@@ -82,6 +82,14 @@ class PostgresAccountQuotaContractTests(unittest.TestCase):
             self.ledger.account_usage(account_id, self.project)["calls"], 1
         )
 
+    def test_account_usage_rejects_provider_alias_mismatch(self):
+        account_id = "usage-binding-" + uuid4().hex
+        self.reserve("route-a", "usage-bind-" + uuid4().hex, account_id, limit=5)
+        with self.assertRaisesRegex(LLMError, "account_identity_conflict"):
+            self.ledger.account_usage(
+                "different-" + uuid4().hex, self.project, provider="route-a"
+            )
+
     def test_provider_alias_cannot_be_rebound(self):
         account_a = "binding-a-" + uuid4().hex
         self.reserve("route-a", "bind-a-" + uuid4().hex, account_a, limit=5)
