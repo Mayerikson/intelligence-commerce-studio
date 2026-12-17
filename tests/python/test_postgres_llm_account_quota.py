@@ -10,14 +10,23 @@ from uuid import uuid4
 
 from affiliate_automation.llm.persistence import Limits
 from affiliate_automation.llm.runtime import LLMError
-from affiliate_automation.llm.postgres_persistence import PostgresLedger
-from affiliate_automation.studio.postgres_store import PostgresStore
+
+try:
+    from affiliate_automation.llm.postgres_persistence import PostgresLedger
+    from affiliate_automation.studio.postgres_store import PostgresStore
+except ImportError:
+    PostgresLedger = None
+    PostgresStore = None
 
 
 DSN = os.environ.get("ICS_TEST_POSTGRES_DSN", "").strip()
+POSTGRES_AVAILABLE = PostgresLedger is not None and PostgresStore is not None
 
 
-@unittest.skipUnless(DSN, "ICS_TEST_POSTGRES_DSN is not configured")
+@unittest.skipUnless(
+    DSN and POSTGRES_AVAILABLE,
+    "PostgreSQL DSN and optional psycopg dependencies are required",
+)
 class PostgresAccountQuotaContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
