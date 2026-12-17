@@ -334,6 +334,13 @@ class CloudServerTests(unittest.TestCase):
         body = response.read().decode("utf-8")
         self.assertEqual(response.status, 200)
         self.assertIn('lang="pt-BR"', body)
+        for field in (
+            "point_of_view", "original_value", "editorial_identity", "series_context",
+            "demonstration_basis", "demonstration_note", "demonstration_reference",
+            "no_fabricated_experience_checked", "no_fabricated_social_proof_checked",
+            "no_mass_template_checked",
+        ):
+            self.assertIn(f'name="{field}"', body)
         self.assertEqual(response.getheader("X-Content-Type-Options"), "nosniff")
         self.assertIn("script-src 'self'", response.getheader("Content-Security-Policy"))
 
