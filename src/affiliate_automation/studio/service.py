@@ -553,7 +553,13 @@ class Studio:
                     offer_version=offer["version"], owner_cost_inputs_cents={
                         field: estimate["costs_cents"][field] for field in estimate["costs_cents"]
                     }, estimate=estimate)
-        return self.store.put("profitability_analysis", key, body)
+        try:
+            current = self.store.get("profitability_analysis", key)
+        except ValueError:
+            expected_version = 0
+        else:
+            expected_version = current["version"]
+        return self.store.put("profitability_analysis", key, body, expected_version)
 
     def link(self,d):
         offer=self.store.get('offer',ident(d['offer_id']))
