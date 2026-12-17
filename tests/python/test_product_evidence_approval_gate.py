@@ -95,10 +95,15 @@ def complete_evidence():
             },
         })
         reviews.append({
+            "review_id": "PR-" + str(index).zfill(32),
             "source_id": "ML01",
             "evidence_id": evidence_id,
             "evidence_sha256": payload_hash,
             "decision": "VERIFIED",
+            "reviewer_ref": "owner:" + ("d" * 20),
+            "reviewer_note": "Conferido com a fonte oficial.",
+            "reviewed_at": (now - timedelta(minutes=5)).isoformat(),
+            "catalog_promotion": False,
         })
     return observations, reviews
 
