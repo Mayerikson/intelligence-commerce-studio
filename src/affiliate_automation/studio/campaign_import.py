@@ -100,13 +100,34 @@ def parse_campaign_workbook(payload: bytes) -> dict:
                 raise ValueError("Aba Produtos e links: ID vazio ou duplicado.")
             seen_ids.add(ident)
             marketplace = row["Marketplace"]
-            parsed = urlparse(row["Link fornecido"])
-            allowed_host = (
-                marketplace == "Mercado Livre" and parsed.hostname == "meli.la"
-            ) or (
-                marketplace == "Amazon" and parsed.hostname == "link.amazon"
-            )
-            if parsed.scheme != "https" or not parsed.hostname or not allowed_host:
+            try:
+                parsed = urlparse(row["Link fornecido"])
+                hostname = parsed.hostname
+                port = parsed.port
+                expected_host = (
+                    "meli.la" if marketplace == "Mercado Livre"
+                    else "link.amazon" if marketplace == "Amazon"
+                    else None
+                )
+                allowed_host = expected_host is not None and hostname == expected_host
+                canonical_authority = expected_host is not None and parsed.netloc in (
+                    expected_host, f"{expected_host}:443"
+                )
+                valid_url = (
+                    parsed.scheme == "https"
+                    and bool(hostname)
+                    and bool(parsed.path) and parsed.path.startswith("/")
+                    and allowed_host
+                    and canonical_authority
+                    and parsed.username is None
+                    and parsed.password is None
+                    and port in (None, 443)
+                    and not parsed.fragment
+                    and not any(char.isspace() or ord(char) < 32 or 127 <= ord(char) <= 159 or ord(char) == 92 for char in row["Link fornecido"])
+                )
+            except ValueError:
+                valid_url = False
+            if not valid_url:
                 raise ValueError(f"{ident}: link original inválido para o marketplace declarado.")
             affiliate_products.append({
                 "source_id": ident,

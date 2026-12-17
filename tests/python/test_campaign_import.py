@@ -12,7 +12,7 @@ from affiliate_automation.studio.service import Studio
 from affiliate_automation.studio.store import Store
 
 
-def workbook_bytes():
+def workbook_bytes(url_overrides=None):
     book = Workbook()
     first = book.active
     first.title = SHEET_NAMES[0]
@@ -26,6 +26,7 @@ def workbook_bytes():
              "https://link.amazon/B09YHpGoX"]
     ids = ["ML01", "ML02", "ML03", "ML04", "AMZ01", "AMZ02"]
     for ident, market, url in zip(ids, markets, hosts):
+        url = (url_overrides or {}).get(ident, url)
         products.append([ident, market, url, None, "Beleza (confirmar)", None,
                          None, None, "Pendente identificar anúncio", None])
     products.append(["PESQUISA", "Amazon — ranking",
@@ -80,6 +81,41 @@ class CampaignIntakeTests(unittest.TestCase):
         self.assertEqual(parsed["products"][0]["original_affiliate_url"], "https://meli.la/a1")
         self.assertIsNone(parsed["products"][0]["product_name"])
         self.assertEqual(len(parsed["references"]), 1)
+
+    def test_affiliate_urls_reject_userinfo_nonstandard_ports_and_fragments(self):
+        invalid_urls = (
+            "https://user@meli.la/a1",
+            "https://user:password@meli.la/a1",
+            "https://meli.la:8443/a1",
+            "https://meli.la:not-a-port/a1",
+            "https://meli.la/a1#unexpected-fragment",
+            "https://meli.la/a1 with-space",
+            "https://meli.la/a1\\\\evil",
+            "https://meli.la/a1?redirect=\\\\evil.example",
+            "https://meli.la",
+            "http://meli.la/a1",
+            "https://evil.example/a1",
+            "https://meli.la./a1",
+            "https://MELI.LA/a1",
+            "https://meli.la:0443/a1",
+            "https://meli.la/a1\ttracking",
+            "https://meli.la/a1\u00a0tracking",
+            "https://meli.la/a1\x7ftracking",
+            "https://meli.la/a1\x85tracking",
+        )
+        for invalid_url in invalid_urls:
+            with self.subTest(url=invalid_url):
+                with self.assertRaisesRegex(ValueError, "link original inválido"):
+                    parse_campaign_workbook(workbook_bytes({"ML01": invalid_url}))
+
+    def test_affiliate_urls_accept_default_https_port(self):
+        parsed = parse_campaign_workbook(
+            workbook_bytes({"ML01": "https://meli.la:443/a1"})
+        )
+        self.assertEqual(
+            parsed["products"][0]["original_affiliate_url"],
+            "https://meli.la:443/a1",
+        )
 
     def test_import_is_idempotent_and_never_promotes_catalog_products(self):
         payload = workbook_bytes()
