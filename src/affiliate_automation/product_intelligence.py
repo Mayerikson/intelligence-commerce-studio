@@ -178,10 +178,20 @@ class ProductScorer:
         configured = {item.name for item in self.criteria}
         if set(by_name) - configured:
             raise ValueError("observação para critério não configurado")
-        evidence_ids = {item.evidence_id for item in product.evidence}
+        evidence_by_id = {item.evidence_id: item for item in product.evidence}
         for observation in observations:
-            if any(ref not in evidence_ids for ref in observation.evidence_ids):
-                raise ValueError("observação referencia evidência inexistente")
+            referenced = []
+            for ref in observation.evidence_ids:
+                evidence = evidence_by_id.get(ref)
+                if evidence is None:
+                    raise ValueError("observação referencia evidência inexistente")
+                referenced.append(evidence)
+            if observation.score is not None and any(
+                    evidence.field_name != observation.criterion_name
+                    for evidence in referenced):
+                raise ValueError(
+                    "observação referencia evidência de outro critério"
+                )
 
         weighted = Decimal("0")
         observed_weight = Decimal("0")
