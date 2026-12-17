@@ -261,26 +261,26 @@ class Studio:
             raise ValueError("Categoria não reconhecida pelo catálogo ICS")
         intake_path = Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json"
         ledger = ProductEvidenceLedger(self.store, intake_path)
-        observations = ledger.list_for_source(source_id)
-        readiness = evaluate_source_readiness(observations)
-        if readiness["status"] != "EVIDENCE_COMPLETE":
-            raise ValueError(
-                "Candidato bloqueado: evidências comerciais incompletas (" +
-                "; ".join(readiness["blockers"][:18]) + ")"
-            )
-        intake = ledger._intake()
-        product_id = "EVID-" + digest([source_id, intake["source"]["sha256"]])[:16]
-        evidence_items = [
-            {
-                "url": item["source_url"],
-                "observed_at": item["observed_at"],
-                "fact": item["fact"],
-                "limitation": item["limitation"],
-            }
-            for item in observations
-            if item.get("verification_status") == "VERIFIED"
-        ]
         with self.store.atomic():
+            observations = ledger.list_for_source(source_id)
+            readiness = evaluate_source_readiness(observations)
+            if readiness["status"] != "EVIDENCE_COMPLETE":
+                raise ValueError(
+                    "Candidato bloqueado: evidências comerciais incompletas (" +
+                    "; ".join(readiness["blockers"][:18]) + ")"
+                )
+            intake = ledger._intake()
+            product_id = "EVID-" + digest([source_id, intake["source"]["sha256"]])[:16]
+            evidence_items = [
+                {
+                    "url": item["source_url"],
+                    "observed_at": item["observed_at"],
+                    "fact": item["fact"],
+                    "limitation": item["limitation"],
+                }
+                for item in observations
+                if item.get("verification_status") == "VERIFIED"
+            ]
             product = self.product({
                 "id": product_id,
                 "name": name,
