@@ -96,6 +96,13 @@ class MarketFeedParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse(RSS, observed_at="2026-12-17T03:00:00")
 
+    def test_naive_publication_timestamp_is_not_localized(self):
+        payload = RSS.replace(
+            b"Wed, 17 Dec 2026 03:00:00 GMT",
+            b"Wed, 17 Dec 2026 03:00:00",
+        )
+        self.assertIsNone(parse(payload)[0]["published_at"])
+
 
 if __name__ == "__main__":
     unittest.main()
