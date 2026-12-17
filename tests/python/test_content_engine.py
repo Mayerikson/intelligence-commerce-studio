@@ -64,6 +64,13 @@ class ContentEngineTests(unittest.TestCase):
         self.assertIn("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED", evaluation.blockers)
         self.assertIn(("affiliate_destination", "NOT_VERIFIED"), evaluation.checks)
 
+    def test_verified_destination_can_pass_structural_release_gate(self):
+        package = self.engine.generate(brief(affiliate_destination_verified=True))
+        evaluation = evaluate_content_package(package)
+        self.assertEqual(evaluation.status, "REVIEWABLE")
+        self.assertNotIn("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED", evaluation.blockers)
+        self.assertIn(("affiliate_destination", "PASS"), evaluation.checks)
+
     def test_evaluator_detects_missing_evidence_traceability(self):
         from dataclasses import replace
         package = self.engine.generate(brief())
