@@ -1,9 +1,9 @@
-# Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15) — after PR #153
+# Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15) — after PR #154
 
 **Canonical delivery:** ICS-AFFILIATE-001, sole P0 delivery tracked by [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
 
 ## Current mainline
-- Current `main`: `3430190f07a2511e92ebdaa447011ae68c33d50f`.
+- Current `main`: `ea2f971d7562e7a7e9ebe78e7aa20614db843dbd`.
 - PR #147 merged: source register and source-level provenance (`ced84e5c943383a167d7daa787dd081c6fb5b441`).
 - PR #148 merged: physical XLSX sheet/row provenance (`0147d7078f938d5602f7e62f752a7318264317e0`).
 - PR #149 merged: source verification/candidate-reconciliation regression tests (`f30872b8d6a163e43d319fac2911496f2a1de2ff`).
@@ -11,6 +11,7 @@
 - PR #151 merged: complete OIDC browser-client preflight before PostgreSQL initialization (`6f6c9b9f6ce969bbe445e8780b841abdeb8aef5e`).
 - PR #152 merged: current zero-cost provider feasibility and Railway staging-only boundary (`e8314ada9d7cf563d8fc90a98f16013085c35702`). Exact-HEAD four CI lanes passed: Studio Linux/Windows 554/236; full baseline Linux/Windows 554/557; all baseline integration/restart/restore/Streamlit smoke steps passed.
 - PR #153 merged: Piper Helena commercial-rights evidence gate (`3430190f07a2511e92ebdaa447011ae68c33d50f`). Exact-HEAD CI: Studio Linux/Windows and complete baseline Linux/Windows, 4/4 PASS. Helena remains experimental-only; no download, synthesis, activation or commercial use.
+- PR #154 merged: canonical execution checkpoint reconciled after PR #153 (`ea2f971d7562e7a7e9ebe78e7aa20614db843dbd`). Exact-HEAD Studio Linux/Windows and complete baseline Linux/Windows: 4/4 PASS.
 - PR #151 exact-HEAD six checks passed: Studio Linux/Windows 554/236; full baseline Linux/Windows 554/557; PostgreSQL Store contract and cloud container fail-closed smoke passed.
 - PR #146 remains closed as superseded by #149. PR #140 remains supporting P1/Draft and must not displace P0.
 
