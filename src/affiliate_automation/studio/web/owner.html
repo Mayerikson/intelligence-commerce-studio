@@ -330,6 +330,37 @@
           <p id="product-evidence-intake-summary" class="footnote" role="status">Carregando intake…</p>
           <div class="table-wrap"><table><thead><tr><th>ID</th><th>Marketplace</th><th>Linha original</th><th>Estado</th><th>Campos críticos desconhecidos</th><th>Ação</th></tr></thead><tbody id="product-evidence-intake-rows"><tr><td colspan="6" class="empty">Carregando intake…</td></tr></tbody></table></div>
         </div>
+        <div class="dialog-card">
+          <h3>Registrar evidência documental</h3>
+          <p class="footnote">Cadastre apenas fatos observados em fonte oficial. O registro será preservado como SUBMITTED_UNVERIFIED; esta tela não verifica o conteúdo, não resolve links e não aprova produtos.</p>
+          <form id="product-evidence-form" class="evidence-entry-form">
+            <label>Oferta original<select name="source_id" id="product-evidence-source" required><option value="">Selecione uma oferta</option></select></label>
+            <label>Campo documentado<select name="field_name" required>
+              <option value="product_identity">Identidade do produto</option><option value="variant">Variante</option>
+              <option value="resolved_listing_url">URL direta do anúncio</option><option value="price_brl">Preço (R$)</option>
+              <option value="seller">Vendedor</option><option value="commission_percent">Comissão (%)</option>
+              <option value="affiliate_program_eligibility">Elegibilidade no programa de afiliados</option>
+              <option value="channel_eligibility">Elegibilidade do canal</option><option value="media_rights">Direitos de mídia</option>
+            </select></label>
+            <label>Tipo de fonte<select name="source_type" required>
+              <option value="official_marketplace_listing">Anúncio oficial do marketplace</option>
+              <option value="official_affiliate_dashboard">Painel oficial de afiliados</option>
+              <option value="official_program_terms">Termos oficiais do programa</option>
+              <option value="seller_policy_or_profile">Perfil ou política do vendedor</option>
+              <option value="rights_holder_permission">Autorização do titular dos direitos</option>
+            </select></label>
+            <label>URL HTTPS da fonte<input name="source_url" type="url" maxlength="2048" placeholder="https://..." required></label>
+            <div class="pi-criterion">
+              <label>Observado em<input name="observed_at" type="datetime-local" required></label>
+              <label>Válido até<input name="valid_until" type="datetime-local" required></label>
+            </div>
+            <label>Fato observado<textarea name="fact" maxlength="2000" required placeholder="Transcreva o fato verificável sem extrapolar a fonte."></textarea></label>
+            <label>Limitação da evidência<textarea name="limitation" maxlength="1000" required placeholder="Ex.: preço pode variar; fonte não informa comissão."></textarea></label>
+            <div class="dialog-actions"><button type="submit" class="button primary">Registrar evidência</button></div>
+          </form>
+          <p id="product-evidence-action-status" class="footnote" role="status">Nenhuma evidência enviada nesta sessão.</p>
+          <div class="table-wrap"><table><thead><tr><th>Campo</th><th>Fonte</th><th>Observado</th><th>Validade</th><th>Estado</th><th>Conflito</th></tr></thead><tbody id="product-evidence-observations"><tr><td colspan="6" class="empty">Selecione uma oferta para consultar evidências.</td></tr></tbody></table></div>
+        </div>
       </section>
       <section class="panel">
         <div class="section-head"><div><p class="eyebrow">PRODUCT DISCOVERY</p><h2>Pesquisar oportunidades</h2></div><span class="pill">Pesquisa com evidências · revisão humana</span></div>

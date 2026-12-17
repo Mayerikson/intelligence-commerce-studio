@@ -13,6 +13,7 @@ HTML = (WEB / "owner.html").read_text(encoding="utf-8")
 JS = (WEB / "owner.js").read_text(encoding="utf-8")
 SERVER = (ROOT / "src" / "affiliate_automation" / "studio" / "cloud_server.py").read_text(encoding="utf-8")
 SERVICE = (ROOT / "src" / "affiliate_automation" / "studio" / "service.py").read_text(encoding="utf-8")
+LEDGER = (ROOT / "src" / "affiliate_automation" / "studio" / "product_evidence_ledger.py").read_text(encoding="utf-8")
 
 
 class OwnerWorkspaceContractTests(unittest.TestCase):
@@ -254,6 +255,32 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('Identidade já conferida · demais campos exigem evidência própria.', JS)
         self.assertIn('nenhuma promoção automática', JS)
         self.assertIn('with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json"', SERVER)
+
+    def test_owner_evidence_submission_form_is_bound_to_append_only_api(self):
+        required_ids = {
+            "product-evidence-form", "product-evidence-source",
+            "product-evidence-action-status", "product-evidence-observations",
+        }
+        html_ids = set(re.findall(r'\bid="([^"]+)"', HTML))
+        self.assertTrue(required_ids.issubset(html_ids))
+        self.assertIn('id="product-evidence-form"', HTML)
+        self.assertIn('name="field_name"', HTML)
+        self.assertIn('name="source_type"', HTML)
+        self.assertIn('name="source_url"', HTML)
+        self.assertIn('name="observed_at"', HTML)
+        self.assertIn('name="valid_until"', HTML)
+        self.assertIn('name="fact"', HTML)
+        self.assertIn('name="limitation"', HTML)
+        self.assertIn('product-evidence-form', JS)
+        self.assertIn('Idempotency-Key', JS)
+        self.assertIn('If-Match', JS)
+        self.assertIn('productEvidenceIntake.source.sha256', JS)
+        self.assertIn('SUBMITTED_UNVERIFIED', JS)
+        self.assertIn('/api/product-evidence-intake/', JS)
+        self.assertIn('ics:product-intelligence:write', SERVER)
+        self.assertIn('product_evidence_ledger', SERVER)
+        self.assertIn('verification_status', LEDGER)
+        self.assertIn('catalog_promotion', SERVER)
 
     def test_whatsapp_schedule_exposes_original_sheet_row(self):
         self.assertIn('item.source_row||"UNKNOWN"', JS)
