@@ -18,7 +18,7 @@ The owner selected Piper `pt_BR-helena-medium` as the initial experimental candi
 | `piper_local` | Piper local runtime | Candidate only; runtime/license gate unresolved. |
 | `google_cloud_tts` | Google Cloud Text-to-Speech | Catalog target; adapter not implemented. |
 | `google_gemini_api` | Google Gemini TTS | Catalog target; adapter not implemented; cost/entitlement unverified. |
-| `azure_speech` | Microsoft Azure Speech | Catalog-only profile support added by PR #132; provider adapter not implemented. |
+| `azure_speech` | Microsoft Azure Speech | Registry catalog candidate supported by PR #132; provider adapter not implemented. |
 | `elevenlabs` | ElevenLabs | Catalog target; adapter not implemented; pricing/terms unverified. |
 
 The catalog is not a statement of vendor endorsement, account eligibility, availability, free usage or production approval. Additional providers may be added through a reviewed adapter and explicit allowlist change. Credentials MUST be stored only in a server-side secret manager and never in profile metadata, browser payloads, logs, source code or artifact manifests.
@@ -37,7 +37,7 @@ Each profile binds provider ID, model ID and immutable revision where available,
 
 The owner may register separate profiles for roles such as `seller`, `presenter`, `documentary_narrator` and future roles. A role label does not imply approval. Each assignment is explicit and independently approved.
 
-The authenticated browser owner interface must eventually provide candidate registration/comparison, explicit role assignment, selection/deactivation/rollback, retained history, and clear implementation/approval/cost/license/data-processing status.
+The authenticated browser owner interface now provides candidate registration, metadata comparison, explicit role assignment, evaluation, rights/provenance records, approval, activation and revocation. Provider selection, deactivation/rollback semantics, audio audition and synthesis remain separate future workflows; current controls do not dispatch to providers.
 
 Changing provider, model revision, voice ID, locale, role-specific configuration or material synthesis parameters invalidates approval for the affected profile. Audio bound to the previous identity becomes ineligible until separately reviewed. No silent fallback is permitted.
 
@@ -76,4 +76,4 @@ Test provider allowlisting and unsupported providers; catalog-only versus implem
 
 This ADR does not implement or approve any provider adapter, Piper Helena synthesis/commercial use, Google/Azure/ElevenLabs account connection, credentials/billing, audio generation/storage, rendering or publication.
 
-The current VoiceRegistry remains metadata-only. Cloud Voice Intelligence API and authenticated browser UI are not yet implemented. ADR-009 and ADR-010 continue to govern voice approval and audio artifact lifecycle. Production narration remains blocked until all gates are independently passed.
+The VoiceRegistry remains metadata-only. PR #133 introduces owner-scoped cloud routes and browser governance controls for profile registration, evaluation, rights, provenance, remote data acknowledgment, approval, activation and revocation. PR #135 adds versioned editorial role assignments; PR #137 adds side-by-side candidate metadata comparison. These controls do not dispatch to a provider. The authenticated browser workspace requests the narrow voice scopes defined above. ADR-009 and ADR-010 continue to govern voice approval and audio artifact lifecycle. Production narration remains blocked until all gates are independently passed.

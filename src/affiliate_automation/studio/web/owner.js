@@ -21,7 +21,11 @@
   let ownerReconciliations = [];
   let ownerPublications = [];
   let ownerOpenPostDrafts = [];
-  const scopes = ["openid","ics:read","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:campaigns:import","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:research:run","ics:market-intelligence:read","ics:market-intelligence:import","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:publications:read","ics:publications:write","ics:dashboard:read","ics:audit:read"];
+  let ownerVoices = [];
+  let ownerVoiceAssignments = [];
+  let selectedVoiceId = null;
+  const voiceExecutionBoundary = "provider_dispatch: NOT_PERFORMED; generation: DISABLED";
+  const scopes = ["openid","ics:read","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:campaigns:import","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:research:run","ics:market-intelligence:read","ics:market-intelligence:import","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:publications:read","ics:publications:write","ics:dashboard:read","ics:audit:read","ics:voices:read","ics:voices:write","ics:voices:evaluate","ics:voices:approve","ics:voices:activate"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
   const digest = async (value) => b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
@@ -161,6 +165,94 @@
     const result=await response.json().catch(()=>({}));
     if(!response.ok) throw new Error(result.detail|| (result.error==="invalid_request"?"Dados inválidos ou incompatíveis com as regras do ICS. Revise os campos e as evidências.":result.error)||"Falha ao salvar no ICS ("+response.status+").");
     return result;
+  };
+  const renderVoices = (items) => {
+    ownerVoices=Array.isArray(items)?items:[];
+    const body=$("voice-profile-list");body.replaceChildren();
+    const select=$("voice-selected"),previous=selectedVoiceId||select.value;
+    select.replaceChildren();
+    const empty=document.createElement("option");empty.value="";empty.textContent="Selecione um perfil";select.append(empty);
+    for(const item of ownerVoices){
+      const tr=document.createElement("tr");
+      [item.id,item.provider_id,item.model_id+" / "+item.voice_id,item.intended_role,item.status].forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"");tr.append(td);});
+      body.append(tr);
+      const option=document.createElement("option");option.value=item.id;option.textContent=item.id+" · "+item.provider_id+" · "+item.status;select.append(option);
+    }
+    if(!ownerVoices.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Nenhum perfil cadastrado.";tr.append(td);body.append(tr);}
+    for(const id of ["voice-compare-a","voice-compare-b"]){
+      const compare=$(id),chosen=compare.value;compare.replaceChildren();
+      const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Selecione";compare.append(placeholder);
+      for(const item of ownerVoices){const option=document.createElement("option");option.value=item.id;option.textContent=item.id+" · "+item.status;compare.append(option);}
+      if(ownerVoices.some(item=>item.id===chosen))compare.value=chosen;
+    }
+    if(ownerVoices.some(item=>item.id===previous))select.value=previous;
+    selectedVoiceId=select.value||null;
+    const profile=ownerVoices.find(item=>item.id===selectedVoiceId);
+    $("voice-profile-status").textContent=profile
+      ? "Estado: "+profile.status+" · "+profile.provider_id+" · "+profile.model_id+" · "+profile.intended_role+
+        " · direitos: "+(profile.rights?.confirmed?"confirmados":"pendentes")+
+        " · avaliação: "+(profile.evaluation?"registrada":"pendente")+
+        " · geração: DESATIVADA"
+      : "Selecione um perfil para consultar seu estado e registrar evidências.";
+    for(const id of ["voice-evaluation-form","voice-rights-form","voice-provenance-form","voice-data-form","voice-approve","voice-activate","voice-revoke"])$(id).disabled=!profile;
+    renderVoiceComparison();
+  };
+  const renderVoiceComparison = () => {
+    const left=$("voice-compare-a").value,right=$("voice-compare-b").value;
+    const a=ownerVoices.find(item=>item.id===left),b=ownerVoices.find(item=>item.id===right);
+    const body=$("voice-compare-results");body.replaceChildren();
+    const addRow=(label,av,bv)=>{
+      const tr=document.createElement("tr");
+      [label,av??"Não informado",bv??"Não informado"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+      body.append(tr);
+    };
+    if(!a||!b||a.id===b.id){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=3;td.className="empty";td.textContent=a&&b?"Escolha dois candidatos diferentes.":"Aguardando seleção de dois candidatos.";tr.append(td);body.append(tr);
+      $("voice-compare-status").textContent=a&&b?"A comparação exige dois perfis distintos.":"Selecione dois candidatos distintos para comparar.";
+      $("voice-compare-title-a").textContent="Candidato A";$("voice-compare-title-b").textContent="Candidato B";return;
+    }
+    $("voice-compare-title-a").textContent=a.id;$("voice-compare-title-b").textContent=b.id;
+    const scores=["pronunciation","naturalness","prosody","clarity","warmth","brand_fit"];
+    const labels={pronunciation:"Pronúncia",naturalness:"Naturalidade",prosody:"Prosódia",clarity:"Clareza",warmth:"Acolhimento",brand_fit:"Aderência à marca"};
+    const av=a.evaluation?.scores||{},bv=b.evaluation?.scores||{};
+    const joined=(...values)=>values.filter(value=>typeof value==="string"&&value.trim()).join(" / ")||"Não informado";
+    addRow("Provedor / modelo / voz",joined(a.provider_id,a.model_id,a.voice_id),joined(b.provider_id,b.model_id,b.voice_id));
+    addRow("Idioma / função",joined(a.language,a.intended_role),joined(b.language,b.intended_role));
+    const rightsState=(profile)=>profile.rights?.confirmed===true?"confirmados":profile.rights?.confirmed===false?"não confirmado":"não informado";
+    addRow("Estado / direitos",joined(a.status,rightsState(a)),joined(b.status,rightsState(b)));
+    const rightsReviewer=(profile)=>joined(profile.rights?.reviewer,profile.rights?.reviewed_at);
+    const processing=(profile)=>!profile.data_processing?.required?"não aplicável":profile.data_processing.accepted?joined("aceito",profile.data_processing.service_tier):"pendente";
+    const license=(profile)=>profile.provider_kind!=="local"?"não aplicável a provedor remoto":profile.model_provenance?joined(profile.model_provenance.license_evidence_ref,profile.model_provenance.commercial_use_confirmed?"uso comercial confirmado":"uso comercial pendente"):"proveniência/licença pendente";
+    addRow("Evidência de direitos",a.rights?.evidence_ref,b.rights?.evidence_ref);
+    addRow("Revisor de direitos / data",rightsReviewer(a),rightsReviewer(b));
+    addRow("Processamento remoto",processing(a),processing(b));
+    addRow("Proveniência do modelo",a.model_provenance?.source_ref,b.model_provenance?.source_ref);
+    addRow("Licença / uso comercial",license(a),license(b));
+    addRow("SHA-256 do modelo",a.model_provenance?.model_sha256,b.model_provenance?.model_sha256);
+    addRow("SHA-256 da configuração",a.model_provenance?.config_sha256,b.model_provenance?.config_sha256);
+    for(const key of scores)addRow(labels[key],av[key]===undefined?"Sem avaliação":av[key]+"/5",bv[key]===undefined?"Sem avaliação":bv[key]+"/5");
+    const avg=(obj)=>scores.every(key=>Number.isInteger(obj[key]))?(scores.reduce((sum,key)=>sum+obj[key],0)/scores.length).toFixed(2)+"/5":"Não calculável";
+    addRow("Média descritiva das notas",avg(av),avg(bv));
+    addRow("Revisor",a.evaluation?.reviewer,b.evaluation?.reviewer);
+    addRow("SHA-256 da amostra",a.evaluation?.sample_sha256,b.evaluation?.sample_sha256);
+    addRow("SHA-256 do texto",a.evaluation?.text_sha256,b.evaluation?.text_sha256);
+    addRow("Data da avaliação",a.evaluation?.reviewed_at,b.evaluation?.reviewed_at);
+    $("voice-compare-status").textContent="Comparação de metadados concluída. A média é apenas descritiva; não substitui escuta humana nem decisão do proprietário.";
+  };
+  const renderVoiceAssignments = (items) => {
+    ownerVoiceAssignments=Array.isArray(items)?items:[];
+    const body=$("voice-assignment-list");body.replaceChildren();
+    if(!ownerVoiceAssignments.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Nenhuma voz atribuída.";tr.append(td);body.append(tr);}
+    for(const item of ownerVoiceAssignments){
+      const tr=document.createElement("tr");
+      [item.role,item.profile_id,item.provider_id||"UNKNOWN",item.assignment_state,item.selected_at||"UNKNOWN"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"");tr.append(td);});
+      body.append(tr);
+    }
+    $("voice-assign").disabled=!selectedVoiceId;
+  };
+  const selectedVoicePath = (action) => {
+    if(!selectedVoiceId)throw new Error("Selecione um perfil de voz.");
+    return "/api/voices/"+encodeURIComponent(selectedVoiceId)+"/"+action;
   };
   const fileToBase64 = async (file) => {
     const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
@@ -324,15 +416,18 @@
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,openpostDrafts,llmOverview,marketSignals]=await Promise.all([
+    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,openpostDrafts,llmOverview,marketSignals,voices,voiceAssignments]=await Promise.all([
       api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),api("/api/product-intelligence/readiness"),api("/api/product-intelligence/comparison"),
       api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard"),api("/api/publications"),api("/api/openpost/drafts"),
       api("/api/llm/overview").catch(()=>({unavailable:true,providers:[],deferred_tasks:[]})),
-      api("/api/market-signals?limit=100").catch(error=>({unavailable:true,reason:error.message}))
+      api("/api/market-signals?limit=100").catch(error=>({unavailable:true,reason:error.message})),
+      api("/api/voices"),api("/api/voice-assignments")
     ]);
     renderDashboard(dashboard);
     renderLlmOverview(llmOverview);
     renderMarketSignals(marketSignals);
+    renderVoices(voices.items);
+    renderVoiceAssignments(voiceAssignments.items);
     piProducts=products.items;
     piOffers=offers.items;
     ownerProducts=products.items;
@@ -1618,6 +1713,69 @@
     finally{button.disabled=false;}
   });
 
+  $("voice-selected").addEventListener("change",event=>{selectedVoiceId=event.currentTarget.value||null;renderVoices(ownerVoices);renderVoiceAssignments(ownerVoiceAssignments);});
+  $("voice-compare-a").addEventListener("change",renderVoiceComparison);
+  $("voice-compare-b").addEventListener("change",renderVoiceComparison);
+  $("voice-register-form").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{let configuration;try{configuration=JSON.parse(form.elements.configuration.value||"{}");}catch(_){throw new Error("Configuração JSON inválida.");}
+      if(!configuration||Array.isArray(configuration)||typeof configuration!=="object")throw new Error("A configuração deve ser um objeto JSON.");
+      const payload={id:form.elements.id.value.trim(),provider_id:form.elements.provider_id.value,model_id:form.elements.model_id.value.trim(),voice_id:form.elements.voice_id.value.trim(),language:form.elements.language.value.trim(),intended_role:form.elements.intended_role.value,configuration,notes:form.elements.notes.value};
+      const result=await apiWrite("/api/voices","POST",payload);selectedVoiceId=result.profile.id;form.reset();form.elements.language.value="pt-BR";form.elements.configuration.value="{}";
+      $("voice-action-status").textContent="Candidato registrado. Nenhum áudio foi gerado.";await render();
+    }catch(error){$("voice-action-status").textContent="Cadastro bloqueado: "+error.message;}finally{button.disabled=false;}
+  });
+  $("voice-assign").addEventListener("click",async()=>{
+    const role=$("voice-assignment-role").value;
+    if(!selectedVoiceId){$("voice-assignment-status").textContent="Selecione um perfil ativo.";return;}
+    const profile=ownerVoices.find(item=>item.id===selectedVoiceId);
+    if(!profile||profile.status!=="active"||profile.intended_role!==role){
+      $("voice-assignment-status").textContent="Atribuição bloqueada: o perfil precisa estar ativo e ter exatamente a função selecionada.";return;
+    }
+    if(!window.confirm("Confirma atribuir "+selectedVoiceId+" à função "+role+"? Nenhum áudio será gerado."))return;
+    const button=$("voice-assign");button.disabled=true;
+    try{await apiWrite("/api/voice-assignments","POST",{role,profile_id:selectedVoiceId,confirm:true});$("voice-assignment-status").textContent="Atribuição registrada. A geração permanece desativada.";await render();}
+    catch(error){$("voice-assignment-status").textContent="Atribuição bloqueada: "+error.message;}
+    finally{button.disabled=!selectedVoiceId;}
+  });
+  $("voice-evaluation-form").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{const payload={reviewer:form.elements.reviewer.value.trim(),sample_sha256:form.elements.sample_sha256.value.trim(),text_sha256:form.elements.text_sha256.value.trim(),notes:form.elements.notes.value};
+      for(const key of ["pronunciation","naturalness","prosody","clarity","warmth","brand_fit"])payload[key]=Number(form.elements[key].value);
+      await apiWrite(selectedVoicePath("evaluation"),"POST",payload);$("voice-action-status").textContent="Avaliação registrada. Qualquer aprovação anterior foi invalidada.";await render();
+    }catch(error){$("voice-action-status").textContent="Avaliação bloqueada: "+error.message;}finally{button.disabled=false;}
+  });
+  $("voice-rights-form").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget;
+    try{await apiWrite(selectedVoicePath("rights"),"POST",{evidence_ref:form.elements.evidence_ref.value.trim(),reviewer:form.elements.reviewer.value.trim(),confirmed:form.elements.confirmed.checked});$("voice-action-status").textContent="Evidência de direitos registrada; aprovação anterior invalidada.";await render();}
+    catch(error){$("voice-action-status").textContent="Registro bloqueado: "+error.message;}
+  });
+  $("voice-provenance-form").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget;
+    try{const payload={model_sha256:form.elements.model_sha256.value.trim(),config_sha256:form.elements.config_sha256.value.trim(),source_ref:form.elements.source_ref.value.trim(),license_evidence_ref:form.elements.license_evidence_ref.value.trim(),reviewer:form.elements.reviewer.value.trim(),commercial_use_confirmed:form.elements.commercial_use_confirmed.checked};await apiWrite(selectedVoicePath("model-provenance"),"POST",payload);$("voice-action-status").textContent="Procedência registrada; aprovação anterior invalidada.";await render();}
+    catch(error){$("voice-action-status").textContent="Registro bloqueado: "+error.message;}
+  });
+  $("voice-data-form").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget;
+    try{await apiWrite(selectedVoicePath("data-processing"),"POST",{service_tier:form.elements.service_tier.value.trim(),accepted_by:form.elements.accepted_by.value.trim(),accepted:form.elements.accepted.checked});$("voice-action-status").textContent="Aceite de tratamento de dados registrado; aprovação anterior invalidada.";await render();}
+    catch(error){$("voice-action-status").textContent="Registro bloqueado: "+error.message;}
+  });
+  $("voice-approve").addEventListener("click",async()=>{
+    if(!selectedVoiceId||!window.confirm("Confirma a aprovação deste perfil após revisar avaliação, direitos, licença e privacidade?"))return;
+    try{await apiWrite(selectedVoicePath("approve"),"POST",{confirm:true});$("voice-action-status").textContent="Perfil aprovado. Ainda não está ativo e não gera áudio.";await render();}
+    catch(error){$("voice-action-status").textContent="Aprovação bloqueada: "+error.message;}
+  });
+  $("voice-activate").addEventListener("click",async()=>{
+    if(!selectedVoiceId||!window.confirm("Confirma ativar este perfil no catálogo? Esta ação não inicia síntese de áudio."))return;
+    try{await apiWrite(selectedVoicePath("activate"),"POST",{confirm:true});$("voice-action-status").textContent="Perfil ativado no catálogo. Síntese continua desativada.";await render();}
+    catch(error){$("voice-action-status").textContent="Ativação bloqueada: "+error.message;}
+  });
+  $("voice-revoke").addEventListener("click",async()=>{
+    if(!selectedVoiceId)return;const reason=window.prompt("Motivo da revogação:");if(!reason||!reason.trim())return;
+    if(!window.confirm("Confirma revogar este perfil?"))return;
+    try{await apiWrite(selectedVoicePath("revoke"),"POST",{reason:reason.trim(),confirm:true});$("voice-action-status").textContent="Perfil revogado.";await render();}
+    catch(error){$("voice-action-status").textContent="Revogação bloqueada: "+error.message;}
+  });
   $("signout").addEventListener("click",()=>{accessToken=null;tokenExpiresAt=0;location.replace("/app");});
   start().catch(e=>{$("signin").disabled=true;$("login-status").textContent=e.message;});
 })();

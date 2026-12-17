@@ -29,14 +29,14 @@ class VoiceRegistryTests(unittest.TestCase):
         self.addCleanup(self.store.close)
         self.registry = VoiceRegistry(self.store)
 
-    def register(self, provider="piper_local", profile_id="test-voice"):
+    def register(self, provider="piper_local", profile_id="test-voice", intended_role="affiliate-presenter"):
         return self.registry.register({
             "id": profile_id,
             "provider_id": provider,
             "model_id": "pinned-model-candidate",
             "voice_id": "pt-BR-candidate",
             "language": "pt-BR",
-            "intended_role": "affiliate-presenter",
+            "intended_role": intended_role,
             "configuration": {"speed": 1.0},
             "notes": "Candidate metadata only.",
         })
@@ -203,6 +203,51 @@ class VoiceRegistryTests(unittest.TestCase):
         self.assertIsNone(updated["approval"])
         with self.assertRaisesRegex(ValueError, "must_be_approved_before_activation"):
             self.registry.activate("test-voice", owner_authorized=True)
+
+    def test_role_assignment_requires_active_profile_exact_role_and_owner_confirmation(self):
+        self.register(intended_role="presenter")
+        with self.assertRaisesRegex(ValueError, "must_be_active"):
+            self.registry.assign("presenter", "test-voice",
+                                 owner_authorized=True, confirm=True)
+        self.registry.record_evaluation("test-voice", evaluation())
+        self.registry.record_rights("test-voice", evidence_ref="rights-001",
+                                    reviewer="owner", confirmed=True)
+        self.registry.record_model_provenance(
+            "test-voice", model_sha256=sha("model"), config_sha256=sha("config"),
+            source_ref="model-source", license_evidence_ref="commercial-license",
+            reviewer="owner", commercial_use_confirmed=True,
+        )
+        self.registry.approve("test-voice", owner_authorized=True)
+        self.registry.activate("test-voice", owner_authorized=True)
+        with self.assertRaisesRegex(ValueError, "role_invalid"):
+            self.registry.assign("unknown", "test-voice", owner_authorized=True, confirm=True)
+        with self.assertRaisesRegex(ValueError, "role_mismatch"):
+            self.registry.assign("seller", "test-voice", owner_authorized=True, confirm=True)
+        with self.assertRaisesRegex(ValueError, "confirmation_required"):
+            self.registry.assign("presenter", "test-voice",
+                                 owner_authorized=True, confirm=False)
+
+    def test_role_assignment_is_versioned_and_becomes_stale_after_profile_revocation(self):
+        self.register(intended_role="presenter")
+        self.registry.record_evaluation("test-voice", evaluation())
+        self.registry.record_rights("test-voice", evidence_ref="rights-001",
+                                    reviewer="owner", confirmed=True)
+        self.registry.record_model_provenance(
+            "test-voice", model_sha256=sha("model"), config_sha256=sha("config"),
+            source_ref="model-source", license_evidence_ref="commercial-license",
+            reviewer="owner", commercial_use_confirmed=True,
+        )
+        self.registry.approve("test-voice", owner_authorized=True)
+        self.registry.activate("test-voice", owner_authorized=True)
+        first = self.registry.assign("presenter", "test-voice",
+                                     owner_authorized=True, confirm=True)
+        self.assertEqual(first["version"], 1)
+        self.assertEqual(self.registry.assignments()[0]["assignment_state"], "ACTIVE")
+        second = self.registry.assign("presenter", "test-voice",
+                                      owner_authorized=True, confirm=True)
+        self.assertEqual(second["version"], 1)  # identical selection is idempotent
+        self.registry.revoke("test-voice", owner_authorized=True, reason="test revocation")
+        self.assertEqual(self.registry.assignments()[0]["assignment_state"], "STALE_OR_INELIGIBLE")
 
     def test_remote_consent_cannot_be_used_for_local_provider(self):
         self.register()

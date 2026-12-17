@@ -531,6 +531,92 @@
         <div class="dialog-actions"><button type="submit" class="button primary">Criar candidato</button></div>
       </form>
     </dialog>
+    <section class="panel" id="voice-intelligence">
+      <div class="section-head"><div><p class="eyebrow">VOICE INTELLIGENCE</p><h2>Governança de vozes</h2></div><span class="pill">Geração desativada</span></div>
+      <p class="footnote">Cadastro, avaliação e governança de perfis. Esta área não chama provedores, não envia roteiros e não gera áudio.</p>
+      <form id="voice-register-form" class="dialog-card">
+        <h3>Cadastrar candidato</h3>
+        <label>ID do perfil<input name="id" maxlength="80" pattern="[A-Za-z0-9_-]+" required placeholder="helena-seller"></label>
+        <label>Provedor<select name="provider_id" required><option value="piper_local">Piper local</option><option value="kokoro_local">Kokoro local</option><option value="pyttsx3_local">pyttsx3 local</option><option value="google_cloud_tts">Google Cloud TTS</option><option value="google_gemini_api">Google Gemini TTS</option><option value="azure_speech">Azure Speech</option><option value="elevenlabs">ElevenLabs</option><option value="fish_audio">Fish Audio</option></select></label>
+        <label>Modelo / revisão<input name="model_id" maxlength="160" required></label>
+        <label>Voice ID<input name="voice_id" maxlength="160" required></label>
+        <label>Idioma<input name="language" maxlength="32" value="pt-BR" required></label>
+        <label>Função editorial<select name="intended_role" required><option value="seller">Vendedora</option><option value="presenter">Apresentadora</option><option value="documentary_narrator">Narradora documental</option></select></label>
+        <label>Configuração não secreta (JSON)<textarea name="configuration" rows="2">{}</textarea></label>
+        <label>Notas<textarea name="notes" maxlength="2000"></textarea></label>
+        <div class="dialog-actions"><button class="button primary" type="submit">Cadastrar candidato</button></div>
+      </form>
+      <div class="table-wrap"><table><thead><tr><th>Perfil</th><th>Provedor</th><th>Modelo / voz</th><th>Função</th><th>Estado</th></tr></thead><tbody id="voice-profile-list"><tr><td colspan="5" class="empty">Carregando perfis…</td></tr></tbody></table></div>
+      <div class="dialog-card" id="voice-candidate-comparison">
+        <h3>Comparador técnico de candidatos</h3>
+        <p class="footnote">Compare avaliações humanas já registradas, identidade do modelo e evidências. As notas são registros de revisores, não uma avaliação automática. Esta tela não reproduz amostras nem escolhe uma voz por conta própria.</p>
+        <div class="pi-criterion">
+          <label>Candidato A<select id="voice-compare-a"><option value="">Selecione</option></select></label>
+          <label>Candidato B<select id="voice-compare-b"><option value="">Selecione</option></select></label>
+        </div>
+        <p id="voice-compare-status" class="footnote" aria-live="polite">Selecione dois candidatos distintos para comparar.</p>
+        <div class="table-wrap"><table><thead><tr><th>Critério / evidência</th><th id="voice-compare-title-a">Candidato A</th><th id="voice-compare-title-b">Candidato B</th></tr></thead><tbody id="voice-compare-results"><tr><td colspan="3" class="empty">Aguardando seleção.</td></tr></tbody></table></div>
+      </div>
+      <div class="dialog-card" id="voice-role-assignments">
+        <h3>Voz ativa por função editorial</h3>
+        <p class="footnote">Atribuição manual e versionada. Apenas perfis ativos cuja função corresponde exatamente ao destino podem ser selecionados. Alterar a atribuição não gera áudio.</p>
+        <label>Função editorial<select id="voice-assignment-role"><option value="seller">Vendedora</option><option value="presenter">Apresentadora</option><option value="documentary_narrator">Narradora documental</option></select></label>
+        <button id="voice-assign" class="button secondary" type="button" disabled>Definir perfil selecionado para esta função</button>
+        <p id="voice-assignment-status" class="footnote" aria-live="polite">Nenhuma atribuição alterada.</p>
+        <div class="table-wrap"><table><thead><tr><th>Função</th><th>Perfil</th><th>Provedor</th><th>Estado</th><th>Data</th></tr></thead><tbody id="voice-assignment-list"><tr><td colspan="5" class="empty">Nenhuma voz atribuída.</td></tr></tbody></table></div>
+      </div>
+      <div class="dialog-card">
+        <h3>Revisar perfil</h3>
+        <label>Perfil<select id="voice-selected"><option value="">Selecione um perfil</option></select></label>
+        <p id="voice-profile-status" class="footnote">Selecione um perfil para consultar seu estado e registrar evidências.</p>
+        <form id="voice-evaluation-form">
+          <h3>Avaliação auditiva humana (notas de 1 a 5)</h3>
+          <label>Revisor<input name="reviewer" required></label>
+          <label>SHA-256 da amostra<input name="sample_sha256" minlength="64" maxlength="64" pattern="[a-f0-9]{64}" required></label>
+          <label>SHA-256 do texto avaliado<input name="text_sha256" minlength="64" maxlength="64" pattern="[a-f0-9]{64}" required></label>
+          <div class="pi-criterion">
+            <label>Pronúncia<input name="pronunciation" type="number" min="1" max="5" value="4" required></label>
+            <label>Naturalidade<input name="naturalness" type="number" min="1" max="5" value="4" required></label>
+            <label>Prosódia<input name="prosody" type="number" min="1" max="5" value="4" required></label>
+            <label>Clareza<input name="clarity" type="number" min="1" max="5" value="4" required></label>
+            <label>Acolhimento<input name="warmth" type="number" min="1" max="5" value="4" required></label>
+            <label>Aderência à marca<input name="brand_fit" type="number" min="1" max="5" value="4" required></label>
+          </div>
+          <label>Observações<textarea name="notes" maxlength="2000"></textarea></label>
+          <button class="button secondary" type="submit">Registrar avaliação</button>
+        </form>
+        <form id="voice-rights-form">
+          <h3>Direitos e licença</h3>
+          <label>Referência verificável<input name="evidence_ref" maxlength="1000" required></label>
+          <label>Revisor<input name="reviewer" maxlength="160" required></label>
+          <label><input name="confirmed" type="checkbox" required> Revisei a evidência e confirmei que cobre o uso pretendido.</label>
+          <button class="button secondary" type="submit">Registrar direitos</button>
+        </form>
+        <form id="voice-provenance-form">
+          <h3>Procedência do modelo local</h3>
+          <label>SHA-256 do modelo<input name="model_sha256" pattern="[a-f0-9]{64}" minlength="64" maxlength="64" required></label>
+          <label>SHA-256 da configuração<input name="config_sha256" pattern="[a-f0-9]{64}" minlength="64" maxlength="64" required></label>
+          <label>Origem verificável<input name="source_ref" maxlength="1000" required></label>
+          <label>Referência da licença comercial<input name="license_evidence_ref" maxlength="1000" required></label>
+          <label>Revisor<input name="reviewer" maxlength="160" required></label>
+          <label><input name="commercial_use_confirmed" type="checkbox" required> Confirmei que a licença permite o uso comercial pretendido.</label>
+          <button class="button secondary" type="submit">Registrar procedência</button>
+        </form>
+        <form id="voice-data-form">
+          <h3>Tratamento de dados — provedores remotos</h3>
+          <label>Modalidade / service tier<input name="service_tier" maxlength="80" required></label>
+          <label>Responsável pelo aceite<input name="accepted_by" maxlength="160" required></label>
+          <label><input name="accepted" type="checkbox" required> Li e aceito as condições aplicáveis ao tratamento de dados.</label>
+          <button class="button secondary" type="submit">Registrar aceite</button>
+        </form>
+        <div class="dialog-actions">
+          <button id="voice-approve" class="button secondary" type="button">Aprovar perfil</button>
+          <button id="voice-activate" class="button secondary" type="button">Ativar perfil</button>
+          <button id="voice-revoke" class="button quiet" type="button">Revogar perfil</button>
+        </div>
+        <p id="voice-action-status" class="footnote" aria-live="polite">Nenhuma ação executada.</p>
+      </div>
+    </section>
   </main>
   <footer>ICS · Acesso privado · Publicação automática desativada</footer>
 </body>

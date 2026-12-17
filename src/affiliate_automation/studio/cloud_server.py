@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .cloud_auth import OIDCVerifier
 from .composition import build_studio_runtime
+from .voice_governance import VoiceRegistry
 
 
 class CloudHandler(BaseHTTPRequestHandler):
@@ -324,6 +325,49 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._send(200, {"research": result, "source_of_truth": "versioned_research_store"})
             except ValueError:
                 return self._send(404, {"error": "research_not_found"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
+        if parsed.path in ("/api/voices", "/api/voice-assignments") and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            required_scope = "ics:voices:read"
+            if required_scope not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                registry = VoiceRegistry(self.server.runtime.studio.store)
+                if parsed.path == "/api/voice-assignments":
+                    items = registry.assignments()
+                    return self._send(200, {"items": items, "count": len(items),
+                                            "source_of_truth": "versioned_voice_assignment",
+                                            "generation": "DISABLED"})
+                items = registry.list()
+                return self._send(200, {"items": items, "count": len(items),
+                                        "source_of_truth": "versioned_voice_registry",
+                                        "generation": "DISABLED"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+        if parsed.path.startswith("/api/voices/") and not parsed.query:
+            profile_id = parsed.path[len("/api/voices/"):]
+            if not profile_id or "/" in profile_id or len(profile_id) > 80:
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:voices:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                profile = VoiceRegistry(self.server.runtime.studio.store).checked(profile_id)
+                return self._send(200, {"profile": profile, "generation": "DISABLED"})
+            except ValueError:
+                return self._send(404, {"error": "voice_profile_not_found"})
             except Exception:
                 return self._send(500, {"error": "internal_error"})
 
@@ -661,6 +705,94 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
+        voice_parts = self.path.split("/")
+        if self.path == "/api/voices" or (
+            len(voice_parts) == 5 and voice_parts[1:3] == ["api", "voices"]
+            and voice_parts[3] and voice_parts[4] in (
+                "evaluation", "rights", "model-provenance", "data-processing",
+                "approve", "activate", "revoke"
+            )
+        ) or self.path == "/api/voice-assignments":
+            action = "register" if self.path == "/api/voices" else (
+                "assign" if self.path == "/api/voice-assignments" else voice_parts[4]
+            )
+            profile_id = voice_parts[3] if action not in ("register", "assign") else None
+            required_scope = {
+                "register": "ics:voices:write", "evaluation": "ics:voices:evaluate",
+                "rights": "ics:voices:write", "model-provenance": "ics:voices:write",
+                "data-processing": "ics:voices:write", "approve": "ics:voices:approve",
+                "activate": "ics:voices:activate", "revoke": "ics:voices:approve",
+                "assign": "ics:voices:activate",
+            }[action]
+            if profile_id and (not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", profile_id)):
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if required_scope not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 32768:
+                return self._send(413 if length > 32768 else 400, {"error": "invalid_body_size"})
+            try:
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    return self._send(400, {"error": "json_object_required"})
+                registry = VoiceRegistry(self.server.runtime.studio.store)
+                if action == "register":
+                    result = registry.register(payload)
+                elif action == "evaluation":
+                    result = registry.record_evaluation(profile_id, payload)
+                elif action == "rights":
+                    if set(payload) != {"evidence_ref", "reviewer", "confirmed"}:
+                        return self._send(400, {"error": "invalid_voice_rights"})
+                    result = registry.record_rights(profile_id, **payload)
+                elif action == "model-provenance":
+                    expected = {"model_sha256", "config_sha256", "source_ref", "license_evidence_ref", "reviewer", "commercial_use_confirmed"}
+                    if set(payload) != expected:
+                        return self._send(400, {"error": "invalid_voice_model_provenance"})
+                    result = registry.record_model_provenance(profile_id, **payload)
+                elif action == "data-processing":
+                    if set(payload) != {"service_tier", "accepted_by", "accepted"}:
+                        return self._send(400, {"error": "invalid_voice_data_processing"})
+                    result = registry.acknowledge_data_processing(profile_id, **payload)
+                elif action == "approve":
+                    if payload != {"confirm": True}:
+                        return self._send(400, {"error": "explicit_voice_approval_required"})
+                    result = registry.approve(profile_id, owner_authorized=True)
+                elif action == "activate":
+                    if payload != {"confirm": True}:
+                        return self._send(400, {"error": "explicit_voice_activation_required"})
+                    result = registry.activate(profile_id, owner_authorized=True)
+                elif action == "revoke":
+                    if set(payload) != {"reason", "confirm"} or payload.get("confirm") is not True:
+                        return self._send(400, {"error": "explicit_voice_revocation_required"})
+                    result = registry.revoke(profile_id, owner_authorized=True, reason=payload["reason"])
+                else:
+                    if set(payload) != {"role", "profile_id", "confirm"}:
+                        return self._send(400, {"error": "invalid_voice_assignment"})
+                    result = registry.assign(payload["role"], payload["profile_id"],
+                                              owner_authorized=True, confirm=payload["confirm"])
+                return self._send(201 if action == "register" else 200, {
+                    "profile" if action != "assign" else "assignment": result,
+                    "generation": "DISABLED", "provider_dispatch": "NOT_PERFORMED",
+                    "publication": "DISABLED",
+                })
+            except ValueError as exc:
+                error = str(exc)
+                status = 404 if error in ("voice_profile_not_found", "Registro não encontrado") else 409 if "already_exists" in error else 400
+                return self._send(status, {"error": error[:120]})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         allowed_paths = ("/api/products", "/api/products/import", "/api/offers", "/api/profitability", "/api/research", "/api/research/requests", "/api/content", "/api/content-packages", "/api/campaigns", "/api/results", "/api/reconciliation", "/api/publications", "/api/openpost/drafts", "/api/campaign-import", "/api/product-intelligence", "/api/market-feeds/import")
         research_parts = self.path.split("/")
         research_action = None

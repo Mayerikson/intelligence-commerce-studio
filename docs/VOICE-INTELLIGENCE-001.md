@@ -55,7 +55,7 @@ Any change to evaluation, rights or processing acknowledgment invalidates the pr
 
 ## Owner access boundary
 
-The Streamlit page is a developer/test compatibility surface only. It is not the approved owner workflow and must not be exposed as the production interface. The owner must manage voice profiles through the authenticated browser application under `docs/CLOUD-ONLY-OWNER-CONTRACT-001.md`. Cloud API and browser UI integration for voice governance remain NOT IMPLEMENTED. No local installation, CMD/PowerShell, local database, or local server is required or permitted as an owner operating step.
+The Streamlit page is a developer/test compatibility surface only. It is not the approved owner workflow and must not be exposed as the production interface. PR #133 and follow-up PRs #135/#137 implement the authenticated cloud API and browser owner workspace for voice governance. Deployment availability still depends on the identity-provider client issuing the dedicated voice scopes and on cloud deployment homologation. No local installation, CMD/PowerShell, local database, or local server is required or permitted as an owner operating step.
 
 ## Local model provenance gate (2026-12-17)
 
@@ -80,7 +80,7 @@ The architecture must be able to accommodate these provider families through exp
 | Piper local | `piper_local` | Experimental candidate only; exact model/license/runtime gates unresolved. |
 | Google Cloud TTS | `google_cloud_tts` | Not integrated or approved. |
 | Google Gemini TTS | `google_gemini_api` | Not integrated or approved; cost/entitlement must be verified. |
-| Microsoft Azure Speech | `azure_speech` | Not yet in registry allowlist; adapter is future work. |
+| Microsoft Azure Speech | `azure_speech` | Registry catalog candidate supported by PR #132; adapter is future work. |
 | ElevenLabs | `elevenlabs` | Not integrated or approved; pricing, rights and data-processing terms unverified. |
 
 Additional providers may be added through a reviewed adapter and explicit allowlist change. Listing a provider does not mean an adapter exists, or that it is free, eligible or approved. Provider credentials belong only in a server-side secret manager, never in profile metadata, browser payloads, manifests or logs.
@@ -90,6 +90,28 @@ The authenticated browser workspace must eventually let the owner register and c
 No Google, Azure or ElevenLabs API call, billing activation, credential provisioning, remote script transfer, audio synthesis, publication or commercial use is authorized. Incremental spend remains R$ 0.
 
 
-## Azure Speech catalog entry (2026-12-17)
+## Cloud owner workspace and API (PR #133)
 
-The metadata registry now accepts `azure_speech` as a remote-provider candidate, alongside Google Cloud TTS, Gemini TTS and ElevenLabs. This is catalog/governance support only. No Azure SDK, endpoint, credentials, synthesis, pricing entitlement or provider adapter is implemented or approved. Remote data-processing acknowledgment, rights evidence, human evaluation and owner approval remain mandatory. Azure remains disabled for generation until a separately reviewed adapter and verified zero-incremental-cost basis exist.
+The authenticated Cloud owner workspace now exposes Voice Intelligence candidate registration, profile listing, human evaluation, rights evidence, local model/config provenance, remote data-processing acknowledgment, approval, activation and revocation. Cloud API routes are protected by the configured owner subject and dedicated OIDC scopes: `ics:voices:read`, `ics:voices:write`, `ics:voices:evaluate`, `ics:voices:approve`, and `ics:voices:activate`.
+
+The implementation remains governance-only: no TTS dispatch, provider SDK, audio upload, script transfer, model download, synthesis, billing or publication. The browser's identity-provider client must be configured to issue the added voice scopes before these controls are available in a deployed environment. The local Streamlit view remains a developer interface, not the owner's operational workflow.
+
+
+## Editorial role assignments (PR #135)
+
+The registry supports explicit, versioned assignment of one active, integrity-checked voice profile to each canonical editorial role: `seller`, `presenter`, and `documentary_narrator`. The profile's declared role must exactly match the target role. Each assignment binds to the profile's approval hash; profile revocation, loss of active state, or approval drift marks the assignment stale/ineligible on read. Re-selecting the same profile with the same approval hash is idempotent. Reassignment is an explicit owner-confirmed action and creates a new revision. No automatic fallback, synthesis, provider dispatch or publication is performed.
+
+
+## Candidate comparison workspace (PR #136)
+
+The authenticated owner workspace includes a side-by-side metadata comparison for two distinct voice profiles. It displays provider/model/voice identity, locale and intended role, current state and rights confirmation, the six recorded human evaluation scores, a descriptive mean where all scores exist, reviewer, sample/text SHA-256 references and review timestamp. The mean is descriptive only and does not rank, approve, activate or select a profile. The comparison does not play audio, upload samples, call providers or transfer campaign text. Human listening and the owner's explicit governance decisions remain separate gates.
+
+
+### Additional evidence surfaced in candidate comparison
+
+The side-by-side view also surfaces rights evidence reference/reviewer/date, remote data-processing acknowledgment and service tier, and local model provenance (source, license evidence, commercial-use confirmation, model/config SHA-256). These are displayed as recorded metadata; the UI does not independently verify external licenses, rights documents or vendor terms. Missing evidence remains visibly unavailable and must be reviewed before owner approval.
+
+
+### Comparison semantics clarification
+
+Missing rights confirmation is rendered as “not informed”, an explicit negative confirmation as “not confirmed”, and a positive confirmation as “confirmed”. Local-model license provenance is marked pending when required metadata is absent; remote-provider profiles display the local model-file license field as not applicable rather than implying a local model artifact is missing. Provider/model/voice and locale/role identifiers omit absent components instead of rendering empty separators. These labels reflect registry metadata only and do not independently validate rights or vendor terms.
