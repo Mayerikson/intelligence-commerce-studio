@@ -71,6 +71,27 @@ class ProductEvidenceGateTests(unittest.TestCase):
         result = evaluate_source_readiness([item], now=self.now)
         self.assertIn("seller:EVIDENCE_CONFLICT", result["blockers"])
 
+    def test_missing_conflict_status_fails_closed(self):
+        item = self.observation("seller")
+        item.pop("conflict_status")
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("seller:EVIDENCE_CONFLICT", result["blockers"])
+
+    def test_missing_freshness_status_fails_closed(self):
+        item = self.observation("seller")
+        item.pop("freshness_status")
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("seller:EVIDENCE_EXPIRED", result["blockers"])
+
+    def test_future_observation_is_rejected(self):
+        item = self.observation(
+            "price_brl",
+            observed_at=(self.now + timedelta(minutes=1)).isoformat(),
+            valid_until=(self.now + timedelta(days=8)).isoformat(),
+        )
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("price_brl:OBSERVATION_FROM_FUTURE", result["blockers"])
+
     def test_unreviewed_evidence_blocks_field(self):
         item = self.observation(
             "commission_percent",
