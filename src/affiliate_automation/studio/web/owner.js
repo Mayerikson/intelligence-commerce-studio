@@ -580,7 +580,8 @@
         const manifest=sourceManifests.get(item.campaign_id)||{};
         const verification=item.identity_verification||{};
         addSourceField(panel,"Arquivo de origem",manifest.source_filename);
-        addSourceField(panel,"Aba de origem","Produtos e links");
+        addSourceField(panel,"Aba de origem",item.source_sheet||"Produtos e links");
+        addSourceField(panel,"Linha de origem (1-based)",item.source_row);
         addSourceField(panel,"Campanha",item.campaign_id);
         addSourceField(panel,"SHA-256 do workbook",item.source_sha256||manifest.source_sha256);
         addSourceField(panel,"Tamanho original (bytes)",manifest.source_size_bytes);
