@@ -1,3 +1,35 @@
+# EXECUTION CHECKPOINT — 2026-12-17 BRT — PR #179 and #180 merged
+
+**Canonical P0:** [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). No restart of the 15-day plan. Budget remains R$ 0; readiness review remains 2027-01-02.
+
+## Verified mainline updates
+- PR #179 merged as `f178fb6f45ac3f9ebdb764284c3fdb99a6770bdf`. It reconciles the root status/handoff with the 2026-12-17 audit and confirms the previously implemented modules and actual P0 path.
+- PR #180 merged as `3ca510e1ba789ffe8c9ce69327f02c66daf209ff`. It adds `docs/affiliate-program-eligibility-matrix-2026-12-17.md`, a source-linked public-policy matrix for Mercado Livre, Amazon, Shopee and TikTok Shop.
+- PR #180 is documentation-only under `docs/`; no runtime code, credentials, accounts, provider, billing, hosting or publication changed.
+- The matrix distinguishes Mercado Livre affiliate links from its separate Creator campaigns; records Amazon's published 13% Beauty/Personal Care and 8% Home/Kitchen/common Technology rates, subject to qualified purchases; records Shopee onboarding and terms; and records TikTok Shop Brazil's 1,000-follower creator threshold and identity-verification requirement.
+- Account states are not independently verified: prior owner-reported approval for Mercado Livre and Amazon must be reconfirmed in the authenticated dashboards. Shopee and TikTok attempts remain unresolved. No credentials or account access were used.
+
+## Issue #6 — niche comparison
+- PR #175's public evidence refresh remains the current research baseline.
+- Home/Kitchen/Organization remains a provisional operational hypothesis; Beauty/Personal Care is a close challenger; simple Technology has higher compatibility/warranty/obsolescence friction.
+- No weighted numeric winner is assigned: actual SKU commissions, account/channel eligibility, platform-native demand and a comparable competitor sample remain missing. Do not manufacture scores.
+- Next evidence needed: current commission and eligible-product examples from the owner's approved Mercado Livre/Amazon dashboards, plus dated candidate SKU and competitor observations.
+
+## Issue #7 — program eligibility
+- Public-policy research matrix is merged in PR #180.
+- Issue #7 is **partially evidenced, not complete** until current account approval, payout setup, declared/public channel eligibility and actual program dashboard conditions are reconfirmed.
+- Pilot should choose one program and one social channel only after comparing real SKU-level rates. "Up to 16%" for Mercado Livre is not a guaranteed rate. Amazon category rates are not proof that a specific ASIN qualifies. Shopee/TikTok remain expansion candidates until account approval is evidenced.
+
+## Next P0 action
+1. Reconfirm the owner's Mercado Livre and Amazon account status and current commission examples in their dashboards (no credentials or sensitive documents in GitHub).
+2. Use those actual data to finish the niche scorecard and obtain owner niche approval under Issue #6.
+3. Then create a fresh, real shortlist under Issue #8; do not reuse the six WhatsApp demo fixtures as commercial products.
+
+## Guardrails
+No paid provider, trial conversion, billing change, hosting provisioning, purchases, financial transactions, account changes or publication. No scraping, guessed commission, assumed account eligibility or automatic catalog promotion. Preserve the existing Content Engine, Product Intelligence, Market Intelligence, voice governance and OpenPost draft integration; do not rebuild them.
+
+---
+
 # AUDIT CHECKPOINT — 2026-12-17 BRT — current mainline and 15-day delivery
 
 **This checkpoint supersedes earlier status summaries below.** Canonical P0 remains [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Delivery window: 2026-12-16 through 2026-12-30. Readiness review: 2027-01-02. Incremental budget: R$ 0.
