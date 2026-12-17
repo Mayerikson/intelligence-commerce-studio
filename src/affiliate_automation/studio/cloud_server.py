@@ -20,6 +20,7 @@ from .cloud_auth import OIDCVerifier, OwnerOIDCClientConfig
 from .runtime_factory import RuntimeConfigurationError
 from .composition import build_studio_runtime
 from .voice_governance import VoiceRegistry
+from .product_evidence_ledger import ProductEvidenceLedger
 
 
 class CloudHandler(BaseHTTPRequestHandler):
@@ -223,6 +224,38 @@ class CloudHandler(BaseHTTPRequestHandler):
                     "has_more": has_more,
                     "next_before_seq": events[-1]["seq"] if has_more and events else None,
                 })
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+        evidence_parts = parsed.path.split("/")
+        if len(evidence_parts) == 5 and evidence_parts[1:3] == ["api", "product-evidence-intake"] and evidence_parts[4] == "evidence" and not parsed.query:
+            source_id = evidence_parts[3]
+            if not re.fullmatch(r"(?:ML0[1-4]|AMZ0[1-2])", source_id):
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                ledger = ProductEvidenceLedger(
+                    self.server.runtime.studio.store,
+                    Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+                )
+                observations = ledger.list_for_source(source_id)
+                return self._send(200, {
+                    "source_id": source_id,
+                    "observations": observations,
+                    "count": len(observations),
+                    "decision": "EVIDENCE_SUBMITTED_NOT_VERIFIED",
+                    "catalog_promotion": False,
+                })
+            except KeyError:
+                return self._send(404, {"error": "not_found"})
+            except RuntimeError:
+                return self._send(503, {"error": "product_evidence_intake_unavailable"})
             except Exception:
                 return self._send(500, {"error": "internal_error"})
         if parsed.path == "/api/product-evidence-intake" and not parsed.query:
@@ -706,6 +739,63 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
+        evidence_path = urlsplit(self.path)
+        evidence_parts = evidence_path.path.split("/")
+        if len(evidence_parts) == 5 and evidence_parts[1:3] == ["api", "product-evidence-intake"] and evidence_parts[4] == "evidence":
+            source_id = evidence_parts[3]
+            if evidence_path.query or not re.fullmatch(r"(?:ML0[1-4]|AMZ0[1-2])", source_id):
+                return self._send(404, {"error": "not_found"})
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:product-intelligence:write" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 8192:
+                return self._send(413 if length > 8192 else 400, {"error": "invalid_body_size"})
+            idempotency_key = self.headers.get("Idempotency-Key", "")
+            expected_sha = self.headers.get("If-Match", "").strip().strip('"')
+            try:
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    return self._send(400, {"error": "json_object_required"})
+                ledger = ProductEvidenceLedger(
+                    self.server.runtime.studio.store,
+                    Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+                )
+                record, idempotent = ledger.submit(
+                    source_id, payload,
+                    idempotency_key=idempotency_key,
+                    actor_subject=principal.subject,
+                    expected_intake_sha256=expected_sha,
+                )
+                return self._send(200 if idempotent else 201, {
+                    "evidence": record,
+                    "idempotent": idempotent,
+                    "verification": "SUBMITTED_UNVERIFIED",
+                    "catalog_promotion": False,
+                })
+            except json.JSONDecodeError:
+                return self._send(400, {"error": "invalid_json"})
+            except KeyError:
+                return self._send(404, {"error": "not_found"})
+            except ValueError as exc:
+                error = str(exc)
+                status = 409 if error in ("intake_version_conflict", "idempotency_key_conflict") else 400
+                return self._send(status, {"error": error if re.fullmatch(r"[a-z_]{1,64}", error) else "invalid_evidence"})
+            except RuntimeError:
+                return self._send(503, {"error": "product_evidence_intake_unavailable"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         voice_parts = self.path.split("/")
         if self.path == "/api/voices" or (
             len(voice_parts) == 5 and voice_parts[1:3] == ["api", "voices"]
