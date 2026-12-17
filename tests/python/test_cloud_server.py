@@ -463,13 +463,14 @@ class CloudServerTests(unittest.TestCase):
             "voice-evaluation-form", "voice-rights-form", "voice-provenance-form",
             "voice-data-form", "voice-approve", "voice-activate", "voice-revoke",
             "voice-role-assignments", "voice-assignment-role", "voice-assign", "voice-assignment-list",
+            "voice-candidate-comparison", "voice-compare-a", "voice-compare-b", "voice-compare-results",
         ):
             with self.subTest(element_id=element_id):
                 self.assertIn(f'id="{element_id}"', html)
         for required in (
             "ics:voices:read", "ics:voices:write", "ics:voices:evaluate",
             "ics:voices:approve", "ics:voices:activate", "/api/voices",
-            "provider_dispatch", "NOT_PERFORMED", "/api/voice-assignments", "renderVoiceAssignments",
+            "provider_dispatch", "NOT_PERFORMED", "/api/voice-assignments", "renderVoiceAssignments", "renderVoiceComparison",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, script+html)
