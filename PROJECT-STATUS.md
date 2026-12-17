@@ -1,5 +1,27 @@
 # Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15)
 
+**Canonical delivery:** ICS-AFFILIATE-001, sole P0 delivery tracked by [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Target window: 2026-12-16 to 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0. This is the only principal WIP item.
+
+## Session changes
+- PR #140 (supporting P1 AI Task Router) exact HEAD `74ce975b561e35e5239ea270125dbf95fb17865b` passed all six required workflow lanes: Cloud Container, PostgreSQL Store contract, Market Intelligence Linux/Windows, and complete offline baseline Linux/Windows. Baseline counts: 558 Linux tests and 561 Windows tests; zero failures, errors, skips or ResourceWarnings. PR #140 remains OPEN / Draft / unmerged. No provider was activated and no paid fallback was enabled.
+- PR #146 (this branch) adds two synthetic contract tests to the existing campaign-source workflow. They verify official direct-listing identity evidence, source-only verification, candidate creation as a separate unapproved step, evidence provenance preservation, and idempotent re-import after reconciliation. PR #146 is OPEN / Draft; exact-HEAD CI is pending.
+- No real affiliate URL was resolved, no product identity or commercial fact was invented, and no live campaign record was changed. The six original short links and 17 schedule rows remain the protected source artifacts.
+- Existing mainline flow is reused: workbook source import → owner-recorded identity verification → unapproved catalog candidate → separate offer and Product Intelligence evidence/approval → Content Engine. No parallel importer or business logic was created.
+- No merge, deployment, cloud resource provisioning, external provider activation, publication, DM, purchase or financial transaction occurred.
+
+## Current blockers
+- The six real source records still lack verified product identity and supporting price, seller, commission, eligibility and media-rights evidence. Synthetic test fixtures do not satisfy commercial acceptance.
+- Hosted OIDC, provider PostgreSQL, provider-managed backup/restore, browser E2E and teardown remain NOT_RUN/NOT_PROVEN. No production hosting resources are provisioned.
+- The existing 15-day WhatsApp experiment and both conflicting source schedules must be preserved; do not restart or silently select a calendar.
+- PR #140 remains supporting P1; it must not delay the P0 affiliate pilot and remains Draft pending owner review/merge authorization.
+
+## Next action
+Complete exact-HEAD CI for PR #146 and inspect any failures. Keep it Draft and unmerged until the checks pass and the owner review gate is satisfied.
+
+---
+
+# Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15)
+
 **This section supersedes older status statements below.** Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Approved execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
 
 ## Mainline reconciliation
