@@ -31,8 +31,12 @@ class PostgresAccountQuotaContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.store = PostgresStore(DSN)
-        cls.project = "contract-" + uuid4().hex
         cls.ledger = PostgresLedger(DSN)
+
+    def setUp(self):
+        # Each test gets a fresh project namespace so provider-alias bindings
+        # from one test cannot contaminate another test's identity contract.
+        self.project = "contract-" + uuid4().hex
 
     @classmethod
     def tearDownClass(cls):
