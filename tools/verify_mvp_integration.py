@@ -134,7 +134,7 @@ def verify():
         with running(path) as app:
             p = app.action('product', dict(id='TEST-INTEGRATED', name='Synthetic homologation product',
                 category='Beleza e cuidados pessoais', historical_segment='B',
-                status='approved', evidence=EVIDENCE))
+                status='candidate', evidence=EVIDENCE))
             offers = []
             for market, ident, url in [('Amazon', 'SYNTHETIC', EVIDENCE[0]['url']),
                     ('Mercado Livre', 'SYNTHETIC-ML', 'https://www.mercadolivre.com.br/p/SYNTHETIC')]:
