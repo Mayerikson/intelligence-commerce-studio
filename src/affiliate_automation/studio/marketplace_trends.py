@@ -68,6 +68,8 @@ def parse_trends(
     """Convert the official 50-keyword response into UNVERIFIED trend signals."""
     if not isinstance(payload, bytes) or not payload or len(payload) > _MAX_RESPONSE_BYTES:
         raise ValueError("mercado_livre_trends_response_size")
+    if not isinstance(observed_at, str):
+        raise ValueError("mercado_livre_trends_timezone_required")
     try:
         rows = json.loads(payload)
         timestamp = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
@@ -77,8 +79,21 @@ def parse_trends(
         raise ValueError("mercado_livre_trends_timezone_required")
     if not isinstance(rows, list) or len(rows) > _MAX_RESULTS:
         raise ValueError("mercado_livre_trends_invalid_response")
-    parsed_source = urlsplit(source_url)
-    if parsed_source.scheme != "https" or parsed_source.hostname != "api.mercadolibre.com":
+    try:
+        parsed_source = urlsplit(source_url)
+        source_port = parsed_source.port
+    except ValueError:
+        raise ValueError("mercado_livre_trends_invalid_source") from None
+    if (
+        parsed_source.scheme != "https"
+        or parsed_source.hostname != "api.mercadolibre.com"
+        or parsed_source.username is not None
+        or parsed_source.password is not None
+        or source_port not in (None, 443)
+        or parsed_source.query
+        or parsed_source.fragment
+        or not re.fullmatch(r"/trends/MLB(?:/MLB[0-9]{1,12})?", parsed_source.path)
+    ):
         raise ValueError("mercado_livre_trends_invalid_source")
     payload_hash = hashlib.sha256(payload).hexdigest()
     signals = []
