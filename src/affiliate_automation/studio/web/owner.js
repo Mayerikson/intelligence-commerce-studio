@@ -185,10 +185,48 @@
           const tr=document.createElement("tr");
           const values=[item.field_name,item.source_type,item.observed_at,item.valid_until,item.verification_status,item.conflict_status];
           values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"UNKNOWN");tr.append(td);});
+          const reviewCell=document.createElement("td");
+          if(item.review){
+            reviewCell.textContent=item.review.decision+" · "+String(item.review.reviewed_at||"");
+          }else{
+            const decision=document.createElement("select");
+            [["VERIFIED","Verificar"],["REJECTED","Rejeitar"]].forEach(([value,label])=>{
+              const option=document.createElement("option");option.value=value;option.textContent=label;decision.append(option);
+            });
+            const note=document.createElement("textarea");
+            note.maxLength=1000;note.required=true;note.placeholder="Justificativa da revisão humana";
+            const confirmLabel=document.createElement("label");
+            const confirm=document.createElement("input");confirm.type="checkbox";
+            confirmLabel.append(confirm,document.createTextNode(" Confirmo que revisei a fonte e o conteúdo."));
+            const reviewButton=document.createElement("button");
+            reviewButton.type="button";reviewButton.className="button secondary";reviewButton.textContent="Registrar decisão";
+            reviewButton.addEventListener("click",async()=>{
+              if(!confirm.checked||!note.value.trim()){
+                $("product-evidence-action-status").textContent="Marque a confirmação e informe a justificativa da revisão.";
+                return;
+              }
+              reviewButton.disabled=true;
+              try{
+                await apiWrite("/api/product-evidence-intake/"+encodeURIComponent(sourceId)+"/evidence/"+encodeURIComponent(item.evidence_id)+"/review","POST",{
+                  decision:decision.value,evidence_sha256:item.payload_sha256,
+                  reviewer_note:note.value.trim(),confirm:true
+                });
+                $("product-evidence-action-status").textContent="Decisão humana registrada. O catálogo não foi promovido.";
+                await renderProductEvidenceObservations(sourceId);
+                await render();
+              }catch(error){
+                $("product-evidence-action-status").textContent="Revisão não registrada: "+error.message;
+                reviewButton.disabled=false;
+              }
+            });
+            reviewCell.append(decision,note,confirmLabel,reviewButton);
+          }
+          tr.append(reviewCell);
           body.append(tr);
         }
       }
-      $("product-evidence-action-status").textContent=result.count+" evidência(s) registrada(s). Todas permanecem SUBMITTED_UNVERIFIED até revisão humana.";
+      const pending=result.observations.filter(item=>!item.review).length;
+      $("product-evidence-action-status").textContent=result.count+" evidência(s): "+pending+" aguardando decisão humana; nenhuma promoção de catálogo foi realizada.";
     }catch(error){
       const tr=document.createElement("tr"),td=document.createElement("td");
       td.colSpan=6;td.className="empty";td.textContent="Consulta indisponível: "+error.message;tr.append(td);body.append(tr);
