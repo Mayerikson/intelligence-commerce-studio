@@ -438,10 +438,21 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body["profile"]["status"], "active")
         self.assertEqual(body["generation"], "DISABLED")
+        status, body = self.request("POST", "/api/voice-assignments", headers, {
+            "role": "seller", "profile_id": profile_id, "confirm": True,
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(body["assignment"]["profile_id"], profile_id)
+        status, body = self.request("GET", "/api/voice-assignments", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["items"][0]["assignment_state"], "ACTIVE")
         status, body = self.request("POST", f"/api/voices/{profile_id}/revoke", headers,
                                     {"reason": "test completed", "confirm": True})
         self.assertEqual(status, 200)
         self.assertEqual(body["profile"]["status"], "revoked")
+        status, body = self.request("GET", "/api/voice-assignments", {"Authorization": "Bearer valid"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["items"][0]["assignment_state"], "STALE_OR_INELIGIBLE")
 
     def test_owner_workspace_exposes_cloud_voice_governance_controls(self):
         root = Path(__file__).resolve().parents[2]
@@ -451,13 +462,14 @@ class CloudServerTests(unittest.TestCase):
             "voice-intelligence", "voice-register-form", "voice-profile-list", "voice-selected",
             "voice-evaluation-form", "voice-rights-form", "voice-provenance-form",
             "voice-data-form", "voice-approve", "voice-activate", "voice-revoke",
+            "voice-role-assignments", "voice-assignment-role", "voice-assign", "voice-assignment-list",
         ):
             with self.subTest(element_id=element_id):
                 self.assertIn(f'id="{element_id}"', html)
         for required in (
             "ics:voices:read", "ics:voices:write", "ics:voices:evaluate",
             "ics:voices:approve", "ics:voices:activate", "/api/voices",
-            "provider_dispatch", "NOT_PERFORMED",
+            "provider_dispatch", "NOT_PERFORMED", "/api/voice-assignments", "renderVoiceAssignments",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, script+html)
