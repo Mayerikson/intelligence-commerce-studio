@@ -1086,6 +1086,8 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('evidence_sha256:item.payload_sha256', js)
         self.assertIn('Confirmação e informe a justificativa', js)
         self.assertIn('REJECTED', js)
+        self.assertIn("item.review.reviewer_note", js)
+        self.assertIn("item.review.reviewer_ref", js)
 
     def test_product_intelligence_comparison_is_owner_scoped_and_returns_catalog_groups(self):
         self.server.runtime.studio.product_intelligence_comparison = lambda: [{
