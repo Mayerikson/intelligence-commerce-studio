@@ -66,6 +66,14 @@ class MarketFeedIngestTests(unittest.TestCase):
         self.assertFalse(first["commercial_approval_performed"])
         self.assertEqual(len(self.store.list("market_feed_run")), 1)
 
+    def test_missing_description_is_preserved_as_empty_unknown_summary(self):
+        payload = b"""<rss version="2.0"><channel>
+        <item><title>Trend without description</title><link>https://example.org/no-description</link><guid>no-description</guid></item>
+        </channel></rss>"""
+        result = self.run_ingest(payload=payload)
+        self.assertEqual(result["signal_count"], 1)
+        self.assertEqual(result["signals"][0]["summary"], "")
+
     def test_import_failure_is_atomic(self):
         malformed = b"<rss><channel><item><title>bad</title></item></channel></rss>"
         with self.assertRaises(ValueError):
