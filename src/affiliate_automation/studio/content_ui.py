@@ -144,6 +144,25 @@ def render_content(studio: Studio) -> None:
                 f'Oferta {record["offer_id"]} v{record["offer_version"]} · '
                 f'PI {record["product_intelligence_id"]} · SHA-256 {record["content_hash"]}'
             )
+            evaluation = record.get("evaluation") or {}
+            evaluation_status = evaluation.get("status", "NOT_EVALUATED")
+            if evaluation_status == "REVIEWABLE":
+                st.success("Avaliação estrutural: REVIEWABLE · revisão humana ainda obrigatória.")
+            else:
+                st.error(f"Avaliação estrutural: {evaluation_status} · aprovação bloqueada.")
+            checks = evaluation.get("checks") or []
+            if checks:
+                st.markdown("**Verificações automáticas**")
+                st.table([
+                    {"Verificação": item[0], "Resultado": item[1]}
+                    for item in checks
+                ])
+            blockers = evaluation.get("blockers") or []
+            if blockers:
+                st.error("Bloqueios: " + ", ".join(blockers))
+            warnings = evaluation.get("warnings") or []
+            if warnings:
+                st.warning("Limitações que exigem conferência: " + " · ".join(warnings))
             if package.get("quality_gates"):
                 st.warning("Pontos obrigatórios de revisão: " + ", ".join(package["quality_gates"]))
             st.markdown("**Hooks**")
