@@ -107,7 +107,6 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
             "name": "Produto vinculado ao intake",
             "category": "Casa e organização",
             "status": "candidate",
-            "commercial_evidence_source_id": "ML01",
             "evidence": [{
                 "url": "https://www.mercadolivre.com.br/p/MLB123456",
                 "observed_at": "2026-12-17T12:00:00Z",
@@ -125,6 +124,13 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
             "available": True,
             "evidence": EVIDENCE,
         })
+
+        # Model an already-existing offer that becomes source-bound through a
+        # separately versioned intake reconciliation. New source-bound offers are
+        # correctly blocked earlier unless the nine-field ledger is complete.
+        product = self.store.put("product", product["id"], {
+            **product, "commercial_evidence_source_id": "ML01",
+        }, product["version"])
 
         class EmptyLedger:
             def __init__(self, store, path):
