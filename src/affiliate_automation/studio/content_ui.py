@@ -146,6 +146,20 @@ def render_content(studio: Studio) -> None:
             )
             if package.get("quality_gates"):
                 st.warning("Pontos obrigatórios de revisão: " + ", ".join(package["quality_gates"]))
+            evaluation = record.get("quality_evaluation") or {}
+            if evaluation:
+                if evaluation.get("status") == "REVIEWABLE":
+                    st.info("Avaliação estrutural: REVIEWABLE · ainda exige revisão humana, conferência factual e direitos de mídia.")
+                else:
+                    st.error("Avaliação estrutural: BLOCKED · não aprovar nem exportar este pacote.")
+                if evaluation.get("checks"):
+                    st.markdown("**Verificações estruturais**")
+                    for check_name, check_status in evaluation["checks"]:
+                        st.write(f"{check_name}: {check_status}")
+                if evaluation.get("blockers"):
+                    st.error("Bloqueios: " + ", ".join(evaluation["blockers"]))
+                if evaluation.get("warnings"):
+                    st.warning("Limitações e avisos: " + ", ".join(evaluation["warnings"]))
             st.markdown("**Hooks**")
             for hook in package["hooks"]:
                 st.write(f"• {hook}")
