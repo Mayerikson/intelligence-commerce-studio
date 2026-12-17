@@ -747,8 +747,8 @@
       "Link: "+(brief.affiliate_url||"UNKNOWN"),
       "Quality gates: "+(packageData.quality_gates||[]).join(", "),
       "Avaliação determinística: "+(item.quality_evaluation?.status||"NOT_RUN"),
-      "Bloqueios: "+((item.quality_evaluation?.blockers)||[]).join(", ")||"Nenhum",
-      "Avisos: "+((item.quality_evaluation?.warnings)||[]).join(", ")||"Nenhum",
+      "Bloqueios: "+(((item.quality_evaluation?.blockers)||[]).join(", ")||"Nenhum"),
+      "Avisos: "+(((item.quality_evaluation?.warnings)||[]).join(", ")||"Nenhum"),
       "Verificações: "+((item.quality_evaluation?.checks)||[]).map(([name,status])=>name+"="+status).join(" · "),
       "Evidências:\n"+(evidence||"Nenhuma evidência registrada")
     ].join("\n\n");
