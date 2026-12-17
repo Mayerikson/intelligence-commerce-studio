@@ -1,5 +1,35 @@
 # Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15)
 
+**Canonical delivery:** ICS-AFFILIATE-001, sole P0 delivery tracked by [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
+
+## Mainline updates since the previous checkpoint
+- PR #147 merged: Owner Workspace now exposes the campaign source register and source-level provenance. Merge commit: `ced84e5c943383a167d7daa787dd081c6fb5b441`.
+- PR #148 merged: physical workbook sheet/row provenance is preserved through import, Store persistence and Owner Workspace. Merge commit / current main: `0147d7078f938d5602f7e62f752a7318264317e0`.
+- PR #148 exact-HEAD validation passed all six lanes: Studio Linux 545 tests; Studio Windows 234; complete baseline Linux 545; complete baseline Windows 548; Cloud Container; PostgreSQL Store contract.
+- The six selected affiliate URLs and 17 canonical schedule rows remain unchanged. The original `PESQUISA` row remains a reference, not a product offer. The separate simplified six-post plan remains separate.
+- Existing owner-facing manual verification and candidate actions are already implemented in the Owner Workspace and backed by owner-scoped API routes. No duplicate UI or service path is being added.
+
+## Current source-reconciliation work
+- PR #146 was based on a mainline revision two commits behind current main. Its synthetic tests passed on its tested revision, but its branch is not the current merge candidate.
+- A fresh branch based on current main carries those source-verification/candidate-reconciliation tests forward, with no change to real campaign data.
+- Tests prove that a short affiliate URL is not a verified listing, verification requires a direct official marketplace URL plus owner-entered observation/fact/limitation, identity verification does not create a product or offer, and candidate creation is a separate unapproved step.
+- Re-import after candidate creation must preserve six source records and 17 schedule rows.
+
+## Remaining delivery blockers
+- Real Product Intelligence acceptance remains BLOCKED: the six real short links have no verified destination/product evidence yet. Product identity, price, seller, commission, eligibility and media rights remain UNKNOWN.
+- Hosted OIDC, actual provider PostgreSQL, provider-managed backup/restore, browser E2E and teardown remain NOT_RUN/NOT_PROVEN. No hosting resources have been provisioned.
+- No production-approved TTS provider/voice, audio artifact storage or generated audio. Kokoro Dora and Piper Helena remain NOT APPROVED.
+- OpenPost remains draft-only; live deployment, connected social account and publication are not proven.
+- No scraping, short-link resolution, unapproved API calls, paid provider, billing, production deployment, publication, DMs, purchases or financial transactions. Incremental spend remains R$ 0.
+
+## Next sequence
+1. Finish exact-HEAD CI for the current-main source-reconciliation tests.
+2. Integrate them only after Linux/Windows baseline checks pass.
+3. Move to a zero-cost hosted OIDC/PostgreSQL feasibility and backup/restore preflight without provisioning resources.
+4. Keep synthetic fixtures for Content Engine acceptance until real source records have authorized evidence.
+5. Keep Issue #51 as the single P0 execution control. PR #140 remains supporting P1 and must not delay the affiliate pilot.
+
+---
 **This section supersedes older status statements below.** Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Approved execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
 
 ## Mainline reconciliation
