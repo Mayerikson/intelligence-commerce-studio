@@ -208,7 +208,7 @@ def _assess_product_intelligence_unlocked(studio, data: dict) -> dict:
         # A prior approval is not a perpetual freshness guarantee. Re-evaluate
         # the source-bound nine-field ledger at every commercial assessment.
         from .product_evidence_ledger import ProductEvidenceLedger
-            ledger = ProductEvidenceLedger(
+        ledger = ProductEvidenceLedger(
             studio.store,
             Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
         )
