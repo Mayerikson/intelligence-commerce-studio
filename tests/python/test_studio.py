@@ -92,6 +92,9 @@ class StudioTests(unittest.TestCase):
         self.assertIn("Dado sintético exclusivo do teste", package["package"]["script"])
         self.assertEqual(package["content_hash"], self.s.store.get("content_package", package["id"])["content_hash"])
         self.assertTrue(package["package"]["quality_gates"])
+        self.assertEqual(package["evaluation"]["status"], "REVIEWABLE")
+        self.assertIn(("affiliate_disclosure", "PASS"), package["evaluation"]["checks"])
+        self.assertIn(("evidence_traceability", "PASS"), package["evaluation"]["checks"])
         approved = self.s.approve_content_package({
             "id": package["id"], "version": package["version"],
             "destination": "Instagram", "claims_checked": True,
@@ -101,6 +104,28 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(approved["status"], "approved_for_manual_export")
         self.assertEqual(approved["approval"]["content_hash"], package["content_hash"])
         self.assertEqual(approved["approval"]["destination"], "Instagram")
+
+    def test_content_engine_quality_gate_recomputed_before_approval(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        })
+        from affiliate_automation.studio.store import digest
+        record = self.s.store.get("content_package", package["id"])
+        record["package"]["brief"]["evidence"] = []
+        record["content_hash"] = digest(record["package"])
+        saved = self.s.store.put("content_package", record["id"], record, record["version"])
+        with self.assertRaisesRegex(ValueError, "Quality gates do Content Engine bloqueiam"):
+            self.s.approve_content_package({
+                "id": saved["id"], "version": saved["version"],
+                "destination": "Instagram", "claims_checked": True,
+                "rights_checked": True, "disclosure_checked": True,
+                "destination_checked": True, "rights_note": "Teste de bloqueio.",
+            })
 
     def test_content_engine_requires_explicit_owner_approved_product_intelligence(self):
         product, offer = self.setup_offer(channels=["Instagram"])
