@@ -742,12 +742,19 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["error"], "owner_access_required")
 
     def test_product_evidence_readiness_endpoint_is_owner_scoped_and_fail_closed(self):
+        source_lock = self.server.runtime.studio.store.lock_evidence_source
+        locked_sources = []
+        def record_source_lock(source_id):
+            locked_sources.append(source_id)
+            return source_lock(source_id)
+        self.server.runtime.studio.store.lock_evidence_source = record_source_lock
         status, body = self.request(
             "GET", "/api/product-evidence-intake/ML01/readiness",
             {"Authorization": "Bearer valid"},
         )
         self.assertEqual(status, 200)
         self.assertEqual(body["source_id"], "ML01")
+        self.assertEqual(locked_sources, ["ML01"])
         readiness = body["readiness"]
         self.assertEqual(readiness["status"], "BLOCKED")
         self.assertEqual(readiness["required_field_count"], 9)
