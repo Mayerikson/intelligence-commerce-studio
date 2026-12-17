@@ -142,6 +142,23 @@ class ProductEvidenceGateTests(unittest.TestCase):
         result = evaluate_source_readiness([item], now=self.now)
         self.assertIn("product_identity:HUMAN_REVIEW_REQUIRED", result["blockers"])
 
+    def test_reused_evidence_id_with_different_field_or_hash_blocks_all_claims(self):
+        identity = self.observation("product_identity")
+        price = self.observation(
+            "price_brl",
+            evidence_id=identity["evidence_id"],
+            payload_sha256="b" * 64,
+            review={
+                **identity["review"],
+                "evidence_sha256": "b" * 64,
+            },
+        )
+        result = evaluate_source_readiness([identity, price], now=self.now)
+        self.assertEqual(result["fields"]["product_identity"]["status"], "BLOCKED")
+        self.assertEqual(result["fields"]["price_brl"]["status"], "BLOCKED")
+        self.assertIn("product_identity:EVIDENCE_ID_REUSED", result["blockers"])
+        self.assertIn("price_brl:EVIDENCE_ID_REUSED", result["blockers"])
+
     def test_missing_source_id_blocks_field(self):
         item = self.observation("seller")
         item.pop("source_id")
