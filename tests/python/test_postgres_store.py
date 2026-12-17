@@ -135,6 +135,49 @@ class PostgresStoreContractTests(unittest.TestCase):
                     actor_subject="owner-contract-test",
                 )
 
+    def test_concurrent_evidence_submission_is_idempotent_across_connections(self):
+        source_id = "ML01"
+        token = "pg-race-" + uuid.uuid4().hex
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            intake_path = Path(directory) / "intake.json"
+            intake_path.write_text(json.dumps({
+                "schema_version": "ics.product-evidence-intake.v1",
+                "source": {"sha256": "b" * 64},
+                "offers": [{"source_id": source_id}],
+            }), encoding="utf-8")
+            payload = {
+                "field_name": "price_brl",
+                "source_type": "official_marketplace_listing",
+                "source_url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": now.isoformat(),
+                "valid_until": (now + timedelta(days=7)).isoformat(),
+                "fact": "Preço observado: R$ 120,00",
+                "limitation": "Preço pode mudar.",
+            }
+
+            def submit_once(_):
+                connection = PostgresStore(DSN)
+                try:
+                    ledger = ProductEvidenceLedger(connection, intake_path)
+                    return ledger.submit(
+                        source_id, payload, idempotency_key=token,
+                        actor_subject="owner-concurrent-contract",
+                        expected_intake_sha256="b" * 64,
+                    )
+                finally:
+                    connection.close()
+
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                results = list(pool.map(submit_once, range(6)))
+
+        evidence_ids = {record["evidence_id"] for record, _ in results}
+        hashes = {record["payload_sha256"] for record, _ in results}
+        self.assertEqual(len(evidence_ids), 1)
+        self.assertEqual(len(hashes), 1)
+        self.assertEqual(sum(not replay for _, replay in results), 1)
+        self.assertEqual(sum(replay for _, replay in results), 5)
+
     def test_ping_checks_database_connectivity(self):
         self.assertIsNone(self.store.ping())
 
