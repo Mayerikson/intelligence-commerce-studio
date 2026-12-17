@@ -195,8 +195,30 @@
             reviewerRef.textContent=String(item.review.reviewer_ref||"Revisor não identificado");
             reviewCell.append(decisionLine,reviewerNote,reviewerRef);
           }else{
+            const evidenceDetails=document.createElement("details");
+            const evidenceSummary=document.createElement("summary");
+            evidenceSummary.textContent="Conferir evidência original";
+            const evidenceContent=document.createElement("pre");
+            evidenceContent.textContent=[
+              "Evidência: "+String(item.evidence_id||"UNKNOWN"),
+              "Campo: "+String(item.field_name||"UNKNOWN"),
+              "Fonte: "+String(item.source_url||"UNKNOWN"),
+              "Fato observado: "+String(item.fact||"UNKNOWN"),
+              "Limitação: "+String(item.limitation||"UNKNOWN"),
+              "Observado em: "+String(item.observed_at||"UNKNOWN"),
+              "Válido até: "+String(item.valid_until||"UNKNOWN"),
+              "SHA-256: "+String(item.payload_sha256||"UNKNOWN")
+            ].join("\\n");
+            evidenceDetails.append(evidenceSummary,evidenceContent);
+            reviewCell.append(evidenceDetails);
             const decision=document.createElement("select");
-            [["VERIFIED","Verificar"],["REJECTED","Rejeitar"]].forEach(([value,label])=>{
+            const canVerify=item.verification_status==="SUBMITTED_UNVERIFIED"
+              && item.freshness_status==="CURRENT"
+              && item.conflict_status==="NO_CONFLICT_DETECTED";
+            const choices=canVerify
+              ?[["VERIFIED","Verificar"],["REJECTED","Rejeitar"]]
+              :[["REJECTED","Rejeitar"]];
+            choices.forEach(([value,label])=>{
               const option=document.createElement("option");option.value=value;option.textContent=label;decision.append(option);
             });
             const note=document.createElement("textarea");
