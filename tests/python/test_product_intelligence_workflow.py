@@ -313,9 +313,13 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         with patch(
             "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
             EmptyLedger,
-        ):
+        ), patch(
+            "affiliate_automation.studio.product_intelligence_workflow.evaluate_source_readiness",
+            wraps=evaluate_source_readiness,
+        ) as readiness_gate:
             rows = self.studio.product_intelligence_readiness()
 
+        self.assertEqual(readiness_gate.call_args.kwargs["expected_source_id"], "ML01")
         row = next(item for item in rows if item["product_id"] == product["id"])
         self.assertEqual(row["readiness"], "ACTION_REQUIRED")
         self.assertTrue(any(
