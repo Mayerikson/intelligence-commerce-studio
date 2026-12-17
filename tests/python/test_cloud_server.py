@@ -15,7 +15,7 @@ class FakeVerifier:
     def verify(self, authorization):
         if authorization != "Bearer valid":
             raise ValueError("invalid")
-        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:products:approve", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:publications:write", "ics:publications:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve", "ics:market-intelligence:read", "ics:market-intelligence:import", "ics:voices:read", "ics:voices:write", "ics:voices:evaluate", "ics:voices:approve", "ics:voices:activate"}))
+        return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:read", "ics:products:write", "ics:products:approve", "ics:offers:write", "ics:research:run", "ics:content:generate", "ics:content:read", "ics:content:write", "ics:campaigns:write", "ics:campaigns:approve", "ics:content:approve", "ics:campaigns:export", "ics:results:import", "ics:results:read", "ics:dashboard:read", "ics:audit:read", "ics:reconciliation:write", "ics:reconciliation:read", "ics:publications:write", "ics:publications:read", "ics:campaigns:import", "ics:campaigns:read", "ics:campaigns:verify", "ics:products:read", "ics:offers:read", "ics:profitability:read", "ics:profitability:write", "ics:product-intelligence:read", "ics:product-intelligence:write", "ics:product-intelligence:approve", "ics:market-intelligence:read", "ics:market-intelligence:import", "ics:voices:read", "ics:voices:write", "ics:voices:evaluate", "ics:voices:approve", "ics:voices:activate", "ics:product-intelligence:approve"}))
 
 
 class FakeStore:
@@ -33,6 +33,8 @@ class FakeStore:
         self.deferred_tasks = []
         self.voice_profiles = {}
         self.voice_assignments = {}
+        self.evidence_observations = {}
+        self.evidence_reviews = {}
 
     def get(self, kind, key):
         collection = {"voice_profile": self.voice_profiles, "voice_assignment": self.voice_assignments}.get(kind)
@@ -40,7 +42,7 @@ class FakeStore:
             raise ValueError("not_found")
         return collection[key]
 
-    def put(self, kind, key, body, expected_version):
+    def put(self, kind, key, body, expected_version, actor=None):
         collection = {"voice_profile": self.voice_profiles, "voice_assignment": self.voice_assignments}.get(kind)
         if collection is None:
             raise ValueError("unsupported")
@@ -58,7 +60,9 @@ class FakeStore:
         return {"result": self.rows, "product": self.products, "offer": self.offers,
                 "product_intelligence_assessment": self.assessments,
                 "commission_settlement": self.settlements,
-                "llm_deferred_task": self.deferred_tasks, "openpost_draft": [], "voice_profile": list(self.voice_profiles.values()), "voice_assignment": list(self.voice_assignments.values())}.get(kind, [])
+                "llm_deferred_task": self.deferred_tasks, "openpost_draft": [], "voice_profile": list(self.voice_profiles.values()), "voice_assignment": list(self.voice_assignments.values()),
+                "product_evidence_observation": list(self.evidence_observations.values()),
+                "product_evidence_review": list(self.evidence_reviews.values())}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
@@ -632,6 +636,86 @@ class CloudServerTests(unittest.TestCase):
             status, body = self.request("GET", "/app-config")
         self.assertEqual(status, 503)
         self.assertEqual(body["error"], "owner_oidc_client_not_configured")
+
+    def test_product_evidence_review_is_owner_only_immutable_and_hash_bound(self):
+        intake_path = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
+        intake = json.loads(intake_path.read_text(encoding="utf-8"))
+        write_headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "review-flow-evidence-0001",
+            "If-Match": intake["source"]["sha256"],
+        }
+        observation = {
+            "field_name": "product_identity",
+            "source_type": "official_marketplace_listing",
+            "source_url": "https://www.amazon.com.br/dp/B0ABC12345",
+            "observed_at": "2026-12-17T12:00:00Z",
+            "valid_until": "2027-01-17T12:00:00Z",
+            "fact": "Nome exibido no anúncio oficial.",
+            "limitation": "Identidade conferida apenas nesta página.",
+        }
+        status, created = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence",
+            write_headers, observation,
+        )
+        self.assertEqual(status, 201)
+        evidence = created["evidence"]
+        review_path = (
+            "/api/product-evidence-intake/ML01/evidence/"
+            + evidence["evidence_id"] + "/review"
+        )
+        review_payload = {
+            "decision": "VERIFIED",
+            "evidence_sha256": evidence["payload_sha256"],
+            "reviewer_note": "Fonte oficial conferida manualmente.",
+            "confirm": True,
+        }
+        review_headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+        }
+        status, body = self.request("POST", review_path, review_headers, review_payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["verification"], "VERIFIED")
+        self.assertFalse(body["catalog_promotion"])
+
+        status, body = self.request("POST", review_path, review_headers, review_payload)
+        self.assertEqual(status, 200)
+        self.assertTrue(body["idempotent"])
+
+        status, observations = self.request(
+            "GET", "/api/product-evidence-intake/ML01/evidence",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(observations["observations"][0]["verification_status"], "VERIFIED")
+
+        stale = dict(review_payload, evidence_sha256="0" * 64)
+        status, body = self.request("POST", review_path, review_headers, stale)
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"], "evidence_revision_conflict")
+
+        changed = dict(review_payload, decision="REJECTED")
+        status, body = self.request("POST", review_path, review_headers, changed)
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"], "evidence_review_immutable")
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({"ics:product-intelligence:read"}))
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request("POST", review_path, review_headers, review_payload)
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner", scopes=frozenset({"ics:product-intelligence:approve"}))
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request("POST", review_path, review_headers, review_payload)
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
 
     def test_owner_workspace_includes_human_evidence_verification_flow(self):
         from pathlib import Path
