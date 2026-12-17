@@ -58,3 +58,15 @@ Registrar arquivo, página/seção ou URL, data de consulta, trecho, licença/te
 **Decisão detalhada:** [Revisão de adoção dos pacotes de referência](ADOPTION-REVIEW-2026-12-11.md).
 
 **Regra de proveniência:** o registro não reproduz PDFs, imagens, prompts, notebooks ou aulas. Não reutilizar conteúdo integral sem confirmar licença, autoria, direitos e autorização. Tratar métodos como hipóteses até que sejam testados com dados autorizados e critérios definidos.
+
+
+## Public market evidence refresh — Affiliate Pilot 001 (consulted 2026-12-17)
+
+| Source | Observation used | Evidence classification / limitation |
+|---|---|---|
+| [TikTok Newsroom — first year of TikTok Shop in Brazil](https://newsroom.tiktok.com/tiktok-shop-cresce-102-vezes-em-seu-primeiro-ano-no-brasil?lang=pt-BR) (2026-06-04) | TikTok reports 57.8% of 17,000 in-app surveyed users purchased in-app after product discovery; platform-reported prominent categories include cookware/home goods, beauty/perfume and electronics accessories. | Official platform-reported survey/category signal; not affiliate conversion or commission evidence. |
+| [CNDL/SPC Brasil — online consumption research](https://cndl.org.br/varejosa/com-recorde-historico-consumo-online-levou-139-milhoes-de-consumidores-as-compras-na-internet-no-ultimo-ano-aponta-pesquisa-cndl-spc-brasil/) (2026-07-27) | Estimates 139 million online buyers; among social-network purchases, cosmetics/perfumes/hair products 44%, home items 39%. | Consumer survey incidence; not exclusive share, actual sales ranking or SKU-level demand. |
+| [E-Commerce Brasil / NIQ Ebit — Q3 purchase intent](https://www.ecommercebrasil.com.br/noticias/e-commerce-entra-no-terceiro-trimestre-com-consumo-em-alta) (2026-07-21) | Stated next-quarter purchase intention: Home & Decoration 66.5%, Cosmetics & Perfumery 64.5% in a survey of 1,183 respondents. | Stated intent, not realized purchase or affiliate conversion. |
+| [JoomPulse — Brazil Marketplace Digest, October 2026](https://about.joom.com/api/public/blog-file/joompulse-digest-october-2026/joompulse-brazil-marketplace-digest-outubro-2026.pdf) | Panel estimates Home & Decoration sales at R$3.0bn on Mercado Livre (+7% month over month) and R$3.2bn on Shopee (+18%). | Third-party panel estimate; validate methodology/taxonomy before using as total market size. Not affiliate commission or profitability. |
+
+These sources support continued comparison of Home/Kitchen, Beauty/Personal Care and simple Technology accessories. They do not validate profitability, conversion or the owner's eligibility. See [Niche Research](../experiments/affiliate-pilot-001/NICHE-RESEARCH.md) for the updated interpretation and evidence gaps.
