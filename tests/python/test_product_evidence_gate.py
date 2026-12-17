@@ -14,8 +14,10 @@ class ProductEvidenceGateTests(unittest.TestCase):
 
     def observation(self, field, **overrides):
         payload_hash = "a" * 64
+        field_index = REQUIRED_FIELDS.index(field) + 1
+        evidence_id = "PE-" + format(field_index, "032x")
         item = {
-            "evidence_id": "PE-" + ("a" * 32),
+            "evidence_id": evidence_id,
             "source_id": "ML01",
             "field_name": field,
             "source_type": {
@@ -36,9 +38,9 @@ class ProductEvidenceGateTests(unittest.TestCase):
             "conflict_status": "NO_CONFLICT_DETECTED",
             "verification_status": "VERIFIED",
             "review": {
-                "review_id": "PR-" + ("c" * 32),
+                "review_id": "PR-" + format(field_index, "032x"),
                 "decision": "VERIFIED",
-                "evidence_id": "PE-" + ("a" * 32),
+                "evidence_id": evidence_id,
                 "source_id": "ML01",
                 "evidence_sha256": payload_hash,
                 "reviewer_ref": "owner:" + ("d" * 20),
