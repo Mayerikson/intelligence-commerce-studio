@@ -74,6 +74,11 @@ class MarketFeedParserTests(unittest.TestCase):
     def test_rejects_embedded_credentials(self):
         with self.assertRaises(ValueError):
             parse(RSS, feed_url="https://user:pass@example.org/feed.xml")
+        with self.assertRaises(ValueError):
+            parse(RSS, feed_url="https://example.org/feed.xml#client-state")
+        fragmented = RSS.replace(b"https://example.org/story/1", b"https://example.org/story/1#client-state")
+        with self.assertRaises(ValueError):
+            parse(fragmented)
 
     def test_rejects_payload_over_limit_and_wrong_type(self):
         with self.assertRaisesRegex(ValueError, "size_limit"):
