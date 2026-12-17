@@ -157,6 +157,9 @@ class StudioTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "Teste próprio exige referência"):
             self.s.approve_content_package(approval | {"editorial_review": unsupported_test})
+        malformed_basis = editorial_review_payload(demonstration_basis=[])
+        with self.assertRaisesRegex(ValueError, "Base de demonstração CE-012 inválida"):
+            self.s.approve_content_package(approval | {"editorial_review": malformed_basis})
 
         approved = self.s.approve_content_package(
             approval | {"editorial_review": editorial_review_payload()}
