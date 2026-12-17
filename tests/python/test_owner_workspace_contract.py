@@ -241,6 +241,11 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('api("/api/product-evidence-intake")', JS)
         self.assertIn('offer.record_status', JS)
         self.assertIn('criticalUnknown(offer)', JS)
+        self.assertIn('intakeCampaignId="CAMP-"+String(evidenceIntake.source?.sha256||"").slice(0,20)', JS)
+        self.assertIn('item.campaign_id===intakeCampaignId && item.source_id===offer.source_id', JS)
+        self.assertIn('button.addEventListener("click",()=>openVerification(sourceRecord))', JS)
+        self.assertIn('Importe o workbook original para habilitar a conferência.', JS)
+        self.assertIn('Identidade já conferida · demais campos exigem evidência própria.', JS)
         self.assertIn('nenhuma promoção automática', JS)
         self.assertIn('with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json"', SERVER)
 
