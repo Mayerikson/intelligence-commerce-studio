@@ -70,15 +70,21 @@ class MercadoLivreTrendsTests(unittest.TestCase):
                 parse_trends(payload, source_url=SOURCE, observed_at=observed)
 
     def test_real_policy_requires_all_explicit_authorization_flags(self):
-        policy = AuthorizationPolicy(Settings(external_enabled=True, research_external_authorized=True))
-        with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaises(ProviderBlocked):
-                policy.require_marketplace_trends()
-        with patch.dict(os.environ, {
+        env = {
             "ICS_MERCADO_LIVRE_TRENDS_AUTHORIZED": "1",
             "ICS_MERCADO_LIVRE_TRENDS_ZERO_COST_CONFIRMED": "1",
-        }, clear=True):
-            policy.require_marketplace_trends()
+        }
+        with patch.dict(os.environ, env, clear=True):
+            missing_setting = AuthorizationPolicy(Settings(
+                external_enabled=True, research_external_authorized=True,
+            ))
+            with self.assertRaises(ProviderBlocked):
+                missing_setting.require_marketplace_trends()
+            authorized = AuthorizationPolicy(Settings(
+                external_enabled=True, research_external_authorized=True,
+                mercado_livre_trends_authorized=True,
+            ))
+            authorized.require_marketplace_trends()
 
     def test_policy_blocks_before_token_or_transport_access(self):
         policy = Policy(False)
