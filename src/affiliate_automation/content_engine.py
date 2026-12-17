@@ -217,6 +217,7 @@ class ContentEngine:
 class ContentEvaluation:
     """Deterministic structural/content-safety checks; not a subjective quality score."""
 
+    schema_version: str
     status: str
     blockers: tuple[str, ...]
     warnings: tuple[str, ...]
@@ -224,47 +225,116 @@ class ContentEvaluation:
 
 
 def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
-    """Evaluate traceability and release gates without pretending to fact-check sources.
+    """Evaluate structural integrity and evidence linkage, not subjective truth or quality.
 
-    This evaluator verifies package structure and evidence linkage only. It cannot
-    establish that a source is truthful, current, authorized, or representative.
+    This evaluator checks that every supplied evidence item survives into the
+    script and storyboard, that limitations remain visible, and that the
+    storyboard is structurally usable. It cannot establish source truth,
+    freshness, authorization, product performance, or originality.
     """
     blockers: list[str] = []
     warnings: list[str] = []
     checks: list[tuple[str, str]] = []
 
+    script = package.script if isinstance(package.script, str) else ""
+    caption = package.caption if isinstance(package.caption, str) else ""
     evidence_by_id = {item.evidence_id: item for item in package.brief.evidence}
     if evidence_by_id:
         checks.append(("evidence_present", "PASS"))
+        missing_script_evidence = []
+        missing_limitations = []
         for evidence_id, item in evidence_by_id.items():
-            if item.fact not in package.script or item.source_url not in package.script:
+            if item.fact not in script or item.source_url not in script:
+                missing_script_evidence.append(evidence_id)
                 blockers.append("BLOCKED_EVIDENCE_NOT_RENDERED:" + evidence_id)
-        if any(code.startswith("BLOCKED_EVIDENCE_NOT_RENDERED:") for code in blockers):
-            checks.append(("evidence_traceability", "FAIL"))
-        else:
-            checks.append(("evidence_traceability", "PASS"))
+            scene_has_limitation = any(
+                isinstance(scene.voice_over, str) and item.limitation in scene.voice_over
+                for scene in package.scenes
+            )
+            if item.limitation not in script or not scene_has_limitation:
+                missing_limitations.append(evidence_id)
+                blockers.append("BLOCKED_EVIDENCE_LIMITATION_NOT_RENDERED:" + evidence_id)
+        checks.append((
+            "evidence_traceability",
+            "FAIL" if missing_script_evidence else "PASS",
+        ))
+        checks.append((
+            "evidence_limitations",
+            "FAIL" if missing_limitations else "PASS",
+        ))
     else:
         blockers.append("BLOCKED_NO_PRODUCT_EVIDENCE")
         checks.append(("evidence_present", "FAIL"))
+        checks.append(("evidence_traceability", "FAIL"))
+        checks.append(("evidence_limitations", "FAIL"))
+
+    scene_orders = [scene.order for scene in package.scenes]
+    if not package.scenes:
+        blockers.append("BLOCKED_SCENES_MISSING")
+        checks.append(("scene_order", "FAIL"))
+    elif scene_orders != list(range(1, len(package.scenes) + 1)):
+        blockers.append("BLOCKED_SCENE_ORDER_INVALID")
+        checks.append(("scene_order", "FAIL"))
+    else:
+        checks.append(("scene_order", "PASS"))
+
+    incomplete_scenes = [
+        scene.order for scene in package.scenes
+        if any(
+            not isinstance(value, str) or not value.strip()
+            for value in (scene.visual_direction, scene.voice_over, scene.on_screen_text)
+        )
+    ]
+    if incomplete_scenes:
+        blockers.extend(
+            "BLOCKED_SCENE_CONTENT_INCOMPLETE:" + str(order)
+            for order in incomplete_scenes
+        )
+        checks.append(("scene_content", "FAIL"))
+    else:
+        checks.append(("scene_content", "PASS"))
 
     referenced_ids = {
         evidence_id for scene in package.scenes for evidence_id in scene.evidence_ids
     }
     unknown_ids = sorted(referenced_ids - set(evidence_by_id))
+    unassigned_ids = sorted(set(evidence_by_id) - referenced_ids)
     if unknown_ids:
         blockers.append("BLOCKED_UNKNOWN_SCENE_EVIDENCE_REFERENCE")
+    for evidence_id in unassigned_ids:
+        blockers.append("BLOCKED_EVIDENCE_NOT_ASSIGNED_TO_SCENE:" + evidence_id)
+
+    scene_evidence_missing = []
+    for evidence_id, item in evidence_by_id.items():
+        linked_scenes = [
+            scene for scene in package.scenes
+            if evidence_id in (scene.evidence_ids or ())
+        ]
+        if linked_scenes and not any(
+            isinstance(scene.voice_over, str)
+            and item.fact in scene.voice_over
+            and item.source_url in scene.voice_over
+            for scene in linked_scenes
+        ):
+            scene_evidence_missing.append(evidence_id)
+            blockers.append("BLOCKED_EVIDENCE_NOT_RENDERED_IN_SCENE:" + evidence_id)
+
+    if unknown_ids or unassigned_ids or scene_evidence_missing:
         checks.append(("scene_evidence_references", "FAIL"))
     else:
         checks.append(("scene_evidence_references", "PASS"))
 
-    if package.scenes and _DISCLOSURE in package.caption and _DISCLOSURE in package.scenes[-1].voice_over:
+    if (
+        package.scenes
+        and _DISCLOSURE in caption
+        and isinstance(package.scenes[-1].voice_over, str)
+        and _DISCLOSURE in package.scenes[-1].voice_over
+    ):
         checks.append(("affiliate_disclosure", "PASS"))
     else:
         blockers.append("BLOCKED_AFFILIATE_DISCLOSURE_MISSING")
         checks.append(("affiliate_disclosure", "FAIL"))
 
-    # Verification is asserted only by the trusted Studio service after it
-    # validates the current owner-approved offer/link record.
     if not package.brief.affiliate_url:
         blockers.append("BLOCKED_AFFILIATE_URL_MISSING")
         checks.append(("affiliate_destination", "FAIL"))
@@ -280,12 +350,52 @@ def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
         blockers.append("BLOCKED_HUMAN_REVIEW_GATE_MISSING")
         checks.append(("human_review_gate", "FAIL"))
 
+    required_copy = {
+        "script": script,
+        "caption": caption,
+        "call_to_action": package.call_to_action,
+        "affiliate_disclosure": package.affiliate_disclosure,
+    }
+    missing_copy = [
+        name for name, value in required_copy.items()
+        if not isinstance(value, str) or not value.strip()
+    ]
+    if missing_copy:
+        blockers.extend("BLOCKED_COPY_SECTION_MISSING:" + name for name in missing_copy)
+        checks.append(("required_copy_sections", "FAIL"))
+    else:
+        checks.append(("required_copy_sections", "PASS"))
+
+    if not package.hooks or any(not isinstance(hook, str) or not hook.strip() for hook in package.hooks):
+        blockers.append("BLOCKED_HOOKS_MISSING_OR_INCOMPLETE")
+        checks.append(("hooks", "FAIL"))
+    else:
+        checks.append(("hooks", "PASS"))
+
+    voice_over = " ".join(
+        scene.voice_over for scene in package.scenes
+        if isinstance(scene.voice_over, str)
+    )
+    voice_over_words = len(re.findall(r"\b[\wÀ-ÿ'-]+\b", voice_over))
+    target_words = max(1, int(package.brief.duration_seconds * 150 / 60))
+    if voice_over_words > target_words:
+        warnings.append(
+            "WARNING_VOICEOVER_EXCEEDS_ESTIMATED_DURATION:"
+            + str(voice_over_words) + "_WORDS_FOR_"
+            + str(package.brief.duration_seconds) + "_SECONDS"
+        )
+        checks.append(("estimated_voiceover_length", "WARN"))
+    else:
+        checks.append(("estimated_voiceover_length", "PASS"))
+
     warnings.extend((
         "SOURCE_TRUTH_AND_FRESHNESS_NOT_INDEPENDENTLY_VERIFIED",
         "PRODUCT_USE_OR_PERFORMANCE_NOT_TESTED",
         "MEDIA_RIGHTS_REQUIRE_OWNER_REVIEW",
+        "VOICEOVER_DURATION_IS_AN_ESTIMATE_NOT_AUDIO_MEASUREMENT",
     ))
     return ContentEvaluation(
+        schema_version="ics.content-evaluation.v2",
         status="BLOCKED" if blockers else "REVIEWABLE",
         blockers=tuple(dict.fromkeys(blockers)),
         warnings=tuple(warnings),
