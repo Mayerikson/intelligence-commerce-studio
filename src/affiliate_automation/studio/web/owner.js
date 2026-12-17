@@ -505,16 +505,17 @@
       ?scheduleRows.length+" registros preservados":"Calendário não importado";
     if(!scheduleRows.length){
       const tr=document.createElement("tr"),td=document.createElement("td");
-      td.colSpan=10;td.className="empty";td.textContent="Nenhum calendário importado.";tr.append(td);scheduleBody.append(tr);
+      td.colSpan=11;td.className="empty";td.textContent="Nenhum calendário importado.";tr.append(td);scheduleBody.append(tr);
     }else{
       for(const item of scheduleRows){
         const tr=document.createElement("tr");
         const values=[
-          item["Data"]||"UNKNOWN",item["Responsável principal"]||"UNKNOWN",
-          item["Perfil"]||"UNKNOWN",item["Produto ID"]||"UNKNOWN",
-          item["Marketplace"]||"UNKNOWN",item["Formato"]||"UNKNOWN",
-          item["Horário teste"]||"UNKNOWN",item["Tarefa principal"]||"UNKNOWN",
-          item["Ação das outras duas"]||"UNKNOWN",item["Status"]||"UNKNOWN"
+          item.source_row||"UNKNOWN",item["Data"]||"UNKNOWN",
+          item["Responsável principal"]||"UNKNOWN",item["Perfil"]||"UNKNOWN",
+          item["Produto ID"]||"UNKNOWN",item["Marketplace"]||"UNKNOWN",
+          item["Formato"]||"UNKNOWN",item["Horário teste"]||"UNKNOWN",
+          item["Tarefa principal"]||"UNKNOWN",item["Ação das outras duas"]||"UNKNOWN",
+          item["Status"]||"UNKNOWN"
         ];
         values.forEach((value,index)=>{
           const td=document.createElement("td");td.textContent=String(value);
@@ -580,7 +581,8 @@
         const manifest=sourceManifests.get(item.campaign_id)||{};
         const verification=item.identity_verification||{};
         addSourceField(panel,"Arquivo de origem",manifest.source_filename);
-        addSourceField(panel,"Aba de origem","Produtos e links");
+        addSourceField(panel,"Aba de origem",item.source_sheet||"Produtos e links");
+        addSourceField(panel,"Linha de origem (1-based)",item.source_row);
         addSourceField(panel,"Campanha",item.campaign_id);
         addSourceField(panel,"SHA-256 do workbook",item.source_sha256||manifest.source_sha256);
         addSourceField(panel,"Tamanho original (bytes)",manifest.source_size_bytes);

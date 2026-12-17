@@ -112,6 +112,32 @@ class CampaignSourceRegisterTests(unittest.TestCase):
         )
         self.assertEqual(simplified["repeat_date"], "2026-12-30")
 
+    def test_canonical_and_simplified_workbook_rows_are_pinned(self):
+        links = {item["id"]: item for item in self.register["selected_links"]}
+        self.assertEqual(
+            {key: (value["source_sheet"], value["source_row"]) for key, value in links.items()},
+            {
+                "ML01": ("Produtos e links", 2),
+                "ML02": ("Produtos e links", 3),
+                "ML03": ("Produtos e links", 4),
+                "ML04": ("Produtos e links", 5),
+                "AMZ01": ("Produtos e links", 6),
+                "AMZ02": ("Produtos e links", 7),
+            },
+        )
+        audit = self.register["canonical_source_row_audit"]
+        self.assertEqual(audit["non_product_reference_row"], {"id": "PESQUISA", "row": 8})
+        self.assertEqual(audit["schedule_data_rows"], {"first": 2, "last": 18, "count": 17})
+        self.assertEqual(audit["results_template_rows"], {"first": 2, "last": 18, "count": 17})
+        schedule = self.register["schedule"]
+        self.assertEqual(schedule["source_sheet"], "Calendário 17 dias")
+        self.assertEqual([row["source_row"] for row in schedule["rows"]], list(range(2, 19)))
+        simplified = self.register["simplified_schedule"]
+        self.assertEqual(simplified["source_sheet"], "Plano simples")
+        self.assertEqual(simplified["planned_rows"], 7)
+        self.assertEqual(simplified["main_post_source_rows"], [6, 7, 8, 9, 10, 11])
+        self.assertEqual(simplified["repeat_source_row"], 12)
+
     def test_reconciliation_never_resolves_or_promotes_source_records(self):
         constraints = self.register["constraints"]
         self.assertEqual(

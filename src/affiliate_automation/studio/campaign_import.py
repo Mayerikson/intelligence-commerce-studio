@@ -35,7 +35,7 @@ def _text(value):
     return value.strip()
 
 
-def _records(sheet, expected_headers, label):
+def _records(sheet, expected_headers, label, *, with_provenance=False):
     rows = sheet.iter_rows(values_only=False)
     header = next(rows, None)
     if header is None or tuple(_text(c.value) for c in header) != expected_headers:
@@ -49,7 +49,10 @@ def _records(sheet, expected_headers, label):
             raise ValueError(f"Aba {label}, linha {number}: quantidade de colunas inválida.")
         if any(c.data_type == "f" for c in cells):
             raise ValueError(f"Aba {label}, linha {number}: fórmulas não são permitidas.")
-        output.append({key: _text(value) for key, value in zip(expected_headers, values)})
+        record = {key: _text(value) for key, value in zip(expected_headers, values)}
+        if with_provenance:
+            record.update(source_sheet=label, source_row=number)
+        output.append(record)
     return output
 
 
@@ -77,8 +80,14 @@ def parse_campaign_workbook(payload: bytes) -> dict:
                 raise ValueError("Aba Comece aqui: estrutura de instruções inválida.")
             intro.append({"label": row[0].strip(), "value": row[1].strip()})
 
-        products = _records(book["Produtos e links"], PRODUCT_HEADERS, "Produtos e links")
-        schedule = _records(book["Calendário 17 dias"], SCHEDULE_HEADERS, "Calendário 17 dias")
+        products = _records(
+            book["Produtos e links"], PRODUCT_HEADERS, "Produtos e links",
+            with_provenance=True,
+        )
+        schedule = _records(
+            book["Calendário 17 dias"], SCHEDULE_HEADERS, "Calendário 17 dias",
+            with_provenance=True,
+        )
         scripts = _records(book["Roteiros e textos"], (
             "Formato", "Etapa", "Texto-base copiável", "Personalizar antes de publicar"), "Roteiros e textos")
         messages = _records(book["Mensagens WhatsApp"], (
@@ -93,8 +102,12 @@ def parse_campaign_workbook(payload: bytes) -> dict:
         seen_ids = set()
         for row in products:
             if row["ID"] == "PESQUISA":
-                references.append(row)
+                references.append({
+                    key: value for key, value in row.items()
+                    if key not in ("source_sheet", "source_row")
+                })
                 continue
+            source_row = row["source_row"]
             ident = row["ID"]
             if not ident or ident in seen_ids:
                 raise ValueError("Aba Produtos e links: ID vazio ou duplicado.")
@@ -140,6 +153,8 @@ def parse_campaign_workbook(payload: bytes) -> dict:
                 "seller": row["Vendedor/loja"] or None,
                 "source_status": row["Status"] or None,
                 "source_notes": row["Observações"] or None,
+                "source_sheet": "Produtos e links",
+                "source_row": source_row,
                 "identity_status": "UNRESOLVED",
                 "catalog_product_id": None,
                 "promotion_blocked": True,

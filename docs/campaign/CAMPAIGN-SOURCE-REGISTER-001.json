@@ -392,7 +392,18 @@
     ],
     "repeat_date": "2026-12-30",
     "repeat_rule": "Use the same link only after observed interest is measured; no winning product is recorded in the source.",
-    "merge_into_17_day_schedule": false
+    "merge_into_17_day_schedule": false,
+    "source_sheet": "Plano simples",
+    "planned_rows": 7,
+    "main_post_source_rows": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "repeat_source_row": 12
   },
   "constraints": {
     "short_link_resolution": "NOT_AUTHORIZED_IN_THIS_RECONCILIATION",
@@ -410,5 +421,42 @@
     "Affiliate commission and eligibility for the account",
     "Allowed social channels for each affiliate program",
     "Media rights or permitted product assets"
-  ]
+  ],
+  "canonical_source_row_audit": {
+    "products_sheet": "Produtos e links",
+    "selected_product_rows": {
+      "ML01": 2,
+      "ML02": 3,
+      "ML03": 4,
+      "ML04": 5,
+      "AMZ01": 6,
+      "AMZ02": 7
+    },
+    "non_product_reference_row": {
+      "id": "PESQUISA",
+      "row": 8
+    },
+    "schedule_sheet": "Calendário 17 dias",
+    "schedule_data_rows": {
+      "first": 2,
+      "last": 18,
+      "count": 17
+    },
+    "results_sheet": "Resultados",
+    "results_template_rows": {
+      "first": 2,
+      "last": 18,
+      "count": 17
+    },
+    "simplified_schedule_sheet": "Plano simples",
+    "simplified_main_post_rows": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "simplified_repeat_row": 12
+  }
 }
