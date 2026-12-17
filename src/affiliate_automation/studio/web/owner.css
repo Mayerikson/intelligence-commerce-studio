@@ -5,3 +5,5 @@
 .evidence-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;margin:0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#0b1424;color:var(--text);font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
 
 /* Keep the campaign table usable with the workspace's standard responsive overflow. */
+
+.source-provenance{margin-top:10px;max-width:360px;font-size:12px}.source-provenance summary{cursor:pointer;color:var(--blue);font-weight:650}.source-provenance-panel{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0b1424;max-width:560px}.source-provenance-field{display:grid;gap:3px;overflow-wrap:anywhere}.source-provenance-field strong{font-size:11px;color:var(--muted);letter-spacing:.04em}.source-provenance-field span{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.source-provenance-field a{color:#8bcfff;overflow-wrap:anywhere}.source-provenance-panel .footnote{margin:4px 0 0}
