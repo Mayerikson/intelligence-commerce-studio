@@ -988,6 +988,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             research_request_id = research_parts[3]
         campaign_approval = self.path.startswith("/api/campaigns/") and self.path.endswith("/approve")
         product_approval = self.path.startswith("/api/products/") and self.path.endswith("/approve")
+        evidence_candidate = (len(self.path.split("/")) == 5 and self.path.split("/")[1:3] == ["api", "product-evidence-intake"] and self.path.split("/")[3] and self.path.split("/")[4] == "candidate")
         pi_approval = self.path.startswith("/api/product-intelligence/") and self.path.endswith("/approve")
         openpost_retry = (self.path.startswith("/api/openpost/drafts/") and self.path.endswith("/retry"))
         market_feed_import = self.path == "/api/market-feeds/import"
@@ -1059,7 +1060,7 @@ class CloudHandler(BaseHTTPRequestHandler):
         package_approval = self.path.startswith("/api/content-packages/") and self.path.endswith("/approve")
         source_verify = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/verify")
         source_candidate = self.path.startswith("/api/campaign-sources/") and self.path.endswith("/candidate")
-        if self.path not in allowed_paths and research_action not in ("request", "run", "material", "review", "reject", "promote") and not campaign_approval and not product_approval and not content_approval and not package_approval and not source_verify and not source_candidate and not openpost_retry and not market_feed_import:
+        if self.path not in allowed_paths and research_action not in ("request", "run", "material", "review", "reject", "promote") and not campaign_approval and not product_approval and not evidence_candidate and not content_approval and not package_approval and not source_verify and not source_candidate and not openpost_retry and not market_feed_import:
             return self._send(404, {"error": "not_found"})
         try:
             principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -1071,6 +1072,8 @@ class CloudHandler(BaseHTTPRequestHandler):
             required_scope = "ics:campaigns:approve"
         elif product_approval:
             required_scope = "ics:products:approve"
+        elif evidence_candidate:
+            required_scope = "ics:products:write"
         elif content_approval or package_approval:
             required_scope = "ics:content:approve"
         elif source_verify:
@@ -1114,6 +1117,22 @@ class CloudHandler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 return self._send(400, {"error": "json_object_required"})
+            if evidence_candidate:
+                source_id = self.path.split("/")[3]
+                if not re.fullmatch(r"(?:ML0[1-4]|AMZ0[1-2])", source_id):
+                    return self._send(404, {"error": "not_found"})
+                result = self.server.runtime.studio.create_product_from_evidence_source({
+                    "source_id": source_id,
+                    "name": payload.get("name"),
+                    "category": payload.get("category"),
+                    "audience": payload.get("audience"),
+                    "confirm": payload.get("confirm"),
+                })
+                return self._send(201, {
+                    "candidate": result,
+                    "approval": "NOT_GRANTED",
+                    "catalog_promotion": False,
+                })
             if market_feed_import:
                 allowed_fields = {"feeds", "feed_url", "content_base64", "observed_at", "confirm"}
                 if set(payload) != allowed_fields or payload.get("confirm") is not True:
