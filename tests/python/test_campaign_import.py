@@ -214,6 +214,12 @@ class CampaignIntakeTests(unittest.TestCase):
             "fact": "Identidade observada em uma página não oficial.",
             "limitation": "A fonte não pertence ao marketplace oficial.",
         }
+        naive_timestamp = invalid | {
+            "destination_url": "https://www.mercadolivre.com.br/p/MLB123456",
+            "observed_at": "2026-12-17T12:00:00",
+        }
+        with self.assertRaisesRegex(ValueError, "fuso horário explícito"):
+            self.studio.verify_campaign_product_source(naive_timestamp)
         with self.assertRaisesRegex(ValueError, "URL direta do anúncio"):
             self.studio.verify_campaign_product_source(invalid)
         unchanged = self.store.get("campaign_product_source", source_id)
