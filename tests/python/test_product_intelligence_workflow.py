@@ -469,7 +469,7 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertEqual(rows[0]["id"], result["id"])
         self.assertTrue(rows[0]["stale"])
 
-    def test_product_evidence_requires_safe_https_url(self):
+    def test_product_evidence_requires_safe_https_url_at_ingest(self):
         invalid_urls = (
             "http://seller.example.org/product",
             "javascript:alert(1)",
@@ -479,17 +479,10 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         )
         for url in invalid_urls:
             with self.subTest(url=url):
-                self.studio.product(self.product | {
-                    "evidence": [EVIDENCE[0] | {"url": url}]
-                })
-                current_product = self.store.get("product", self.product["id"])
-                current_offer = self.store.get("offer", self.offer["id"])
-                with self.assertRaisesRegex(ValueError, "URL HTTPS válida"):
-                    self.studio.product_intelligence_assess(
-                        assessment_data(current_product, current_offer)
-                    )
-                self.studio.product(current_product | {"evidence": [EVIDENCE[0]]})
-                self.product = self.store.get("product", self.product["id"])
+                with self.assertRaises(ValueError):
+                    self.studio.product(self.product | {
+                        "evidence": [EVIDENCE[0] | {"url": url}]
+                    })
 
     def test_product_evidence_rejects_malformed_port_at_ingest(self):
         with self.assertRaisesRegex(ValueError, "porta válida"):
