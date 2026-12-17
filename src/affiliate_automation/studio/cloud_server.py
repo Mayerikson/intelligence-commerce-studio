@@ -250,7 +250,9 @@ class CloudHandler(BaseHTTPRequestHandler):
                 with self.server.runtime.studio.store.atomic():
                     self.server.runtime.studio.store.lock_evidence_source(source_id)
                     observations = ledger.list_for_source(source_id)
-                    readiness = evaluate_source_readiness(observations)
+                    readiness = evaluate_source_readiness(
+                        observations, expected_source_id=source_id
+                    )
                 return self._send(200, {
                     "source_id": source_id,
                     "readiness": readiness,
