@@ -217,10 +217,14 @@ class ProductEvidenceLedger:
                         if item.get("evidence_id") == evidence_id), None)
         if current is None:
             raise KeyError("unknown_evidence")
-        if current["freshness_status"] != "CURRENT":
-            raise ValueError("stale_evidence_cannot_be_verified")
-        if current["conflict_status"] == "CONFLICT":
-            raise ValueError("conflicting_evidence_cannot_be_verified")
+        now = datetime.now(timezone.utc)
+        observed_at = _timestamp(current.get("observed_at"))
+        if observed_at > now:
+            raise ValueError("future_evidence_cannot_be_verified")
+        if current.get("freshness_status") != "CURRENT":
+            raise ValueError("stale_or_unknown_evidence_cannot_be_verified")
+        if current.get("conflict_status") != "NO_CONFLICT_DETECTED":
+            raise ValueError("conflicting_or_unknown_evidence_cannot_be_verified")
         reviewer_ref = "owner:" + hashlib.sha256(actor_subject.encode("utf-8")).hexdigest()[:20]
         review_id = "PR-" + hashlib.sha256(
             (evidence_id + "\0" + expected_hash).encode("utf-8")
