@@ -204,5 +204,21 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('ics:dashboard:read', JS)
 
 
+    def test_campaign_source_rows_expose_original_link_and_field_level_provenance(self):
+        self.assertIn('item.original_affiliate_url', JS)
+        self.assertIn('item.source_sha256||manifest.source_sha256', JS)
+        self.assertIn('manifest.source_filename', JS)
+        self.assertIn('item.identity_verification', JS)
+        self.assertIn('item.price_brl', JS)
+        self.assertIn('item.commission_percent', JS)
+        self.assertIn('item.seller', JS)
+        self.assertIn('source-provenance-panel', JS)
+        self.assertIn('a.rel="noopener noreferrer"', JS)
+        self.assertIn('a.target="_blank"', JS)
+        self.assertIn('O ICS não resolve redirecionamentos', JS)
+        self.assertIn('id="campaign-source-summary"', HTML)
+        self.assertIn('<th>Link original</th>', HTML)
+        self.assertIn('Campos sem evidência permanecem UNKNOWN', JS)
+
 if __name__ == "__main__":
     unittest.main()
