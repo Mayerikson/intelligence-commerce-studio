@@ -307,6 +307,66 @@ class VoiceRegistry:
         return sorted(self.store.list("voice_profile"),
                       key=lambda item: (item.get("created_at", ""), item["id"]))[:limit]
 
+    def assignments(self) -> list[dict]:
+        """Return current role assignments with integrity and eligibility state."""
+        result = []
+        for assignment in self.store.list("voice_assignment"):
+            profile_id = assignment.get("profile_id")
+            try:
+                profile = self.checked(profile_id)
+                valid = (
+                    profile.get("status") == "active"
+                    and profile.get("intended_role") == assignment.get("role")
+                    and (profile.get("approval") or {}).get("approval_hash")
+                    == assignment.get("profile_approval_hash")
+                )
+                state = "ACTIVE" if valid else "STALE_OR_INELIGIBLE"
+            except (ValueError, TypeError):
+                profile = None
+                state = "STALE_OR_INELIGIBLE"
+            result.append({
+                **assignment,
+                "assignment_state": state,
+                "profile_status": profile.get("status") if profile else "UNAVAILABLE",
+                "provider_id": profile.get("provider_id") if profile else None,
+                "model_id": profile.get("model_id") if profile else None,
+                "voice_id": profile.get("voice_id") if profile else None,
+            })
+        return sorted(result, key=lambda item: item["role"])
+
+    def assign(self, role: str, profile_id: str, *, owner_authorized: bool,
+               confirm: bool) -> dict:
+        """Explicitly assign an active, integrity-checked profile to its exact role."""
+        if owner_authorized is not True or confirm is not True:
+            raise ValueError("voice_assignment_owner_confirmation_required")
+        allowed_roles = {"seller", "presenter", "documentary_narrator"}
+        if not isinstance(role, str) or role not in allowed_roles:
+            raise ValueError("voice_assignment_role_invalid")
+        profile = self.checked(profile_id)
+        if profile.get("status") != "active":
+            raise ValueError("voice_assignment_profile_must_be_active")
+        if profile.get("intended_role") != role:
+            raise ValueError("voice_assignment_role_mismatch")
+        approval_hash = (profile.get("approval") or {}).get("approval_hash")
+        if not approval_hash:
+            raise ValueError("voice_assignment_approval_required")
+        try:
+            previous = self.store.get("voice_assignment", role)
+            expected_version = previous["version"]
+        except ValueError:
+            expected_version = 0
+        assignment = {
+            "schema_version": "ics.voice-assignment.v1",
+            "role": role,
+            "profile_id": profile_id,
+            "profile_approval_hash": approval_hash,
+            "actor": "owner",
+            "selected_at": now(),
+            "status": "assigned",
+        }
+        assignment["assignment_hash"] = digest(assignment)
+        return self.store.put("voice_assignment", role, assignment, expected_version)
+
     def _get(self, profile_id: str) -> dict:
         if not isinstance(profile_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", profile_id):
             raise ValueError("voice_profile_id_invalid")
