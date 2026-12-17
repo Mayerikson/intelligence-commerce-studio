@@ -1023,6 +1023,12 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 409)
         self.assertEqual(body["error"], "stale_evidence_cannot_be_verified")
 
+        rejected_stale = dict(stale_payload, decision="REJECTED",
+                              reviewer_note="Evidência expirada; rejeitada pelo proprietário.")
+        status, body = self.request("POST", stale_path, review_headers, rejected_stale)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["verification"], "REJECTED")
+
         first = submit(
             "conflict-review-evidence-0001", "Produto identificado como modelo A.",
             "2026-12-17T12:00:00Z", "2027-01-17T12:00:00Z",
@@ -1044,6 +1050,12 @@ class CloudServerTests(unittest.TestCase):
         status, body = self.request("POST", conflict_path, review_headers, conflict_payload)
         self.assertEqual(status, 409)
         self.assertEqual(body["error"], "conflicting_evidence_cannot_be_verified")
+
+        rejected_conflict = dict(conflict_payload, decision="REJECTED",
+                                 reviewer_note="Conflito entre fatos; rejeitado.")
+        status, body = self.request("POST", conflict_path, review_headers, rejected_conflict)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["verification"], "REJECTED")
 
         invalid_confirmation = dict(conflict_payload, confirm=False)
         status, body = self.request("POST", conflict_path, review_headers, invalid_confirmation)
@@ -1069,6 +1081,11 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('commercial_evidence_source_id', js)
         self.assertIn('/candidate', js)
         self.assertNotIn("localStorage", js)
+        self.assertIn('product-evidence-intake/', js)
+        self.assertIn('Registrar decisão', js)
+        self.assertIn('evidence_sha256:item.payload_sha256', js)
+        self.assertIn('Confirmação e informe a justificativa', js)
+        self.assertIn('REJECTED', js)
 
     def test_product_intelligence_comparison_is_owner_scoped_and_returns_catalog_groups(self):
         self.server.runtime.studio.product_intelligence_comparison = lambda: [{
