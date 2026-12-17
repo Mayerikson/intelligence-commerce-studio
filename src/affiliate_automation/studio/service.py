@@ -190,56 +190,59 @@ class Studio:
         return self.store.put('product',key,body,d.get('version',0))
 
     def approve_product(self, d):
-        """Bind explicit owner approval to the current product version and evidence."""
-        product = self.store.get("product", ident(d["id"]))
-        if type(d.get("version")) is not int or d["version"] != product["version"]:
-            raise ValueError("Produto mudou; atualize antes de aprovar")
-        if product.get("status") != "candidate":
-            raise ValueError("Somente produtos candidatos podem ser aprovados")
-        if not product.get("evidence"):
-            raise ValueError("Produto sem evidência verificável não pode ser aprovado")
-        source_id = product.get("commercial_evidence_source_id")
-        if source_id:
-            from .product_evidence_ledger import ProductEvidenceLedger
-            from .product_evidence_gate import evaluate_source_readiness
-            ledger = ProductEvidenceLedger(
-                self.store,
-                Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
-            )
-            readiness = evaluate_source_readiness(ledger.list_for_source(source_id))
-            if readiness["status"] != "EVIDENCE_COMPLETE":
-                raise ValueError(
-                    "Aprovação comercial bloqueada: evidências incompletas (" +
-                    "; ".join(readiness["blockers"][:18]) + ")"
+        """Atomically recheck source-bound evidence before owner approval."""
+        with self.store.atomic():
+            product = self.store.get("product", ident(d["id"]))
+            if type(d.get("version")) is not int or d["version"] != product["version"]:
+                raise ValueError("Produto mudou; atualize antes de aprovar")
+            if product.get("status") != "candidate":
+                raise ValueError("Somente produtos candidatos podem ser aprovados")
+            if not product.get("evidence"):
+                raise ValueError("Produto sem evidência verificável não pode ser aprovado")
+            source_id = product.get("commercial_evidence_source_id")
+            if source_id:
+                from .product_evidence_ledger import ProductEvidenceLedger
+                from .product_evidence_gate import evaluate_source_readiness
+                ledger = ProductEvidenceLedger(
+                    self.store,
+                    Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
                 )
-        required = ("identity_checked", "evidence_checked", "category_checked", "rights_checked")
-        if not all(d.get(key) is True for key in required):
-            raise ValueError("Todos os itens da revisão humana são obrigatórios")
-        raw_owner_note = d.get("owner_note")
-        if not isinstance(raw_owner_note, str) or not raw_owner_note.strip():
-            raise ValueError("Justificativa do proprietário é obrigatória")
-        owner_note = text(raw_owner_note, 2000)
-        checks = {key: True for key in required}
-        approval_hash = digest({
-            "id": product["id"],
-            "version": product["version"],
-            "name": product["name"],
-            "category": product["category"],
-            "evidence": product["evidence"],
-            "checks": checks,
-            "owner_note": owner_note,
-        })
-        product["status"] = "approved"
-        product["approval"] = {
-            "actor": "owner",
-            "at": now(),
-            "product_version": product["version"] + 1,
-            "hash": approval_hash,
-            "decision": "approved",
-            "checks": checks,
-            "owner_note": owner_note,
-        }
-        return self.store.put("product", product["id"], product, product["version"])
+                readiness = evaluate_source_readiness(ledger.list_for_source(source_id))
+                if readiness["status"] != "EVIDENCE_COMPLETE":
+                    raise ValueError(
+                        "Aprovação comercial bloqueada: evidências incompletas (" +
+                        "; ".join(readiness["blockers"][:18]) + ")"
+                    )
+            required = ("identity_checked", "evidence_checked", "category_checked", "rights_checked")
+            if not all(d.get(key) is True for key in required):
+                raise ValueError("Todos os itens da revisão humana são obrigatórios")
+            raw_owner_note = d.get("owner_note")
+            if not isinstance(raw_owner_note, str) or not raw_owner_note.strip():
+                raise ValueError("Justificativa do proprietário é obrigatória")
+            owner_note = text(raw_owner_note, 2000)
+            checks = {key: True for key in required}
+            approval_hash = digest({
+                "id": product["id"],
+                "version": product["version"],
+                "name": product["name"],
+                "category": product["category"],
+                "evidence": product["evidence"],
+                "commercial_evidence_source_id": source_id,
+                "checks": checks,
+                "owner_note": owner_note,
+            })
+            product["status"] = "approved"
+            product["approval"] = {
+                "actor": "owner",
+                "at": now(),
+                "product_version": product["version"] + 1,
+                "hash": approval_hash,
+                "decision": "approved",
+                "checks": checks,
+                "owner_note": owner_note,
+                "commercial_evidence_source_id": source_id,
+            }
+            return self.store.put("product", product["id"], product, product["version"])
 
     def create_product_from_evidence_source(self, d):
         """Create a catalog candidate only after all nine source-bound fields are verified."""
