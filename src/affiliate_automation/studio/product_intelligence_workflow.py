@@ -6,6 +6,7 @@ inputs remain explicit and cannot be inferred from the legacy commercial score.
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from ..product_intelligence import (
@@ -16,6 +17,7 @@ from ..product_intelligence import (
     ProductScorer,
     ScoreCriterion,
 )
+from .product_evidence_gate import evaluate_source_readiness
 from .store import digest, now
 
 
@@ -157,8 +159,14 @@ def _evidence_records(product: dict, offer: dict) -> tuple[ProductEvidence, ...]
                 raise ValueError(
                     f"Evidência {scope} {index} não possui URL HTTPS válida"
                 )
+            source_evidence_id = item.get("evidence_id")
+            evidence_id = (
+                source_evidence_id
+                if isinstance(source_evidence_id, str) and source_evidence_id
+                else f"{scope[:1].upper()}-{entity['id']}-{index}"
+            )
             records.append(ProductEvidence(
-                evidence_id=f"{scope[:1].upper()}-{entity['id']}-{index}",
+                evidence_id=evidence_id,
                 field_name=item.get("field_name", "unclassified"),
                 source=parsed.hostname.lower(),
                 source_url=url,
@@ -170,6 +178,21 @@ def _evidence_records(product: dict, offer: dict) -> tuple[ProductEvidence, ...]
 
 
 def assess_product_intelligence(studio, data: dict) -> dict:
+    """Serialize PI assessment with evidence submission/review for its source."""
+    if not isinstance(data, dict):
+        raise ValueError("Avaliação deve ser um objeto")
+    product_id = data.get("product_id")
+    if not isinstance(product_id, str) or not product_id:
+        raise ValueError("product_id e offer_id são obrigatórios")
+    with studio.store.atomic():
+        product = studio.store.get("product", product_id)
+        source_id = product.get("commercial_evidence_source_id")
+        if source_id:
+            studio.store.lock_evidence_source(source_id)
+        return _assess_product_intelligence_unlocked(studio, data)
+
+
+def _assess_product_intelligence_unlocked(studio, data: dict) -> dict:
     """Score an explicit owner-supplied PI rubric and persist its versioned snapshot."""
     if not isinstance(data, dict):
         raise ValueError("Avaliação deve ser um objeto")
@@ -180,6 +203,23 @@ def assess_product_intelligence(studio, data: dict) -> dict:
 
     product = studio.store.get("product", product_id)
     offer = studio.store.get("offer", offer_id)
+    source_id = product.get("commercial_evidence_source_id")
+    if source_id:
+        # A prior approval is not a perpetual freshness guarantee. Re-evaluate
+        # the source-bound nine-field ledger at every commercial assessment.
+        from .product_evidence_ledger import ProductEvidenceLedger
+        ledger = ProductEvidenceLedger(
+            studio.store,
+            Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+        )
+        readiness = evaluate_source_readiness(
+            ledger.list_for_source(source_id), expected_source_id=source_id
+        )
+        if readiness["status"] != "EVIDENCE_COMPLETE":
+            raise ValueError(
+                "Product Intelligence bloqueado: evidências comerciais incompletas ou vencidas ("
+                + "; ".join(readiness["blockers"][:18]) + ")"
+            )
     if product.get("status") == "rejected":
         raise ValueError("Produto rejeitado não pode receber shortlist Product Intelligence")
     if offer.get("product_id") != product_id:
@@ -370,6 +410,12 @@ def assess_product_intelligence(studio, data: dict) -> dict:
 
 
 def approve_product_intelligence(studio, data: dict) -> dict:
+    """Approve PI inside one Store transaction, including live evidence revalidation."""
+    with studio.store.atomic():
+        return _approve_product_intelligence_unlocked(studio, data)
+
+
+def _approve_product_intelligence_unlocked(studio, data: dict) -> dict:
     """Record an explicit owner approval bound to the current PI assessment snapshot."""
     if not isinstance(data, dict):
         raise ValueError("Aprovação deve ser um objeto")
@@ -387,6 +433,26 @@ def approve_product_intelligence(studio, data: dict) -> dict:
         raise ValueError("Avaliação Product Intelligence já foi aprovada")
     product = studio.store.get("product", record["product_id"])
     offer = studio.store.get("offer", record["offer_id"])
+    source_id = product.get("commercial_evidence_source_id")
+    if source_id:
+        # Hold the same source lock used by ledger submission/review until the
+        # approval transaction commits; this closes the cross-record TOCTOU race.
+        studio.store.lock_evidence_source(source_id)
+        # Recheck the live ledger at the final owner decision, not only when
+        # the assessment was created. A stale assessment cannot authorize approval.
+        from .product_evidence_ledger import ProductEvidenceLedger
+        ledger = ProductEvidenceLedger(
+            studio.store,
+            Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+        )
+        readiness = evaluate_source_readiness(
+            ledger.list_for_source(source_id), expected_source_id=source_id
+        )
+        if readiness["status"] != "EVIDENCE_COMPLETE":
+            raise ValueError(
+                "Aprovação Product Intelligence bloqueada: evidências comerciais incompletas ou vencidas ("
+                + "; ".join(readiness["blockers"][:18]) + ")"
+            )
     if (product["version"] != record["product_version"]
             or offer["version"] != record["offer_version"]):
         raise ValueError("Produto ou oferta mudou; reavalie antes de aprovar")
@@ -425,6 +491,8 @@ def approve_product_intelligence(studio, data: dict) -> dict:
 
 def product_intelligence_readiness(studio) -> list[dict]:
     """Summarize per-offer evidence, assessment and approval gaps without guessing."""
+    from .product_evidence_ledger import ProductEvidenceLedger
+
     products = studio.store.list("product")
     offers = studio.store.list("offer")
     assessments = list_product_intelligence_assessments(studio)
@@ -434,6 +502,24 @@ def product_intelligence_readiness(studio) -> list[dict]:
 
     rows = []
     for product in products:
+        source_id = product.get("commercial_evidence_source_id")
+        source_blockers = []
+        if source_id:
+            ledger = ProductEvidenceLedger(
+                studio.store,
+                Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+            )
+            with studio.store.atomic():
+                studio.store.lock_evidence_source(source_id)
+                source_readiness = evaluate_source_readiness(
+                    ledger.list_for_source(source_id),
+                    expected_source_id=source_id,
+                )
+            if source_readiness["status"] != "EVIDENCE_COMPLETE":
+                source_blockers = [
+                    "COMMERCIAL_EVIDENCE:" + blocker
+                    for blocker in source_readiness["blockers"]
+                ]
         product_offers = [offer for offer in offers if offer.get("product_id") == product["id"]]
         for offer in product_offers:
             offer_assessments = by_offer.get(offer["id"], [])
@@ -441,7 +527,7 @@ def product_intelligence_readiness(studio) -> list[dict]:
             product_evidence = list(product.get("evidence") or [])
             offer_evidence = list(offer.get("evidence") or [])
             evidence = product_evidence + offer_evidence
-            gaps = []
+            gaps = list(source_blockers)
 
             if not product.get("category"):
                 gaps.append("PRODUCT_CATEGORY_UNKNOWN")

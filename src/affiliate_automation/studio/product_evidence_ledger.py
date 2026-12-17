@@ -108,6 +108,15 @@ class ProductEvidenceLedger:
 
     def submit(self, source_id: str, payload: dict, *, idempotency_key: str,
                actor_subject: str, expected_intake_sha256: str) -> tuple[dict, bool]:
+        with self.store.atomic():
+            self.store.lock_evidence_source(source_id)
+            return self._submit_locked(
+                source_id, payload, idempotency_key=idempotency_key,
+                actor_subject=actor_subject, expected_intake_sha256=expected_intake_sha256,
+            )
+
+    def _submit_locked(self, source_id: str, payload: dict, *, idempotency_key: str,
+                       actor_subject: str, expected_intake_sha256: str) -> tuple[dict, bool]:
         intake = self._intake()
         expected_sha = intake.get("source", {}).get("sha256")
         if not isinstance(expected_sha, str) or expected_intake_sha256 != expected_sha:
@@ -171,6 +180,14 @@ class ProductEvidenceLedger:
     def review(self, source_id: str, evidence_id: str, payload: dict, *,
                actor_subject: str) -> tuple[dict, bool]:
         """Record one immutable owner decision bound to the exact evidence hash."""
+        with self.store.atomic():
+            self.store.lock_evidence_source(source_id)
+            return self._review_locked(
+                source_id, evidence_id, payload, actor_subject=actor_subject
+            )
+
+    def _review_locked(self, source_id: str, evidence_id: str, payload: dict, *,
+                       actor_subject: str) -> tuple[dict, bool]:
         if not isinstance(payload, dict) or set(payload) != {
             "decision", "evidence_sha256", "reviewer_note", "confirm"
         }:
@@ -200,14 +217,49 @@ class ProductEvidenceLedger:
                         if item.get("evidence_id") == evidence_id), None)
         if current is None:
             raise KeyError("unknown_evidence")
-        if current["freshness_status"] != "CURRENT":
-            raise ValueError("stale_evidence_cannot_be_verified")
-        if current["conflict_status"] == "CONFLICT":
-            raise ValueError("conflicting_evidence_cannot_be_verified")
         reviewer_ref = "owner:" + hashlib.sha256(actor_subject.encode("utf-8")).hexdigest()[:20]
         review_id = "PR-" + hashlib.sha256(
             (evidence_id + "\0" + expected_hash).encode("utf-8")
         ).hexdigest()[:32]
+        # Resolve an exact replay before evaluating current freshness. A replay
+        # returns the immutable historical decision; it never creates a new
+        # approval and remains available after the evidence expires.
+        try:
+            existing = self.store.get("product_evidence_review", review_id)
+        except ValueError:
+            existing = None
+        if existing is not None:
+            comparable = {key: value for key, value in existing.items()
+                          if key not in ("id", "version", "reviewed_at")}
+            expected = {
+                "review_id": review_id,
+                "source_id": source_id,
+                "evidence_id": evidence_id,
+                "evidence_sha256": expected_hash,
+                "decision": decision,
+                "reviewer_ref": reviewer_ref,
+                "reviewer_note": note.strip(),
+                "catalog_promotion": False,
+            }
+            if comparable != expected:
+                raise ValueError("evidence_review_immutable")
+            return existing, True
+        # Rejection is an auditable human decision about unusable evidence.
+        # Freshness/conflict restrictions apply only when asserting that evidence
+        # is valid; they must never prevent an owner from explicitly rejecting it.
+        if decision == "VERIFIED":
+            now = datetime.now(timezone.utc)
+            observed_at = _timestamp(current.get("observed_at"))
+            if observed_at > now:
+                raise ValueError("future_evidence_cannot_be_verified")
+            if current.get("freshness_status") == "STALE":
+                raise ValueError("stale_evidence_cannot_be_verified")
+            if current.get("freshness_status") != "CURRENT":
+                raise ValueError("unknown_evidence_freshness_cannot_be_verified")
+            if current.get("conflict_status") == "CONFLICT":
+                raise ValueError("conflicting_evidence_cannot_be_verified")
+            if current.get("conflict_status") != "NO_CONFLICT_DETECTED":
+                raise ValueError("unknown_evidence_conflict_state_cannot_be_verified")
         clean = {
             "review_id": review_id,
             "source_id": source_id,
@@ -240,22 +292,39 @@ class ProductEvidenceLedger:
             item for item in self.store.list("product_evidence_observation")
             if item.get("source_id") == source_id
         ]
-        by_field: dict[str, set[str]] = {}
-        for item in rows:
-            fact_hash = hashlib.sha256(item["fact"].strip().casefold().encode("utf-8")).hexdigest()
-            by_field.setdefault(item["field_name"], set()).add(fact_hash)
+        # Expired observations remain in the audit ledger, but must not
+        # permanently conflict with a newer, currently valid commercial fact.
+        # Only observations whose validity window is active participate in the
+        # current conflict set; overlapping active facts still fail closed.
+        now = datetime.now(timezone.utc)
         reviews = {
             item.get("evidence_id"): item
             for item in self.store.list("product_evidence_review")
             if item.get("source_id") == source_id
         }
-        now = datetime.now(timezone.utc)
+        by_field: dict[str, set[str]] = {}
+        for item in rows:
+            if _timestamp(item["valid_until"]) <= now:
+                continue
+            review = reviews.get(item["evidence_id"])
+            # A hash-bound owner rejection resolves this observation as unusable.
+            # Keep it in the immutable audit ledger, but do not let it poison the
+            # conflict set for a subsequently submitted replacement fact.
+            rejected = (
+                review is not None
+                and review.get("decision") == "REJECTED"
+                and review.get("evidence_sha256") == item.get("payload_sha256")
+            )
+            if rejected:
+                continue
+            fact_hash = hashlib.sha256(item["fact"].strip().casefold().encode("utf-8")).hexdigest()
+            by_field.setdefault(item["field_name"], set()).add(fact_hash)
         for item in rows:
             stale = _timestamp(item["valid_until"]) <= now
+            review = reviews.get(item["evidence_id"])
             conflict = len(by_field.get(item["field_name"], set())) > 1
             item["freshness_status"] = "STALE" if stale else "CURRENT"
             item["conflict_status"] = "CONFLICT" if conflict else "NO_CONFLICT_DETECTED"
-            review = reviews.get(item["evidence_id"])
             item["review"] = review
             item["verification_status"] = (
                 review["decision"] if review and review.get("evidence_sha256") == item.get("payload_sha256")

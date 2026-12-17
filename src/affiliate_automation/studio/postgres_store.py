@@ -115,6 +115,18 @@ class PostgresStore:
         with self.db.transaction():
             yield
 
+    def lock_evidence_source(self, source_id: str) -> None:
+        if not isinstance(source_id, str) or not source_id:
+            raise ValueError("invalid_evidence_source_id")
+        if self.db.info.transaction_status.name == "IDLE":
+            raise RuntimeError("evidence_source_lock_requires_transaction")
+        lock_key = int.from_bytes(
+            hashlib.sha256(("ics-evidence-source\\0" + source_id).encode()).digest()[:8],
+            "big",
+            signed=True,
+        )
+        self.db.execute("SELECT pg_advisory_xact_lock(%s)", (lock_key,))
+
     def get(self, kind: str, ident: str) -> dict:
         row = self.db.execute(
             "SELECT version,body FROM revisions WHERE kind=%s AND id=%s "

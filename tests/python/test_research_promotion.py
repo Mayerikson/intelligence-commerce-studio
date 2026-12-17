@@ -25,6 +25,19 @@ class ResearchPromotionTests(unittest.TestCase):
     def test_atomic_promotion_two_offers_and_complete_lineage(self):
         m=promote(self.s,self.payload)
         self.assertEqual(len(self.store.list('product')),1);self.assertEqual(len(self.store.list('offer')),2)
+        self.assertEqual(self.store.list('product')[0]['status'], 'candidate')
+        self.assertNotIn('approval', self.store.list('product')[0])
+        # Research promotion must not approve the catalog product. A separate,
+        # explicit owner decision through the dedicated route may approve it later.
+        candidate = self.store.list('product')[0]
+        approved = self.s.approve_product(dict(
+            id=candidate['id'], version=candidate['version'],
+            identity_checked=True, evidence_checked=True,
+            category_checked=True, rights_checked=True,
+            owner_note='Fixture: owner explicitly reviewed identity, evidence, category and rights.',
+        ))
+        self.assertEqual(approved['status'], 'approved')
+        self.assertEqual(approved['approval']['actor'], 'owner')
         self.assertTrue(validate_manifest(self.store,m));self.assertEqual(len(m['evidences']),2)
         self.assertEqual(len(m['sources']),2)
         self.assertEqual({(v['candidate']['id'],v['field']) for v in m['field_mapping']},

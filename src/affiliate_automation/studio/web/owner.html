@@ -59,6 +59,7 @@
           <label>Nome do produto<input name="name" maxlength="240" required></label>
           <label>Categoria<select name="category" required><option value="">Selecione</option><option>Beleza e cuidados pessoais</option><option>Casa e organização</option><option>Limpeza e utilidades</option><option>Moda e acessórios</option><option>Eletrônicos e complementares</option></select></label>
           <label>Público-alvo<input name="audience" maxlength="500" required></label>
+          <label>Vincular à oferta de evidências comerciais (opcional)<select name="commercial_evidence_source_id" id="product-evidence-binding"><option value="">Cadastro comum — sem vínculo com intake</option></select></label>
           <label>Imagem oficial (URL HTTPS, opcional)<input name="image" type="url" maxlength="2048"></label>
           <label>Fonte primária do produto<input name="evidence_url" type="url" maxlength="2048" required></label>
           <label>Data/hora da observação (UTC)<input name="observed_at" required placeholder="2026-12-16T12:00:00Z"></label>
@@ -359,7 +360,7 @@
             <div class="dialog-actions"><button type="submit" class="button primary">Registrar evidência</button></div>
           </form>
           <p id="product-evidence-action-status" class="footnote" role="status">Nenhuma evidência enviada nesta sessão.</p>
-          <div class="table-wrap"><table><thead><tr><th>Campo</th><th>Fonte</th><th>Observado</th><th>Validade</th><th>Estado</th><th>Conflito</th></tr></thead><tbody id="product-evidence-observations"><tr><td colspan="6" class="empty">Selecione uma oferta para consultar evidências.</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Campo</th><th>Fonte</th><th>Observado</th><th>Validade</th><th>Estado</th><th>Conflito</th><th>Revisão humana</th></tr></thead><tbody id="product-evidence-observations"><tr><td colspan="7" class="empty">Selecione uma oferta para consultar evidências.</td></tr></tbody></table></div>
         </div>
       </section>
       <section class="panel">

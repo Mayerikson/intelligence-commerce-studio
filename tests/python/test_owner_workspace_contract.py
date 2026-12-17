@@ -287,5 +287,24 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('<th>Linha na origem</th>', HTML)
         self.assertIn('td.colSpan=11', JS)
 
+
+    def test_owner_workspace_exposes_hash_bound_inline_human_evidence_review(self):
+        self.assertIn('<th>Revisão humana</th>', HTML)
+        self.assertIn('id="product-evidence-observations"', HTML)
+        self.assertIn('item.review', JS)
+        self.assertIn('item.payload_sha256', JS)
+        self.assertIn('item.evidence_id', JS)
+        self.assertIn('"/review"', JS)
+        self.assertIn('decision.value,evidence_sha256:item.payload_sha256', JS)
+        self.assertIn('reviewer_note:note.value.trim(),confirm:true', JS)
+        self.assertIn('item.freshness_status==="CURRENT"', JS)
+        self.assertIn('item.conflict_status==="NO_CONFLICT_DETECTED"', JS)
+        self.assertIn('note.required=true', JS)
+        self.assertIn('confirm.type="checkbox"', JS)
+        self.assertIn('Decisão humana registrada. O catálogo não foi promovido.', JS)
+        self.assertIn('promotion', SERVER)
+        self.assertIn('[hidden]{display:none!important}', (ROOT / "src" / "affiliate_automation" / "studio" / "web" / "owner.css").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

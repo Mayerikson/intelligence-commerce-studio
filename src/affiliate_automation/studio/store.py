@@ -47,6 +47,17 @@ class Store:
 
     @contextmanager
     def atomic(self):
+        # Acquire SQLite's reserved writer lock before reading approval inputs.
+        # Nested operations use savepoints under the same transaction.
+        if not self.db.in_transaction:
+            self.db.execute('BEGIN IMMEDIATE')
+            try:
+                yield
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+                raise
+            return
         point='s'+uuid4().hex
         self.db.execute('SAVEPOINT '+point)
         try:
@@ -56,6 +67,13 @@ class Store:
             self.db.execute('ROLLBACK TO SAVEPOINT '+point)
             self.db.execute('RELEASE SAVEPOINT '+point)
             raise
+
+    def lock_evidence_source(self, source_id: str) -> None:
+        if not isinstance(source_id, str) or not source_id:
+            raise ValueError('invalid_evidence_source_id')
+        # BEGIN IMMEDIATE in atomic() serializes SQLite writers globally.
+        if not self.db.in_transaction:
+            raise RuntimeError('evidence_source_lock_requires_transaction')
 
     def get(self, kind, ident):
         row = self.db.execute('SELECT version,body FROM revisions WHERE kind=? AND id=? '

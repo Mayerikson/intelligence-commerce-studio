@@ -3,10 +3,12 @@ import base64
 import hashlib
 import json
 import threading
+from contextlib import contextmanager
 import unittest
 from pathlib import Path
 from http.client import HTTPConnection
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from affiliate_automation.studio.cloud_server import create_server, main as cloud_main
 
@@ -35,6 +37,17 @@ class FakeStore:
         self.voice_assignments = {}
         self.evidence_observations = {}
         self.evidence_reviews = {}
+        self._transaction_lock = threading.RLock()
+
+    @contextmanager
+    def atomic(self):
+        with self._transaction_lock:
+            yield
+
+    def lock_evidence_source(self, source_id):
+        if not isinstance(source_id, str) or not source_id:
+            raise ValueError("invalid_evidence_source_id")
+        # atomic() owns the re-entrant fixture lock for the full operation.
 
     def get(self, kind, key):
         collection = {
@@ -111,6 +124,17 @@ class FakeStudio:
 
     def offer(self, payload):
         return {"id": "O-test", "product_id": payload["product_id"]}
+
+    def create_product_from_evidence_source(self, payload):
+        if payload.get("confirm") is not True:
+            raise ValueError("explicit_confirmation_required")
+        self.evidence_candidate_payload = payload
+        return {
+            "product": {"id": "EVID-test", "status": "candidate"},
+            "readiness": {"status": "EVIDENCE_COMPLETE", "verified_field_count": 9},
+            "approved": False,
+            "catalog_promotion": False,
+        }
 
     def product_intelligence_list(self, product_id=None):
         return self.store.list("product_intelligence_assessment")
@@ -718,6 +742,139 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "owner_access_required")
 
+    def test_product_evidence_readiness_passes_expected_source_to_gate(self):
+        blocked = {
+            "status": "BLOCKED",
+            "required_field_count": 9,
+            "verified_field_count": 0,
+            "blockers": ["product_identity:EVIDENCE_SOURCE_MISMATCH"],
+        }
+        with patch(
+            "affiliate_automation.studio.cloud_server.evaluate_source_readiness",
+            return_value=blocked,
+        ) as evaluate:
+            status, body = self.request(
+                "GET", "/api/product-evidence-intake/ML01/readiness",
+                {"Authorization": "Bearer valid"},
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["readiness"]["blockers"], blocked["blockers"])
+        evaluate.assert_called_once()
+        self.assertEqual(evaluate.call_args.kwargs["expected_source_id"], "ML01")
+
+    def test_product_evidence_list_endpoint_acquires_source_lock(self):
+        source_lock = self.server.runtime.studio.store.lock_evidence_source
+        locked_sources = []
+        def record_source_lock(source_id):
+            locked_sources.append(source_id)
+            return source_lock(source_id)
+        self.server.runtime.studio.store.lock_evidence_source = record_source_lock
+        status, body = self.request(
+            "GET", "/api/product-evidence-intake/ML01/evidence",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["source_id"], "ML01")
+        self.assertEqual(locked_sources, ["ML01"])
+
+    def test_product_evidence_readiness_endpoint_is_owner_scoped_and_fail_closed(self):
+        source_lock = self.server.runtime.studio.store.lock_evidence_source
+        locked_sources = []
+        def record_source_lock(source_id):
+            locked_sources.append(source_id)
+            return source_lock(source_id)
+        self.server.runtime.studio.store.lock_evidence_source = record_source_lock
+        status, body = self.request(
+            "GET", "/api/product-evidence-intake/ML01/readiness",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["source_id"], "ML01")
+        self.assertEqual(locked_sources, ["ML01"])
+        readiness = body["readiness"]
+        self.assertEqual(readiness["status"], "BLOCKED")
+        self.assertEqual(readiness["required_field_count"], 9)
+        self.assertEqual(readiness["verified_field_count"], 0)
+        self.assertIn("product_identity:EVIDENCE_MISSING", readiness["blockers"])
+        self.assertFalse(body["catalog_promotion"])
+        self.assertFalse(body["approval_granted"])
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(
+                    subject="test-owner",
+                    scopes=frozenset({"ics:product-intelligence:approve"}),
+                )
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request(
+            "GET", "/api/product-evidence-intake/ML01/readiness",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+        class OtherOwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(
+                    subject="other-owner",
+                    scopes=frozenset({"ics:product-intelligence:read"}),
+                )
+        self.server.verifier = OtherOwnerVerifier()
+        status, body = self.request(
+            "GET", "/api/product-evidence-intake/ML01/readiness",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
+
+        self.server.verifier = FakeVerifier()
+        status, body = self.request(
+            "GET", "/api/product-evidence-intake/UNKNOWN/readiness",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 404)
+
+    def test_evidence_gated_candidate_creation_is_owner_scoped_and_never_approves(self):
+        headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "name": "Produto validado",
+            "category": "Casa e organização",
+            "audience": "Público documentado",
+            "confirm": True,
+        }
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/ML01/candidate", headers, payload
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(body["candidate"]["product"]["status"], "candidate")
+        self.assertEqual(body["candidate"]["readiness"]["verified_field_count"], 9)
+        self.assertEqual(body["approval"], "NOT_GRANTED")
+        self.assertFalse(body["catalog_promotion"])
+        self.assertEqual(
+            self.server.runtime.studio.evidence_candidate_payload["source_id"], "ML01"
+        )
+
+        class LimitedVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(
+                    subject="test-owner", scopes=frozenset({"ics:product-intelligence:read"})
+                )
+        self.server.verifier = LimitedVerifier()
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/ML01/candidate", headers, payload
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "insufficient_scope")
+
+        self.server.verifier = FakeVerifier()
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/UNKNOWN/candidate", headers, payload
+        )
+        self.assertEqual(status, 404)
+
     def test_product_evidence_review_is_owner_only_immutable_and_hash_bound(self):
         intake_path = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
         intake = json.loads(intake_path.read_text(encoding="utf-8"))
@@ -798,6 +955,47 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "owner_access_required")
 
+    def test_evidence_review_rejects_future_observations(self):
+        intake_path = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
+        intake = json.loads(intake_path.read_text(encoding="utf-8"))
+        headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "future-review-evidence-0001",
+            "If-Match": intake["source"]["sha256"],
+        }
+        payload = {
+            "field_name": "product_identity",
+            "source_type": "official_marketplace_listing",
+            "source_url": "https://www.amazon.com.br/dp/B0ABC12345",
+            "observed_at": "2099-01-01T12:00:00Z",
+            "valid_until": "2099-02-01T12:00:00Z",
+            "fact": "Observação sintética com data futura.",
+            "limitation": "Fixture de teste; não é evidência comercial real.",
+        }
+        status, created = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", headers, payload
+        )
+        self.assertEqual(status, 201)
+        evidence = created["evidence"]
+        review_path = (
+            "/api/product-evidence-intake/ML01/evidence/"
+            + evidence["evidence_id"] + "/review"
+        )
+        review_payload = {
+            "decision": "VERIFIED",
+            "evidence_sha256": evidence["payload_sha256"],
+            "reviewer_note": "Não verificar observação futura.",
+            "confirm": True,
+        }
+        status, body = self.request(
+            "POST", review_path,
+            {"Authorization": "Bearer valid", "Content-Type": "application/json"},
+            review_payload,
+        )
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"], "future_evidence_cannot_be_verified")
+
     def test_evidence_review_fails_closed_for_stale_and_conflicting_observations(self):
         intake_path = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
         intake = json.loads(intake_path.read_text(encoding="utf-8"))
@@ -846,6 +1044,12 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 409)
         self.assertEqual(body["error"], "stale_evidence_cannot_be_verified")
 
+        rejected_stale = dict(stale_payload, decision="REJECTED",
+                              reviewer_note="Evidência expirada; rejeitada pelo proprietário.")
+        status, body = self.request("POST", stale_path, review_headers, rejected_stale)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["verification"], "REJECTED")
+
         first = submit(
             "conflict-review-evidence-0001", "Produto identificado como modelo A.",
             "2026-12-17T12:00:00Z", "2027-01-17T12:00:00Z",
@@ -868,6 +1072,12 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 409)
         self.assertEqual(body["error"], "conflicting_evidence_cannot_be_verified")
 
+        rejected_conflict = dict(conflict_payload, decision="REJECTED",
+                                 reviewer_note="Conflito entre fatos; rejeitado.")
+        status, body = self.request("POST", conflict_path, review_headers, rejected_conflict)
+        self.assertEqual(status, 201)
+        self.assertEqual(body["verification"], "REJECTED")
+
         invalid_confirmation = dict(conflict_payload, confirm=False)
         status, body = self.request("POST", conflict_path, review_headers, invalid_confirmation)
         self.assertEqual(status, 400)
@@ -885,7 +1095,28 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('payload.version=selectedSource.version', js)
         self.assertIn('ics:products:write', js)
         self.assertIn('identity_status', js)
+        self.assertIn('/readiness', js)
+        self.assertIn('verified_field_count', js)
+        self.assertIn('PRONTIDÃO INDISPONÍVEL', js)
+        self.assertIn('product-evidence-binding', html)
+        self.assertIn('commercial_evidence_source_id', js)
+        self.assertIn('/candidate', js)
         self.assertNotIn("localStorage", js)
+        self.assertIn('product-evidence-intake/', js)
+        self.assertIn('Registrar decisão', js)
+        self.assertIn('evidence_sha256:item.payload_sha256', js)
+        self.assertIn('Marque a confirmação e informe a justificativa da revisão.', js)
+        self.assertIn('REJECTED', js)
+        self.assertIn("item.review.reviewer_note", js)
+        self.assertIn("item.review.reviewer_ref", js)
+        self.assertIn('Conferir evidência original', js)
+        self.assertIn('item.source_url', js)
+        self.assertIn('item.fact', js)
+        self.assertIn('item.limitation', js)
+        self.assertIn('item.payload_sha256', js)
+        self.assertIn('item.conflict_status==="NO_CONFLICT_DETECTED"', js)
+        self.assertIn('item.freshness_status==="CURRENT"', js)
+        self.assertIn('const choices=canVerify', js)
 
     def test_product_intelligence_comparison_is_owner_scoped_and_returns_catalog_groups(self):
         self.server.runtime.studio.product_intelligence_comparison = lambda: [{

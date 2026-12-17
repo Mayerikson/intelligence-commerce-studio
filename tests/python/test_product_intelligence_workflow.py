@@ -1,9 +1,12 @@
 import tempfile
 import unittest
+from unittest.mock import MagicMock, patch
 from pathlib import Path
 
 from affiliate_automation.studio.service import Studio
+from affiliate_automation.studio.product_intelligence_workflow import approve_product_intelligence
 from affiliate_automation.studio.store import Store
+from affiliate_automation.studio.product_evidence_gate import evaluate_source_readiness
 
 
 EVIDENCE = [
@@ -99,6 +102,135 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.product = product
         self.offer = offer
 
+    def test_source_bound_assessment_rechecks_live_commercial_evidence(self):
+        product = self.studio.product({
+            "id": "PI-BOUND",
+            "name": "Produto vinculado ao intake",
+            "category": "Casa e organização",
+            "status": "candidate",
+            "evidence": [{
+                "url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": "2026-12-17T12:00:00Z",
+                "fact": "Identidade declarada.",
+                "limitation": "Aguardando verificação.",
+            }],
+        })
+        offer = self.studio.offer({
+            "product_id": product["id"],
+            "marketplace": "Mercado Livre",
+            "external_id": "PI-BOUND-1",
+            "url": "https://www.mercadolivre.com.br/p/MLB123456",
+            "price": 49.90,
+            "commission_percent": 8.5,
+            "available": True,
+            "evidence": EVIDENCE,
+        })
+
+        # Model an already-existing offer that becomes source-bound through a
+        # separately versioned intake reconciliation. New source-bound offers are
+        # correctly blocked earlier unless the nine-field ledger is complete.
+        product = self.store.put("product", product["id"], {
+            **product, "commercial_evidence_source_id": "ML01",
+        }, product["version"])
+
+        class EmptyLedger:
+            def __init__(self, store, path):
+                self.store = store
+            def list_for_source(self, source_id):
+                self.source_id = source_id
+                return []
+
+        source_lock = MagicMock(wraps=self.store.lock_evidence_source)
+        self.store.lock_evidence_source = source_lock
+        with patch(
+            "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
+            EmptyLedger,
+        ), patch(
+            "affiliate_automation.studio.product_intelligence_workflow.evaluate_source_readiness",
+            wraps=evaluate_source_readiness,
+        ) as readiness_gate:
+            with self.assertRaisesRegex(
+                ValueError, "Product Intelligence bloqueado: evidências comerciais"
+            ):
+                self.studio.product_intelligence_assess(
+                    assessment_data(product, offer)
+                )
+        source_lock.assert_any_call("ML01")
+        self.assertEqual(readiness_gate.call_args.kwargs["expected_source_id"], "ML01")
+        self.assertGreaterEqual(source_lock.call_count, 1)
+
+    def test_final_owner_approval_rechecks_live_commercial_evidence(self):
+        product = self.studio.product({
+            "id": "PI-APPROVAL-BOUND",
+            "name": "Produto para teste de aprovação",
+            "category": "Casa e organização",
+            "status": "candidate",
+            "evidence": [EVIDENCE[0] | {"field_name": "utility"}],
+        })
+        offer = self.studio.offer({
+            "product_id": product["id"], "marketplace": "Amazon",
+            "external_id": "PI-APPROVAL-BOUND-1",
+            "url": "https://www.amazon.com.br/dp/PI-APPROVAL-BOUND-1",
+            "price": 49.90, "commission_percent": 8.5, "available": True,
+            "evidence": EVIDENCE,
+        })
+        product = self.store.put("product", product["id"], {
+            **product,
+            "status": "approved",
+            "commercial_evidence_source_id": "ML01",
+        }, product["version"])
+        offer = self.store.put("offer", offer["id"], {
+            **offer,
+            "affiliate_url": "https://affiliate.example.org/link",
+            "link_validation": {"status": "valid"},
+        }, offer["version"])
+        record = {
+            "product_id": product["id"],
+            "product_version": product["version"],
+            "offer_id": offer["id"],
+            "offer_version": offer["version"],
+            "requires_owner_approval": True,
+            "assessment": {"decision": "shortlist", "blocking_gates": []},
+        }
+        saved = self.store.put(
+            "product_intelligence_assessment", "PI-STALE-APPROVAL", record, 0
+        )
+
+        class EmptyLedger:
+            def __init__(self, store, path):
+                self.store = store
+            def list_for_source(self, source_id):
+                self.source_id = source_id
+                return []
+
+        atomic = MagicMock(wraps=self.store.atomic)
+        self.store.atomic = atomic
+        with patch(
+            "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
+            EmptyLedger,
+        ), patch(
+            "affiliate_automation.studio.product_intelligence_workflow.evaluate_source_readiness",
+            wraps=evaluate_source_readiness,
+        ) as readiness_gate:
+            with self.assertRaisesRegex(
+                ValueError, "Aprovação Product Intelligence bloqueada: evidências comerciais"
+            ):
+                approve_product_intelligence(self.studio, {
+                    "id": saved["id"],
+                    "version": saved["version"],
+                    "evidence_checked": True,
+                    "eligibility_checked": True,
+                    "commission_checked": True,
+                    "media_rights_checked": True,
+                    "scoring_checked": True,
+                    "unknowns_acknowledged": True,
+                    "owner_note": "Teste de bloqueio por ledger desatualizado.",
+                })
+        self.assertEqual(readiness_gate.call_args.kwargs["expected_source_id"], "ML01")
+        atomic.assert_called_once()
+        persisted = self.store.get("product_intelligence_assessment", saved["id"])
+        self.assertIsNone(persisted.get("approval"))
+
     def test_assessment_persists_owner_rubric_and_source_links(self):
         result = self.studio.product_intelligence_assess(
             assessment_data(self.product, self.offer)
@@ -162,6 +294,39 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         refreshed = self.store.get("product", self.product["id"])
         with self.assertRaisesRegex(ValueError, "Produto rejeitado"):
             self.studio.product_intelligence_assess(assessment_data(refreshed, self.offer))
+
+    def test_source_bound_readiness_rechecks_expected_source_and_blocks_incomplete_ledger(self):
+        product = self.store.get("product", self.product["id"])
+        self.store.put("product", product["id"], {
+            **product, "commercial_evidence_source_id": "ML01",
+        }, product["version"])
+
+        class EmptyLedger:
+            def __init__(self, store, path):
+                self.store = store
+            def list_for_source(self, source_id):
+                self.source_id = source_id
+                return []
+
+        source_lock = MagicMock(wraps=self.store.lock_evidence_source)
+        self.store.lock_evidence_source = source_lock
+        with patch(
+            "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
+            EmptyLedger,
+        ), patch(
+            "affiliate_automation.studio.product_intelligence_workflow.evaluate_source_readiness",
+            wraps=evaluate_source_readiness,
+        ) as readiness_gate:
+            rows = self.studio.product_intelligence_readiness()
+
+        self.assertEqual(readiness_gate.call_args.kwargs["expected_source_id"], "ML01")
+        row = next(item for item in rows if item["product_id"] == product["id"])
+        self.assertEqual(row["readiness"], "ACTION_REQUIRED")
+        self.assertTrue(any(
+            gap.startswith("COMMERCIAL_EVIDENCE:")
+            for gap in row["gaps"]
+        ))
+        source_lock.assert_any_call("ML01")
 
     def test_readiness_report_lists_missing_inputs_without_inventing_score(self):
         rows = self.studio.product_intelligence_readiness()

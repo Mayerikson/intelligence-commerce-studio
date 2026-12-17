@@ -64,7 +64,13 @@ class RadarAlertTests(unittest.TestCase):
                      'fact': 'Fato observado', 'limitation': 'Revalidar antes de usar'}]
         product = self.studio.product({'id': 'ALERT-P2', 'name': 'Teste completo',
             'category': 'Beleza e cuidados pessoais', 'audience': 'Público informado',
-            'status': 'approved', 'evidence': evidence})
+            'status': 'candidate', 'evidence': evidence})
+        product = self.studio.approve_product({
+            'id': product['id'], 'version': product['version'],
+            'identity_checked': True, 'evidence_checked': True,
+            'category_checked': True, 'rights_checked': True,
+            'owner_note': 'Fixture de teste: revisão humana explícita.',
+        })
         offer = self.studio.offer({'product_id': product['id'], 'marketplace': 'Amazon',
             'external_id': 'ALERT-2', 'url': url, 'price': 50, 'commission_percent': 5,
             'available': True, 'evidence': evidence, 'criteria': {}})

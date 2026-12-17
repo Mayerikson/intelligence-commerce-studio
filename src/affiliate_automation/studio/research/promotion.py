@@ -72,8 +72,11 @@ def promote(studio,data):
             claimed=store.put('research_promotion',key,dict(status='PENDING'),0)
             p=studio.product(dict(id=product_id,name=display,category=b['brief']['category'],
                 audience=b['brief']['audience'],historical_segment=b['brief']['segment'],
-                status='approved',evidence=projections,image=existing.get('image') if existing else None,
+                status='candidate',evidence=projections,image=existing.get('image') if existing else None,
                 legacy_status=existing.get('legacy_status') if existing else None,version=existing['version'] if existing else 0))
+            # Research approval authorizes promotion of the research package only.
+            # Catalog/product approval is a separate owner decision and must never
+            # be synthesized from research approval or pre-filled checks.
             destinations=[dict(kind='product',id=p['id'],version=p['version'],hash=digest({k:v for k,v in p.items() if k not in ('id','version')}))]
             for c,obs in zip(candidates,observations):
                 values={k:o['value'] if eligible(o) else None for k,o in obs.items()}
