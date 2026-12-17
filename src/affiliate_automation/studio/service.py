@@ -235,7 +235,9 @@ class Studio:
                     self.store,
                     Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
                 )
-                readiness = evaluate_source_readiness(ledger.list_for_source(source_id))
+                readiness = evaluate_source_readiness(
+                    ledger.list_for_source(source_id), expected_source_id=source_id
+                )
                 if readiness["status"] != "EVIDENCE_COMPLETE":
                     raise ValueError(
                         "Aprovação comercial bloqueada: evidências incompletas (" +
@@ -304,7 +306,9 @@ class Studio:
             # for this source on PostgreSQL as well as SQLite.
             self.store.lock_evidence_source(source_id)
             observations = ledger.list_for_source(source_id)
-            readiness = evaluate_source_readiness(observations)
+            readiness = evaluate_source_readiness(
+                observations, expected_source_id=source_id
+            )
             if readiness["status"] != "EVIDENCE_COMPLETE":
                 raise ValueError(
                     "Candidato bloqueado: evidências comerciais incompletas (" +
@@ -412,7 +416,9 @@ class Studio:
                 self.store,
                 Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
             )
-            readiness = evaluate_source_readiness(ledger.list_for_source(source_id))
+            readiness = evaluate_source_readiness(
+                ledger.list_for_source(source_id), expected_source_id=source_id
+            )
             if readiness["status"] != "EVIDENCE_COMPLETE":
                 raise ValueError(
                     "Oferta bloqueada: evidências comerciais incompletas ou vencidas ("
