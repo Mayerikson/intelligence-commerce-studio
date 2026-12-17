@@ -1109,6 +1109,14 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('REJECTED', js)
         self.assertIn("item.review.reviewer_note", js)
         self.assertIn("item.review.reviewer_ref", js)
+        self.assertIn('Conferir evidência original', js)
+        self.assertIn('item.source_url', js)
+        self.assertIn('item.fact', js)
+        self.assertIn('item.limitation', js)
+        self.assertIn('item.payload_sha256', js)
+        self.assertIn('item.conflict_status==="NO_CONFLICT_DETECTED"', js)
+        self.assertIn('item.freshness_status==="CURRENT"', js)
+        self.assertIn('const choices=canVerify', js)
 
     def test_product_intelligence_comparison_is_owner_scoped_and_returns_catalog_groups(self):
         self.server.runtime.studio.product_intelligence_comparison = lambda: [{
