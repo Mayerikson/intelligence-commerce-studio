@@ -109,8 +109,6 @@ class FreeTierRegistry:
             adapter = adapters.get(plan.provider)
             if adapter is None:
                 continue
-            if getattr(adapter, "name", None) != plan.provider:
-                continue
             if getattr(adapter, "zero_cost", None) is not True:
                 continue
             if getattr(adapter, "model", None) != plan.model:
@@ -219,6 +217,10 @@ class FreeTierPersistentRuntime:
             if not isinstance(task_router, TaskModelRouter):
                 raise FreeTierPolicyError("invalid_task_router")
         self.plan_by_provider = {plan.provider: plan for plan in registry.plans}
+        for provider, adapter in self.adapters.items():
+            if (provider in self.plan_by_provider
+                    and getattr(adapter, "name", None) != provider):
+                raise FreeTierPolicyError("provider_adapter_identity_mismatch")
         self.ledger = ledger
         self.limits = limits
         self.project, self.purpose = project, purpose
