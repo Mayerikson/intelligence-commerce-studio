@@ -37,7 +37,12 @@ class FakeStore:
         self.evidence_reviews = {}
 
     def get(self, kind, key):
-        collection = {"voice_profile": self.voice_profiles, "voice_assignment": self.voice_assignments}.get(kind)
+        collection = {
+            "voice_profile": self.voice_profiles,
+            "voice_assignment": self.voice_assignments,
+            "product_evidence_observation": self.evidence_observations,
+            "product_evidence_review": self.evidence_reviews,
+        }.get(kind)
         if collection is None or key not in collection:
             raise ValueError("not_found")
         return collection[key]
