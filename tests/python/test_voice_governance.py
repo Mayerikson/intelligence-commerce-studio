@@ -144,6 +144,26 @@ class VoiceRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "below_approval_threshold"):
             self.registry.approve("test-voice", owner_authorized=True)
 
+    def test_changing_local_model_provenance_invalidates_approval(self):
+        self.register()
+        self.registry.record_evaluation("test-voice", evaluation())
+        self.registry.record_rights("test-voice", evidence_ref="license-record-model",
+                                    reviewer="owner-rights", confirmed=True)
+        self.record_local_model_provenance()
+        self.registry.approve("test-voice", owner_authorized=True)
+        updated = self.registry.record_model_provenance(
+            "test-voice",
+            model_sha256=sha("replacement-model"),
+            config_sha256=sha("replacement-config"),
+            source_ref="replacement-source",
+            license_evidence_ref="replacement-license",
+            reviewer="owner-provenance",
+            commercial_use_confirmed=True,
+        )
+        self.assertEqual(updated["status"], "under_evaluation")
+        self.assertIsNone(updated["approval"])
+        self.assertIsNone(updated["activation"])
+
     def test_approval_integrity_is_rechecked(self):
         self.register()
         self.registry.record_evaluation("test-voice", evaluation())
