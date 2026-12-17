@@ -59,6 +59,65 @@ class PostgresAccountQuotaContractTests(unittest.TestCase):
         self.assertEqual(usage["calls"], 1)
         self.assertEqual(usage["tokens_est"], 10)
 
+    def test_model_rolling_call_and_token_quotas_are_atomic(self):
+        account_id = "model-rolling-" + uuid4().hex
+        model_id = "shared/model:free"
+        barrier = threading.Barrier(2)
+        outcomes = []
+        lock = threading.Lock()
+
+        def worker(provider):
+            barrier.wait()
+            try:
+                result = self.ledger.reserve(
+                    project=self.project, purpose="model-quota-contract",
+                    provider=provider, model=model_id, run_id="model-quota-parallel",
+                    operation_id="parallel-" + provider,
+                    request_hash=("a" if provider == "route-a" else "b") * 64,
+                    tokens_est=10,
+                    limits=Limits(
+                        10, model_rolling_calls=1, model_rolling_tokens=100
+                    ),
+                    account_id=account_id,
+                )
+                value = ("reserved", result["id"])
+            except LLMError as exc:
+                value = ("blocked", str(exc))
+            with lock:
+                outcomes.append(value)
+
+        threads = [
+            threading.Thread(target=worker, args=("route-a",)),
+            threading.Thread(target=worker, args=("route-b",)),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=15)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sum(item[0] == "reserved" for item in outcomes), 1)
+        self.assertEqual(
+            [item[1] for item in outcomes if item[0] == "blocked"],
+            ["model_rolling_call_limit"],
+        )
+
+        token_account = "model-token-" + uuid4().hex
+        token_args = dict(
+            project=self.project, purpose="model-token-contract",
+            model=model_id, run_id="model-token-run", tokens_est=60,
+            limits=Limits(10, model_rolling_tokens=100), account_id=token_account,
+        )
+        self.ledger.reserve(
+            **{**token_args, "provider": "token-route-a",
+               "operation_id": "token-first", "request_hash": "c" * 64}
+        )
+        with self.assertRaisesRegex(LLMError, "model_rolling_token_limit"):
+            self.ledger.reserve(
+                **{**token_args, "provider": "token-route-b",
+                   "operation_id": "token-second", "request_hash": "d" * 64,
+                   "tokens_est": 50}
+            )
+
     def test_concurrent_model_alias_reservations_cannot_exceed_account_ceiling(self):
         account_id = "parallel-" + uuid4().hex
         barrier = threading.Barrier(2)
