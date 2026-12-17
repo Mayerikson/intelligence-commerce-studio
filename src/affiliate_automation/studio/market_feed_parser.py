@@ -147,7 +147,7 @@ def parse_feed(
             "canonical_url": link,
             "deduplication_key": dedup,
             "title": title,
-            "summary": summary,
+            "summary": summary or None,
             "observed_at": observed_at,
             "published_at": published_at,
             "geo": geo,
