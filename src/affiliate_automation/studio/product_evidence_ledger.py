@@ -217,18 +217,22 @@ class ProductEvidenceLedger:
                         if item.get("evidence_id") == evidence_id), None)
         if current is None:
             raise KeyError("unknown_evidence")
-        now = datetime.now(timezone.utc)
-        observed_at = _timestamp(current.get("observed_at"))
-        if observed_at > now:
-            raise ValueError("future_evidence_cannot_be_verified")
-        if current.get("freshness_status") == "STALE":
-            raise ValueError("stale_evidence_cannot_be_verified")
-        if current.get("freshness_status") != "CURRENT":
-            raise ValueError("unknown_evidence_freshness_cannot_be_verified")
-        if current.get("conflict_status") == "CONFLICT":
-            raise ValueError("conflicting_evidence_cannot_be_verified")
-        if current.get("conflict_status") != "NO_CONFLICT_DETECTED":
-            raise ValueError("unknown_evidence_conflict_state_cannot_be_verified")
+        # Rejection is an auditable human decision about unusable evidence.
+        # Freshness/conflict restrictions apply only when asserting that evidence
+        # is valid; they must never prevent an owner from explicitly rejecting it.
+        if decision == "VERIFIED":
+            now = datetime.now(timezone.utc)
+            observed_at = _timestamp(current.get("observed_at"))
+            if observed_at > now:
+                raise ValueError("future_evidence_cannot_be_verified")
+            if current.get("freshness_status") == "STALE":
+                raise ValueError("stale_evidence_cannot_be_verified")
+            if current.get("freshness_status") != "CURRENT":
+                raise ValueError("unknown_evidence_freshness_cannot_be_verified")
+            if current.get("conflict_status") == "CONFLICT":
+                raise ValueError("conflicting_evidence_cannot_be_verified")
+            if current.get("conflict_status") != "NO_CONFLICT_DETECTED":
+                raise ValueError("unknown_evidence_conflict_state_cannot_be_verified")
         reviewer_ref = "owner:" + hashlib.sha256(actor_subject.encode("utf-8")).hexdigest()[:20]
         review_id = "PR-" + hashlib.sha256(
             (evidence_id + "\0" + expected_hash).encode("utf-8")
