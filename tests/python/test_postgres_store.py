@@ -293,6 +293,49 @@ class PostgresStoreContractTests(unittest.TestCase):
             stored = next(row["review"] for row in records if row["evidence_id"] == evidence["evidence_id"])
             self.assertIn(stored["decision"], ("VERIFIED", "REJECTED"))
 
+    def test_stale_evidence_cannot_be_verified_but_can_be_rejected(self):
+        source_id = "ML01"
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            intake_path = Path(directory) / "intake.json"
+            intake_path.write_text(json.dumps({
+                "schema_version": "ics.product-evidence-intake.v1",
+                "source": {"sha256": "e" * 64},
+                "offers": [{"source_id": source_id}],
+            }), encoding="utf-8")
+            payload = {
+                "field_name": "price_brl",
+                "source_type": "official_marketplace_listing",
+                "source_url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": (now - timedelta(days=8)).isoformat(),
+                "valid_until": (now - timedelta(days=1)).isoformat(),
+                "fact": "Preço observado: R$ 120,00",
+                "limitation": "Preço pode mudar.",
+            }
+            ledger = ProductEvidenceLedger(self.store, intake_path)
+            evidence, _ = ledger.submit(
+                source_id, payload, idempotency_key="pg-stale-" + uuid.uuid4().hex,
+                actor_subject="owner-pg-stale", expected_intake_sha256="e" * 64,
+            )
+            review_payload = {
+                "decision": "VERIFIED",
+                "evidence_sha256": evidence["payload_sha256"],
+                "reviewer_note": "Tentativa de validar evidência vencida.",
+                "confirm": True,
+            }
+            with self.assertRaisesRegex(ValueError, "stale_evidence_cannot_be_verified"):
+                ledger.review(
+                    source_id, evidence["evidence_id"], review_payload,
+                    actor_subject="owner-pg-stale",
+                )
+            rejected, replay = ledger.review(
+                source_id, evidence["evidence_id"],
+                dict(review_payload, decision="REJECTED"),
+                actor_subject="owner-pg-stale",
+            )
+            self.assertFalse(replay)
+            self.assertEqual(rejected["decision"], "REJECTED")
+
     def test_ping_checks_database_connectivity(self):
         self.assertIsNone(self.store.ping())
 
