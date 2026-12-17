@@ -261,7 +261,8 @@ class FreeTierPersistentRuntime:
             if account_id not in usage_by_account:
                 aliases = sorted(
                     name for name in self.adapters
-                    if self.account_ids[name] == account_id
+                    if name in self.plan_by_provider
+                    and self.account_ids[name] == account_id
                 )
                 snapshot = None
                 try:
