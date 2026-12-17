@@ -187,6 +187,7 @@ class OwnerOIDCClientConfigTests(unittest.TestCase):
             "https://identity.example/?tenant=unsafe",
             "https://identity.example/#fragment",
             "https://identity.example:99999/",
+            "https://identity.example/\npath",
         ):
             with self.subTest(issuer=issuer):
                 invalid = self.VALID | {"ICS_OIDC_ISSUER": issuer}
@@ -203,6 +204,7 @@ class OwnerOIDCClientConfigTests(unittest.TestCase):
             "https://ics.example/app?next=https://attacker.example",
             "https://ics.example/app#fragment",
             "https://ics.example:99999/app",
+            "https://ics.example/\napp",
         ):
             with self.subTest(redirect_uri=redirect_uri):
                 invalid = self.VALID | {"ICS_OIDC_REDIRECT_URI": redirect_uri}
@@ -213,6 +215,7 @@ class OwnerOIDCClientConfigTests(unittest.TestCase):
         for field, value, expected in (
             ("issuer", "https://identity.example:99999", "oidc_issuer_https_required"),
             ("jwks_url", "https://identity.example:99999/jwks", "oidc_jwks_https_required"),
+            ("jwks_url", "https://identity.example/jwks\n", "oidc_jwks_https_required"),
         ):
             with self.subTest(field=field):
                 kwargs = {
