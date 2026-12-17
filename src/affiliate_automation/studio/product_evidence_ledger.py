@@ -217,6 +217,33 @@ class ProductEvidenceLedger:
                         if item.get("evidence_id") == evidence_id), None)
         if current is None:
             raise KeyError("unknown_evidence")
+        reviewer_ref = "owner:" + hashlib.sha256(actor_subject.encode("utf-8")).hexdigest()[:20]
+        review_id = "PR-" + hashlib.sha256(
+            (evidence_id + "\0" + expected_hash).encode("utf-8")
+        ).hexdigest()[:32]
+        # Resolve an exact replay before evaluating current freshness. A replay
+        # returns the immutable historical decision; it never creates a new
+        # approval and remains available after the evidence expires.
+        try:
+            existing = self.store.get("product_evidence_review", review_id)
+        except ValueError:
+            existing = None
+        if existing is not None:
+            comparable = {key: value for key, value in existing.items()
+                          if key not in ("id", "version", "reviewed_at")}
+            expected = {
+                "review_id": review_id,
+                "source_id": source_id,
+                "evidence_id": evidence_id,
+                "evidence_sha256": expected_hash,
+                "decision": decision,
+                "reviewer_ref": reviewer_ref,
+                "reviewer_note": note.strip(),
+                "catalog_promotion": False,
+            }
+            if comparable != expected:
+                raise ValueError("evidence_review_immutable")
+            return existing, True
         # Rejection is an auditable human decision about unusable evidence.
         # Freshness/conflict restrictions apply only when asserting that evidence
         # is valid; they must never prevent an owner from explicitly rejecting it.
@@ -233,10 +260,6 @@ class ProductEvidenceLedger:
                 raise ValueError("conflicting_evidence_cannot_be_verified")
             if current.get("conflict_status") != "NO_CONFLICT_DETECTED":
                 raise ValueError("unknown_evidence_conflict_state_cannot_be_verified")
-        reviewer_ref = "owner:" + hashlib.sha256(actor_subject.encode("utf-8")).hexdigest()[:20]
-        review_id = "PR-" + hashlib.sha256(
-            (evidence_id + "\0" + expected_hash).encode("utf-8")
-        ).hexdigest()[:32]
         clean = {
             "review_id": review_id,
             "source_id": source_id,
