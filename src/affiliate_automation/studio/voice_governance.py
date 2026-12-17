@@ -352,6 +352,9 @@ class VoiceRegistry:
             raise ValueError("voice_assignment_approval_required")
         try:
             previous = self.store.get("voice_assignment", role)
+            if (previous.get("profile_id") == profile_id
+                    and previous.get("profile_approval_hash") == approval_hash):
+                return previous
             expected_version = previous["version"]
         except ValueError:
             expected_version = 0
