@@ -240,6 +240,8 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('id="product-evidence-intake-summary"', HTML)
         self.assertIn('api("/api/product-evidence-intake")', JS)
         self.assertIn('offer.record_status', JS)
+        self.assertIn('sourceRecord?.identity_status==="VERIFIED"', JS)
+        self.assertIn('IDENTIDADE_VERIFICADA · EVIDÊNCIAS_COMERCIAIS_PENDENTES', JS)
         self.assertIn('criticalUnknown(offer)', JS)
         self.assertIn('intakeCampaignId="CAMP-"+String(evidenceIntake.source?.sha256||"").slice(0,20)', JS)
         self.assertIn('item.campaign_id===intakeCampaignId && item.source_id===offer.source_id', JS)
