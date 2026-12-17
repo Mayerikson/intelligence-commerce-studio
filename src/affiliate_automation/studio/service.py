@@ -547,7 +547,8 @@ class Studio:
             "tax_cost_cents": d.get("tax_cost_cents"),
             "other_operating_cost_cents": d.get("other_operating_cost_cents"),
         })
-        # One current scenario per offer; later owner cost inputs replace it.\n        key = "PA-" + digest(offer["id"])[:16]
+        # One current scenario per offer; later owner cost inputs replace it.
+        key = "PA-" + digest(offer["id"])[:16]
         body = dict(offer_id=offer["id"], product_id=offer["product_id"],
                     offer_version=offer["version"], owner_cost_inputs_cents={
                         field: estimate["costs_cents"][field] for field in estimate["costs_cents"]
