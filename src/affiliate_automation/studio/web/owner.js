@@ -24,6 +24,7 @@
   let ownerVoices = [];
   let ownerVoiceAssignments = [];
   let selectedVoiceId = null;
+  const voiceExecutionBoundary = "provider_dispatch: NOT_PERFORMED; generation: DISABLED";
   const scopes = ["openid","ics:read","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:campaigns:import","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:research:run","ics:market-intelligence:read","ics:market-intelligence:import","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:publications:read","ics:publications:write","ics:dashboard:read","ics:audit:read","ics:voices:read","ics:voices:write","ics:voices:evaluate","ics:voices:approve","ics:voices:activate"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   const random = (size=32) => { const bytes=new Uint8Array(size); crypto.getRandomValues(bytes); return b64url(bytes); };
