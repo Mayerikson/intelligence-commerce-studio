@@ -88,3 +88,8 @@ Additional providers may be added through a reviewed adapter and explicit allowl
 The authenticated browser workspace must eventually let the owner register and compare candidates, select separate voices for roles such as seller and presenter, change provider/model/voice/configuration without modifying downstream content packages, retain history, deactivate a current choice and explicitly return to a previously approved profile. Changing provider, model revision, voice ID, locale or material synthesis parameters invalidates the affected approval and any audio artifact bound to the previous identity. No automatic fallback is allowed.
 
 No Google, Azure or ElevenLabs API call, billing activation, credential provisioning, remote script transfer, audio synthesis, publication or commercial use is authorized. Incremental spend remains R$ 0.
+
+
+## Azure Speech catalog entry (2026-12-17)
+
+The metadata registry now accepts `azure_speech` as a remote-provider candidate, alongside Google Cloud TTS, Gemini TTS and ElevenLabs. This is catalog/governance support only. No Azure SDK, endpoint, credentials, synthesis, pricing entitlement or provider adapter is implemented or approved. Remote data-processing acknowledgment, rights evidence, human evaluation and owner approval remain mandatory. Azure remains disabled for generation until a separately reviewed adapter and verified zero-incremental-cost basis exist.
