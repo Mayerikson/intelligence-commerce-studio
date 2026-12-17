@@ -240,7 +240,7 @@ class Ledger:
     def history(self,project='ics'):
         with self.connection() as c:return [dict(r) for r in c.execute('SELECT * FROM runtime_ledger WHERE project=? ORDER BY created_at,id',(project,))]
 
-    def account_usage(self, account_id, project='ics', *, now=None):
+    def account_usage(self, account_id, project='ics', *, now=None, provider=None):
         """Return reconciled account-scoped rolling-24h usage; mismatch is UNKNOWN."""
         account_id = label(account_id)
         instant = now or datetime.now(timezone.utc)
@@ -251,6 +251,27 @@ class Ledger:
         previous_day = (instant.date() - timedelta(days=1)).isoformat()
         quota_provider = account_id if project == 'ics' else project + '/' + account_id
         with self.connection() as c:
+            if provider is not None:
+                provider = label(provider)
+                alias = c.execute(
+                    'SELECT account_id FROM runtime_account_aliases WHERE project=? AND provider=?',
+                    (project, provider),
+                ).fetchone()
+                if alias and alias['account_id'] != account_id:
+                    raise LLMError('account_identity_conflict')
+                if not alias:
+                    legacy_rows = c.execute(
+                        'SELECT 1 FROM runtime_ledger WHERE project=? AND provider=? '
+                        'AND account_id<>? LIMIT 1',
+                        (project, provider, account_id),
+                    ).fetchone()
+                    legacy_provider = provider if project == 'ics' else project + '/' + provider
+                    legacy_quota = c.execute(
+                        'SELECT 1 FROM quota WHERE provider=? AND used>0 LIMIT 1',
+                        (legacy_provider,),
+                    ).fetchone() if legacy_provider != quota_provider else None
+                    if legacy_rows or legacy_quota:
+                        raise LLMError('account_identity_requires_reconciliation')
             quota_rows = c.execute(
                 'SELECT day,used FROM quota WHERE provider=? AND day IN (?,?)',
                 (quota_provider, previous_day, current_day),
