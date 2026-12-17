@@ -196,7 +196,7 @@ class FreeTierPersistentRuntime:
 
     def __init__(self, registry, adapters, ledger, limits, *, project="ics",
                  purpose="inference", namespace="public", config_version="1",
-                 max_tokens=1200, model_daily_calls=None):
+                 max_tokens=1200, model_daily_calls=None, account_ids=None):
         from .persistence import Limits, label
 
         if not isinstance(limits, Limits):
@@ -219,6 +219,26 @@ class FreeTierPersistentRuntime:
         self.model_daily_calls = dict(model_daily_calls or {})
         if any(type(value) is not int or value < 0 for value in self.model_daily_calls.values()):
             raise FreeTierPolicyError("invalid_model_limits")
+        self.account_ids = {name: str(value) for name, value in dict(account_ids or {}).items()}
+        if set(self.account_ids) - set(self.adapters):
+            raise FreeTierPolicyError("unknown_account_route")
+        for provider in self.adapters:
+            self.account_ids.setdefault(provider, provider)
+        if any(not re.fullmatch(r"[A-Za-z0-9_.:/-]{1,160}", value)
+               for value in self.account_ids.values()):
+            raise FreeTierPolicyError("invalid_account_identity")
+        self.account_call_ceilings = {}
+        self.account_token_ceilings = {}
+        for plan in registry.plans:
+            account_id = self.account_ids[plan.provider]
+            self.account_call_ceilings[account_id] = min(
+                self.account_call_ceilings.get(account_id, plan.internal_call_ceiling()),
+                plan.internal_call_ceiling(),
+            )
+            self.account_token_ceilings[account_id] = min(
+                self.account_token_ceilings.get(account_id, plan.internal_token_ceiling()),
+                plan.internal_token_ceiling(),
+            )
 
     def _usage(self):
         try:
@@ -227,8 +247,18 @@ class FreeTierPersistentRuntime:
             )
         except Exception:
             raise NoFreeCapacityError("quota_usage_unknown") from None
-        usage = {name: {"calls": 0, "tokens_est": 0} for name in self.adapters}
-        usage.update(snapshot)
+        usage = {}
+        for provider in self.adapters:
+            account_id = self.account_ids[provider]
+            if account_id not in snapshot:
+                try:
+                    snapshot[account_id] = self.ledger.account_usage(account_id, self.project)
+                except Exception:
+                    snapshot[account_id] = {"calls": "unknown", "tokens_est": None}
+            usage[provider] = {
+                "calls": snapshot[account_id].get("calls", "unknown"),
+                "tokens_est": snapshot[account_id].get("tokens_est"),
+            }
         return usage
 
     def complete(self, messages, *, operation_id=None, json_mode=False,
@@ -244,8 +274,8 @@ class FreeTierPersistentRuntime:
                 purpose_calls=self.limits.purpose_calls,
                 model_calls=self.model_daily_calls.get(provider.model, self.limits.model_calls),
                 daily_tokens=self.limits.daily_tokens,
-                provider_rolling_calls=plan.internal_call_ceiling(),
-                provider_rolling_tokens=plan.internal_token_ceiling(),
+                provider_rolling_calls=self.account_call_ceilings[self.account_ids[provider.name]],
+                provider_rolling_tokens=self.account_token_ceilings[self.account_ids[provider.name]],
             )
             persistent = PersistentRuntime(
                 provider, self.ledger, provider_limits,
@@ -253,6 +283,7 @@ class FreeTierPersistentRuntime:
                 namespace=self.namespace, config_version=self.config_version,
                 max_tokens=self.max_tokens,
                 budget=Budget(max_calls=1, max_tokens_est=26000, max_seconds=15),
+                account_id=self.account_ids[provider.name],
             )
             return persistent.complete(
                 request_messages,
