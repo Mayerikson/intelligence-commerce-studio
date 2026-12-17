@@ -25,12 +25,12 @@ Each profile is versioned in the existing append-only Store as `voice_profile` w
 - provider, model, voice, language and intended role;
 - non-secret configuration only;
 - status: candidate, under_evaluation, approved, active or revoked;
-- separate rights evidence and remote data-processing acknowledgment;
+- separate voice-use rights evidence, local model/config SHA-256 provenance and commercial-license evidence, and remote data-processing acknowledgment;
 - six human evaluation scores (1–5), reviewer and sample/text SHA-256;
 - approval hash binding provider identity, review, rights and data-processing state;
 - separate activation and revocation records.
 
-Remote profiles cannot be approved without an explicit service-tier acknowledgment. Local profiles do not receive a remote-data acknowledgment. Both require independent rights evidence and a complete human evaluation. All six evaluation scores must be at least 4/5 for the current gate; this is a workflow threshold, not an automatic voice-quality determination.
+Remote profiles cannot be approved without an explicit service-tier acknowledgment. Local profiles do not receive a remote-data acknowledgment. Both require independent rights evidence and a complete human evaluation. Local providers additionally require exact model/configuration hashes, a verifiable source, commercial-license evidence, and an explicit commercial-use confirmation before owner approval. All six evaluation scores must be at least 4/5 for the current gate; this is a workflow threshold, not an automatic voice-quality determination.
 
 Any change to evaluation, rights or processing acknowledgment invalidates the prior approval and activation. Credentials are rejected from profile configuration. The registry never dispatches TTS.
 
@@ -51,3 +51,12 @@ Any change to evaluation, rights or processing acknowledgment invalidates the pr
 3. Streamlit operator page is now implemented locally: candidate registration, evaluation, rights evidence, remote data-processing acknowledgment, owner approval, activation and revocation. It is metadata-only and does not upload audio or invoke providers.
 4. Continue the current Helena conversational audition or documentary research of Biblr's Gemini adapter; no generation until terms, current pricing, account eligibility and owner consent are independently verified.
 5. Define a separate audio artifact store and review lifecycle before implementing TTS dispatch.
+
+
+## Owner access boundary
+
+The Streamlit page is a developer/test compatibility surface only. It is not the approved owner workflow and must not be exposed as the production interface. The owner must manage voice profiles through the authenticated browser application under `docs/CLOUD-ONLY-OWNER-CONTRACT-001.md`. Cloud API and browser UI integration for voice governance remain NOT IMPLEMENTED. No local installation, CMD/PowerShell, local database, or local server is required or permitted as an owner operating step.
+
+## Local model provenance gate (2026-12-17)
+
+The registry now requires local-provider profiles to bind the exact model and configuration SHA-256 values, a verifiable source reference, commercial-license evidence, reviewer identity, and explicit commercial-use confirmation before approval. Updating this provenance invalidates any prior approval/activation. The Voice Intelligence page exposes the metadata-only form; it does not inspect files, calculate hashes, download models, or assert that a license is valid. Operators must independently calculate hashes and verify the cited license. No Piper/Kokoro candidate is approved by this change.

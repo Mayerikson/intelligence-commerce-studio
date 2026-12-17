@@ -99,6 +99,31 @@ def render_voice_intelligence(studio) -> None:
             except Exception as exc:
                 st.error(str(exc)[:300])
 
+    if profile["provider_kind"] == "local":
+        with st.expander("Procedência do modelo local e licença comercial"):
+            provenance = profile.get("model_provenance") or {}
+            st.write("SHA-256 do modelo:", provenance.get("model_sha256") or "Não registrado")
+            st.write("SHA-256 da configuração:", provenance.get("config_sha256") or "Não registrado")
+            with st.form("voice_model_provenance"):
+                model_hash = st.text_input("SHA-256 do arquivo do modelo", max_chars=64)
+                config_hash = st.text_input("SHA-256 do arquivo de configuração", max_chars=64)
+                source_ref = st.text_input("Origem verificável do modelo")
+                license_ref = st.text_input("Referência verificável da licença comercial")
+                provenance_reviewer = st.text_input("Responsável pela verificação da procedência")
+                commercial_use = st.checkbox("Confirmei que a licença cobre uso comercial.")
+                provenance_saved = st.form_submit_button("Registrar procedência e licença")
+            if provenance_saved:
+                try:
+                    registry.record_model_provenance(
+                        selected_id, model_sha256=model_hash, config_sha256=config_hash,
+                        source_ref=source_ref, license_evidence_ref=license_ref,
+                        reviewer=provenance_reviewer, commercial_use_confirmed=commercial_use,
+                    )
+                    st.success("Procedência registrada. Qualquer aprovação anterior foi invalidada.")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(str(exc)[:300])
+
     if profile["provider_kind"] == "remote":
         with st.expander("Tratamento de dados do provedor"):
             ack = profile.get("data_processing") or {}
