@@ -21,7 +21,12 @@ def _is_https_url(value: str, *, allow_query: bool = False) -> bool:
     Accessing parts.port forces urllib to reject malformed/out-of-range ports
     instead of accepting a URL that fails later during network use.
     """
-    if not isinstance(value, str) or not value.strip():
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or len(value) > 2048
+        or any(char.isspace() or ord(char) < 32 for char in value)
+    ):
         return False
     try:
         parts = urlsplit(value)
