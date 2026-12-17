@@ -295,6 +295,35 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Produto rejeitado"):
             self.studio.product_intelligence_assess(assessment_data(refreshed, self.offer))
 
+    def test_source_bound_readiness_rechecks_expected_source_and_blocks_incomplete_ledger(self):
+        product = self.store.get("product", self.product["id"])
+        self.store.put("product", product["id"], {
+            **product, "commercial_evidence_source_id": "ML01",
+        }, product["version"])
+
+        class EmptyLedger:
+            def __init__(self, store, path):
+                self.store = store
+            def list_for_source(self, source_id):
+                self.source_id = source_id
+                return []
+
+        source_lock = MagicMock(wraps=self.store.lock_evidence_source)
+        self.store.lock_evidence_source = source_lock
+        with patch(
+            "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
+            EmptyLedger,
+        ):
+            rows = self.studio.product_intelligence_readiness()
+
+        row = next(item for item in rows if item["product_id"] == product["id"])
+        self.assertEqual(row["readiness"], "ACTION_REQUIRED")
+        self.assertTrue(any(
+            gap.startswith("COMMERCIAL_EVIDENCE:")
+            for gap in row["gaps"]
+        ))
+        source_lock.assert_any_call("ML01")
+
     def test_readiness_report_lists_missing_inputs_without_inventing_score(self):
         rows = self.studio.product_intelligence_readiness()
         self.assertEqual(len(rows), 1)
