@@ -300,6 +300,9 @@ class Studio:
         intake_path = Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json"
         ledger = ProductEvidenceLedger(self.store, intake_path)
         with self.store.atomic():
+            # Serialize candidate creation against evidence submission and review
+            # for this source on PostgreSQL as well as SQLite.
+            self.store.lock_evidence_source(source_id)
             observations = ledger.list_for_source(source_id)
             readiness = evaluate_source_readiness(observations)
             if readiness["status"] != "EVIDENCE_COMPLETE":
