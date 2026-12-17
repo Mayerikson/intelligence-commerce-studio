@@ -242,7 +242,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('offer.record_status', JS)
         self.assertIn('criticalUnknown(offer)', JS)
         self.assertIn('nenhuma promoção automática', JS)
-        self.assertIn('data/PRODUCT-EVIDENCE-INTAKE-001.json', PYPROJECT if False else SERVER)
+        self.assertIn('with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json"', SERVER)
 
     def test_whatsapp_schedule_exposes_original_sheet_row(self):
         self.assertIn('item.source_row||"UNKNOWN"', JS)
