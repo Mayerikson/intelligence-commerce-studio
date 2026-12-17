@@ -124,6 +124,7 @@ class MercadoLivreTrendsTests(unittest.TestCase):
                 self.assertEqual(len(store.list("market_signal")), 2)
             finally:
                 # Windows cannot remove the temporary directory while SQLite holds the file.
+                # Close deterministically before TemporaryDirectory performs its cleanup.
                 store.close()
 
 
