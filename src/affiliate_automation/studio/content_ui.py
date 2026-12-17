@@ -257,6 +257,48 @@ def render_content(studio: Studio) -> None:
                         }),
                     )
 
+            if record.get("approval"):
+                st.markdown("**Preparação da narração · sem síntese de áudio**")
+                st.caption(
+                    "Prepara somente o texto exato das falas, vinculado ao hash e destino aprovados. "
+                    "Nenhuma voz é selecionada e nenhum áudio ou chamada externa é gerado."
+                )
+                with st.form(f'narration_preflight_{record["id"]}'):
+                    prepare_narration = st.form_submit_button(
+                        "Preparar texto para narração (sem gerar áudio)"
+                    )
+                if prepare_narration:
+                    _run(
+                        "Preparação de narração registrada; provider não selecionado e áudio não gerado.",
+                        lambda item=record, channel=brief["channel"]: studio.prepare_narration_request({
+                            "id": item["id"],
+                            "version": item["version"],
+                            "destination": channel,
+                        }),
+                    )
+                requests = [
+                    item for item in studio.store.list("narration_request")
+                    if item.get("content_package_id") == record["id"]
+                ]
+                for narration_request in requests:
+                    try:
+                        current_request = studio.checked_narration_request(narration_request["id"])
+                    except ValueError as exc:
+                        st.warning(
+                            f'Preparação {narration_request["id"]} inválida/desatualizada: {str(exc)[:250]}'
+                        )
+                    else:
+                        st.success(
+                            f'Preparação {current_request["id"]} válida · '
+                            f'{current_request["scene_count"]} cenas · '
+                            f'texto SHA-256 {current_request["voice_over_sha256"]}'
+                        )
+                        st.caption(
+                            "Estado: PREPARED_PROVIDER_UNSELECTED · NOT_GENERATED · "
+                            f'Destino: {current_request["destination"]}'
+                        )
+                        st.text(current_request["voice_over_text"])
+
     st.subheader("Rascunhos e revisão humana")
     contents = sorted(
         studio.store.list("content"),
