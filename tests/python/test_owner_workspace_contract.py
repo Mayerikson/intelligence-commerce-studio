@@ -73,6 +73,13 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('readiness_only_no_automatic_score_or_approval', SERVER)
 
     def test_product_intelligence_comparison_is_rendered_in_owner_workspace(self):
+        self.assertIn("Contribuição estimada (cenário)", self.html)
+        self.assertIn("Posição contribuição", self.html)
+        self.assertIn("Cobertura do cenário", self.html)
+        self.assertIn("offer.contribution_scenario", self.js)
+        self.assertIn("group.contribution_comparison_status", self.js)
+        self.assertIn("Sem cenário atual", self.js)
+
         self.assertIn('id="pi-comparison"', HTML)
         self.assertIn('/api/product-intelligence/comparison', JS)
         self.assertIn("renderPiComparison", JS)
