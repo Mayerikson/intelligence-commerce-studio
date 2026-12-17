@@ -179,9 +179,11 @@ class PersistentAdapter:
         self.available = True
         self.fail = fail
         self.calls = 0
+        self.last_json_mode = None
 
     def complete(self, messages, **kwargs):
         self.calls += 1
+        self.last_json_mode = kwargs.get("json_mode")
         if self.fail:
             raise TimeoutError("ambiguous network outcome")
         return Completion('{"ok":true}', self.model, {"total_tokens": 5})
@@ -436,14 +438,30 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         result = runtime.complete(
             [{"role": "user", "content": "classify safely"}],
             operation_id="task-router-integration",
-            task_request=TaskRequest("classify", 100, 100, minimum_quality=0.85),
+            task_request=TaskRequest("classify", 100, 100, minimum_quality=0.85,
+                                       requires_json=True),
         )
         self.assertEqual(result["model"], "vendor/small:free")
         self.assertEqual(small.calls, 1)
         self.assertEqual(large.calls, 0)
+        self.assertTrue(small.last_json_mode)
         row = self.ledger.history("ics")[-1]
         self.assertEqual(row["account_id"], account_id)
         self.assertEqual(row["model"], "vendor/small:free")
+
+    def test_task_router_rejects_output_above_runtime_limit(self):
+        adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1)]),
+            {"openrouter-small": adapter}, self.ledger, Limits(10),
+            purpose="task_router_contract",
+            task_router=TaskModelRouter([], []), max_tokens=100,
+        )
+        with self.assertRaisesRegex(FreeTierPolicyError, "task_output_exceeds_runtime_limit"):
+            runtime.complete(
+                [{"role": "user", "content": "test"}],
+                task_request=TaskRequest("classify", 10, 101),
+            )
 
     def test_task_router_enabled_requires_explicit_task_request(self):
         adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
