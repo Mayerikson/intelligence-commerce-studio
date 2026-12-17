@@ -51,3 +51,14 @@ Any change to evaluation, rights or processing acknowledgment invalidates the pr
 3. Streamlit operator page is now implemented locally: candidate registration, evaluation, rights evidence, remote data-processing acknowledgment, owner approval, activation and revocation. It is metadata-only and does not upload audio or invoke providers.
 4. Continue the current Helena conversational audition or documentary research of Biblr's Gemini adapter; no generation until terms, current pricing, account eligibility and owner consent are independently verified.
 5. Define a separate audio artifact store and review lifecycle before implementing TTS dispatch.
+
+
+## Owner decision — initial candidate and provider portability (2026-12-17)
+
+The owner selected Piper `pt_BR-helena-medium` as the first experimental voice candidate only. Helena is NOT APPROVED and NOT ACTIVE for production. The earlier negative prosody observation remains part of the evaluation record; the selection means "test Helena first", not "accept Helena's quality". Exact model/config hashes, source and commercial-use license must be verified before a test.
+
+The owner requires provider portability: Google Cloud TTS, Google Gemini TTS, Microsoft Azure Speech and ElevenLabs must be representable in the provider-neutral catalog, with explicit adapters added only after separate implementation, terms, cost and security review. Azure Speech is not yet in the current provider allowlist. Provider catalog entries do not imply that an adapter is implemented, free, eligible or approved.
+
+The authenticated browser owner UI must eventually support voice selection per intended role (e.g. seller/presenter), candidate comparison, provider/model/voice changes, retained history and explicit rollback to a previously approved profile. Switching provider/model/voice/config must invalidate the affected approval and any audio derived from the previous identity. No automatic fallback is allowed.
+
+No provider credentials, model/audio binaries, API calls, downloads, billing activation or synthesis are permitted by this decision. Incremental spend remains R$ 0. The owner must not be asked to run local commands or install local software.
