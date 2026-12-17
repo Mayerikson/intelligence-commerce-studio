@@ -410,6 +410,22 @@ def approve_product_intelligence(studio, data: dict) -> dict:
         raise ValueError("Avaliação Product Intelligence já foi aprovada")
     product = studio.store.get("product", record["product_id"])
     offer = studio.store.get("offer", record["offer_id"])
+    source_id = product.get("commercial_evidence_source_id")
+    if source_id:
+        # Recheck the live ledger at the final owner decision, not only when
+        # the assessment was created. A stale assessment cannot authorize approval.
+        from .product_evidence_ledger import ProductEvidenceLedger
+        from .product_evidence_gate import evaluate_source_readiness
+        ledger = ProductEvidenceLedger(
+            studio.store,
+            Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+        )
+        readiness = evaluate_source_readiness(ledger.list_for_source(source_id))
+        if readiness["status"] != "EVIDENCE_COMPLETE":
+            raise ValueError(
+                "Aprovação Product Intelligence bloqueada: evidências comerciais incompletas ou vencidas ("
+                + "; ".join(readiness["blockers"][:18]) + ")"
+            )
     if (product["version"] != record["product_version"]
             or offer["version"] != record["offer_version"]):
         raise ValueError("Produto ou oferta mudou; reavalie antes de aprovar")
