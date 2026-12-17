@@ -161,6 +161,14 @@ class ProductEvidenceGateTests(unittest.TestCase):
         self.assertIn("product_identity:EVIDENCE_ID_REUSED", result["blockers"])
         self.assertIn("price_brl:EVIDENCE_ID_REUSED", result["blockers"])
 
+    def test_evidence_from_another_intake_source_blocks_field(self):
+        item = self.observation("seller", source_id="AMZ01")
+        result = evaluate_source_readiness(
+            [item], now=self.now, expected_source_id="ML01"
+        )
+        self.assertEqual(result["fields"]["seller"]["status"], "BLOCKED")
+        self.assertIn("seller:EVIDENCE_SOURCE_MISMATCH", result["blockers"])
+
     def test_missing_source_id_blocks_field(self):
         item = self.observation("seller")
         item.pop("source_id")
