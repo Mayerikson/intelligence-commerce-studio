@@ -107,11 +107,23 @@ def evaluate_source_readiness(
             if not isinstance(payload_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", payload_hash):
                 reasons.add("EVIDENCE_HASH_INVALID")
                 continue
+            source_id = item.get("source_id")
+            review_time = _parse_utc(review.get("reviewed_at")) if isinstance(review, dict) else None
+            if not isinstance(source_id, str) or not source_id.strip():
+                reasons.add("EVIDENCE_SOURCE_ID_INVALID")
+                continue
             if (not isinstance(review, dict)
+                    or not re.fullmatch(r"PR-[a-f0-9]{32}", str(review.get("review_id", "")))
                     or review.get("evidence_id") != evidence_id
-                    or review.get("source_id") != item.get("source_id")
+                    or review.get("source_id") != source_id
                     or review.get("decision") != "VERIFIED"
                     or review.get("evidence_sha256") != payload_hash
+                    or not re.fullmatch(r"owner:[a-f0-9]{20}", str(review.get("reviewer_ref", "")))
+                    or not review_time
+                    or review_time > instant
+                    or not isinstance(review.get("reviewer_note"), str)
+                    or not review.get("reviewer_note", "").strip()
+                    or review.get("catalog_promotion") is not False
                     or item.get("verification_status") != "VERIFIED"):
                 reasons.add("HUMAN_REVIEW_REQUIRED")
                 continue
