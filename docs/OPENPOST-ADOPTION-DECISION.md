@@ -62,3 +62,18 @@ Capability must be verified on the exact account and current provider rules:
 ## 7. Status vocabulary
 
 This decision approves bounded adoption as the target architecture. It does not mean OpenPost is deployed, accounts are connected, APIs are approved, or any post has been published.
+
+## 8. AGPL-3.0-only compliance boundary — 2026-12-17
+
+The selected integration is an HTTP API boundary between two separately deployed applications. ICS does not vendor, link, embed or copy OpenPost source code into this repository. The pinned OpenPost release remains a separate service and release lifecycle.
+
+Engineering policy for the first private owner deployment:
+
+1. Use the exact pinned upstream release (v9.16.0, commit 2a7826346741fa3a758ea70364e4bb29f88a0802) without source modifications.
+2. Preserve the upstream LICENSE, copyright notices and THIRD-PARTY-NOTICES with the deployment source/image records.
+3. Do not copy OpenPost source files into ICS, combine the two applications into one executable, or publish a modified/forked image.
+4. Keep the instance private to the single authorized owner. Do not expose public registration, provide third-party accounts, or operate it as a service for customers.
+5. If a future requirement needs source modifications, a fork, redistribution of images/copies, or third-party network users, stop and perform a fresh AGPL review before proceeding. In particular, AGPL-3.0 section 13 imposes a corresponding-source offer for users remotely interacting with a modified version; conveying copies also invokes the applicable source and notice conditions.
+6. Keep the ICS adapter as an independent API client. Do not make changes to OpenPost internals to satisfy ICS-specific behavior; implement those changes in the ICS adapter where possible.
+
+**Assessment status:** the engineering boundary is defined and is designed to use unmodified upstream software privately. This is not a legal opinion and does not certify every transitive dependency or deployment arrangement. No OpenPost source has been modified or deployed by ICS. A legal review is required before any modification, redistribution or expansion beyond the private single-owner use case.
