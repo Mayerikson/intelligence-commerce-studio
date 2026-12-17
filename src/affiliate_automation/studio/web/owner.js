@@ -510,13 +510,17 @@
     }else{
       for(const offer of intakeOffers){
         const tr=document.createElement("tr");
-        const values=[offer.source_id,offer.marketplace,offer.source_row,offer.record_status,criticalUnknown(offer)+" de 9"];
-        values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"UNKNOWN");tr.append(td);});
-        const action=document.createElement("td");
         const intakeCampaignId="CAMP-"+String(evidenceIntake.source?.sha256||"").slice(0,20);
         const sourceRecord=(data.product_sources||[]).find(item=>
           item.campaign_id===intakeCampaignId && item.source_id===offer.source_id
         );
+        const identityVerified=sourceRecord?.identity_status==="VERIFIED";
+        const displayedStatus=identityVerified
+          ?"IDENTIDADE_VERIFICADA · EVIDÊNCIAS_COMERCIAIS_PENDENTES"
+          :offer.record_status;
+        const values=[offer.source_id,offer.marketplace,offer.source_row,displayedStatus,criticalUnknown(offer)+" de 9"];
+        values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"UNKNOWN");tr.append(td);});
+        const action=document.createElement("td");
         if(!sourceRecord){
           action.textContent="Importe o workbook original para habilitar a conferência.";
         }else if(sourceRecord.identity_status==="VERIFIED"){
