@@ -22,6 +22,7 @@
   let ownerPublications = [];
   let ownerOpenPostDrafts = [];
   let ownerVoices = [];
+  let ownerVoiceAssignments = [];
   let selectedVoiceId = null;
   const scopes = ["openid","ics:read","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:campaigns:import","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:research:run","ics:market-intelligence:read","ics:market-intelligence:import","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:publications:read","ics:publications:write","ics:dashboard:read","ics:audit:read","ics:voices:read","ics:voices:write","ics:voices:evaluate","ics:voices:approve","ics:voices:activate"];
   const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
@@ -187,6 +188,17 @@
         " · geração: DESATIVADA"
       : "Selecione um perfil para consultar seu estado e registrar evidências.";
     for(const id of ["voice-evaluation-form","voice-rights-form","voice-provenance-form","voice-data-form","voice-approve","voice-activate","voice-revoke"])$(id).disabled=!profile;
+  };
+  const renderVoiceAssignments = (items) => {
+    ownerVoiceAssignments=Array.isArray(items)?items:[];
+    const body=$("voice-assignment-list");body.replaceChildren();
+    if(!ownerVoiceAssignments.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Nenhuma voz atribuída.";tr.append(td);body.append(tr);}
+    for(const item of ownerVoiceAssignments){
+      const tr=document.createElement("tr");
+      [item.role,item.profile_id,item.provider_id||"UNKNOWN",item.assignment_state,item.selected_at||"UNKNOWN"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"");tr.append(td);});
+      body.append(tr);
+    }
+    $("voice-assign").disabled=!selectedVoiceId;
   };
   const selectedVoicePath = (action) => {
     if(!selectedVoiceId)throw new Error("Selecione um perfil de voz.");
@@ -354,17 +366,18 @@
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,openpostDrafts,llmOverview,marketSignals,voices]=await Promise.all([
+    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,openpostDrafts,llmOverview,marketSignals,voices,voiceAssignments]=await Promise.all([
       api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),api("/api/product-intelligence/readiness"),api("/api/product-intelligence/comparison"),
       api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard"),api("/api/publications"),api("/api/openpost/drafts"),
       api("/api/llm/overview").catch(()=>({unavailable:true,providers:[],deferred_tasks:[]})),
       api("/api/market-signals?limit=100").catch(error=>({unavailable:true,reason:error.message})),
-      api("/api/voices")
+      api("/api/voices"),api("/api/voice-assignments")
     ]);
     renderDashboard(dashboard);
     renderLlmOverview(llmOverview);
     renderMarketSignals(marketSignals);
     renderVoices(voices.items);
+    renderVoiceAssignments(voiceAssignments.items);
     piProducts=products.items;
     piOffers=offers.items;
     ownerProducts=products.items;
@@ -1650,7 +1663,7 @@
     finally{button.disabled=false;}
   });
 
-  $("voice-selected").addEventListener("change",event=>{selectedVoiceId=event.currentTarget.value||null;renderVoices(ownerVoices);});
+  $("voice-selected").addEventListener("change",event=>{selectedVoiceId=event.currentTarget.value||null;renderVoices(ownerVoices);renderVoiceAssignments(ownerVoiceAssignments);});
   $("voice-register-form").addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
     try{let configuration;try{configuration=JSON.parse(form.elements.configuration.value||"{}");}catch(_){throw new Error("Configuração JSON inválida.");}
@@ -1659,6 +1672,19 @@
       const result=await apiWrite("/api/voices","POST",payload);selectedVoiceId=result.profile.id;form.reset();form.elements.language.value="pt-BR";form.elements.configuration.value="{}";
       $("voice-action-status").textContent="Candidato registrado. Nenhum áudio foi gerado.";await render();
     }catch(error){$("voice-action-status").textContent="Cadastro bloqueado: "+error.message;}finally{button.disabled=false;}
+  });
+  $("voice-assign").addEventListener("click",async()=>{
+    const role=$("voice-assignment-role").value;
+    if(!selectedVoiceId){$("voice-assignment-status").textContent="Selecione um perfil ativo.";return;}
+    const profile=ownerVoices.find(item=>item.id===selectedVoiceId);
+    if(!profile||profile.status!=="active"||profile.intended_role!==role){
+      $("voice-assignment-status").textContent="Atribuição bloqueada: o perfil precisa estar ativo e ter exatamente a função selecionada.";return;
+    }
+    if(!window.confirm("Confirma atribuir "+selectedVoiceId+" à função "+role+"? Nenhum áudio será gerado."))return;
+    const button=$("voice-assign");button.disabled=true;
+    try{await apiWrite("/api/voice-assignments","POST",{role,profile_id:selectedVoiceId,confirm:true});$("voice-assignment-status").textContent="Atribuição registrada. A geração permanece desativada.";await render();}
+    catch(error){$("voice-assignment-status").textContent="Atribuição bloqueada: "+error.message;}
+    finally{button.disabled=!selectedVoiceId;}
   });
   $("voice-evaluation-form").addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
