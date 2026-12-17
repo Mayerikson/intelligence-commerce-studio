@@ -55,7 +55,7 @@ class FakeStore:
         return {"result": self.rows, "product": self.products, "offer": self.offers,
                 "product_intelligence_assessment": self.assessments,
                 "commission_settlement": self.settlements,
-                "llm_deferred_task": self.deferred_tasks, "openpost_draft": []}.get(kind, [])
+                "llm_deferred_task": self.deferred_tasks, "openpost_draft": [], "voice_profile": list(self.voice_profiles.values())}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
