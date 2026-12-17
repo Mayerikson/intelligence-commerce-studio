@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from http.client import HTTPConnection
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from affiliate_automation.studio.cloud_server import create_server, main as cloud_main
 
