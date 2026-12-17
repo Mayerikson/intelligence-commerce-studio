@@ -80,6 +80,15 @@ class CampaignIntakeTests(unittest.TestCase):
         self.assertTrue(all(p["catalog_product_id"] is None for p in parsed["products"]))
         self.assertEqual(parsed["products"][0]["original_affiliate_url"], "https://meli.la/a1")
         self.assertIsNone(parsed["products"][0]["product_name"])
+        self.assertEqual(
+            [(item["source_sheet"], item["source_row"]) for item in parsed["products"]],
+            [("Produtos e links", row) for row in range(2, 8)],
+        )
+        self.assertEqual(
+            [(parsed["schedule"][0]["source_sheet"], parsed["schedule"][0]["source_row"]),
+             (parsed["schedule"][-1]["source_sheet"], parsed["schedule"][-1]["source_row"])],
+            [("Calendário 17 dias", 2), ("Calendário 17 dias", 18)],
+        )
         self.assertEqual(len(parsed["references"]), 1)
 
     def test_affiliate_urls_reject_userinfo_nonstandard_ports_and_fragments(self):
@@ -126,8 +135,49 @@ class CampaignIntakeTests(unittest.TestCase):
         self.assertEqual(len(self.store.list("campaign_import")), 1)
         self.assertEqual(len(self.store.list("campaign_product_source")), 6)
         self.assertEqual(len(self.store.list("campaign_schedule_source")), 17)
+        first_product = self.store.get("campaign_product_source", first["campaign_id"] + "-ML01")
+        last_product = self.store.get("campaign_product_source", first["campaign_id"] + "-AMZ02")
+        first_schedule = self.store.get("campaign_schedule_source", first["campaign_id"] + "-S001")
+        last_schedule = self.store.get("campaign_schedule_source", first["campaign_id"] + "-S017")
+        self.assertEqual((first_product["source_sheet"], first_product["source_row"]), ("Produtos e links", 2))
+        self.assertEqual((last_product["source_sheet"], last_product["source_row"]), ("Produtos e links", 7))
+        self.assertEqual((first_schedule["source_sheet"], first_schedule["source_row"]), ("Calendário 17 dias", 2))
+        self.assertEqual((last_schedule["source_sheet"], last_schedule["source_row"]), ("Calendário 17 dias", 18))
         self.assertEqual(self.store.list("product"), [])
         self.assertEqual(first["catalog_promotions"], 0)
+
+    def test_legacy_campaign_source_records_without_sheet_metadata_remain_idempotent(self):
+        payload = workbook_bytes()
+        first = self.studio.import_campaign_workbook(payload)
+        source_id = first["campaign_id"] + "-ML01"
+        source = self.store.get("campaign_product_source", source_id)
+        source_body = {k: v for k, v in source.items() if k not in ("id", "version")}
+        source_body.pop("source_sheet", None)
+        source_body.pop("source_row", None)
+        self.store.put("campaign_product_source", source_id, source_body, source["version"])
+
+        schedule_id = first["campaign_id"] + "-S001"
+        schedule = self.store.get("campaign_schedule_source", schedule_id)
+        schedule_body = {k: v for k, v in schedule.items() if k not in ("id", "version")}
+        schedule_body.pop("source_sheet", None)
+        self.store.put("campaign_schedule_source", schedule_id, schedule_body, schedule["version"])
+
+        second = self.studio.import_campaign_workbook(payload)
+        self.assertTrue(second["idempotent"])
+        self.assertEqual(second["campaign_id"], first["campaign_id"])
+        self.assertEqual(len(self.store.list("campaign_product_source")), 6)
+        self.assertEqual(len(self.store.list("campaign_schedule_source")), 17)
+
+    def test_conflicting_existing_source_row_metadata_blocks_reimport(self):
+        payload = workbook_bytes()
+        first = self.studio.import_campaign_workbook(payload)
+        source_id = first["campaign_id"] + "-ML01"
+        source = self.store.get("campaign_product_source", source_id)
+        body = {k: v for k, v in source.items() if k not in ("id", "version")}
+        body["source_row"] = 99
+        self.store.put("campaign_product_source", source_id, body, source["version"])
+        with self.assertRaisesRegex(ValueError, "Proveniência da linha"):
+            self.studio.import_campaign_workbook(payload)
 
     def test_tampered_source_revision_blocks_reimport_without_more_records(self):
         payload = workbook_bytes()
