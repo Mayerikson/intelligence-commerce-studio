@@ -327,7 +327,7 @@ class PersistentRuntime:
         serialized=canonical(messages)
         if len(serialized.encode())>24000:raise LLMError('input_too_large')
         key=hashlib.sha256(canonical([self.project,self.purpose,self.namespace,self.config_version,
-              self.provider.name,getattr(self.provider,'cache_identity',self.provider.name),self.provider.model,self.max_tokens,json_mode,
+              self.provider.name,getattr(self.provider,'cache_identity',self.provider.name),self.account_id,self.provider.model,self.max_tokens,json_mode,
               hashlib.sha256(serialized.encode()).hexdigest()]).encode()).hexdigest()
         self.ledger.check_operation(self.project,self.purpose,self.provider.name,operation_id,key)
         if cache_allowed:
