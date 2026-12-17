@@ -135,9 +135,15 @@ def evaluate_source_readiness(
         if "EVIDENCE_CONFLICT" in reasons:
             accepted = []
         if accepted:
+            ordered = sorted(accepted, key=lambda item: item["evidence_id"])
             fields[field] = {
                 "status": "VERIFIED_CURRENT",
-                "evidence_ids": sorted(item.get("evidence_id", "") for item in accepted),
+                "evidence_ids": [item["evidence_id"] for item in ordered],
+                # Preserve exact immutable payload versions in downstream approval
+                # snapshots; IDs alone are insufficient for independent audit.
+                "evidence_sha256": {
+                    item["evidence_id"]: item["payload_sha256"] for item in ordered
+                },
             }
         else:
             if not candidates:
