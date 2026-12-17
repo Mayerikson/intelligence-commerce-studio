@@ -1,12 +1,14 @@
 # ICS Affiliate Pilot 001
 
-**Snapshot:** 2026-12-10  
+**Snapshot:** 2026-12-17  
 **Repository:** Mayerikson/intelligence-commerce-studio  
-**Status:** planned; no accounts, posts, sales or commissions verified yet.  
+**Status:** core engineering substantially implemented; commercial pilot pre-flight remains incomplete. Owner-reported Mercado Livre/Amazon approvals require dashboard reconfirmation; Shopee/TikTok attempts remain unverified. No publication, attributed sales or paid commissions independently verified.  
 **Operating mode:** internal-first, assisted, manual approval.  
 **Incremental budget:** R$ 0.
 
 ## 1. Owner-approved direction
+
+**Current execution control:** the 15-day delivery is not restarting. PRs #179, #180 and #181 reconciled the audit, published the program eligibility matrix and aligned the top-level handoff. Mainline remains the source of truth; do not rebuild existing Product Intelligence, Market Intelligence, Content Engine, Voice Governance or OpenPost draft capabilities.
 
 - Business model: affiliate marketing for third-party marketplace products.
 - No own product, inventory, manufacturing, sample purchase or fulfillment in this pilot.
@@ -17,6 +19,8 @@
 - Human approval before publishing, messaging or any external action.
 
 ## 2. Preliminary niche recommendation
+
+**Decision status as of 2026-12-17:** no niche has been approved. Home/Kitchen/Organization remains a provisional operational hypothesis; Beauty/Personal Care is a close challenger; simple Technology remains a viable but higher-friction alternative. No weighted numeric winner is assigned while SKU-level commissions, native demand and comparable competitor evidence remain unknown.
 
 **Candidate:** practical home, kitchen and organization utilities.
 
@@ -53,6 +57,8 @@ Target deliverables: 10 product scorecards, up to 10 original videos, one new br
 
 ## 5. Platform sequence
 
+**Important correction:** the six records in `PRODUCT-EVIDENCE-INTAKE-001.json` were WhatsApp demo/test fixtures, not commercial offers. Preserve them for regression/traceability only. Do not resolve them, ask the owner for evidence on them, or count them toward the real ten-product shortlist. The historical runbook is explicitly archival. The new commercial shortlist begins only after Issue #6 niche approval and uses fresh candidates under Issue #8.
+
 - **Shopee:** apply and verify eligibility, public profile requirements, approved link generation and current rules.
 - **Mercado Livre:** apply as affiliate; distinguish affiliate link program from creator/video campaign eligibility.
 - **TikTok Shop:** verify creator permissions. Official policy currently describes minimum age and follower requirements, with a pilot path for new creators; verify the account's actual eligibility and limits in the Creator Center.
@@ -73,6 +79,8 @@ See [PLATFORM-READINESS.md](PLATFORM-READINESS.md).
 - Keep affiliate credentials and personal identity documents out of GitHub, content briefs and logs.
 
 ## 7. GitHub execution queue
+
+**Current P0 sequence:** complete Issue #6 niche approval → finish account-specific checks in Issue #7 → create fresh ten-product shortlist in Issue #8 → produce approved original content in Issue #9 → validate OpenPost draft readiness under Issue #12 → measure results under Issue #10 → demonstrate the vertical slice for Issue #13. The 14-day measurement clock starts only after the first approved publication.
 
 - [#6 — Compare niches and approve the commercial hypothesis](https://github.com/Mayerikson/intelligence-commerce-studio/issues/6)
 - [#7 — Verify eligibility and rules of the four affiliate programs](https://github.com/Mayerikson/intelligence-commerce-studio/issues/7)
