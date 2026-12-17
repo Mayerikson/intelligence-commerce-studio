@@ -81,6 +81,7 @@ class VoiceRegistry:
             "notes": str(data.get("notes", ""))[:2000],
             "status": "candidate",
             "rights": {"confirmed": False, "evidence_ref": None, "reviewer": None},
+            "model_provenance": None,
             "data_processing": {
                 "required": provider in REMOTE_PROVIDERS,
                 "accepted": False,
@@ -147,6 +148,33 @@ class VoiceRegistry:
             profile["status"] = "under_evaluation"
         return self.store.put("voice_profile", profile_id, profile, profile["version"])
 
+    def record_model_provenance(
+        self, profile_id: str, *, model_sha256: str, config_sha256: str,
+        source_ref: str, license_evidence_ref: str, reviewer: str,
+        commercial_use_confirmed: bool,
+    ) -> dict:
+        """Bind local model/config bytes and commercial license evidence to a voice profile."""
+        profile = self._get(profile_id)
+        if profile["provider_kind"] != "local":
+            raise ValueError("voice_model_file_provenance_requires_local_provider")
+        if commercial_use_confirmed is not True:
+            raise ValueError("voice_commercial_model_use_confirmation_required")
+        provenance = {
+            "model_sha256": _sha256(model_sha256, "model"),
+            "config_sha256": _sha256(config_sha256, "config"),
+            "source_ref": _text(source_ref, "model_source", 1000),
+            "license_evidence_ref": _text(license_evidence_ref, "model_license_evidence", 1000),
+            "commercial_use_confirmed": True,
+            "reviewer": _text(reviewer, "model_provenance_reviewer", 160),
+            "reviewed_at": now(),
+        }
+        profile["model_provenance"] = provenance
+        profile["approval"] = None
+        profile["activation"] = None
+        if profile["status"] in ("approved", "active"):
+            profile["status"] = "under_evaluation"
+        return self.store.put("voice_profile", profile_id, profile, profile["version"])
+
     def acknowledge_data_processing(self, profile_id: str, *, service_tier: str,
                                     accepted_by: str, accepted: bool) -> dict:
         profile = self._get(profile_id)
@@ -184,6 +212,18 @@ class VoiceRegistry:
         if (rights.get("confirmed") is not True or not rights.get("evidence_ref")
                 or not rights.get("reviewer")):
             raise ValueError("voice_rights_evidence_required")
+        if profile["provider_kind"] == "local":
+            provenance = profile.get("model_provenance") or {}
+            required_provenance = (
+                provenance.get("model_sha256"),
+                provenance.get("config_sha256"),
+                provenance.get("source_ref"),
+                provenance.get("license_evidence_ref"),
+                provenance.get("reviewer"),
+            )
+            if (not all(required_provenance)
+                    or provenance.get("commercial_use_confirmed") is not True):
+                raise ValueError("voice_local_model_provenance_and_commercial_license_required")
         processing = profile.get("data_processing") or {}
         if profile["provider_kind"] == "remote" and (
             processing.get("required") is not True or processing.get("accepted") is not True
@@ -198,6 +238,7 @@ class VoiceRegistry:
             "voice_id": profile["voice_id"],
             "evaluation_hash": profile["evaluation_hash"],
             "rights": rights,
+            "model_provenance": profile.get("model_provenance"),
             "data_processing": processing,
         }
         profile["approval"] = {
@@ -250,6 +291,7 @@ class VoiceRegistry:
                 "voice_id": profile["voice_id"],
                 "evaluation_hash": profile["evaluation_hash"],
                 "rights": profile["rights"],
+                "model_provenance": profile.get("model_provenance"),
                 "data_processing": profile["data_processing"],
             }
             if (approval.get("decision") != "approved"
