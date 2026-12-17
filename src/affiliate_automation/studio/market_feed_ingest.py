@@ -56,6 +56,15 @@ def ingest_feed(store, *, feeds: list[dict], feed_url: str, payload: bytes | str
         geo=config.get("geo"),
         locale=config.get("locale"),
     )
+    # Feeds may omit descriptions; preserve that as UNKNOWN/empty, not a fabricated summary.
+    signals = [
+        signal | {"summary": None}
+        if signal.get("summary") is None or (
+            isinstance(signal.get("summary"), str) and not signal["summary"].strip()
+        )
+        else signal
+        for signal in signals
+    ]
     run_id = "MFR-" + digest({
         "source_id": config["source_id"],
         "payload_sha256": payload_hash,
