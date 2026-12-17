@@ -169,6 +169,26 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
         )
         self.assertEqual(studio.store.products["P-001"]["status"], "candidate")
 
+    def test_generic_product_write_cannot_create_approved_product(self):
+        studio = object.__new__(Studio)
+        studio.store = EvidenceStore()
+        with self.assertRaisesRegex(ValueError, "Aprovação exige a rota dedicada"):
+            studio.product({
+                "id": "P-DIRECT-APPROVED",
+                "name": "Produto sem aprovação",
+                "category": "Casa e organização",
+                "audience": "Público documentado",
+                "historical_segment": None,
+                "status": "approved",
+                "evidence": [{
+                    "url": "https://www.mercadolivre.com.br/p/MLB123456",
+                    "observed_at": "2026-12-17T12:00:00Z",
+                    "fact": "Evidência declarada pelo solicitante.",
+                    "limitation": "Não revisada pelo proprietário.",
+                }],
+            })
+        self.assertEqual(studio.store.products, {})
+
     def test_evidence_source_candidate_requires_explicit_confirmation(self):
         studio = object.__new__(Studio)
         studio.store = EvidenceStore()
