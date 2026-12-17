@@ -1,6 +1,7 @@
 """Offline tests for the fail-closed free-tier provider registry."""
 import tempfile
 import unittest
+from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -464,15 +465,16 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         )
         old = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()
         old_day = old[:10]
-        with sqlite3.connect(self.path) as connection:
-            connection.execute(
-                "UPDATE runtime_ledger SET day=?,created_at=? WHERE operation_id=?",
-                (old_day, old, "historical-model-call"),
-            )
-            connection.execute(
-                "UPDATE quota SET day=? WHERE provider=? AND day=?",
-                (old_day, account_id, datetime.now(timezone.utc).date().isoformat()),
-            )
+        with closing(sqlite3.connect(self.path)) as connection:
+            with connection:
+                connection.execute(
+                    "UPDATE runtime_ledger SET day=?,created_at=? WHERE operation_id=?",
+                    (old_day, old, "historical-model-call"),
+                )
+                connection.execute(
+                    "UPDATE quota SET day=? WHERE provider=? AND day=?",
+                    (old_day, account_id, datetime.now(timezone.utc).date().isoformat()),
+                )
         router = TaskModelRouter(
             [ProviderAccount(
                 account_id=account_id, provider="openrouter",
@@ -547,26 +549,27 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
     def test_legacy_ledger_rows_are_backfilled_to_provider_account_identity(self):
         import sqlite3
         legacy_path = Path(self.tmp.name) / "legacy.sqlite3"
-        with sqlite3.connect(legacy_path) as connection:
-            connection.execute(
-                "CREATE TABLE quota(day TEXT NOT NULL,provider TEXT NOT NULL,"
-                "used INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,provider))"
-            )
-            connection.execute(
-                """CREATE TABLE runtime_ledger(
-                id TEXT PRIMARY KEY,project TEXT NOT NULL,purpose TEXT NOT NULL,
-                provider TEXT NOT NULL,model TEXT NOT NULL,day TEXT NOT NULL,
-                run_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,
-                calls INTEGER NOT NULL CHECK(calls=1),tokens_est INTEGER NOT NULL,
-                tokens_actual INTEGER,state TEXT NOT NULL,created_at TEXT NOT NULL,
-                finished_at TEXT,UNIQUE(project,purpose,provider,operation_id))"""
-            )
-            connection.execute(
-                "INSERT INTO runtime_ledger VALUES(?,?,?,?,?,?,?,?,?,1,?,NULL,?,?,NULL)",
-                ("legacy-id","ics","contract_test","legacy-provider",
-                 "legacy/model:free","2026-12-17","legacy-run","legacy-operation",
-                 "c"*64,10,"COMPLETED","2026-12-17T00:00:00+00:00"),
-            )
+        with closing(sqlite3.connect(legacy_path)) as connection:
+            with connection:
+                connection.execute(
+                    "CREATE TABLE quota(day TEXT NOT NULL,provider TEXT NOT NULL,"
+                    "used INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,provider))"
+                )
+                connection.execute(
+                    """CREATE TABLE runtime_ledger(
+                    id TEXT PRIMARY KEY,project TEXT NOT NULL,purpose TEXT NOT NULL,
+                    provider TEXT NOT NULL,model TEXT NOT NULL,day TEXT NOT NULL,
+                    run_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,
+                    calls INTEGER NOT NULL CHECK(calls=1),tokens_est INTEGER NOT NULL,
+                    tokens_actual INTEGER,state TEXT NOT NULL,created_at TEXT NOT NULL,
+                    finished_at TEXT,UNIQUE(project,purpose,provider,operation_id))"""
+                )
+                connection.execute(
+                    "INSERT INTO runtime_ledger VALUES(?,?,?,?,?,?,?,?,?,1,?,NULL,?,?,NULL)",
+                    ("legacy-id","ics","contract_test","legacy-provider",
+                     "legacy/model:free","2026-12-17","legacy-run","legacy-operation",
+                     "c"*64,10,"COMPLETED","2026-12-17T00:00:00+00:00"),
+                )
         migrated = Ledger(legacy_path)
         row = migrated.history("ics")[0]
         self.assertEqual(row["account_id"], "legacy-provider")
