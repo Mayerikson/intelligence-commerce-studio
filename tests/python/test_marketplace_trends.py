@@ -9,7 +9,8 @@ from unittest.mock import patch
 from affiliate_automation.studio.marketplace_trends import (
     collect_trends, parse_trends, persist_trends,
 )
-from affiliate_automation.studio.policy import ProviderBlocked
+from affiliate_automation.studio.policy import AuthorizationPolicy, ProviderBlocked
+from affiliate_automation.studio.providers import Settings
 from affiliate_automation.studio.store import Store
 
 
@@ -67,6 +68,17 @@ class MercadoLivreTrendsTests(unittest.TestCase):
         for payload, observed in ((b"{", "2026-12-17T22:00:00Z"), (b"[]", "2026-12-17T22:00:00")):
             with self.subTest(observed=observed), self.assertRaises(ValueError):
                 parse_trends(payload, source_url=SOURCE, observed_at=observed)
+
+    def test_real_policy_requires_all_explicit_authorization_flags(self):
+        policy = AuthorizationPolicy(Settings(external_enabled=True, research_external_authorized=True))
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(ProviderBlocked):
+                policy.require_marketplace_trends()
+        with patch.dict(os.environ, {
+            "ICS_MERCADO_LIVRE_TRENDS_AUTHORIZED": "1",
+            "ICS_MERCADO_LIVRE_TRENDS_ZERO_COST_CONFIRMED": "1",
+        }, clear=True):
+            policy.require_marketplace_trends()
 
     def test_policy_blocks_before_token_or_transport_access(self):
         policy = Policy(False)
