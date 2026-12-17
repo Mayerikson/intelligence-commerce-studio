@@ -1,18 +1,19 @@
-# Current status override — cloud-first owner decision (2026-12-16)
+# Current execution status — reconciled 2026-12-16
 
-**This section supersedes older conflicting status text below.**
+**Calendar:** Day 1 of 15. Days 1–3 cloud foundation implementation/CI have been closed early; Product Intelligence work has advanced ahead of its nominal Days 4–6 window. Calendar day count is not advanced by early completion.
 
-- Sole P0 execution tracker: Issue #51, 15-day ICS-AFFILIATE-001 delivery (16–30/12/2026), readiness target 02/01/2027.
-- Owner operating model: private browser-based ICS on hosted infrastructure. Windows/local SQLite/Streamlit are developer and homologation paths only.
-- Cloud code exists: authenticated HTTP API, OIDC verification, browser Owner Workspace, cloud runtime selection and PostgreSQL Store/Ledger adapters.
-- Cloud deployment is NOT VERIFIED: no hosting provider deployment, production URL, managed ingress/HTTPS, configured production OIDC, managed backup/restore drill, monitoring or end-to-end hosted acceptance evidence was established in the 16/12 audit.
-- Dockerfile default is the CLI command with --help; it is not yet the verified web-service deployment configuration.
-- Workbook import into local SQLite is NOT a required gate. The workbook is a planning/source artifact. Reuse existing selected records and evidence; any required ingestion must be justified and use the canonical cloud path.
-- PR #86 is Draft / paused pending the cloud-first audit; do not merge it before the need for a workbook upload UI is proven.
-- Biblr integration is deferred under Issue #84 and excluded from this delivery.
-- Audit: [docs/validation/CLOUD-FIRST-RECONCILIATION-2026-12-16.md](docs/validation/CLOUD-FIRST-RECONCILIATION-2026-12-16.md).
+- Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51).
+- Current `main` HEAD at checkpoint: `cc051c9e5834e71e47af3978bf2852bf6a3f3eed`.
+- PR #87 merged (`f214514b075f04e78d4456f46af8c49de2e353eb`); PR #105 merged (`bdd8f9a52f54219da03a2b0af2c2df23f820c752`); PR #106 merged (`bc79afaf34a67e3e62d7b16649e7b0583e0ba388`).
+- PR #106 exact-head Linux/Windows baselines and required Cloud Container/PostgreSQL workflows passed. It provides draft-only OpenPost distribution; no live OpenPost host, credentials, social account, draft or publication exists.
+- Product Intelligence backend/UI readiness, marketplace comparison, evidence coverage and owner-entered profitability scenarios are implemented. Validation against the already-selected real campaign/source records remains incomplete; preserve UNKNOWN rather than infer product identity, price, commission, eligibility or rights.
+- PR #101 remains OPEN / Draft. First CI attempt failed on two assertions comparing tuples with JSON lists; corrected on branch in `dcfce6dabe046657c1fbf1bb04d43fd460d4eceb`. No exact-head workflow run was returned after the fix, so CI is NOT_VERIFIED. PR is currently not mergeable. Its local Streamlit view is not the cloud Owner Workspace and cannot replace the authenticated browser interface.
+- Cloud deployment remains NOT_VERIFIED. No durable zero-cost production host has been proven. Render/Neon is only a possible disposable synthetic staging option. OCI educational tenancy remains excluded; conventional OCI is not selected.
+- OpenPost v9.16.0 remains separate, unmodified and AGPL-3.0-only; the engineering boundary is documented, not a legal opinion.
 
-Never treat implemented code or green CI as proof of deployability, deployment or operational readiness. The historical status notes below are retained for traceability only and are superseded wherever they conflict with this section.
+**Next sequence:** finish PI validation against existing records; complete Content Engine quality gates and audiovisual production; prove distribution round-trip only if hosting/security/backup/restore/account gates pass, otherwise retain manual fallback; then integrate affiliate measurement/reconciliation and finalize MVP recovery/readiness.
+
+**Hard constraints:** incremental spend R$ 0; no paid fallback, billing method, external account, production deployment, publication, DMs, purchases or financial transactions without separate explicit authorization. Biblr remains out of scope for Issue #51.
 
 ---
 
