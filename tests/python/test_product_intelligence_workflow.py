@@ -203,6 +203,41 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertEqual(result["assessment"]["decision"], "shortlist")
         self.assertNotIn("audience_score", result["assessment"])
 
+    def test_audience_and_risk_register_metadata_do_not_change_rubric_score(self):
+        documented = assessment_data(self.product, self.offer)
+        unknown = assessment_data(self.product, self.offer)
+        unknown["audience_fit"] = {
+            "status": "unknown",
+            "target_segment": "",
+            "main_customer_problem": "",
+            "purchase_context": "",
+            "demo_concept": "",
+            "differentiation": "",
+            "evidence_ids": [],
+            "note": "",
+        }
+        unknown["risk_review"] = {
+            factor: {"status": "unknown", "evidence_ids": [], "note": ""}
+            for factor in (
+                "seller_identity", "fulfillment_shipping", "return_policy",
+                "product_quality", "marketplace_fees",
+            )
+        }
+        documented_result = self.studio.product_intelligence_assess(documented)
+        unknown_result = self.studio.product_intelligence_assess(unknown)
+        self.assertEqual(
+            documented_result["assessment"]["score"],
+            unknown_result["assessment"]["score"],
+        )
+        self.assertEqual(
+            documented_result["assessment"]["blocking_gates"],
+            unknown_result["assessment"]["blocking_gates"],
+        )
+        self.assertEqual(documented_result["assessment"]["decision"], "shortlist")
+        self.assertEqual(unknown_result["assessment"]["decision"], "shortlist")
+        self.assertNotIn("audience_score", documented_result["assessment"])
+        self.assertNotIn("risk_score", documented_result["assessment"])
+
     def test_missing_audience_fit_defaults_unknown_and_readiness_reports_gap(self):
         data = assessment_data(self.product, self.offer)
         data.pop("audience_fit")
