@@ -201,7 +201,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.addCleanup(self.store.close)
         self.ledger = Ledger(self.path)
 
-    def plan(self, provider, model, priority):
+    def plan(self, provider, model, priority, *, provider_family=None):
         return FreeTierPlan(
             provider=provider, model=model, billing_mode="free_tier",
             verified_on=date.today(),
@@ -209,6 +209,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
             evidence_kind="official_limits", account_region="BR",
             eligibility_verified=True, max_daily_calls=100,
             max_daily_tokens=100_000, reserve_percent=20, priority=priority,
+            provider_family=provider_family,
         )
 
     def runtime(self, adapters):
@@ -476,7 +477,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
             )],
         )
         runtime = FreeTierPersistentRuntime(
-            FreeTierRegistry([self.plan("other-provider", adapter.model, 1)]),
+            FreeTierRegistry([self.plan("other-provider", adapter.model, 1, provider_family="other-provider")]),
             {"other-provider": adapter}, self.ledger, Limits(10),
             purpose="task_router_contract",
             account_ids={"other-provider": account_id}, task_router=router,
@@ -497,8 +498,8 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         large = PersistentAdapter("openrouter-large", "vendor/large:free")
         account_id = "shared-task-router-account"
         plans = [
-            self.plan("openrouter-small", small.model, 1),
-            self.plan("openrouter-large", large.model, 2),
+            self.plan("openrouter-small", small.model, 1, provider_family="openrouter"),
+            self.plan("openrouter-large", large.model, 2, provider_family="openrouter"),
         ]
         router = TaskModelRouter(
             [ProviderAccount(
@@ -612,7 +613,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
             )],
         )
         runtime = FreeTierPersistentRuntime(
-            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1)]),
+            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1, provider_family="openrouter")]),
             {"openrouter-small": adapter}, self.ledger, Limits(10),
             purpose="task_router_contract",
             account_ids={"openrouter-small": account_id}, task_router=router,
@@ -717,8 +718,8 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         json_capable = PersistentAdapter("openrouter-json", "vendor/json:free")
         account_id = "json-mode-account"
         plans = [
-            self.plan("openrouter-no-json", no_json.model, 1),
-            self.plan("openrouter-json", json_capable.model, 2),
+            self.plan("openrouter-no-json", no_json.model, 1, provider_family="openrouter"),
+            self.plan("openrouter-json", json_capable.model, 2, provider_family="openrouter"),
         ]
         router = TaskModelRouter(
             [ProviderAccount(
@@ -772,7 +773,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
     def test_task_router_rejects_output_above_runtime_limit(self):
         adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
         runtime = FreeTierPersistentRuntime(
-            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1)]),
+            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1, provider_family="openrouter")]),
             {"openrouter-small": adapter}, self.ledger, Limits(10),
             purpose="task_router_contract",
             task_router=TaskModelRouter([], []), max_tokens=100,
@@ -786,7 +787,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
     def test_task_router_enabled_requires_explicit_task_request(self):
         adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
         runtime = FreeTierPersistentRuntime(
-            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1)]),
+            FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1, provider_family="openrouter")]),
             {"openrouter-small": adapter}, self.ledger, Limits(10),
             purpose="task_router_contract",
             task_router=TaskModelRouter([], []),

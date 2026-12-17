@@ -36,6 +36,7 @@ class FreeTierPlan:
     reserve_percent: int = 20
     priority: int = 100
     paid_fallbacks: bool = False
+    provider_family: str | None = None
 
     def __post_init__(self) -> None:
         if (not isinstance(self.provider, str)
@@ -47,6 +48,10 @@ class FreeTierPlan:
             raise FreeTierPolicyError("paid_or_unknown_billing_denied")
         if self.paid_fallbacks is not False:
             raise FreeTierPolicyError("paid_fallback_denied")
+        if self.provider_family is not None and (
+                not isinstance(self.provider_family, str)
+                or not re.fullmatch(r"[a-z0-9_-]{1,40}", self.provider_family)):
+            raise FreeTierPolicyError("invalid_provider_family")
         for value in (self.max_daily_calls, self.max_daily_tokens):
             if type(value) is not int or value < 0:
                 raise FreeTierPolicyError("invalid_quota")
@@ -399,7 +404,7 @@ class FreeTierPersistentRuntime:
             provider_key = matches[0]
             adapter = self.adapters[provider_key]
             plan = self.plan_by_provider[provider_key]
-            if (decision.provider != plan.provider
+            if (plan.provider_family != decision.provider
                     or getattr(adapter, "name", None) != plan.provider
                     or not adapter.model.endswith(":free")):
                 raise FreeTierPolicyError("task_route_runtime_binding_mismatch")
