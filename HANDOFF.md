@@ -1,3 +1,38 @@
+# Current execution checkpoint — 2026-12-16 BRT
+
+**This section supersedes older status statements below.** Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Calendar remains **Day 1 of 15** in Brazil local time; GitHub timestamps on 17/12 UTC still fall on 16/12 BRT.
+
+## Mainline and latest integration
+- Current `main` SHA: `bdca741e389823afb9789e6bc5f565cc7a8246f3`.
+- PR #108 merged by squash as `bdca741e389823afb9789e6bc5f565cc7a8246f3`.
+- PR #108 exact HEAD `c2282e505c805997abf7a996a5543eedeb6559`: Cloud Container, PostgreSQL Store contract, Market Intelligence Pilot (Ubuntu/Windows) and full MVP baseline (Ubuntu/Windows) all SUCCESS.
+- PR #108 was test-only: decoded workbook limit returns 413 without persistence; oversized declared JSON transport is rejected before body read/persistence. No runtime behavior changed.
+
+## Active development — PR #109
+- PR #109: [CE-012 editorial review gate](https://github.com/Mayerikson/intelligence-commerce-studio/pull/109), Draft/open.
+- Branch: `feat/content-engine-editorial-review-ce012-001`.
+- Exact HEAD: `eeeaa8a87758398e20568f21ffe52d0af6197ac0`.
+- Adds versioned owner-attested editorial review to Content Engine package approval: specific POV, original value, editorial identity, series/standalone context, demonstration basis and proof/limitation note.
+- Requires eight attestations: POV, originality, editorial identity, continuity, proportional evidence, no invented experience, no fabricated social proof and no mass-template output.
+- Review is bound into the approval hash and revalidated before manual export. Cloud Owner Workspace and local Streamlit homologation collect the same data.
+- Pre-CE-012 historical approvals remain compatible; no silent migration.
+- Exact-HEAD workflows are running/queued: Cloud Container, PostgreSQL Store contract, Market Intelligence Linux/Windows and full MVP Linux/Windows. Do not merge until all required workflows succeed on this exact SHA.
+
+## Current delivery truth and blockers
+- Product Intelligence code/readiness/comparison and profitability scenarios are implemented. Real-record validation remains BLOCKED by the six selected short links whose product identity, price, seller, commission, eligibility and media rights are still UNKNOWN in the canonical workbook.
+- Do not resolve/scrape/guess those links or promote them into the catalog. Preserve the original six links and 17-row schedule unchanged.
+- Content Engine structural quality gates are implemented; CE-012 is now an owner-attested rubric, not an automated truth/originality detector. Full CE end-to-end acceptance still requires exact-head Linux/Windows/PostgreSQL validation and authorized real records.
+- Hosted OIDC, persistent PostgreSQL, backup/restore on an actual provider, browser E2E and teardown remain NOT_RUN/NOT_PROVEN. Render + Neon + Auth0 are only a disposable synthetic-staging candidate; no provider resource has been provisioned.
+- Incremental spend remains R$ 0. No paid fallback, billing method, production deployment, publication, DMs, purchases or financial transactions.
+
+## Next sequence
+1. Complete exact-HEAD CI and merge PR #109 only after all required checks pass.
+2. Continue Content Engine end-to-end QA and audiovisual production using only approved/evidenced products; do not invent product facts.
+3. Keep real PI and cloud staging blocked until the original source records and provider gates are legitimately satisfied.
+4. Continue the existing Issue #51 delivery; no parallel import path or new commercial front.
+
+---
+
 # Canonical execution checkpoint — 2026-12-16
 
 **This section supersedes conflicting historical status notes below.** Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Current `main` SHA is recorded in Issue #51 and `PROJECT-STATUS.md`.
