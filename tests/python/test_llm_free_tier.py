@@ -453,6 +453,45 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
                 account_id="new-shared-account",
             )
 
+    def test_task_router_provider_identity_must_match_runtime_plan(self):
+        adapter = PersistentAdapter("other-provider", "vendor/model:free")
+        account_id = "provider-binding-account"
+        router = TaskModelRouter(
+            [ProviderAccount(
+                account_id=account_id, provider="openrouter",
+                billing_mode="free_tier", verified_on=date.today(),
+                evidence_url="https://openrouter.ai/docs/limits",
+                evidence_kind="official_limits", account_region="BR",
+                eligibility_verified=True, max_daily_calls=100,
+                max_daily_tokens=100_000, reserve_percent=20,
+            )],
+            [ModelCapability(
+                route_id="provider-mismatch-route", account_id=account_id,
+                model_id=adapter.model, task_quality={"classify": 0.95},
+                max_context_tokens=16_000, max_output_tokens=4_000,
+                supports_json=True, zero_cost=True, paid_fallbacks=False,
+                verified_on=date.today(), benchmark_revision="provider-binding-v1",
+                priority=1, max_daily_calls=20, max_daily_tokens=20_000,
+                evidence_url="https://openrouter.ai/models/vendor/model",
+            )],
+        )
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry([self.plan("other-provider", adapter.model, 1)]),
+            {"other-provider": adapter}, self.ledger, Limits(10),
+            purpose="task_router_contract",
+            account_ids={"other-provider": account_id}, task_router=router,
+        )
+        with self.assertRaisesRegex(
+            FreeTierPolicyError, "task_route_runtime_binding_mismatch"
+        ):
+            runtime.complete(
+                [{"role": "user", "content": "must not dispatch"}],
+                operation_id="provider-binding-mismatch",
+                task_request=TaskRequest("classify", 10, 10),
+            )
+        self.assertEqual(adapter.calls, 0)
+        self.assertEqual(self.ledger.history("ics"), [])
+
     def test_task_router_selects_verified_model_and_dispatches_only_that_route(self):
         small = PersistentAdapter("openrouter-small", "vendor/small:free")
         large = PersistentAdapter("openrouter-large", "vendor/large:free")
