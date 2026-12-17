@@ -1,3 +1,19 @@
+# Current execution status — reconciled 2026-12-16 BRT
+
+**Canonical tracker:** [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Calendar position remains **Day 1 of 15** in Brazil local time.
+
+- Current main SHA: `bdca741e389823afb9789e6bc5f565cc7a8246f3`.
+- PR #108 merged as `bdca741e389823afb9789e6bc5f565cc7a8246f3`; all four required exact-head workflows passed on `c2282e505c805997abf7a996a5543eedeb6559`.
+- PR #109 is OPEN / Draft: [CE-012 editorial review gate](https://github.com/Mayerikson/intelligence-commerce-studio/pull/109), branch `feat/content-engine-editorial-review-ce012-001`, exact HEAD `eeeaa8a87758398e20568f21ffe52d0af6197ac0`. It adds owner-attested editorial criteria, a demonstration/limitations basis, eight required attestations, approval-hash binding, cloud and Streamlit forms, and legacy approval compatibility. Exact-head CI is pending.
+- Product Intelligence code is implemented; real selected-record validation remains BLOCKED by six unresolved affiliate short links and UNKNOWN product/commercial facts. Do not infer, scrape, or promote.
+- Content Engine structural evaluation is implemented; CE-012 human review is under PR #109. Full end-to-end acceptance remains open pending exact Linux/Windows/PostgreSQL validation and authorized real records.
+- Cloud deployment, hosted OIDC, persistent provider PostgreSQL, provider backup/restore, browser E2E and teardown remain NOT_VERIFIED. Render/Neon/Auth0 are disposable synthetic staging candidates only; nothing has been provisioned.
+- Incremental budget remains R$ 0. No paid fallback, billing, production deployment, publication, DMs, purchases or financial transactions.
+
+**Next sequence:** finish PR #109 exact-head CI; continue Content Engine acceptance and audiovisual production; retain the PI/cloud blockers until the original campaign records and provider gates are legitimately satisfied. Biblr remains outside Issue #51.
+
+---
+
 # Current execution status — reconciled 2026-12-16
 
 **Calendar:** Day 1 of 15. Days 1–3 cloud foundation implementation/CI have been closed early; Product Intelligence work has advanced ahead of its nominal Days 4–6 window. Calendar day count is not advanced by early completion.
