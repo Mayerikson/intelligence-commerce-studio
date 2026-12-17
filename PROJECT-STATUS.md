@@ -1,3 +1,25 @@
+# EXECUTION CHECKPOINT — 2026-12-17 BRT — PR #185 MERGED
+
+**Current main:** `63f606eee6d88df1aec2e3acf6ab639d8cdda85d`. The approved 15-day delivery is continuing from its existing advanced state; it is not restarting. Incremental budget remains R$ 0 and operational readiness review remains 2027-01-02.
+
+## Verified engineering update
+- PR #185, `fix(commerce): harden affiliate results import integrity`, was squash-merged as `63f606eee6d88df1aec2e3acf6ab639d8cdda85d`.
+- Exact-head validation on `cc9b083cf91d660caac39a775031f582b136f003`: Studio Linux/Windows, complete baseline/integration Linux/Windows, and PostgreSQL contract — 5/5 SUCCESS.
+- Results import now canonicalizes report/row identifiers before hashing and persistence, rejects duplicate source-row identities within a batch before writing, preserves nullable metrics as UNKNOWN, requires bounded native-origin evidence when origin is asserted, and preserves conflict/idempotency behavior.
+- Scope was limited to import integrity. No deployment, publication, connected account, credential, billing, purchase, or financial action occurred.
+
+## Current commercial gates — unchanged
+1. Issue #6: finalize niche comparison only after the missing account-native commission examples and comparable platform-native evidence are available; obtain owner niche approval.
+2. Issue #7: reconfirm one actually usable affiliate program and one eligible public social channel in the authenticated dashboards.
+3. Issue #8: create a fresh ten-product shortlist only after the niche/program gate; require SKU-specific evidence and at least three viable candidates.
+4. Reuse the implemented Content Engine for the first approved original package; resolve commercial voice/asset rights before commercial generation.
+5. Keep OpenPost draft-only until zero-cost hosting, security, persistence, recovery and integration gates are proven; manual publishing remains the fallback.
+6. Use the hardened results import for authorized reports and keep attribution as reported_only unless independently evidenced.
+
+The six WhatsApp entries remain historical demo/test fixtures and are not commercial candidates. Existing Product Intelligence, Market Intelligence, Content Engine, Voice Governance and draft integration must not be rebuilt.
+
+---
+
 # EXECUTION CORRECTION — 2026-12-17 BRT — PR #182 MERGED
 
 **This checkpoint supersedes every earlier statement below that describes ML01–ML04 and AMZ01–AMZ02 as six active commercial offers awaiting owner evidence.** The owner clarified that these six entries were WhatsApp demo/test fixtures, not the real commercial shortlist. PR #182 merged as `86efa0773d17a2369cba509de7a2e7d0b245162b` and corrected the affiliate-pilot README, evidence intake and runbook.

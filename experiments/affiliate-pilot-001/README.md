@@ -1,3 +1,11 @@
+## Engineering checkpoint — 2026-12-17 — PR #185 merged
+
+PR #185 merged to `main` as `63f606eee6d88df1aec2e3acf6ab639d8cdda85d`. Its exact-head Linux/Windows Studio, full baseline/integration Linux/Windows and PostgreSQL checks passed (5/5). Results import now normalizes report/row identity, rejects duplicate identities atomically, preserves UNKNOWN metrics, requires bounded evidence for declared origin, and prevents conflicting overwrites. No live results, sales or commissions are implied by this code change.
+
+The next P0 sequence remains Issue #6 niche decision → Issue #7 account/program/channel eligibility → Issue #8 fresh ten-product shortlist → Issue #9 approved content → Issue #12 draft-only distribution → Issue #10 results reconciliation → Issue #13 end-to-end vertical slice. No restart; R$ 0 incremental budget; no public publication or paid provisioning.
+
+---
+
 # ICS Affiliate Pilot 001
 
 **Snapshot:** 2026-12-17  
