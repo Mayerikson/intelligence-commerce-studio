@@ -4,6 +4,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from affiliate_automation.studio.service import Studio
+from affiliate_automation.studio.product_intelligence_workflow import approve_product_intelligence
 from affiliate_automation.studio.store import Store
 
 
@@ -142,6 +143,69 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
                 self.studio.product_intelligence_assess(
                     assessment_data(product, offer)
                 )
+
+    def test_final_owner_approval_rechecks_live_commercial_evidence(self):
+        product = self.studio.product({
+            "id": "PI-APPROVAL-BOUND",
+            "name": "Produto para teste de aprovação",
+            "category": "Casa e organização",
+            "status": "candidate",
+            "evidence": [EVIDENCE[0] | {"field_name": "utility"}],
+        })
+        offer = self.studio.offer({
+            "product_id": product["id"], "marketplace": "Amazon",
+            "external_id": "PI-APPROVAL-BOUND-1",
+            "url": "https://www.amazon.com.br/dp/PI-APPROVAL-BOUND-1",
+            "price": 49.90, "commission_percent": 8.5, "available": True,
+            "evidence": EVIDENCE,
+        })
+        product = self.store.put("product", product["id"], {
+            **product,
+            "status": "approved",
+            "commercial_evidence_source_id": "ML01",
+        }, product["version"])
+        offer = self.store.put("offer", offer["id"], {
+            **offer,
+            "affiliate_url": "https://affiliate.example.org/link",
+            "link_validation": {"status": "valid"},
+        }, offer["version"])
+        record = {
+            "product_id": product["id"],
+            "product_version": product["version"],
+            "offer_id": offer["id"],
+            "offer_version": offer["version"],
+            "requires_owner_approval": True,
+            "assessment": {"decision": "shortlist", "blocking_gates": []},
+        }
+        saved = self.store.put(
+            "product_intelligence_assessment", "PI-STALE-APPROVAL", record, 0
+        )
+
+        class EmptyLedger:
+            def __init__(self, store, path):
+                self.store = store
+            def list_for_source(self, source_id):
+                self.source_id = source_id
+                return []
+
+        with patch(
+            "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
+            EmptyLedger,
+        ):
+            with self.assertRaisesRegex(
+                ValueError, "Aprovação Product Intelligence bloqueada: evidências comerciais"
+            ):
+                approve_product_intelligence(self.studio, {
+                    "id": saved["id"],
+                    "version": saved["version"],
+                    "evidence_checked": True,
+                    "eligibility_checked": True,
+                    "commission_checked": True,
+                    "media_rights_checked": True,
+                    "scoring_checked": True,
+                    "unknowns_acknowledged": True,
+                    "owner_note": "Teste de bloqueio por ledger desatualizado.",
+                })
 
     def test_assessment_persists_owner_rubric_and_source_links(self):
         result = self.studio.product_intelligence_assess(
