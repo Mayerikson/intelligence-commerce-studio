@@ -94,6 +94,13 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('Bloqueios:', JS)
         self.assertIn('Verificações:', JS)
 
+    def test_campaign_approval_snapshot_is_persisted_and_shown_in_workspace(self):
+        self.assertIn("campaign_approval_snapshot", SERVICE)
+        self.assertIn("Aprovação da campanha ausente, alterada ou desatualizada", SERVICE)
+        self.assertIn("campaign_hash", SERVICE)
+        self.assertIn("approval.destinations", JS)
+        self.assertIn("snapshot vinculado", JS)
+
     def test_content_engine_packages_are_selectable_in_campaigns(self):
         self.assertIn('approvedPackages', JS)
         self.assertIn('campaignSelect.append(option)', JS)

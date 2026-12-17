@@ -620,7 +620,12 @@
           return !product||!offer||product.version!==content.product_version||offer.version!==content.offer_version;
         });
         const tr=document.createElement("tr");
-        const state=staleContent?"Conteúdo desatualizado":item.status||"preparando";
+        const approval=item.approval||null;
+        const approvalLabel=approval
+          ? "Aprovada · destinos: "+((approval.destinations||[]).join(", ")||"não registrados")+
+            (approval.campaign_hash?" · snapshot vinculado":" · aprovação legada")
+          : (item.status||"preparando");
+        const state=staleContent?"Conteúdo desatualizado":approvalLabel;
         for(const value of [item.name,"v"+item.version,state]){const td=document.createElement("td");td.textContent=String(value);tr.append(td);}
         const actions=document.createElement("td");
         if(staleContent){

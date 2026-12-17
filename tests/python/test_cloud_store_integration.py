@@ -286,6 +286,15 @@ class CloudStoreIntegrationTests(unittest.TestCase):
             "version": package_campaign["version"], "destinations_checked": True,
         })
         self.assertEqual(status, 200)
+        campaign_approval = package_campaign_approval["campaign"]["approval"]
+        self.assertEqual(campaign_approval["decision"], "approved_for_manual_export")
+        self.assertEqual(campaign_approval["destinations"], ["Instagram"])
+        self.assertTrue(campaign_approval["campaign_hash"])
+        self.assertTrue(campaign_approval["review_hash"])
+        status, package_campaign_history = self.request("GET", "/api/campaigns")
+        self.assertEqual(status, 200)
+        persisted_campaign = next(item for item in package_campaign_history["items"] if item["id"] == package_campaign["id"])
+        self.assertEqual(persisted_campaign["approval"], campaign_approval)
         status, package_export = self.request("GET", f"/api/campaigns/{package_campaign['id']}/export")
         self.assertEqual(status, 200)
         self.assertEqual(package_export["publication"], "NOT_PUBLISHED")
