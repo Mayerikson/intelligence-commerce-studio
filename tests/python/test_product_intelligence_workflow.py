@@ -469,6 +469,37 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertEqual(rows[0]["id"], result["id"])
         self.assertTrue(rows[0]["stale"])
 
+    def test_product_evidence_requires_safe_https_url_at_ingest(self):
+        invalid_urls = (
+            "http://seller.example.org/product",
+            "javascript:alert(1)",
+            "https:///missing-host",
+            "https://user:pass@seller.example.org/product",
+            "https://seller.example.org/product#fragment",
+        )
+        for url in invalid_urls:
+            with self.subTest(url=url):
+                with self.assertRaises(ValueError):
+                    self.studio.product(self.product | {
+                        "evidence": [EVIDENCE[0] | {"url": url}]
+                    })
+
+    def test_product_evidence_rejects_malformed_port_at_ingest(self):
+        with self.assertRaisesRegex(ValueError, "porta válida"):
+            self.studio.product(self.product | {
+                "evidence": [EVIDENCE[0] | {
+                    "url": "https://seller.example.org:bad/product"
+                }]
+            })
+
+    def test_offer_evidence_requires_safe_https_url_at_ingest(self):
+        with self.assertRaises(ValueError):
+            self.studio.offer(self.offer | {
+                "evidence": [EVIDENCE[0] | {
+                    "url": "http://seller.example.org/product"
+                }]
+            })
+
     def test_risk_review_rejects_unrecognized_nested_fields(self):
         data = assessment_data(self.product, self.offer)
         data["risk_review"]["seller_identity"]["reliability_score"] = 5
