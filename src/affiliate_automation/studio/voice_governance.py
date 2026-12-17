@@ -14,7 +14,7 @@ SCORES = (
     "warmth", "brand_fit",
 )
 REMOTE_PROVIDERS = frozenset({
-    "google_gemini_api", "google_cloud_tts", "elevenlabs", "fish_audio",
+    "google_gemini_api", "google_cloud_tts", "azure_speech", "elevenlabs", "fish_audio",
 })
 LOCAL_PROVIDERS = frozenset({"piper_local", "kokoro_local", "pyttsx3_local"})
 PROVIDERS = REMOTE_PROVIDERS | LOCAL_PROVIDERS
