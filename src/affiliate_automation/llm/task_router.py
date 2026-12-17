@@ -186,6 +186,7 @@ class RouteDecision:
     account_calls_remaining: int
     account_tokens_remaining: int
     model_calls_remaining: int
+    model_tokens_remaining: int
     reason: str = "highest_priority_eligible_route"
 
 
@@ -257,10 +258,11 @@ class TaskModelRouter:
                     or (model.max_daily_tokens is not None and model_tokens_left < estimate)):
                 continue
             candidates.append((model.priority, -score, model.route_id, account,
-                               model, calls_left, tokens_left, model_calls_left))
+                               model, calls_left, tokens_left, model_calls_left,
+                               model_tokens_left))
         if not candidates:
             raise TaskRoutingError("no_verified_route_for_task")
-        _, neg_score, _, account, model, calls_left, tokens_left, model_calls_left = sorted(candidates)[0]
+        _, neg_score, _, account, model, calls_left, tokens_left, model_calls_left, model_tokens_left = sorted(candidates)[0]
         return RouteDecision(
             route_id=model.route_id,
             account_id=account.account_id,
@@ -271,6 +273,7 @@ class TaskModelRouter:
             account_calls_remaining=calls_left,
             account_tokens_remaining=tokens_left,
             model_calls_remaining=model_calls_left,
+            model_tokens_remaining=model_tokens_left,
         )
 
     def owner_report(self, *, account_usage, model_usage, today=None):
@@ -291,6 +294,12 @@ class TaskModelRouter:
             account_snapshot = account_usage.get(account.account_id) if isinstance(account_usage, Mapping) else None
             model_snapshot = model_usage.get(model.route_id) if isinstance(model_usage, Mapping) else None
             reasons = []
+            model_evidence = urlsplit(model.evidence_url)
+            allowed_domains = OFFICIAL_EVIDENCE_DOMAINS.get(account.provider, ())
+            if not any(model_evidence.hostname == domain
+                       or model_evidence.hostname.endswith("." + domain)
+                       for domain in allowed_domains):
+                reasons.append("model_evidence_not_official")
             if not 0 <= account_age <= self.max_evidence_age_days:
                 reasons.append("account_evidence_stale_or_future")
             if not 0 <= model_age <= self.max_evidence_age_days:
@@ -299,7 +308,7 @@ class TaskModelRouter:
                 reasons.append("account_usage_unknown")
             if not isinstance(model_snapshot, ModelUsage):
                 reasons.append("model_usage_unknown")
-            calls_left = tokens_left = model_calls_left = None
+            calls_left = tokens_left = model_calls_left = model_tokens_left = None
             if isinstance(account_snapshot, AccountUsage):
                 calls_left = max(0, account.call_ceiling - account_snapshot.calls)
                 tokens_left = max(0, account.token_ceiling - account_snapshot.tokens_est)
@@ -307,10 +316,15 @@ class TaskModelRouter:
                     reasons.append("account_call_ceiling_reached")
                 if tokens_left == 0:
                     reasons.append("account_token_ceiling_reached")
-            if isinstance(model_snapshot, ModelUsage) and model.max_daily_calls is not None:
-                model_calls_left = max(0, model.max_daily_calls - model_snapshot.calls)
-                if model_calls_left == 0:
-                    reasons.append("model_call_ceiling_reached")
+            if isinstance(model_snapshot, ModelUsage):
+                if model.max_daily_calls is not None:
+                    model_calls_left = max(0, model.max_daily_calls - model_snapshot.calls)
+                    if model_calls_left == 0:
+                        reasons.append("model_call_ceiling_reached")
+                if model.max_daily_tokens is not None:
+                    model_tokens_left = max(0, model.max_daily_tokens - model_snapshot.tokens_est)
+                    if model_tokens_left == 0:
+                        reasons.append("model_token_ceiling_reached")
             report.append({
                 "route_id": model.route_id,
                 "model_id": model.model_id,
@@ -325,6 +339,7 @@ class TaskModelRouter:
                 "account_calls_remaining": calls_left,
                 "account_tokens_remaining": tokens_left,
                 "model_calls_remaining": model_calls_left,
+                "model_tokens_remaining": model_tokens_left,
                 "priority": model.priority,
                 "task_classes": sorted(model.task_quality),
                 "zero_cost": model.zero_cost,
