@@ -268,6 +268,23 @@ class CloudStoreIntegrationTests(unittest.TestCase):
             "claims_checked": True, "rights_checked": True,
             "disclosure_checked": True, "destination_checked": True,
             "rights_note": "Direitos e limitações conferidos na fixture.",
+            "editorial_review": {
+                "point_of_view": "Comparar a capacidade documentada antes de escolher o organizador.",
+                "original_value": "Explicar como comparar compartimentos e limitações sem simular uso.",
+                "editorial_identity": "Linguagem objetiva, educativa e transparente sobre fontes e limites.",
+                "series_context": "Conteúdo avulso: guia de comparação sem vínculo com uma série.",
+                "demonstration_basis": "source_only",
+                "demonstration_note": "Não houve teste próprio; usar somente fatos documentados e declarar limitações.",
+                "demonstration_reference": None,
+                "point_of_view_checked": True,
+                "original_value_checked": True,
+                "editorial_identity_checked": True,
+                "series_context_checked": True,
+                "claim_proportionality_checked": True,
+                "no_fabricated_experience_checked": True,
+                "no_fabricated_social_proof_checked": True,
+                "no_mass_template_checked": True,
+            },
         })
         self.assertEqual(status, 200)
         self.assertEqual(package_approval["content_package"]["status"], "approved_for_manual_export")

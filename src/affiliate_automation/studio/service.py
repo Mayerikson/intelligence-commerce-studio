@@ -43,6 +43,78 @@ def numeric(value, maximum=1000000, integer=False):
         raise ValueError('Valor numérico inválido')
     return value
 
+_CE012_REVIEW_SCHEMA = "ics.ce012-editorial-review.v1"
+_CE012_REVIEW_ATTESTATIONS = (
+    "point_of_view_checked",
+    "original_value_checked",
+    "editorial_identity_checked",
+    "series_context_checked",
+    "claim_proportionality_checked",
+    "no_fabricated_experience_checked",
+    "no_fabricated_social_proof_checked",
+    "no_mass_template_checked",
+)
+_CE012_DEMONSTRATION_BASES = {"owner_tested", "source_only", "no_product_demo"}
+
+
+def _editorial_review(data):
+    """Normalize the owner-attested CE-012 editorial review; never infer quality."""
+    if not isinstance(data, dict):
+        raise ValueError("Rubrica editorial CE-012 obrigatória")
+    allowed = {
+        "schema_version", "point_of_view", "original_value", "editorial_identity",
+        "series_context", "demonstration_basis", "demonstration_note",
+        "demonstration_reference", *_CE012_REVIEW_ATTESTATIONS,
+    }
+    if set(data) - allowed:
+        raise ValueError("Rubrica editorial CE-012 contém campos desconhecidos")
+    if data.get("schema_version", _CE012_REVIEW_SCHEMA) != _CE012_REVIEW_SCHEMA:
+        raise ValueError("Versão da rubrica editorial CE-012 inválida")
+
+    fields = {}
+    for key, limit, minimum in (
+        ("point_of_view", 500, 20),
+        ("original_value", 1000, 20),
+        ("editorial_identity", 500, 20),
+        ("series_context", 500, 10),
+        ("demonstration_note", 1200, 20),
+    ):
+        value = text(data.get(key), limit)
+        if len(value) < minimum:
+            raise ValueError(f"Rubrica editorial CE-012: {key} insuficiente")
+        fields[key] = value
+
+    basis = data.get("demonstration_basis")
+    if not isinstance(basis, str) or basis not in _CE012_DEMONSTRATION_BASES:
+        raise ValueError("Base de demonstração CE-012 inválida")
+    reference = data.get("demonstration_reference")
+    if basis == "owner_tested":
+        if not isinstance(reference, str) or not reference.strip():
+            raise ValueError("Teste próprio exige referência do registro de demonstração")
+        reference = text(reference, 500)
+        if len(reference) < 5:
+            raise ValueError("Teste próprio exige referência do registro de demonstração")
+    else:
+        if reference not in (None, ""):
+            raise ValueError("Referência de teste próprio só é permitida para owner_tested")
+        reference = None
+
+    attestations = {}
+    for key in _CE012_REVIEW_ATTESTATIONS:
+        if data.get(key) is not True:
+            raise ValueError(f"Atestação editorial CE-012 obrigatória: {key}")
+        attestations[key] = True
+
+    return {
+        "schema_version": _CE012_REVIEW_SCHEMA,
+        **fields,
+        "demonstration_basis": basis,
+        "demonstration_reference": reference,
+        **attestations,
+    }
+
+
+
 
 def evidence(items):
     if not isinstance(items,list) or len(items)>30:
@@ -472,14 +544,17 @@ class Studio:
         )):
             raise ValueError("Todos os itens da revisão humana são obrigatórios")
         rights_note = text(d.get("rights_note"), 2000)
+        editorial_review = _editorial_review(d.get("editorial_review"))
         stamp = digest({
             "content_hash": record["content_hash"],
             "destination": d["destination"],
             "rights_note": rights_note,
+            "editorial_review": editorial_review,
         })
         record["approval"] = dict(
             actor="owner", at=now(), content_hash=record["content_hash"],
             destination=d["destination"], rights_note=rights_note,
+            editorial_review=editorial_review,
             review_hash=stamp, decision="approved_for_manual_export",
         )
         record["status"] = "approved_for_manual_export"
@@ -500,11 +575,16 @@ class Studio:
         destination = brief.get("channel")
         if not destination or approval.get("destination") != destination:
             raise ValueError("Destino do pacote Content Engine não confere")
-        if approval.get("review_hash") != digest({
+        review_payload = {
             "content_hash": record["content_hash"],
             "destination": destination,
             "rights_note": approval.get("rights_note"),
-        }):
+        }
+        # Pre-CE-012 approvals remain readable/exportable; every new approval
+        # carries the versioned editorial attestation in its review hash.
+        if "editorial_review" in approval:
+            review_payload["editorial_review"] = _editorial_review(approval["editorial_review"])
+        if approval.get("review_hash") != digest(review_payload):
             raise ValueError("Hash da revisão humana do pacote não confere")
         quality_evaluation = record.get("quality_evaluation")
         if (not isinstance(quality_evaluation, dict)

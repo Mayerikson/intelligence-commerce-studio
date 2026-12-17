@@ -183,6 +183,34 @@ def render_content(studio: Studio) -> None:
                     disclosure_checked = st.checkbox("Conferi a divulgação publicitária/afiliado")
                     destination_checked = st.checkbox("Confirmei o canal e suas regras")
                     rights_note = st.text_area("Registro de direitos e revisão", max_chars=2000)
+                    st.markdown("**Rubrica editorial CE-012**")
+                    point_of_view = st.text_area("Ponto de vista específico", max_chars=500)
+                    original_value = st.text_area("Valor original além da descrição do vendedor", max_chars=1000)
+                    editorial_identity = st.text_area("Identidade editorial reconhecível", max_chars=500)
+                    series_context = st.text_area("Série/episódio ou justificativa para conteúdo avulso", max_chars=500)
+                    demonstration_basis = st.selectbox(
+                        "Base de demonstração",
+                        options=("source_only", "no_product_demo", "owner_tested"),
+                        format_func=lambda value: {
+                            "source_only": "Somente fontes documentais",
+                            "no_product_demo": "Sem demonstração do produto",
+                            "owner_tested": "Teste próprio documentado",
+                        }[value],
+                    )
+                    demonstration_note = st.text_area(
+                        "Demonstração, prova e limitações", max_chars=1200
+                    )
+                    demonstration_reference = st.text_input(
+                        "Referência do registro de teste próprio (se aplicável)", max_chars=500
+                    )
+                    pov_checked = st.checkbox("Ponto de vista específico, não anúncio genérico")
+                    original_checked = st.checkbox("Há valor útil original além do anúncio")
+                    identity_checked = st.checkbox("Identidade editorial consistente")
+                    series_checked = st.checkbox("Série ou conteúdo avulso está contextualizado")
+                    proportionality_checked = st.checkbox("A prova é proporcional às alegações")
+                    no_experience_checked = st.checkbox("Não há experiência ou teste pessoal inventado")
+                    no_social_proof_checked = st.checkbox("Não há depoimentos ou engajamento fabricados")
+                    no_template_checked = st.checkbox("Não é repetição em massa de template sem valor")
                     approve_package = st.form_submit_button("Aprovar para exportação manual")
                 if approve_package:
                     _run(
@@ -195,6 +223,23 @@ def render_content(studio: Studio) -> None:
                             "disclosure_checked": disclosure_checked,
                             "destination_checked": destination_checked,
                             "rights_note": rights_note,
+                            "editorial_review": {
+                                "point_of_view": point_of_view,
+                                "original_value": original_value,
+                                "editorial_identity": editorial_identity,
+                                "series_context": series_context,
+                                "demonstration_basis": demonstration_basis,
+                                "demonstration_note": demonstration_note,
+                                "demonstration_reference": demonstration_reference or None,
+                                "point_of_view_checked": pov_checked,
+                                "original_value_checked": original_checked,
+                                "editorial_identity_checked": identity_checked,
+                                "series_context_checked": series_checked,
+                                "claim_proportionality_checked": proportionality_checked,
+                                "no_fabricated_experience_checked": no_experience_checked,
+                                "no_fabricated_social_proof_checked": no_social_proof_checked,
+                                "no_mass_template_checked": no_template_checked,
+                            },
                         }),
                     )
 

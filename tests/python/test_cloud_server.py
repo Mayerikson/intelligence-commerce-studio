@@ -334,6 +334,15 @@ class CloudServerTests(unittest.TestCase):
         body = response.read().decode("utf-8")
         self.assertEqual(response.status, 200)
         self.assertIn('lang="pt-BR"', body)
+        for field in (
+            "point_of_view", "original_value", "editorial_identity", "series_context",
+            "demonstration_basis", "demonstration_note", "demonstration_reference",
+            "point_of_view_checked", "original_value_checked", "editorial_identity_checked",
+            "series_context_checked", "claim_proportionality_checked",
+            "no_fabricated_experience_checked", "no_fabricated_social_proof_checked",
+            "no_mass_template_checked",
+        ):
+            self.assertIn(f'name="{field}"', body)
         self.assertEqual(response.getheader("X-Content-Type-Options"), "nosniff")
         self.assertIn("script-src 'self'", response.getheader("Content-Security-Policy"))
 
@@ -349,6 +358,9 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn("sessionStorage", body)
         self.assertIn('endpoint.protocol!=="https:"', body)
         self.assertIn('endpoint.username || endpoint.password', body)
+        self.assertIn("syncPackageDemonstrationReference", body)
+        self.assertIn("editorial_review:{", body)
+        self.assertIn("no_mass_template_checked", body)
         self.assertNotIn("localStorage", body)
 
     def test_owner_oidc_configuration_fails_closed_when_missing(self):
