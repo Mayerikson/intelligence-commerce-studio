@@ -227,6 +227,23 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('"source_sheet": "Produtos e links"', (ROOT / "src" / "affiliate_automation" / "studio" / "campaign_import.py").read_text(encoding="utf-8"))
         self.assertIn('"source_row": source_row', (ROOT / "src" / "affiliate_automation" / "studio" / "campaign_import.py").read_text(encoding="utf-8"))
 
+    def test_product_evidence_intake_is_owner_scoped_and_read_only(self):
+        self.assertIn('/api/product-evidence-intake', SERVER)
+        self.assertIn('ics:product-intelligence:read', SERVER)
+        self.assertIn('principal.subject != self.server.owner_subject', SERVER)
+        self.assertIn('PRODUCT-EVIDENCE-INTAKE-001.json', SERVER)
+        self.assertIn('self._send(200, intake)', SERVER)
+        self.assertIn('self._send(503, {"error": "product_evidence_intake_unavailable"})', SERVER)
+
+    def test_product_evidence_intake_is_visible_without_catalog_promotion(self):
+        self.assertIn('id="product-evidence-intake-rows"', HTML)
+        self.assertIn('id="product-evidence-intake-summary"', HTML)
+        self.assertIn('api("/api/product-evidence-intake")', JS)
+        self.assertIn('offer.record_status', JS)
+        self.assertIn('criticalUnknown(offer)', JS)
+        self.assertIn('nenhuma promoção automática', JS)
+        self.assertIn('with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json"', SERVER)
+
     def test_whatsapp_schedule_exposes_original_sheet_row(self):
         self.assertIn('item.source_row||"UNKNOWN"', JS)
         self.assertIn('<th>Linha na origem</th>', HTML)

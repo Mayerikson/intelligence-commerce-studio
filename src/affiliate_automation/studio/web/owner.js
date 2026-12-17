@@ -416,8 +416,8 @@
   const render = async () => {
     $("error").hidden=true;
     $("connection").textContent="Conectado";
-    const [data,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,openpostDrafts,llmOverview,marketSignals,voices,voiceAssignments]=await Promise.all([
-      api("/api/campaign-sources"),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),api("/api/product-intelligence/readiness"),api("/api/product-intelligence/comparison"),
+    const [data,evidenceIntake,products,offers,profitability,pi,piReadiness,piComparison,contents,packages,campaigns,results,reconciliations,dashboard,publications,openpostDrafts,llmOverview,marketSignals,voices,voiceAssignments]=await Promise.all([
+      api("/api/campaign-sources"),api("/api/product-evidence-intake").catch(error=>({unavailable:true,reason:error.message,offers:[]})),api("/api/products"),api("/api/offers"),api("/api/profitability"),api("/api/product-intelligence"),api("/api/product-intelligence/readiness"),api("/api/product-intelligence/comparison"),
       api("/api/content"),api("/api/content-packages"),api("/api/campaigns"),api("/api/results"),api("/api/reconciliation"),api("/api/dashboard"),api("/api/publications"),api("/api/openpost/drafts"),
       api("/api/llm/overview").catch(()=>({unavailable:true,providers:[],deferred_tasks:[]})),
       api("/api/market-signals?limit=100").catch(error=>({unavailable:true,reason:error.message})),
@@ -497,6 +497,29 @@
     $("unresolved-count").textContent=data.identity_unresolved;
     $("catalog-count").textContent=data.catalog_promotions;
     $("schedule-count").textContent=data.schedule_sources.length;
+    const intakeRows=$("product-evidence-intake-rows");intakeRows.replaceChildren();
+    const intakeOffers=Array.isArray(evidenceIntake.offers)?evidenceIntake.offers:[];
+    const criticalUnknown=offer=>[
+      offer.product_identity,offer.variant,offer.resolved_listing_url,offer.price_brl,
+      offer.seller,offer.commission_percent,offer.affiliate_program_eligibility,
+      offer.channel_eligibility,offer.media_rights
+    ].filter(value=>value===null||value===undefined||value===""||value==="UNKNOWN").length;
+    if(!intakeOffers.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";
+      td.textContent=evidenceIntake.unavailable?"Intake indisponível; nenhum dado foi presumido.":"Nenhum registro de evidência disponível.";tr.append(td);intakeRows.append(tr);
+    }else{
+      for(const offer of intakeOffers){
+        const tr=document.createElement("tr");
+        const values=[offer.source_id,offer.marketplace,offer.source_row,offer.record_status,criticalUnknown(offer)+" de 9"];
+        values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"UNKNOWN");tr.append(td);});
+        intakeRows.append(tr);
+      }
+    }
+    $("product-evidence-intake-summary").textContent=evidenceIntake.unavailable
+      ?"Intake indisponível · "+(evidenceIntake.reason||"falha de leitura")+" · nenhum dado foi presumido."
+      :intakeOffers.length+" registros · "+intakeOffers.filter(item=>item.record_status==="UNRESOLVED").length+
+        " não resolvidos · "+(evidenceIntake.status||"UNKNOWN")+
+        " · somente leitura; nenhuma promoção automática.";
     const scheduleBody=$("schedule-list");scheduleBody.replaceChildren();
     const scheduleRows=(data.schedule_sources||[]).slice().sort((a,b)=>
       String(a["Data"]||"").localeCompare(String(b["Data"]||""),"pt-BR")||
