@@ -6,6 +6,9 @@ from concurrent.futures import ThreadPoolExecutor
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
+
+from affiliate_automation.studio import product_evidence_ledger
 
 from affiliate_automation.studio.product_evidence_ledger import ProductEvidenceLedger
 from affiliate_automation.studio.store import Store
@@ -223,6 +226,38 @@ class SQLiteEvidenceLedgerContractTests(unittest.TestCase):
         )
         self.assertFalse(replay)
         self.assertEqual(rejected["decision"], "REJECTED")
+
+    def test_verified_review_replay_survives_evidence_expiry(self):
+        evidence, _ = self.ledger.submit(
+            "ML01", self.payload, idempotency_key="sqlite-expiry-replay-20261217",
+            actor_subject="owner-expiry-replay", expected_intake_sha256=self.intake_sha,
+        )
+        review_payload = {
+            "decision": "VERIFIED",
+            "evidence_sha256": evidence["payload_sha256"],
+            "reviewer_note": "Verificado enquanto vigente.",
+            "confirm": True,
+        }
+        original, replay = self.ledger.review(
+            "ML01", evidence["evidence_id"], review_payload,
+            actor_subject="owner-expiry-replay",
+        )
+        self.assertFalse(replay)
+
+        class FutureDateTime(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime.now(tz) + timedelta(days=8)
+
+        with patch.object(product_evidence_ledger, "datetime", FutureDateTime):
+            historical, was_replay = self.ledger.review(
+                "ML01", evidence["evidence_id"], review_payload,
+                actor_subject="owner-expiry-replay",
+            )
+        self.assertTrue(was_replay)
+        self.assertEqual(historical["review_id"], original["review_id"])
+        self.assertEqual(historical["reviewed_at"], original["reviewed_at"])
+        self.assertEqual(historical["decision"], "VERIFIED")
 
     def test_owner_review_is_idempotent_and_immutable(self):
         evidence, _ = self.ledger.submit(
