@@ -70,7 +70,15 @@ def complete_evidence():
             "fact": "Fato conferido para " + field,
             "limitation": "Limitação documentada.",
             "payload_sha256": payload_hash,
-            "verification_status": "SUBMITTED_UNVERIFIED",
+            "verification_status": "VERIFIED",
+            "freshness_status": "CURRENT",
+            "conflict_status": "NO_CONFLICT_DETECTED",
+            "review": {
+                "source_id": "ML01",
+                "evidence_id": evidence_id,
+                "evidence_sha256": payload_hash,
+                "decision": "VERIFIED",
+            },
         })
         reviews.append({
             "source_id": "ML01",
