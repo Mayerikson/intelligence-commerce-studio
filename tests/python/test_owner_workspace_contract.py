@@ -183,6 +183,19 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('aprovação comercial: NÃO REALIZADA', JS)
         self.assertIn('UNVERIFIED', (ROOT / "src" / "affiliate_automation" / "studio" / "market_signals.py").read_text(encoding="utf-8"))
 
+    def test_market_feed_import_form_uses_owner_api_and_explicit_manual_confirmation(self):
+        self.assertIn('id="market-feed-import-form"', HTML)
+        self.assertIn('name="feed_file"', HTML)
+        self.assertIn('name="feed_url"', HTML)
+        self.assertIn('name="confirm" required', HTML)
+        self.assertIn('id="market-feed-import-status"', HTML)
+        self.assertIn('apiWrite("/api/market-feeds/import","POST"', JS)
+        self.assertIn('content_base64:await fileToBase64(file)', JS)
+        self.assertIn('confirm:form.elements.confirm.checked', JS)
+        self.assertIn('observed_at:new Date().toISOString()', JS)
+        self.assertIn('file.size>1_000_000', JS)
+        self.assertIn('Nenhuma coleta de rede ou promoção foi realizada', JS)
+
     def test_reported_commerce_dashboard_is_rendered_without_inventing_unknown_values(self):
         self.assertIn('api("/api/dashboard")', JS)
         self.assertIn('renderDashboard(dashboard)', JS)

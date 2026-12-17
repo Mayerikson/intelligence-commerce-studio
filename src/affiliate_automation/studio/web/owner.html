@@ -356,6 +356,23 @@
       <section class="panel">
         <div class="section-head"><div><p class="eyebrow">MARKET INTELLIGENCE</p><h2>Sinais de mercado</h2></div><span class="pill">Descoberta · não verificada</span></div>
         <p class="footnote">Exibe somente sinais já importados e persistidos. Este painel não coleta dados, não consulta Google Trends ou Google Alerts, não pontua demanda e não promove produtos. Cada sinal exige verificação humana antes de qualquer uso comercial.</p>
+        <form id="market-feed-import-form" class="dialog-card">
+          <h3>Importar feed RSS / Atom</h3>
+          <p class="footnote">Importação manual de um arquivo fornecido por você. O ICS não acessa a URL, não faz requisições externas e não agenda coletas. Limite de 1 MB por arquivo.</p>
+          <label>Arquivo XML do feed<input name="feed_file" type="file" accept=".xml,.rss,.atom,application/xml,text/xml,application/rss+xml,application/atom+xml" required></label>
+          <label>URL de referência HTTPS do feed<input name="feed_url" type="url" maxlength="2048" required placeholder="https://example.com/feed.xml"></label>
+          <div class="pi-criterion">
+            <label>Provedor / publicação<input name="provider" maxlength="80" required placeholder="Nome da fonte"></label>
+            <label>ID da fonte<input name="source_id" maxlength="160" required placeholder="identificador-da-fonte"></label>
+          </div>
+          <div class="pi-criterion">
+            <label>Região ISO (opcional)<input name="geo" maxlength="2" pattern="[A-Z]{2}" placeholder="BR"></label>
+            <label>Idioma (opcional)<input name="locale" maxlength="6" pattern="[a-z]{2,3}(-[A-Z]{2})?" placeholder="pt-BR"></label>
+          </div>
+          <label><input type="checkbox" name="confirm" required> Confirmo que forneci este arquivo e autorizo importar os sinais como não verificados.</label>
+          <div class="dialog-actions"><button type="submit" class="button secondary">Importar sinais manualmente</button></div>
+          <p id="market-feed-import-status" class="footnote" role="status"></p>
+        </form>
         <div class="dialog-actions"><button id="market-signals-refresh" type="button" class="button quiet">Atualizar sinais</button></div>
         <p id="market-signals-status" class="footnote" role="status">Carregando sinais…</p>
         <div class="table-wrap"><table><thead><tr><th>Observado</th><th>Tipo</th><th>Título</th><th>Origem</th><th>Região / idioma</th><th>Verificação</th></tr></thead><tbody id="market-signals-list"><tr><td colspan="6" class="empty">Carregando sinais…</td></tr></tbody></table></div>

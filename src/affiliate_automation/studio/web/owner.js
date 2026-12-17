@@ -1588,6 +1588,36 @@
   $("signin").addEventListener("click",()=>login().catch(e=>$("login-status").textContent=e.message));
   $("refresh").addEventListener("click",()=>render().catch(e=>showError(e.message)));
   $("market-signals-refresh").addEventListener("click",()=>loadMarketSignals());
+  $("market-feed-import-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const status=$("market-feed-import-status"),file=form.elements.feed_file.files?.[0];
+    if(!file){status.textContent="Selecione um arquivo RSS ou Atom.";return;}
+    if(file.size<1||file.size>1_000_000){status.textContent="O arquivo deve ter entre 1 byte e 1 MB.";return;}
+    const feedUrl=form.elements.feed_url.value.trim();
+    if(!/^https:\/\//i.test(feedUrl)){status.textContent="A URL de referência deve usar HTTPS.";return;}
+    button.disabled=true;status.textContent="Validando arquivo e registrando sinais…";
+    try{
+      const feeds=[{
+        feed_url:feedUrl,provider:form.elements.provider.value.trim(),
+        source_id:form.elements.source_id.value.trim(),
+        geo:form.elements.geo.value.trim()||null,
+        locale:form.elements.locale.value.trim()||null,
+        enabled:true
+      }];
+      const result=await apiWrite("/api/market-feeds/import","POST",{
+        feeds,feed_url:feedUrl,content_base64:await fileToBase64(file),
+        observed_at:new Date().toISOString(),confirm:form.elements.confirm.checked
+      });
+      const imported=result.market_feed_import||{};
+      status.textContent="Importação concluída: "+String(imported.inserted_count??0)+" sinais novos; "+
+        String(imported.duplicate_count??0)+" duplicados. Todos permanecem UNVERIFIED. Nenhuma coleta de rede ou promoção foi realizada.";
+      form.reset();
+      await loadMarketSignals();
+    }catch(error){status.textContent="Importação bloqueada: "+error.message;}
+    finally{button.disabled=false;}
+  });
+
   $("signout").addEventListener("click",()=>{accessToken=null;tokenExpiresAt=0;location.replace("/app");});
   start().catch(e=>{$("signin").disabled=true;$("login-status").textContent=e.message;});
 })();
