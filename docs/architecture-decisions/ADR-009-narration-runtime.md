@@ -1,6 +1,6 @@
 # ADR-009 — Narration Runtime and Voice-Model Governance
 
-**Status: PROPOSED — Piper is approved for an isolated local proof of concept only; production integration remains blocked pending runtime, quality, and GPL distribution review.**  
+**Status: DECISION GATED — no voice or TTS provider is approved for ICS production. Local experiments only; production integration and narration export remain blocked.**  
 **Date:** 2026-12-16  
 **Depends on:** PR #73 (persisted, evidence-first ContentEngine)  
 **Budget:** R$ 0 incremental  
@@ -121,3 +121,40 @@ The POC can establish local feasibility and voice quality. It cannot establish t
 The owner approved moving model comparison off the Windows workstation. The workstation has Ryzen 5 2400G, 16 GB RAM and integrated Radeon Vega 11 only; it is not a suitable target for large-model inference. A Kaggle GPU notebook is selected for temporary benchmarking, subject to account quota and accelerator availability. No paid cloud GPU, inference endpoint or always-on VM is authorized.
 
 The comparison covers VoxCPM2 2B Voice Design, Qwen3-TTS 1.7B VoiceDesign and Kokoro-82M baseline. The same pt-BR product script and three voice personas are used where text-driven voice design exists. Kokoro's pf_dora is a fixed female voice and only speed variants are compared; do not present those as distinct designed personas. Collect actual GPU/VRAM, runtime, audio duration, RTF, peak allocated VRAM, WAV integrity and human listening scores. No benchmark result is claimed until the notebook is executed.
+
+
+## 10. Current authoritative voice decision — 2026-12-17
+
+This section supersedes earlier provisional selections and benchmark instructions in sections 7–9 where they conflict. The earlier Cadu/Kaggle/VoxCPM2/Qwen3 direction is retained as historical evaluation context, not the current execution order.
+
+### Current candidate state
+
+| Candidate | Evidence actually available | Current decision |
+|---|---|---|
+| Kokoro-82M `pf_dora` | Local Portuguese generation succeeded after a local-only patch to installed Kokoro/Misaki. The operator rejected Dora's regionally marked accent for the ICS brand. Speed variants 0.95/1.00/1.05 were proposed, but a final comparison is not recorded. | NOT APPROVED. Do not treat Kaggle as the active next step. |
+| Piper `pt_BR-helena-medium` | Local CPU pronunciation spot check scored 4/5 on one isolated test. A continuous commercial narration was then heard by the operator; pronunciation was acceptable, but prosody sounded like a news journalist and lacked the inviting energy required for a product presenter/seller. | TECHNICAL CANDIDATE ONLY; NOT APPROVED. Next experiment is a conversational script with short phrases, expressive punctuation and moderate speed adjustment, locally via CMD. |
+| Piper Cadu/Faber | Earlier licensing/model-card research supports only model-specific conditional evaluation; no current human audition result for the ICS brand is recorded. | NOT THE ACTIVE TEST. Do not download or substitute these models without a new explicit decision and exact model-card/hash review. |
+| Gemini TTS via Biblr reuse | A reuse opportunity was identified. The current Biblr adapter/preset, API model, voice catalogue, account eligibility, pricing and terms have not yet been verified in this project checkpoint. | RESEARCH ONLY. No API call, credential use, generation or cost is authorized by this ADR. |
+| VoxCPM2 / Qwen3-TTS | Earlier roadmap candidates; VoxCPM2 previously OOMed on a 14.56 GB T4; no accepted comparative audio result. | DEFERRED. Do not spend Kaggle quota on these now. |
+
+### Next controlled experiment
+
+1. Use the existing local Piper Helena model files only if they are still present and their exact model/config hashes can be recorded; do not download automatically.
+2. Keep the commercial test script's claims unchanged and use the same text across variants.
+3. Create a conversational delivery variant using shorter phrases and expressive punctuation. This is a delivery-format experiment, not permission to add claims or invented product experience.
+4. Compare a small, bounded set of moderate speed settings. Record Piper version, model/config SHA-256, generation time, WAV sample rate/channels/duration and file hash.
+5. The owner must listen and score pronunciation, naturalness, prosody, warmth, authority, clarity, persuasive energy and willingness to continue listening. A 4/5 pronunciation spot check does not imply overall approval.
+6. If prosody remains unsuitable, stop tuning Helena and research the existing Biblr Gemini TTS adapter and current official pricing/voice catalogue before any generation. Do not assume an API is free.
+
+### Hard release gates
+
+- No TTS provider or voice is approved for production today.
+- No model weights, WAV files, API credentials or third-party package patches are committed.
+- No automatic model download, external API call, billing, paid fallback, cloud GPU or persistent service is permitted.
+- No audio generation from an unapproved or stale package. Any future request must bind the exact approved package hash and destination.
+- Human listening approval of the audio is required separately from content-package approval.
+- No video render, platform upload, publication or distribution is enabled by a successful voice test.
+
+### Decision status
+
+The current work is voice-governance reconciliation and a local, zero-cost quality experiment. It does not close narration production, audiovisual rendering or distribution. The production provider remains unselected.
