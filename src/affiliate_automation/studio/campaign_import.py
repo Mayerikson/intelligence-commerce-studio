@@ -104,16 +104,21 @@ def parse_campaign_workbook(payload: bytes) -> dict:
                 parsed = urlparse(row["Link fornecido"])
                 hostname = parsed.hostname
                 port = parsed.port
-                allowed_host = (
-                    marketplace == "Mercado Livre" and hostname == "meli.la"
-                ) or (
-                    marketplace == "Amazon" and hostname == "link.amazon"
+                expected_host = (
+                    "meli.la" if marketplace == "Mercado Livre"
+                    else "link.amazon" if marketplace == "Amazon"
+                    else None
+                )
+                allowed_host = expected_host is not None and hostname == expected_host
+                canonical_authority = expected_host is not None and parsed.netloc in (
+                    expected_host, f"{expected_host}:443"
                 )
                 valid_url = (
                     parsed.scheme == "https"
                     and bool(hostname)
                     and bool(parsed.path) and parsed.path.startswith("/")
                     and allowed_host
+                    and canonical_authority
                     and parsed.username is None
                     and parsed.password is None
                     and port in (None, 443)
