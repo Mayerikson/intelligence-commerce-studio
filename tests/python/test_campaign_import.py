@@ -90,6 +90,8 @@ class CampaignIntakeTests(unittest.TestCase):
             "https://meli.la:not-a-port/a1",
             "https://meli.la/a1#unexpected-fragment",
             "https://meli.la/a1 with-space",
+            "https://meli.la/a1\\\\evil",
+            "https://meli.la/a1?redirect=\\\\evil.example",
             "https://meli.la",
             "http://meli.la/a1",
             "https://evil.example/a1",
