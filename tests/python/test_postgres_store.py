@@ -178,6 +178,63 @@ class PostgresStoreContractTests(unittest.TestCase):
         self.assertEqual(sum(not replay for _, replay in results), 1)
         self.assertEqual(sum(replay for _, replay in results), 5)
 
+    def test_concurrent_owner_review_is_idempotent_across_connections(self):
+        source_id = "ML01"
+        token = uuid.uuid4().hex
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as directory:
+            intake_path = Path(directory) / "intake.json"
+            intake_path.write_text(json.dumps({
+                "schema_version": "ics.product-evidence-intake.v1",
+                "source": {"sha256": "c" * 64},
+                "offers": [{"source_id": source_id}],
+            }), encoding="utf-8")
+            payload = {
+                "field_name": "price_brl",
+                "source_type": "official_marketplace_listing",
+                "source_url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": now.isoformat(),
+                "valid_until": (now + timedelta(days=7)).isoformat(),
+                "fact": "Preço observado: R$ 120,00",
+                "limitation": "Preço pode mudar.",
+            }
+            evidence, _ = ProductEvidenceLedger(
+                self.store, intake_path
+            ).submit(
+                source_id, payload, idempotency_key="review-race-" + token,
+                actor_subject="owner-review-race",
+                expected_intake_sha256="c" * 64,
+            )
+            review_payload = {
+                "decision": "VERIFIED",
+                "evidence_sha256": evidence["payload_sha256"],
+                "reviewer_note": "Conferido na página oficial.",
+                "confirm": True,
+            }
+
+            def review_once(_):
+                connection = PostgresStore(DSN)
+                try:
+                    return ProductEvidenceLedger(
+                        connection, intake_path
+                    ).review(
+                        source_id, evidence["evidence_id"], review_payload,
+                        actor_subject="owner-review-race",
+                    )
+                finally:
+                    connection.close()
+
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                results = list(pool.map(review_once, range(6)))
+
+        review_ids = {record["review_id"] for record, _ in results}
+        evidence_hashes = {record["evidence_sha256"] for record, _ in results}
+        self.assertEqual(len(review_ids), 1)
+        self.assertEqual(len(evidence_hashes), 1)
+        self.assertEqual(sum(not replay for _, replay in results), 1)
+        self.assertEqual(sum(replay for _, replay in results), 5)
+        self.assertTrue(all(record["decision"] == "VERIFIED" for record, _ in results))
+
     def test_ping_checks_database_connectivity(self):
         self.assertIsNone(self.store.ping())
 
