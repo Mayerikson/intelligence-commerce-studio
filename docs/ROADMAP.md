@@ -255,3 +255,21 @@ The first real test starts with one eligible affiliate program and one eligible 
 ### Checkpoint corretivo da #40 — 13/12/2026
 
 Aceite anterior reprovado na auditoria adversarial. Correções restritas a Research & Evidence: validade/conflito ponta a ponta, UNKNOWN protegido contra workers obsoletos, contrato BRL, idempotência por conjunto, manifesto completo e rejeição versionada. 122 testes preservados; 20 novos, total local 142, mais integrações e navegador offline. Conferir evidências e estado atual em docs/validation/RESEARCH-EVIDENCE-001-CORRECTIONS.md. Não iniciar LIVE RESEARCH & MARKETPLACE CONNECTORS 001 até revalidação Windows 10 real no novo SHA e revisão independente. Orçamento incremental R$0, LIVE01 NOT_RUN.
+
+## SIRO-001 — Scalable Source Intelligence & Resource Optimization (17/12/2026)
+
+**Status: FUTURE / POST-MVP / P2.** Detailed architecture: [SIRO-001 scalable source intelligence](siro-001/SIRO-001-SCALABLE-SOURCE-INTELLIGENCE.md). Tracking: [Issue #189](https://github.com/Mayerikson/intelligence-commerce-studio/issues/189).
+
+The owner approved the direction for a persistent multi-source opportunity radar that grows incrementally with ICS. It extends the existing Opportunity Radar, Research/Evidence, Market Intelligence and Product Intelligence; it does not create a parallel catalog, scoring or approval engine.
+
+Core capabilities:
+- Source registry and benchmark for technical reliability, evidence quality/coverage, commercial usefulness and cost per useful signal.
+- Free-tier-first quota management, hard ceilings, reservations, cache, deduplication, staggered refresh and resumable checkpoints. Unknown or stale limits block calls; quotas must never be exceeded.
+- Adaptive source scheduling based on freshness, expected information gain, source utility and remaining verified quota.
+- Cross-source corroboration and contradiction handling with full provenance.
+- Social, marketplace, search and international discovery, including X, Instagram, TikTok, China and India; foreign signals remain hypotheses until validated with Brazilian demand and SKU evidence.
+- Continuous learning from owner decisions and measured outcomes, preserving historical evidence and rejected hypotheses.
+
+**Paid-source policy:** paid providers may be listed and researched in the benchmark, but are not activated under the current R$0 incremental budget. A future paid-source proposal must demonstrate incremental net contribution over the existing free-source baseline, include full cost and uncertainty/downside analysis, and receive separate explicit owner approval of provider, purpose, ceiling and term. No automatic paid fallback or trial-to-paid conversion.
+
+**Delivery boundary:** documentation now records the approved architecture direction only. No live API calls, subscriptions, scraping, account changes, runtime implementation or spend are authorized by this roadmap entry. The current P0 remains ICS-AFFILIATE-001 / Issue #51 through the 2027-01-02 readiness review. SIRO implementation starts only after that gate unless the owner explicitly reprioritizes.
