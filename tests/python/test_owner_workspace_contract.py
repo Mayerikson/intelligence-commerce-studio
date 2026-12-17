@@ -279,7 +279,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('/api/product-evidence-intake/', JS)
         self.assertIn('ics:product-intelligence:write', SERVER)
         self.assertIn('product_evidence_ledger', SERVER)
-        self.assertIn('verification_status', SERVER)
+        self.assertIn('verification_status', LEDGER)
         self.assertIn('catalog_promotion', SERVER)
 
     def test_whatsapp_schedule_exposes_original_sheet_row(self):
