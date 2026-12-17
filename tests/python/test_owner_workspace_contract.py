@@ -303,6 +303,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('confirm.type="checkbox"', JS)
         self.assertIn('Decisão humana registrada. O catálogo não foi promovido.', JS)
         self.assertIn('promotion', SERVER)
+        self.assertIn('[hidden]{display:none!important}', (ROOT / "src" / "affiliate_automation" / "studio" / "web" / "owner.css").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
