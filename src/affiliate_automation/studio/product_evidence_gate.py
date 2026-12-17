@@ -51,12 +51,14 @@ def evaluate_source_readiness(
     observations: Iterable[dict],
     *,
     now: datetime | None = None,
+    expected_source_id: str | None = None,
 ) -> dict:
     """Return per-field blockers; READY means evidence-complete, never auto-approved.
 
     A field passes only with at least one current, non-conflicting, explicitly
-    VERIFIED observation whose immutable review references the exact payload hash
-    and whose source type is appropriate for that field.
+    VERIFIED observation whose immutable review references the exact payload hash,
+    whose source type is appropriate for that field, and whose source ID matches the
+    caller's expected intake source when one is supplied.
     """
     instant = now or datetime.now(timezone.utc)
     if instant.tzinfo is None or instant.utcoffset() is None:
@@ -127,6 +129,9 @@ def evaluate_source_readiness(
             review_time = _parse_utc(review.get("reviewed_at")) if isinstance(review, dict) else None
             if not isinstance(source_id, str) or not source_id.strip():
                 reasons.add("EVIDENCE_SOURCE_ID_INVALID")
+                continue
+            if expected_source_id is not None and source_id != expected_source_id:
+                reasons.add("EVIDENCE_SOURCE_MISMATCH")
                 continue
             if (not isinstance(review, dict)
                     or not re.fullmatch(r"PR-[a-f0-9]{32}", str(review.get("review_id", "")))
