@@ -735,6 +735,51 @@ class Studio:
                         offer_url_hash=digest(offer['url']),actor='owner')
         return self.store.put('offer',offer['id'],offer|dict(affiliate_url=affiliate,link_validation=validation),offer['version'])
 
+    def voice_profile_register(self, d):
+        from .voice_governance import VoiceRegistry
+        return VoiceRegistry(self.store).register(d)
+
+    def voice_profile_evaluate(self, d):
+        from .voice_governance import VoiceRegistry
+        return VoiceRegistry(self.store).record_evaluation(d["id"], d["evaluation"])
+
+    def voice_profile_rights(self, d):
+        from .voice_governance import VoiceRegistry
+        return VoiceRegistry(self.store).record_rights(
+            d["id"], evidence_ref=d["evidence_ref"], reviewer=d["reviewer"],
+            confirmed=d.get("confirmed") is True,
+        )
+
+    def voice_profile_data_processing(self, d):
+        from .voice_governance import VoiceRegistry
+        return VoiceRegistry(self.store).acknowledge_data_processing(
+            d["id"], service_tier=d["service_tier"], accepted_by=d["accepted_by"],
+            accepted=d.get("accepted") is True,
+        )
+
+    def voice_profile_approve(self, d):
+        from .voice_governance import VoiceRegistry
+        return VoiceRegistry(self.store).approve(
+            d["id"], owner_authorized=d.get("owner_authorized") is True,
+        )
+
+    def voice_profile_activate(self, d):
+        from .voice_governance import VoiceRegistry
+        return VoiceRegistry(self.store).activate(
+            d["id"], owner_authorized=d.get("owner_authorized") is True,
+        )
+
+    def voice_profile_revoke(self, d):
+        from .voice_governance import VoiceRegistry
+        return VoiceRegistry(self.store).revoke(
+            d["id"], owner_authorized=d.get("owner_authorized") is True,
+            reason=d["reason"],
+        )
+
+    def voice_profile_list(self, d=None):
+        from .voice_governance import VoiceRegistry
+        return VoiceRegistry(self.store).list((d or {}).get("limit", 100))
+
     def research_brief(self,d):
         from .research.workflow import Research
         return Research(self).request(d)

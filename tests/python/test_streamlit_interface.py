@@ -122,9 +122,9 @@ class StreamlitInterfaceTests(unittest.TestCase):
                 self.assertEqual(app.session_state['ics_login_token'], '')
                 self.assertEqual(tuple(app.radio(key='ics_page').options), (
                     'Visão Geral', 'Opportunity Radar', 'Produtos', 'Ofertas', 'Conteúdo',
-                    'Pesquisa', 'Alertas', 'Histórico', 'Configurações'))
+                    'Pesquisa', 'Alertas', 'Histórico', 'Voice Intelligence', 'Configurações'))
                 for page in ('Opportunity Radar', 'Produtos', 'Ofertas', 'Conteúdo', 'Pesquisa',
-                             'Alertas', 'Histórico', 'Configurações', 'Visão Geral'):
+                             'Alertas', 'Histórico', 'Voice Intelligence', 'Configurações', 'Visão Geral'):
                     app.radio(key='ics_page').set_value(page).run()
                     self.assertFalse(app.exception, f'Erro ao renderizar página {page}: {app.exception}')
                 self.assertTrue(any('providers OFF' in item.value for item in app.caption))
