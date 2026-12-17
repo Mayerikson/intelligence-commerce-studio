@@ -19,15 +19,15 @@ The approved cloud-only contract explicitly states that no hosting provider has 
 | Owner experience | README.md; docs/CLOUD-ONLY-OWNER-CONTRACT-001.md | Browser-only operation is the approved owner contract. Local terminal/Streamlit/SQLite is not the owner workflow. |
 | Cloud API | src/affiliate_automation/studio/cloud_server.py | Authenticated HTTP server and owner-scoped business routes exist, including static /app, /app-config, /health, and /api/*. |
 | Identity | src/affiliate_automation/studio/cloud_auth.py | OIDC JWT verification is implemented; interactive identity provider configuration and production issuer/audience/JWKS are not proven live. |
-| Runtime composition | src/affiliate_automation/studio/composition.py | Explicit cloud composition exists, but module comments say it is available for a future authenticated server entrypoint. |
+| Runtime composition | pyproject.toml (`ics-cloud-api`), src/affiliate_automation/studio/cloud_server.py (`main`), composition.py | Authenticated cloud HTTP entrypoint is registered and composes OIDC + PostgreSQL runtime. Startup requires `ICS_RUNTIME_MODE=cloud`, explicit bind host, OIDC config and `ICS_CLOUD_OWNER_SUBJECT`. Runtime startup is implemented; provider deployment/configuration is not verified. |
 | Persistence selection | src/affiliate_automation/studio/runtime_factory.py | Cloud mode requires DATABASE_URL PostgreSQL and fails closed; no SQLite fallback in cloud mode. |
 | PostgreSQL | src/affiliate_automation/studio/postgres_store.py | Store adapter exists; local-file backup method intentionally raises NotImplementedError because cloud backup belongs to provider snapshots. |
 | Browser UI | src/affiliate_automation/studio/web/owner.html and owner.js | Private owner browser interface and OIDC browser flow code exist. This does not prove the API/UI are hosted or reachable. |
-| Packaging | Dockerfile; pyproject.toml | Docker image exists, but its default ENTRYPOINT is the CLI and CMD is --help. It is not a ready cloud web-service deployment command. |
+| Packaging | Dockerfile; pyproject.toml | Dockerfile now installs the `[cloud]` extra, sets `ICS_RUNTIME_MODE=cloud` and `ICS_CLOUD_BIND=0.0.0.0`, runs non-root, exposes `/data` as a volume, and uses `ENTRYPOINT ["ics-cloud-api"]`. The prior CLI `--help` entrypoint finding is obsolete. Container build/CI is verified; real provider startup, ingress and persistence remain NOT_VERIFIED. |
 | Deployment | Repository root inspection and docs/CLOUD-ONLY-OWNER-CONTRACT-001.md | No verified provider deployment, service manifest, managed ingress, secret configuration, production URL or live deployment evidence was found in this audit. |
 | Backup/restore | docs/CLOUD-ONLY-OWNER-CONTRACT-001.md; postgres_store.py | Managed backup adapter and isolated cloud restore drill are explicitly pending. |
 | Observability/recovery | Cloud-only contract | Monitoring, error reporting and recovery runbook are release requirements; live operational evidence was not found. |
-| Commercial operations | Issue #51 and merged service modules | Product/content/approval/reconciliation capabilities are partly implemented and CI-tested. Live provider activation, OpenPost deployment and sales/payout data remain unverified. |
+| Commercial operations | Issue #51; PRs #105/#106; merged service modules | OpenPost v9.16.0 draft-only HTTP adapter and owner-scoped persisted draft workflow are integrated on main (PR #106 merge `bc79afaf34a67e3e62d7b16649e7b0583e0ba388`). Exact PR-head Cloud Container, PostgreSQL, Market Intelligence Linux/Windows and complete Linux/Windows baseline workflows passed. No OpenPost instance, token, social account, live draft or publication exists; sales/payout data remain unverified. |
 
 ## Important distinctions
 
@@ -49,11 +49,12 @@ PR #86 is Draft / paused pending this architecture decision. It must not be merg
 
 ## Priority sequence inside Issue #51
 
-1. Complete a current-main deployment audit: exact application entrypoint, container command, hosting target, network/HTTPS ingress, OIDC configuration, secrets, PostgreSQL, media/artifact storage, backups, monitoring and recovery.
-2. Determine the minimum zero-cost hosting path under the existing cloud-only contract. Oracle Always Free remains conditional on eligibility and regional capacity. Do not provision paid resources or incur spend.
-3. Complete provider-managed backup and isolated restore before moving operational data.
-4. Deploy the private Owner Workspace/API to a hosted staging environment and verify the exact release with authenticated browser acceptance tests.
-5. Only after the cloud foundation is proven, continue the next unmet 15-day commercial deliverable: Product Intelligence, evidence-first Content Engine, approval/distribution draft/manual fallback, and affiliate results reconciliation.
+1. Keep the now-registered `ics-cloud-api` container entrypoint aligned with the deployment contract; verify its startup configuration, readiness probe, OIDC settings and PostgreSQL-only behavior in a disposable environment.
+2. Determine the minimum zero-cost hosting path under the cloud-only contract, including actual account eligibility, region capacity, storage/egress and ancillary charges. Oracle Always Free is not assumed available; no paid fallback is permitted.
+3. Resolve OpenPost v9.16.0 AGPL-3.0-only obligations for the intended self-hosted use before deploying or modifying the upstream service.
+4. Complete provider-managed encrypted backup and isolated restore before moving operational data; include the OpenPost database and media store in the recovery design.
+5. Deploy the private Owner Workspace/API and separate OpenPost service to a disposable hosted staging environment only after gates 2–4 pass; verify HTTPS, real OIDC callback, owner isolation, PostgreSQL restart durability, draft-only API round-trip and teardown.
+6. Continue the remaining Issue #51 commercial deliverables in sequence: validate existing Product Intelligence records, complete audiovisual production, approval/distribution and affiliate results reconciliation.
 
 The 15-day window and Issue #51 remain the governing plan. This audit is part of Days 1–3 foundation/reconciliation, not a new project or parallel workstream.
 
