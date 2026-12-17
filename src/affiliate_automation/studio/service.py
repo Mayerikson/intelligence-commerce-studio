@@ -5,6 +5,7 @@ import io
 import json
 import re
 from datetime import datetime
+from pathlib import Path
 from decimal import Decimal
 from dataclasses import asdict
 from uuid import uuid4
@@ -170,9 +171,13 @@ class Studio:
                   historical_segment=d.get('historical_segment'),
                   legacy_status=d.get('legacy_status'), evidence=evidence(d.get('evidence',[])),
                   image=https(d['image']) if d.get('image') else None,
-                  status=d.get('status','candidate'))
+                  status=d.get('status','candidate'),
+                  commercial_evidence_source_id=d.get('commercial_evidence_source_id'))
         if body['category'] not in CATEGORIES or body['status'] not in ('candidate','approved','rejected'):
             raise ValueError('Categoria ou estado inválido')
+        if (body['commercial_evidence_source_id'] is not None and
+                not re.fullmatch(r'(?:ML0[1-4]|AMZ0[1-2])', str(body['commercial_evidence_source_id']))):
+            raise ValueError('Fonte de evidência comercial inválida')
         if body['historical_segment'] not in (None,'A','B','C','A/B','B/C'):
             raise ValueError('Segmento histórico inválido')
         if key.startswith('LAB') or d.get('synthetic'):
@@ -188,6 +193,20 @@ class Studio:
             raise ValueError("Somente produtos candidatos podem ser aprovados")
         if not product.get("evidence"):
             raise ValueError("Produto sem evidência verificável não pode ser aprovado")
+        source_id = product.get("commercial_evidence_source_id")
+        if source_id:
+            from .product_evidence_ledger import ProductEvidenceLedger
+            from .product_evidence_gate import evaluate_source_readiness
+            ledger = ProductEvidenceLedger(
+                self.store,
+                Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+            )
+            readiness = evaluate_source_readiness(ledger.list_for_source(source_id))
+            if readiness["status"] != "EVIDENCE_COMPLETE":
+                raise ValueError(
+                    "Aprovação comercial bloqueada: evidências incompletas (" +
+                    "; ".join(readiness["blockers"][:18]) + ")"
+                )
         required = ("identity_checked", "evidence_checked", "category_checked", "rights_checked")
         if not all(d.get(key) is True for key in required):
             raise ValueError("Todos os itens da revisão humana são obrigatórios")
@@ -216,6 +235,60 @@ class Studio:
             "owner_note": owner_note,
         }
         return self.store.put("product", product["id"], product, product["version"])
+
+    def create_product_from_evidence_source(self, d):
+        """Create a catalog candidate only after all nine source-bound fields are verified."""
+        from .product_evidence_ledger import ProductEvidenceLedger
+        from .product_evidence_gate import evaluate_source_readiness
+
+        source_id = d.get("source_id")
+        if not isinstance(source_id, str) or not re.fullmatch(r"(?:ML0[1-4]|AMZ0[1-2])", source_id):
+            raise ValueError("Fonte de evidência comercial inválida")
+        if d.get("confirm") is not True:
+            raise ValueError("Confirmação explícita para criar candidato é obrigatória")
+        name = text(d.get("name", ""), 240)
+        category = text(d.get("category", ""), 120)
+        audience = text(d.get("audience", ""), 240)
+        if category not in CATEGORIES:
+            raise ValueError("Categoria não reconhecida pelo catálogo ICS")
+        intake_path = Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json"
+        ledger = ProductEvidenceLedger(self.store, intake_path)
+        observations = ledger.list_for_source(source_id)
+        readiness = evaluate_source_readiness(observations)
+        if readiness["status"] != "EVIDENCE_COMPLETE":
+            raise ValueError(
+                "Candidato bloqueado: evidências comerciais incompletas (" +
+                "; ".join(readiness["blockers"][:18]) + ")"
+            )
+        intake = ledger._intake()
+        product_id = "EVID-" + digest([source_id, intake["source"]["sha256"]])[:16]
+        evidence_items = [
+            {
+                "url": item["source_url"],
+                "observed_at": item["observed_at"],
+                "fact": item["fact"],
+                "limitation": item["limitation"],
+            }
+            for item in observations
+            if item.get("verification_status") == "VERIFIED"
+        ]
+        with self.store.atomic():
+            product = self.product({
+                "id": product_id,
+                "name": name,
+                "category": category,
+                "audience": audience,
+                "historical_segment": None,
+                "status": "candidate",
+                "evidence": evidence_items,
+                "commercial_evidence_source_id": source_id,
+            })
+        return {
+            "product": product,
+            "readiness": readiness,
+            "approved": False,
+            "catalog_promotion": False,
+        }
 
     def import_products(self,d):
         rows=d['rows']
