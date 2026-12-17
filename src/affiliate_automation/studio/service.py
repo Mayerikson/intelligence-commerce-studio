@@ -85,7 +85,7 @@ def _editorial_review(data):
         fields[key] = value
 
     basis = data.get("demonstration_basis")
-    if basis not in _CE012_DEMONSTRATION_BASES:
+    if not isinstance(basis, str) or basis not in _CE012_DEMONSTRATION_BASES:
         raise ValueError("Base de demonstração CE-012 inválida")
     reference = data.get("demonstration_reference")
     if basis == "owner_tested":
