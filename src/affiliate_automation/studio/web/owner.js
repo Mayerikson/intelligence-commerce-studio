@@ -179,6 +179,12 @@
       const option=document.createElement("option");option.value=item.id;option.textContent=item.id+" · "+item.provider_id+" · "+item.status;select.append(option);
     }
     if(!ownerVoices.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Nenhum perfil cadastrado.";tr.append(td);body.append(tr);}
+    for(const id of ["voice-compare-a","voice-compare-b"]){
+      const compare=$(id),chosen=compare.value;compare.replaceChildren();
+      const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Selecione";compare.append(placeholder);
+      for(const item of ownerVoices){const option=document.createElement("option");option.value=item.id;option.textContent=item.id+" · "+item.status;compare.append(option);}
+      if(ownerVoices.some(item=>item.id===chosen))compare.value=chosen;
+    }
     if(ownerVoices.some(item=>item.id===previous))select.value=previous;
     selectedVoiceId=select.value||null;
     const profile=ownerVoices.find(item=>item.id===selectedVoiceId);
@@ -189,6 +195,37 @@
         " · geração: DESATIVADA"
       : "Selecione um perfil para consultar seu estado e registrar evidências.";
     for(const id of ["voice-evaluation-form","voice-rights-form","voice-provenance-form","voice-data-form","voice-approve","voice-activate","voice-revoke"])$(id).disabled=!profile;
+    renderVoiceComparison();
+  };
+  const renderVoiceComparison = () => {
+    const left=$("voice-compare-a").value,right=$("voice-compare-b").value;
+    const a=ownerVoices.find(item=>item.id===left),b=ownerVoices.find(item=>item.id===right);
+    const body=$("voice-compare-results");body.replaceChildren();
+    const addRow=(label,av,bv)=>{
+      const tr=document.createElement("tr");
+      [label,av??"Não informado",bv??"Não informado"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+      body.append(tr);
+    };
+    if(!a||!b||a.id===b.id){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=3;td.className="empty";td.textContent=a&&b?"Escolha dois candidatos diferentes.":"Aguardando seleção de dois candidatos.";tr.append(td);body.append(tr);
+      $("voice-compare-status").textContent=a&&b?"A comparação exige dois perfis distintos.":"Selecione dois candidatos distintos para comparar.";
+      $("voice-compare-title-a").textContent="Candidato A";$("voice-compare-title-b").textContent="Candidato B";return;
+    }
+    $("voice-compare-title-a").textContent=a.id;$("voice-compare-title-b").textContent=b.id;
+    const scores=["pronunciation","naturalness","prosody","clarity","warmth","brand_fit"];
+    const labels={pronunciation:"Pronúncia",naturalness:"Naturalidade",prosody:"Prosódia",clarity:"Clareza",warmth:"Acolhimento",brand_fit:"Aderência à marca"};
+    const av=a.evaluation?.scores||{},bv=b.evaluation?.scores||{};
+    addRow("Provedor / modelo / voz",[a.provider_id,a.model_id,a.voice_id].join(" / "),[b.provider_id,b.model_id,b.voice_id].join(" / "));
+    addRow("Idioma / função",a.language+" / "+a.intended_role,b.language+" / "+b.intended_role);
+    addRow("Estado / direitos",a.status+" / "+(a.rights?.confirmed?"confirmados":"pendentes"),b.status+" / "+(b.rights?.confirmed?"confirmados":"pendentes"));
+    for(const key of scores)addRow(labels[key],av[key]===undefined?"Sem avaliação":av[key]+"/5",bv[key]===undefined?"Sem avaliação":bv[key]+"/5");
+    const avg=(obj)=>scores.every(key=>Number.isInteger(obj[key]))?(scores.reduce((sum,key)=>sum+obj[key],0)/scores.length).toFixed(2)+"/5":"Não calculável";
+    addRow("Média descritiva das notas",avg(av),avg(bv));
+    addRow("Revisor",a.evaluation?.reviewer,b.evaluation?.reviewer);
+    addRow("SHA-256 da amostra",a.evaluation?.sample_sha256,b.evaluation?.sample_sha256);
+    addRow("SHA-256 do texto",a.evaluation?.text_sha256,b.evaluation?.text_sha256);
+    addRow("Data da avaliação",a.evaluation?.reviewed_at,b.evaluation?.reviewed_at);
+    $("voice-compare-status").textContent="Comparação de metadados concluída. A média é apenas descritiva; não substitui escuta humana nem decisão do proprietário.";
   };
   const renderVoiceAssignments = (items) => {
     ownerVoiceAssignments=Array.isArray(items)?items:[];
@@ -1665,6 +1702,8 @@
   });
 
   $("voice-selected").addEventListener("change",event=>{selectedVoiceId=event.currentTarget.value||null;renderVoices(ownerVoices);renderVoiceAssignments(ownerVoiceAssignments);});
+  $("voice-compare-a").addEventListener("change",renderVoiceComparison);
+  $("voice-compare-b").addEventListener("change",renderVoiceComparison);
   $("voice-register-form").addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
     try{let configuration;try{configuration=JSON.parse(form.elements.configuration.value||"{}");}catch(_){throw new Error("Configuração JSON inválida.");}
