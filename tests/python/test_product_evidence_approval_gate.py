@@ -83,10 +83,15 @@ def complete_evidence():
             "freshness_status": "CURRENT",
             "conflict_status": "NO_CONFLICT_DETECTED",
             "review": {
+                "review_id": "PR-" + str(index).zfill(32),
                 "source_id": "ML01",
                 "evidence_id": evidence_id,
                 "evidence_sha256": payload_hash,
                 "decision": "VERIFIED",
+                "reviewer_ref": "owner:" + ("d" * 20),
+                "reviewer_note": "Conferido com a fonte oficial.",
+                "reviewed_at": (now - timedelta(minutes=5)).isoformat(),
+                "catalog_promotion": False,
             },
         })
         reviews.append({
@@ -146,6 +151,14 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
         self.assertEqual(snapshot["source_id"], "ML01")
         self.assertEqual(snapshot["verified_field_count"], 9)
         self.assertEqual(snapshot["required_field_count"], 9)
+        for index, field in enumerate((
+            "product_identity", "variant", "resolved_listing_url", "price_brl",
+            "seller", "commission_percent", "affiliate_program_eligibility",
+            "channel_eligibility", "media_rights",
+        ), start=1):
+            evidence_id = "PE-" + str(index).zfill(32)
+            self.assertEqual(snapshot["fields"][field]["evidence_sha256"],
+                             {evidence_id: str(index) * 64})
         self.assertFalse(snapshot["catalog_promotion"])
         self.assertEqual(set(snapshot["fields"]), {
             "product_identity", "variant", "resolved_listing_url", "price_brl",
