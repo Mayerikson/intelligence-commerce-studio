@@ -353,6 +353,36 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(sum(item[0] == "blocked" for item in outcomes), 1)
         self.assertEqual(self.ledger.account_usage("one-shared-account")["calls"], 1)
 
+    def test_provider_alias_cannot_be_rebound_to_a_second_account(self):
+        args = dict(
+            project="ics", purpose="contract_test", provider="alpha",
+            model="alpha/model:free", run_id="alias-binding",
+            operation_id="alias-binding-first", request_hash="d"*64,
+            tokens_est=10, limits=Limits(10),
+        )
+        self.ledger.reserve(**args, account_id="account-a")
+        with self.assertRaisesRegex(LLMError, "account_identity_conflict"):
+            self.ledger.reserve(
+                **{**args, "operation_id": "alias-binding-second",
+                   "request_hash": "e"*64},
+                account_id="account-b",
+            )
+
+    def test_legacy_provider_usage_cannot_be_silently_reassigned(self):
+        args = dict(
+            project="ics", purpose="contract_test", provider="legacy",
+            model="legacy/model:free", run_id="legacy-binding",
+            operation_id="legacy-binding-first", request_hash="f"*64,
+            tokens_est=10, limits=Limits(10),
+        )
+        self.ledger.reserve(**args)
+        with self.assertRaisesRegex(LLMError, "account_identity_requires_reconciliation"):
+            self.ledger.reserve(
+                **{**args, "operation_id": "legacy-binding-second",
+                   "request_hash": "1"*64},
+                account_id="new-shared-account",
+            )
+
     def test_legacy_ledger_rows_are_backfilled_to_provider_account_identity(self):
         import sqlite3
         legacy_path = Path(self.tmp.name) / "legacy.sqlite3"
