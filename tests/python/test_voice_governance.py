@@ -83,6 +83,17 @@ class VoiceRegistryTests(unittest.TestCase):
         self.assertEqual(approved["approval"]["decision"], "approved")
         self.assertIsNone(approved["activation"])
 
+    def record_local_model_provenance(self, profile_id="test-voice"):
+        return self.registry.record_model_provenance(
+            profile_id,
+            model_sha256=sha("local-model-bytes"),
+            config_sha256=sha("local-config-bytes"),
+            source_ref="local-inventory://verified-model-source",
+            license_evidence_ref="local-inventory://verified-commercial-license",
+            reviewer="owner-provenance",
+            commercial_use_confirmed=True,
+        )
+
     def test_local_voice_still_requires_rights_and_explicit_approval(self):
         self.register()
         self.registry.record_evaluation("test-voice", evaluation())
@@ -90,6 +101,9 @@ class VoiceRegistryTests(unittest.TestCase):
             self.registry.approve("test-voice", owner_authorized=True)
         self.registry.record_rights("test-voice", evidence_ref="license-record-002",
                                     reviewer="owner-rights", confirmed=True)
+        with self.assertRaisesRegex(ValueError, "model_provenance"):
+            self.registry.approve("test-voice", owner_authorized=True)
+        self.record_local_model_provenance()
         with self.assertRaisesRegex(ValueError, "owner_approval"):
             self.registry.approve("test-voice", owner_authorized=False)
         approved = self.registry.approve("test-voice", owner_authorized=True)
@@ -101,11 +115,32 @@ class VoiceRegistryTests(unittest.TestCase):
         revoked = self.registry.revoke("test-voice", owner_authorized=True, reason="candidate withdrawn")
         self.assertEqual(revoked["status"], "revoked")
 
+    def test_local_model_provenance_requires_hashes_license_and_commercial_confirmation(self):
+        self.register()
+        with self.assertRaisesRegex(ValueError, "model"):
+            self.registry.record_model_provenance(
+                "test-voice", model_sha256="bad", config_sha256=sha("cfg"),
+                source_ref="source", license_evidence_ref="license",
+                reviewer="owner", commercial_use_confirmed=True,
+            )
+        with self.assertRaisesRegex(ValueError, "confirmation_required"):
+            self.registry.record_model_provenance(
+                "test-voice", model_sha256=sha("model"), config_sha256=sha("cfg"),
+                source_ref="source", license_evidence_ref="license",
+                reviewer="owner", commercial_use_confirmed=False,
+            )
+        self.registry.record_evaluation("test-voice", evaluation())
+        self.registry.record_rights("test-voice", evidence_ref="voice-rights",
+                                    reviewer="owner-rights", confirmed=True)
+        with self.assertRaisesRegex(ValueError, "model_provenance"):
+            self.registry.approve("test-voice", owner_authorized=True)
+
     def test_low_scores_cannot_be_approved(self):
         self.register()
         self.registry.record_evaluation("test-voice", evaluation(brand_fit=3))
         self.registry.record_rights("test-voice", evidence_ref="license-record-003",
                                     reviewer="owner-rights", confirmed=True)
+        self.record_local_model_provenance()
         with self.assertRaisesRegex(ValueError, "below_approval_threshold"):
             self.registry.approve("test-voice", owner_authorized=True)
 
@@ -114,6 +149,7 @@ class VoiceRegistryTests(unittest.TestCase):
         self.registry.record_evaluation("test-voice", evaluation())
         self.registry.record_rights("test-voice", evidence_ref="license-record-004",
                                     reviewer="owner-rights", confirmed=True)
+        self.record_local_model_provenance()
         self.registry.approve("test-voice", owner_authorized=True)
         profile = self.store.get("voice_profile", "test-voice")
         profile["rights"]["evidence_ref"] = "changed"
