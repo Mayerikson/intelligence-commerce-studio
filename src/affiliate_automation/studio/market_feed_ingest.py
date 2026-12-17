@@ -75,8 +75,18 @@ def ingest_feed(store, *, feeds: list[dict], feed_url: str, payload: bytes | str
         except ValueError:
             prior = None
         if prior is not None:
+            expected_source = {
+                "feed_url": config["feed_url"],
+                "provider": config["provider"],
+                "geo": config.get("geo"),
+                "locale": config.get("locale"),
+            }
+            stored_source = {
+                key: prior.get(key)
+                for key in ("feed_url", "provider", "geo", "locale")
+            }
             if (prior.get("payload_sha256") != payload_hash
-                    or prior.get("feed_url") != config["feed_url"]):
+                    or stored_source != expected_source):
                 raise ValueError("market_feed_run_identity_conflict")
             saved = []
             for signal_id in prior.get("signal_ids", []):
@@ -89,6 +99,9 @@ def ingest_feed(store, *, feeds: list[dict], feed_url: str, payload: bytes | str
                 "schema_version": "ics.market-feed-run.v1",
                 "source_id": config["source_id"],
                 "feed_url": config["feed_url"],
+                "provider": config["provider"],
+                "geo": config.get("geo"),
+                "locale": config.get("locale"),
                 "payload_sha256": payload_hash,
                 "signal_ids": [item["id"] for item in saved],
                 "signal_count": len(saved),
