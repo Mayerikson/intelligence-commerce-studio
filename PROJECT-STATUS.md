@@ -1,3 +1,34 @@
+# EXECUTION CHECKPOINT — 2026-12-17 BRT — PR #188 MERGED
+
+**Current main:** `892f5b7b712d028b889ea31a1309fda18b38f2f6`. The existing 15-day ICS-AFFILIATE-001 delivery continues; no restart or scope expansion. Incremental budget remains R$ 0. Readiness review remains 2027-01-02.
+
+## Verified engineering update
+- PR #188, `feat(market-intelligence): add gated Mercado Livre Trends connector`, was squash-merged as `892f5b7b712d028b889ea31a1309fda18b38f2f6`.
+- Exact source HEAD `0b0b53b5d4834fbdf2499096735cdf206a880974`: Market Intelligence Pilot workflow SUCCESS (Linux and Windows); complete MVP offline homologation SUCCESS (Linux and Windows).
+- Full Linux and Windows jobs passed the complete suite without platform exclusions, cross-process commercial runtime restart/backup/restore, research discovery/review/promotion/restart/restore, and Streamlit loopback smoke without operator token.
+- The Windows SQLite test cleanup fix is included: Store closes in `finally` before TemporaryDirectory cleanup.
+- Connector is read-only discovery only. It converts official Mercado Livre Trends keywords into existing `market_signal.v1` records marked UNVERIFIED. It does not fetch product prices, stock, sellers, commission or sales.
+- Fail-closed activation requires explicit external research authorization, account authorization, zero-cost confirmation, a valid owner-authorized OAuth token and Business Metrics permission. No live API call, OAuth registration, credential, paid request or account connection occurred. Source state remains BLOCKED_NOT_ACTIVATED.
+- PR #190 was closed to avoid duplicate implementation; its test fix was applied directly to PR #188's feature branch before successful exact-head CI.
+
+## Current commercial gates — unchanged
+1. Issue #6: finish weighted niche comparison using comparable platform-native demand, SKU-level commissions and competitor evidence; owner approval remains required.
+2. Issue #7: reconfirm current account/program status, payout and one eligible channel in authenticated dashboards; public terms alone are insufficient.
+3. Issue #8: only after #6/#7, create a fresh ten-product shortlist with SKU-specific evidence and at least three viable candidates.
+4. Reuse existing Content Engine for original content after product approval and commercial voice/media-rights clearance.
+5. Keep OpenPost draft-only until zero-cost hosting, security, persistence, recovery and integration are proven; manual publishing remains fallback.
+6. Use hardened results import and distinguish clicks, attributed orders, approved/cancelled orders and pending/approved/paid commissions.
+
+The six WhatsApp entries remain historical test fixtures and are not commercial candidates. Existing Product Intelligence, Market Intelligence, Content Engine, Voice Governance and draft integration must not be rebuilt.
+
+## Next single action
+Continue closing Issues #6 and #7 with owner-authorized account-native evidence. Do not invent missing commission, eligibility, product demand or account status. Then proceed to Issue #8.
+
+## Guardrails
+R$ 0 incremental budget. No paid services, scraping, purchases, financial transactions, account changes, autonomous publication or deployment. SIRO remains FUTURE / POST-MVP / P2 in Issue #189.
+
+---
+
 # EXECUTION CHECKPOINT — 2026-12-17 BRT — PR #185 MERGED
 
 **Current main:** `63f606eee6d88df1aec2e3acf6ab639d8cdda85d`. The approved 15-day delivery is continuing from its existing advanced state; it is not restarting. Incremental budget remains R$ 0 and operational readiness review remains 2027-01-02.
