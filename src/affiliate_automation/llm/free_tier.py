@@ -305,10 +305,16 @@ class FreeTierPersistentRuntime:
             if task_request is not None:
                 raise FreeTierPolicyError("task_router_not_configured")
         else:
-            if task_request is None:
+            from .task_router import TaskRequest
+            if not isinstance(task_request, TaskRequest):
                 raise FreeTierPolicyError("task_request_required")
+            if type(json_mode) is not bool:
+                raise FreeTierPolicyError("invalid_json_mode")
             if task_request.max_output_tokens > self.max_tokens:
                 raise FreeTierPolicyError("task_output_exceeds_runtime_limit")
+            if json_mode and not task_request.requires_json:
+                from dataclasses import replace
+                task_request = replace(task_request, requires_json=True)
             json_mode = json_mode or task_request.requires_json
             from datetime import datetime, timedelta, timezone
             from .task_router import AccountUsage, ModelUsage
