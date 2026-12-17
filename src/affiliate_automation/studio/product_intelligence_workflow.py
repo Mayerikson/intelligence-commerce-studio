@@ -393,6 +393,12 @@ def assess_product_intelligence(studio, data: dict) -> dict:
 
 
 def approve_product_intelligence(studio, data: dict) -> dict:
+    """Approve PI inside one Store transaction, including live evidence revalidation."""
+    with studio.store.atomic():
+        return _approve_product_intelligence_unlocked(studio, data)
+
+
+def _approve_product_intelligence_unlocked(studio, data: dict) -> dict:
     """Record an explicit owner approval bound to the current PI assessment snapshot."""
     if not isinstance(data, dict):
         raise ValueError("Aprovação deve ser um objeto")
