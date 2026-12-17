@@ -444,7 +444,13 @@ class Studio:
 
     def product_intelligence_assess(self, d):
         from .product_intelligence_workflow import assess_product_intelligence
-        return assess_product_intelligence(self, d)
+        product_id = ident(d.get("product_id"))
+        product = self.store.get("product", product_id)
+        source_id = product.get("commercial_evidence_source_id")
+        with self.store.atomic():
+            if source_id:
+                self.store.lock_evidence_source(source_id)
+            return assess_product_intelligence(self, d)
 
     def product_intelligence_list(self, product_id=None):
         from .product_intelligence_workflow import list_product_intelligence_assessments
