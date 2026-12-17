@@ -988,6 +988,14 @@ class Studio:
         return dict(settlement_id=settlement_id, idempotent=False,
                     status=status, amount_cents=amount)
 
+    def create_openpost_draft(self, payload):
+        from .openpost_workflow import create_openpost_draft
+        return create_openpost_draft(self, payload)
+
+    def retry_openpost_draft(self, draft_id, payload):
+        from .openpost_workflow import retry_openpost_draft
+        return retry_openpost_draft(self, draft_id, payload.get("expected_version"))
+
     def publication(self,d):
         campaign=self.checked_campaign(d['campaign_id'])
         if not campaign['approval']:
