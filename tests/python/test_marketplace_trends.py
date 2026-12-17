@@ -65,7 +65,7 @@ class MercadoLivreTrendsTests(unittest.TestCase):
                     parse_trends(json.dumps(rows).encode(), source_url=SOURCE, observed_at="2026-12-17T22:00:00Z")
 
     def test_rejects_bad_payload_and_naive_timestamp(self):
-        for payload, observed in ((b"{", "2026-12-17T22:00:00Z"), (b"[]", "2026-12-17T22:00:00")):
+        for payload, observed in ((b"{", "2026-12-17T22:00:00Z"), (b"[]", "2026-12-17T22:00:00"), (b"[]", None)):
             with self.subTest(observed=observed), self.assertRaises(ValueError):
                 parse_trends(payload, source_url=SOURCE, observed_at=observed)
 
@@ -86,6 +86,17 @@ class MercadoLivreTrendsTests(unittest.TestCase):
             with self.assertRaises(ProviderBlocked):
                 collect_trends(policy, observed_at="2026-12-17T22:00:00Z", transport=lambda *_: self.fail("network"))
         self.assertEqual(policy.calls, 1)
+
+    def test_rejects_noncanonical_source_endpoint(self):
+        for source in (
+            "http://api.mercadolibre.com/trends/MLB",
+            "https://user:pass@api.mercadolibre.com/trends/MLB",
+            "https://api.mercadolibre.com.evil.example/trends/MLB",
+            "https://api.mercadolibre.com/trends/MLB?next=1",
+            "https://api.mercadolibre.com/items/MLB123",
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                parse_trends(PAYLOAD, source_url=source, observed_at="2026-12-17T22:00:00Z")
 
     def test_collect_uses_fixed_endpoint_and_bearer_without_logging_token(self):
         policy = Policy()
