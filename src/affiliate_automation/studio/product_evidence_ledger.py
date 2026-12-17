@@ -269,8 +269,15 @@ class ProductEvidenceLedger:
             item for item in self.store.list("product_evidence_observation")
             if item.get("source_id") == source_id
         ]
+        # Expired observations remain in the audit ledger, but must not
+        # permanently conflict with a newer, currently valid commercial fact.
+        # Only observations whose validity window is active participate in the
+        # current conflict set; overlapping active facts still fail closed.
+        now = datetime.now(timezone.utc)
         by_field: dict[str, set[str]] = {}
         for item in rows:
+            if _timestamp(item["valid_until"]) <= now:
+                continue
             fact_hash = hashlib.sha256(item["fact"].strip().casefold().encode("utf-8")).hexdigest()
             by_field.setdefault(item["field_name"], set()).add(fact_hash)
         reviews = {
@@ -278,7 +285,6 @@ class ProductEvidenceLedger:
             for item in self.store.list("product_evidence_review")
             if item.get("source_id") == source_id
         }
-        now = datetime.now(timezone.utc)
         for item in rows:
             stale = _timestamp(item["valid_until"]) <= now
             conflict = len(by_field.get(item["field_name"], set())) > 1
