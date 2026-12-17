@@ -158,3 +158,31 @@ This section supersedes earlier provisional selections and benchmark instruction
 ### Decision status
 
 The current work is voice-governance reconciliation and a local, zero-cost quality experiment. It does not close narration production, audiovisual rendering or distribution. The production provider remains unselected.
+
+
+## Owner decision — Helena as the initial experimental candidate and provider portability (2026-12-17)
+
+This owner decision supersedes the previous "next experiment" ordering above where it conflicts.
+
+- **Initial candidate:** Piper `pt_BR-helena-medium`, for a controlled test only. This is not production approval, not an active production voice, and not authorization to synthesize, download model files, call an API, or incur a cost.
+- The previously observed weakness remains recorded: the continuous narration sample sounded too much like a news journalist and lacked inviting seller/presenter energy. The owner has selected Helena to be the first candidate to evaluate further, not accepted its final quality.
+- Exact model/configuration identity, source, SHA-256 values and applicable model/engine license must be independently verified before any test. No local command or workstation operation is part of the owner's operating workflow; any future test must run in an approved hosted environment or be performed by development/CI without asking the owner to operate a local runtime.
+- If Helena fails the human quality gate, the owner must be able to select another voice profile without changing the Content Engine or downstream rendering contracts.
+
+### Provider portability
+
+The architecture must be able to accommodate these provider families through explicit adapters:
+
+| Provider | Catalog target | Current state |
+|---|---|---|
+| Piper local | `piper_local` | Experimental candidate only; exact model/license/runtime gates unresolved. |
+| Google Cloud TTS | `google_cloud_tts` | Not integrated or approved. |
+| Google Gemini TTS | `google_gemini_api` | Not integrated or approved; cost/entitlement must be verified. |
+| Microsoft Azure Speech | `azure_speech` | Not yet in registry allowlist; adapter is future work. |
+| ElevenLabs | `elevenlabs` | Not integrated or approved; pricing, rights and data-processing terms unverified. |
+
+Additional providers may be added through a reviewed adapter and explicit allowlist change. Listing a provider does not mean an adapter exists, or that it is free, eligible or approved. Provider credentials belong only in a server-side secret manager, never in profile metadata, browser payloads, manifests or logs.
+
+The authenticated browser workspace must eventually let the owner register and compare candidates, select separate voices for roles such as seller and presenter, change provider/model/voice/configuration without modifying downstream content packages, retain history, deactivate a current choice and explicitly return to a previously approved profile. Changing provider, model revision, voice ID, locale or material synthesis parameters invalidates the affected approval and any audio artifact bound to the previous identity. No automatic fallback is allowed.
+
+No Google, Azure or ElevenLabs API call, billing activation, credential provisioning, remote script transfer, audio synthesis, publication or commercial use is authorized. Incremental spend remains R$ 0.
