@@ -744,6 +744,27 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertEqual(body["error"], "owner_access_required")
 
+    def test_llm_overview_preserves_disabled_gate_when_provider_configuration_is_invalid(self):
+        settings = self.server.runtime.studio.settings
+        settings.free_tier_plans = [{
+            "provider": "openrouter", "model": "vendor/model:free",
+            "billing_mode": "invalid_mode", "verified_on": "2026-12-16",
+            "evidence_url": "https://openrouter.ai/docs/limits",
+            "evidence_kind": "official_limits", "account_region": "BR",
+            "eligibility_verified": True, "max_daily_calls": 100,
+            "max_daily_tokens": 100000, "reserve_percent": 20,
+            "api_key_env": "ICS_OPENROUTER_KEY",
+        }]
+        settings.external_enabled = False
+        settings.inference_external_authorized = False
+        settings.model = "vendor/model:free"
+        self.server.runtime.ledger.usage = {}
+        status, body = self.request(
+            "GET", "/api/llm/overview", {"Authorization": "Bearer valid"}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["providers"][0]["status"], "DISABLED")
+
     def test_llm_overview_keeps_unreconciled_provider_tokens_unknown(self):
         self.server.runtime.studio.settings.free_tier_plans = [{
             "provider": "openrouter", "model": "vendor/model:free",
