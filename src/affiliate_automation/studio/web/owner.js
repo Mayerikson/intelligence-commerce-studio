@@ -23,6 +23,7 @@
   let ownerOpenPostDrafts = [];
   let ownerVoices = [];
   let ownerVoiceAssignments = [];
+  let productEvidenceIntake = null;
   let selectedVoiceId = null;
   const voiceExecutionBoundary = "provider_dispatch: NOT_PERFORMED; generation: DISABLED";
   const scopes = ["openid","ics:read","ics:campaigns:read","ics:campaigns:verify","ics:campaigns:write","ics:campaigns:approve","ics:campaigns:export","ics:campaigns:import","ics:products:write","ics:products:approve","ics:products:read","ics:offers:read","ics:offers:write","ics:profitability:read","ics:profitability:write","ics:product-intelligence:read","ics:product-intelligence:write","ics:product-intelligence:approve","ics:research:run","ics:market-intelligence:read","ics:market-intelligence:import","ics:content:read","ics:content:write","ics:content:generate","ics:content:approve","ics:results:read","ics:results:import","ics:reconciliation:read","ics:reconciliation:write","ics:publications:read","ics:publications:write","ics:dashboard:read","ics:audit:read","ics:voices:read","ics:voices:write","ics:voices:evaluate","ics:voices:approve","ics:voices:activate"];
@@ -159,12 +160,39 @@
     if(!response.ok) throw new Error(response.status===401?"Sessão inválida. Entre novamente.":response.status===403?"Acesso não autorizado para este recurso.":"Falha ao consultar o ICS ("+response.status+").");
     return response.json();
   };
-  const apiWrite = async (path, method, payload) => {
+  const apiWrite = async (path, method, payload, extraHeaders={}) => {
     if(!accessToken || Date.now() >= tokenExpiresAt) throw new Error("Sessão expirada. Entre novamente.");
-    const response=await fetch(path,{method,headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+    const headers={Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json",...extraHeaders};
+    const response=await fetch(path,{method,headers,body:JSON.stringify(payload),cache:"no-store"});
     const result=await response.json().catch(()=>({}));
     if(!response.ok) throw new Error(result.detail|| (result.error==="invalid_request"?"Dados inválidos ou incompatíveis com as regras do ICS. Revise os campos e as evidências.":result.error)||"Falha ao salvar no ICS ("+response.status+").");
     return result;
+  };
+  const renderProductEvidenceObservations = async (sourceId) => {
+    const body=$("product-evidence-observations");
+    body.replaceChildren();
+    if(!sourceId){
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=6;td.className="empty";td.textContent="Selecione uma oferta para consultar evidências.";tr.append(td);body.append(tr);return;
+    }
+    try{
+      const result=await api("/api/product-evidence-intake/"+encodeURIComponent(sourceId)+"/evidence");
+      if(!result.observations?.length){
+        const tr=document.createElement("tr"),td=document.createElement("td");
+        td.colSpan=6;td.className="empty";td.textContent="Nenhuma evidência registrada para esta oferta.";tr.append(td);body.append(tr);
+      }else{
+        for(const item of result.observations){
+          const tr=document.createElement("tr");
+          const values=[item.field_name,item.source_type,item.observed_at,item.valid_until,item.verification_status,item.conflict_status];
+          values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"UNKNOWN");tr.append(td);});
+          body.append(tr);
+        }
+      }
+      $("product-evidence-action-status").textContent=result.count+" evidência(s) registrada(s). Todas permanecem SUBMITTED_UNVERIFIED até revisão humana.";
+    }catch(error){
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=6;td.className="empty";td.textContent="Consulta indisponível: "+error.message;tr.append(td);body.append(tr);
+    }
   };
   const renderVoices = (items) => {
     ownerVoices=Array.isArray(items)?items:[];
@@ -498,7 +526,19 @@
     $("catalog-count").textContent=data.catalog_promotions;
     $("schedule-count").textContent=data.schedule_sources.length;
     const intakeRows=$("product-evidence-intake-rows");intakeRows.replaceChildren();
+    productEvidenceIntake=evidenceIntake;
     const intakeOffers=Array.isArray(evidenceIntake.offers)?evidenceIntake.offers:[];
+    const evidenceSourceSelect=$("product-evidence-source");
+    const previousEvidenceSource=evidenceSourceSelect.value;
+    evidenceSourceSelect.replaceChildren();
+    const evidencePlaceholder=document.createElement("option");
+    evidencePlaceholder.value="";evidencePlaceholder.textContent="Selecione uma oferta";evidenceSourceSelect.append(evidencePlaceholder);
+    for(const item of intakeOffers){
+      const option=document.createElement("option");
+      option.value=item.source_id;option.textContent=item.source_id+" · "+(item.marketplace||"Marketplace UNKNOWN")+" · linha "+String(item.source_row??"UNKNOWN");
+      evidenceSourceSelect.append(option);
+    }
+    if(intakeOffers.some(item=>item.source_id===previousEvidenceSource))evidenceSourceSelect.value=previousEvidenceSource;
     const criticalFields=[
       ["product_identity","Identidade do produto"],
       ["variant","Variante"],
@@ -567,7 +607,8 @@
       ?"Intake indisponível · "+(evidenceIntake.reason||"falha de leitura")+" · nenhum dado foi presumido."
       :intakeOffers.length+" registros · "+intakeOffers.filter(item=>item.record_status==="UNRESOLVED").length+
         " não resolvidos · "+(evidenceIntake.status||"UNKNOWN")+
-        " · somente leitura; nenhuma promoção automática.";
+        " · intake versionado; evidências submetidas exigem revisão humana.";
+    await renderProductEvidenceObservations(evidenceSourceSelect.value);
     const scheduleBody=$("schedule-list");scheduleBody.replaceChildren();
     const scheduleRows=(data.schedule_sources||[]).slice().sort((a,b)=>
       String(a["Data"]||"").localeCompare(String(b["Data"]||""),"pt-BR")||
@@ -1855,6 +1896,38 @@
     finally{button.disabled=false;}
   });
 
+  $("product-evidence-source").addEventListener("change",event=>renderProductEvidenceObservations(event.currentTarget.value));
+  $("product-evidence-form").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),status=$("product-evidence-action-status");
+    if(!productEvidenceIntake?.source?.sha256){status.textContent="Intake indisponível; nenhum registro foi enviado.";return;}
+    const observed=new Date(form.elements.observed_at.value),validUntil=new Date(form.elements.valid_until.value);
+    if(!Number.isFinite(observed.getTime())||!Number.isFinite(validUntil.getTime())||validUntil<=observed){
+      status.textContent="Datas inválidas: a validade deve ser posterior à observação.";return;
+    }
+    const sourceId=form.elements.source_id.value;
+    const payload={
+      field_name:form.elements.field_name.value,
+      source_type:form.elements.source_type.value,
+      source_url:form.elements.source_url.value.trim(),
+      observed_at:observed.toISOString(),
+      valid_until:validUntil.toISOString(),
+      fact:form.elements.fact.value.trim(),
+      limitation:form.elements.limitation.value.trim()
+    };
+    button.disabled=true;status.textContent="Validando e registrando evidência…";
+    try{
+      const result=await apiWrite(
+        "/api/product-evidence-intake/"+encodeURIComponent(sourceId)+"/evidence","POST",payload,
+        {"Idempotency-Key":random(24),"If-Match":productEvidenceIntake.source.sha256}
+      );
+      status.textContent=(result.idempotent?"Registro idempotente recuperado. ":"Evidência registrada. ")+
+        "Estado SUBMITTED_UNVERIFIED; catálogo não alterado.";
+      form.elements.fact.value="";form.elements.limitation.value="";
+      await renderProductEvidenceObservations(sourceId);
+    }catch(error){status.textContent="Registro bloqueado: "+error.message;}
+    finally{button.disabled=false;}
+  });
   $("voice-selected").addEventListener("change",event=>{selectedVoiceId=event.currentTarget.value||null;renderVoices(ownerVoices);renderVoiceAssignments(ownerVoiceAssignments);});
   $("voice-compare-a").addEventListener("change",renderVoiceComparison);
   $("voice-compare-b").addEventListener("change",renderVoiceComparison);
