@@ -123,7 +123,7 @@ def parse_campaign_workbook(payload: bytes) -> dict:
                     and parsed.password is None
                     and port in (None, 443)
                     and not parsed.fragment
-                    and not any(ord(char) < 33 or ord(char) == 92 for char in row["Link fornecido"])
+                    and not any(char.isspace() or ord(char) < 32 or 127 <= ord(char) <= 159 or ord(char) == 92 for char in row["Link fornecido"])
                 )
             except ValueError:
                 valid_url = False
