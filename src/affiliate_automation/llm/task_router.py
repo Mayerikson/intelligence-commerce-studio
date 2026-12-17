@@ -272,3 +272,68 @@ class TaskModelRouter:
             account_tokens_remaining=tokens_left,
             model_calls_remaining=model_calls_left,
         )
+
+    def owner_report(self, *, account_usage, model_usage, today=None):
+        """Return a sanitized read-only route inventory; never include secrets or prompts."""
+        current = today or datetime.now(timezone.utc).date()
+        report = []
+        for model in sorted(self.models, key=lambda item: (item.priority, item.route_id)):
+            account = self.accounts.get(model.account_id)
+            if account is None:
+                report.append({
+                    "route_id": model.route_id, "model_id": model.model_id,
+                    "account_id": model.account_id, "status": "blocked",
+                    "reason": "account_not_registered",
+                })
+                continue
+            account_age = (current - account.verified_on).days
+            model_age = (current - model.verified_on).days
+            account_snapshot = account_usage.get(account.account_id) if isinstance(account_usage, Mapping) else None
+            model_snapshot = model_usage.get(model.route_id) if isinstance(model_usage, Mapping) else None
+            reasons = []
+            if not 0 <= account_age <= self.max_evidence_age_days:
+                reasons.append("account_evidence_stale_or_future")
+            if not 0 <= model_age <= self.max_evidence_age_days:
+                reasons.append("model_evidence_stale_or_future")
+            if not isinstance(account_snapshot, AccountUsage):
+                reasons.append("account_usage_unknown")
+            if not isinstance(model_snapshot, ModelUsage):
+                reasons.append("model_usage_unknown")
+            calls_left = tokens_left = model_calls_left = None
+            if isinstance(account_snapshot, AccountUsage):
+                calls_left = max(0, account.call_ceiling - account_snapshot.calls)
+                tokens_left = max(0, account.token_ceiling - account_snapshot.tokens_est)
+                if calls_left == 0:
+                    reasons.append("account_call_ceiling_reached")
+                if tokens_left == 0:
+                    reasons.append("account_token_ceiling_reached")
+            if isinstance(model_snapshot, ModelUsage) and model.max_daily_calls is not None:
+                model_calls_left = max(0, model.max_daily_calls - model_snapshot.calls)
+                if model_calls_left == 0:
+                    reasons.append("model_call_ceiling_reached")
+            report.append({
+                "route_id": model.route_id,
+                "model_id": model.model_id,
+                "provider": account.provider,
+                "account_id": account.account_id,
+                "status": "eligible_snapshot" if not reasons else "blocked",
+                "reason": "snapshot_checks_passed" if not reasons else ",".join(sorted(set(reasons))),
+                "account_evidence_age_days": account_age,
+                "model_evidence_age_days": model_age,
+                "account_evidence_kind": account.evidence_kind,
+                "model_evidence_kind": model.evidence_kind,
+                "account_calls_remaining": calls_left,
+                "account_tokens_remaining": tokens_left,
+                "model_calls_remaining": model_calls_left,
+                "priority": model.priority,
+                "task_classes": sorted(model.task_quality),
+                "zero_cost": model.zero_cost,
+                "paid_fallbacks": model.paid_fallbacks,
+            })
+        return {
+            "generated_on": current.isoformat(),
+            "read_only": True,
+            "contains_secrets": False,
+            "contains_prompts": False,
+            "routes": report,
+        }
