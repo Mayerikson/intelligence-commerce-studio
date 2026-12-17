@@ -105,3 +105,8 @@ The registry supports explicit, versioned assignment of one active, integrity-ch
 ## Candidate comparison workspace (PR #136)
 
 The authenticated owner workspace includes a side-by-side metadata comparison for two distinct voice profiles. It displays provider/model/voice identity, locale and intended role, current state and rights confirmation, the six recorded human evaluation scores, a descriptive mean where all scores exist, reviewer, sample/text SHA-256 references and review timestamp. The mean is descriptive only and does not rank, approve, activate or select a profile. The comparison does not play audio, upload samples, call providers or transfer campaign text. Human listening and the owner's explicit governance decisions remain separate gates.
+
+
+### Additional evidence surfaced in candidate comparison
+
+The side-by-side view also surfaces rights evidence reference/reviewer/date, remote data-processing acknowledgment and service tier, and local model provenance (source, license evidence, commercial-use confirmation, model/config SHA-256). These are displayed as recorded metadata; the UI does not independently verify external licenses, rights documents or vendor terms. Missing evidence remains visibly unavailable and must be reviewed before owner approval.
