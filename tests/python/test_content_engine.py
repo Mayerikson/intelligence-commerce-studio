@@ -54,7 +54,8 @@ class ContentEngineTests(unittest.TestCase):
 
     def test_missing_affiliate_url_is_a_blocking_gate(self):
         package = self.engine.generate(brief(affiliate_url=None))
-        self.assertIn("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED", package.quality_gates)
+        self.assertIn("BLOCKED_AFFILIATE_URL_MISSING", package.quality_gates)
+        self.assertNotIn("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED", package.quality_gates)
 
     def test_present_affiliate_url_is_not_mistaken_for_verified_destination(self):
         package = self.engine.generate(brief())
