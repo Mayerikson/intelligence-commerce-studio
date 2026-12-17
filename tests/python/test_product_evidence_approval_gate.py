@@ -44,6 +44,10 @@ class EvidenceStore:
     def atomic(self):
         yield
 
+    def lock_evidence_source(self, source_id):
+        if not isinstance(source_id, str) or not source_id:
+            raise ValueError("invalid_evidence_source_id")
+
 
 def complete_evidence():
     fields = {
