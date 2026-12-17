@@ -394,6 +394,71 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body["profile"]["provider_id"], "piper_local")
 
+    def test_cloud_voice_candidate_lifecycle_enforces_evidence_before_activation(self):
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        profile = {
+            "id": "piper-seller", "provider_id": "piper_local", "model_id": "pinned-model",
+            "voice_id": "pt_BR-helena-medium", "language": "pt-BR",
+            "intended_role": "seller", "configuration": {}, "notes": "candidate",
+        }
+        status, body = self.request("POST", "/api/voices", headers, profile)
+        self.assertEqual(status, 201)
+        profile_id = body["profile"]["id"]
+        status, body = self.request("POST", f"/api/voices/{profile_id}/approve", headers, {"confirm": True})
+        self.assertEqual(status, 400)
+        self.assertIn("not_ready", body["error"])
+
+        evaluation = {
+            "reviewer": "owner", "sample_sha256": hashlib.sha256(b"sample").hexdigest(),
+            "text_sha256": hashlib.sha256(b"approved text").hexdigest(),
+            "notes": "human listening review",
+            "pronunciation": 4, "naturalness": 4, "prosody": 4,
+            "clarity": 4, "warmth": 4, "brand_fit": 4,
+        }
+        status, body = self.request("POST", f"/api/voices/{profile_id}/evaluation", headers, evaluation)
+        self.assertEqual(status, 200)
+        rights = {"evidence_ref": "license-evidence", "reviewer": "owner", "confirmed": True}
+        status, body = self.request("POST", f"/api/voices/{profile_id}/rights", headers, rights)
+        self.assertEqual(status, 200)
+        provenance = {
+            "model_sha256": hashlib.sha256(b"model").hexdigest(),
+            "config_sha256": hashlib.sha256(b"config").hexdigest(),
+            "source_ref": "verified-model-source", "license_evidence_ref": "commercial-license",
+            "reviewer": "owner", "commercial_use_confirmed": True,
+        }
+        status, body = self.request("POST", f"/api/voices/{profile_id}/model-provenance", headers, provenance)
+        self.assertEqual(status, 200)
+        status, body = self.request("POST", f"/api/voices/{profile_id}/approve", headers, {"confirm": True})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["profile"]["status"], "approved")
+        status, body = self.request("POST", f"/api/voices/{profile_id}/activate", headers, {"confirm": True})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["profile"]["status"], "active")
+        self.assertEqual(body["generation"], "DISABLED")
+        status, body = self.request("POST", f"/api/voices/{profile_id}/revoke", headers,
+                                    {"reason": "test completed", "confirm": True})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["profile"]["status"], "revoked")
+
+    def test_owner_workspace_exposes_cloud_voice_governance_controls(self):
+        root = Path(__file__).resolve().parents[2]
+        html = (root / "src/affiliate_automation/studio/web/owner.html").read_text(encoding="utf-8")
+        script = (root / "src/affiliate_automation/studio/web/owner.js").read_text(encoding="utf-8")
+        for element_id in (
+            "voice-intelligence", "voice-register-form", "voice-profile-list", "voice-selected",
+            "voice-evaluation-form", "voice-rights-form", "voice-provenance-form",
+            "voice-data-form", "voice-approve", "voice-activate", "voice-revoke",
+        ):
+            with self.subTest(element_id=element_id):
+                self.assertIn(f'id="{element_id}"', html)
+        for required in (
+            "ics:voices:read", "ics:voices:write", "ics:voices:evaluate",
+            "ics:voices:approve", "ics:voices:activate", "/api/voices",
+            "provider_dispatch", "NOT_PERFORMED",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, script+html)
+
     def test_cloud_voice_registry_rejects_missing_scope_other_owner_and_secret_fields(self):
         headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
         payload = {
