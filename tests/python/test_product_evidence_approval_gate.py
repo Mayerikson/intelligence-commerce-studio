@@ -253,6 +253,53 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
         self.assertEqual(by_id["PE-" + ("b" * 32)]["freshness_status"], "CURRENT")
         self.assertEqual(by_id["PE-" + ("b" * 32)]["conflict_status"], "NO_CONFLICT_DETECTED")
 
+    def test_rejected_active_fact_does_not_block_replacement_evidence(self):
+        now = datetime.now(timezone.utc)
+        rejected_id = "PE-" + ("c" * 32)
+        replacement_id = "PE-" + ("d" * 32)
+        observations = [
+            {
+                "source_id": "ML01",
+                "evidence_id": rejected_id,
+                "field_name": "price_brl",
+                "fact": "Preço anunciado: R$ 100,00",
+                "valid_until": (now + timedelta(days=7)).isoformat(),
+                "observed_at": (now - timedelta(minutes=10)).isoformat(),
+                "payload_sha256": "c" * 64,
+            },
+            {
+                "source_id": "ML01",
+                "evidence_id": replacement_id,
+                "field_name": "price_brl",
+                "fact": "Preço anunciado: R$ 120,00",
+                "valid_until": (now + timedelta(days=7)).isoformat(),
+                "observed_at": now.isoformat(),
+                "payload_sha256": "d" * 64,
+            },
+        ]
+        reviews = [{
+            "source_id": "ML01",
+            "evidence_id": rejected_id,
+            "evidence_sha256": "c" * 64,
+            "decision": "REJECTED",
+            "reviewer_ref": "owner:" + ("e" * 20),
+            "reviewer_note": "Valor não corresponde à página oficial.",
+        }]
+        store = EvidenceStore(observations=observations, reviews=reviews)
+        with tempfile.TemporaryDirectory() as directory:
+            intake_path = Path(directory) / "intake.json"
+            intake_path.write_text(json.dumps({
+                "schema_version": "ics.product-evidence-intake.v1",
+                "offers": [{"source_id": "ML01"}],
+            }), encoding="utf-8")
+            rows = ProductEvidenceLedger(store, intake_path).list_for_source("ML01")
+
+        by_id = {row["evidence_id"]: row for row in rows}
+        self.assertEqual(by_id[rejected_id]["verification_status"], "REJECTED")
+        self.assertEqual(by_id[rejected_id]["conflict_status"], "NO_CONFLICT_DETECTED")
+        self.assertEqual(by_id[replacement_id]["verification_status"], "SUBMITTED_UNVERIFIED")
+        self.assertEqual(by_id[replacement_id]["conflict_status"], "NO_CONFLICT_DETECTED")
+
     def test_gate_rejects_review_from_different_source_even_with_matching_hash(self):
         observations, reviews = complete_evidence()
         observations[0]["review"] = dict(observations[0]["review"], source_id="AMZ01")
