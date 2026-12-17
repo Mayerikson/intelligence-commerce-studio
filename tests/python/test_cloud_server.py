@@ -464,11 +464,15 @@ class CloudServerTests(unittest.TestCase):
             "voice-data-form", "voice-approve", "voice-activate", "voice-revoke",
             "voice-role-assignments", "voice-assignment-role", "voice-assign", "voice-assignment-list",
             "voice-candidate-comparison", "voice-compare-a", "voice-compare-b", "voice-compare-results",
-            "Evidência de direitos", "Processamento remoto", "Proveniência do modelo", "Licença / uso comercial",
-            "const joined=", "rightsReviewer=", "processing=", "license=",
         ):
             with self.subTest(element_id=element_id):
                 self.assertIn(f'id="{element_id}"', html)
+        for visible_text in (
+            "Evidência de direitos", "Processamento remoto", "Proveniência do modelo",
+            "Licença / uso comercial", "const joined=", "rightsReviewer=", "processing=", "license=",
+        ):
+            with self.subTest(visible_text=visible_text):
+                self.assertIn(visible_text, html+script)
         for required in (
             "ics:voices:read", "ics:voices:write", "ics:voices:evaluate",
             "ics:voices:approve", "ics:voices:activate", "/api/voices",
