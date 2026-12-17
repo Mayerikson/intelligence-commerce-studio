@@ -6,7 +6,7 @@ inputs remain explicit and cannot be inferred from the legacy commercial score.
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
 from ..product_intelligence import (
     CriterionObservation,
@@ -139,9 +139,24 @@ def _evidence_records(product: dict, offer: dict) -> tuple[ProductEvidence, ...]
     for scope, entity in (("product", product), ("offer", offer)):
         for index, item in enumerate(entity.get("evidence") or [], start=1):
             url = item.get("url")
-            host = urlparse(url).hostname if isinstance(url, str) else None
-            if not host:
-                raise ValueError(f"Evidência {scope} {index} não possui host HTTPS válido")
+            try:
+                parsed = urlsplit(url) if isinstance(url, str) else None
+                # Access .port to reject malformed ports and bracketed-host syntax.
+                _ = parsed.port if parsed is not None else None
+                valid_url = (
+                    parsed is not None
+                    and parsed.scheme.lower() == "https"
+                    and bool(parsed.hostname)
+                    and parsed.username is None
+                    and parsed.password is None
+                    and not parsed.fragment
+                )
+            except ValueError:
+                valid_url = False
+            if not valid_url:
+                raise ValueError(
+                    f"Evidência {scope} {index} não possui URL HTTPS válida"
+                )
             records.append(ProductEvidence(
                 evidence_id=f"{scope[:1].upper()}-{entity['id']}-{index}",
                 field_name=f"{scope}_claim_{index}",
