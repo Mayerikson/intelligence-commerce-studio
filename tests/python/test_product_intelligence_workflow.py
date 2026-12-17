@@ -6,6 +6,7 @@ from pathlib import Path
 from affiliate_automation.studio.service import Studio
 from affiliate_automation.studio.product_intelligence_workflow import approve_product_intelligence
 from affiliate_automation.studio.store import Store
+from affiliate_automation.studio.product_evidence_gate import evaluate_source_readiness
 
 
 EVIDENCE = [
@@ -144,7 +145,10 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         with patch(
             "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
             EmptyLedger,
-        ):
+        ), patch(
+            "affiliate_automation.studio.product_intelligence_workflow.evaluate_source_readiness",
+            wraps=evaluate_source_readiness,
+        ) as readiness_gate:
             with self.assertRaisesRegex(
                 ValueError, "Product Intelligence bloqueado: evidências comerciais"
             ):
@@ -152,6 +156,7 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
                     assessment_data(product, offer)
                 )
         source_lock.assert_any_call("ML01")
+        self.assertEqual(readiness_gate.call_args.kwargs["expected_source_id"], "ML01")
         self.assertGreaterEqual(source_lock.call_count, 1)
 
     def test_final_owner_approval_rechecks_live_commercial_evidence(self):
@@ -203,7 +208,10 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         with patch(
             "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
             EmptyLedger,
-        ):
+        ), patch(
+            "affiliate_automation.studio.product_intelligence_workflow.evaluate_source_readiness",
+            wraps=evaluate_source_readiness,
+        ) as readiness_gate:
             with self.assertRaisesRegex(
                 ValueError, "Aprovação Product Intelligence bloqueada: evidências comerciais"
             ):
@@ -218,6 +226,7 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
                     "unknowns_acknowledged": True,
                     "owner_note": "Teste de bloqueio por ledger desatualizado.",
                 })
+        self.assertEqual(readiness_gate.call_args.kwargs["expected_source_id"], "ML01")
         atomic.assert_called_once()
         persisted = self.store.get("product_intelligence_assessment", saved["id"])
         self.assertIsNone(persisted.get("approval"))
