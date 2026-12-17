@@ -582,7 +582,8 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
             )
 
     def test_all_provider_aliases_are_reconciled_before_selection(self):
-        primary = PersistentAdapter("primary", "primary/model:free", available=False)
+        primary = PersistentAdapter("primary", "primary/model:free")
+        primary.available = False
         alias = PersistentAdapter("alias", "alias/model:free")
         account_id = "alias-reconciliation-account"
         self.ledger.reserve(
