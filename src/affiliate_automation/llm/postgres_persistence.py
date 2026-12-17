@@ -241,6 +241,22 @@ class PostgresLedger:
                     ).fetchone()["tokens_est"]
                     if provider_tokens + tokens_est > limits.provider_rolling_tokens:
                         raise LLMError("provider_rolling_token_limit")
+                if limits.model_rolling_calls is not None:
+                    model_calls = c.execute(
+                        "SELECT COALESCE(SUM(calls),0) AS calls FROM runtime_ledger "
+                        "WHERE project=%s AND account_id=%s AND model=%s AND created_at >= %s",
+                        (project, account_id, model, cutoff),
+                    ).fetchone()["calls"]
+                    if model_calls + 1 > limits.model_rolling_calls:
+                        raise LLMError("model_rolling_call_limit")
+                if limits.model_rolling_tokens is not None:
+                    model_tokens = c.execute(
+                        "SELECT COALESCE(SUM(tokens_est),0) AS tokens_est FROM runtime_ledger "
+                        "WHERE project=%s AND account_id=%s AND model=%s AND created_at >= %s",
+                        (project, account_id, model, cutoff),
+                    ).fetchone()["tokens_est"]
+                    if model_tokens + tokens_est > limits.model_rolling_tokens:
+                        raise LLMError("model_rolling_token_limit")
                 if limits.purpose_calls is not None and sum(
                     r["calls"] for r in rows if r["purpose"] == purpose
                 ) + 1 > limits.purpose_calls:
