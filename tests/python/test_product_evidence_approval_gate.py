@@ -14,6 +14,7 @@ class EvidenceStore:
         self.products = {}
         self.observations = observations or []
         self.reviews = reviews or []
+        self.locked_sources = []
 
     def get(self, kind, key):
         if kind != "product" or key not in self.products:
@@ -47,6 +48,7 @@ class EvidenceStore:
     def lock_evidence_source(self, source_id):
         if not isinstance(source_id, str) or not source_id:
             raise ValueError("invalid_evidence_source_id")
+        self.locked_sources.append(source_id)
 
 
 def complete_evidence():
@@ -260,6 +262,7 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
                 "confirm": True,
             })
         self.assertEqual(studio.store.products, {})
+        self.assertEqual(studio.store.locked_sources, ["ML01"])
 
     def test_catalog_update_cannot_remove_binding_or_elevate_status_directly(self):
         studio = self.studio_with_product()
