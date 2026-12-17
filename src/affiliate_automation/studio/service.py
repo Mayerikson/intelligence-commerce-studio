@@ -338,7 +338,7 @@ class Studio:
                 "contribution_rank_basis": "owner_supplied_scenario_only" if contribution_complete else "UNKNOWN",
                 "offers": rows,
                 "limitations": ["Comparação restrita ao mesmo product_id do catálogo.",
-                                "Preço e comissão são dados registrados; não equivalem a lucro líquido.",
+                                "Preço e comissão são dados registrados; frete, taxas, devoluções e custos operacionais só entram na comparação separada quando explicitamente informados em cenários completos do proprietário; não são inferidos.",
                                 "Contribuição compara somente cenários atuais, explícitos e completos para todas as ofertas do grupo; não é lucro realizado nem payout.",
                                 "Sem cenário atual para cada oferta, nenhuma posição de contribuição é atribuída."],
             })
