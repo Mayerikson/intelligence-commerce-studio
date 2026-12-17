@@ -7,6 +7,7 @@ facts, mutates catalog records, or grants approval.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import re
 from typing import Iterable
 
 REQUIRED_FIELDS = (
@@ -96,10 +97,16 @@ def evaluate_source_readiness(
             if item.get("source_type") not in ALLOWED_SOURCE_TYPES[field]:
                 reasons.add("SOURCE_TYPE_NOT_AUTHORIZED")
                 continue
-            if not isinstance(payload_hash, str) or len(payload_hash) != 64:
+            evidence_id = item.get("evidence_id")
+            if not isinstance(evidence_id, str) or not re.fullmatch(r"PE-[a-f0-9]{32}", evidence_id):
+                reasons.add("EVIDENCE_ID_INVALID")
+                continue
+            if not isinstance(payload_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", payload_hash):
                 reasons.add("EVIDENCE_HASH_INVALID")
                 continue
             if (not isinstance(review, dict)
+                    or review.get("evidence_id") != evidence_id
+                    or review.get("source_id") != item.get("source_id")
                     or review.get("decision") != "VERIFIED"
                     or review.get("evidence_sha256") != payload_hash
                     or item.get("verification_status") != "VERIFIED"):
