@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import re
+from datetime import datetime
 from decimal import Decimal
 from dataclasses import asdict
 from uuid import uuid4
@@ -1342,6 +1343,12 @@ class Studio:
             raise ValueError("Use a URL direta do anúncio no domínio oficial do marketplace.")
         observed_at = text(d["observed_at"], 80)
         validate_timestamp(observed_at, "observed_at")
+        try:
+            parsed_observed_at = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError("observed_at deve conter fuso horário explícito") from None
+        if parsed_observed_at.tzinfo is None or parsed_observed_at.utcoffset() is None:
+            raise ValueError("observed_at deve conter fuso horário explícito")
         fact = text(d["fact"], 2000)
         limitation = text(d["limitation"], 1000)
         body = {k: v for k, v in current.items() if k not in ("id", "version")}
