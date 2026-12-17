@@ -69,7 +69,7 @@ class Store:
                               (kind,)).fetchall()
         return [self.get(kind, row[0]) for row in ids]
 
-    def put(self, kind, ident, body, expected=0):
+    def put(self, kind, ident, body, expected=0, actor='owner'):
         clean = {k:v for k,v in body.items() if k not in ('version','id')}
         try:
             old = self.get(kind,ident)
@@ -85,7 +85,7 @@ class Store:
             self.db.execute('INSERT INTO revisions VALUES(?,?,?,?,?)',
                             (kind,ident,version,canonical(clean),now()))
             self.db.execute('INSERT INTO events(at,actor,action,ref,hash) VALUES(?,?,?,?,?)',
-                            (now(),'owner',kind+'.saved',ident,digest(clean)))
+                            (now(),actor,kind+'.saved',ident,digest(clean)))
         return self.get(kind,ident)
 
     def reserve(self, provider, limit):

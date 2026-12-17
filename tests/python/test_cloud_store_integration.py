@@ -77,8 +77,10 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=3)
 
-    def request(self, method, path, payload=None):
+    def request(self, method, path, payload=None, extra_headers=None):
         headers = {"Authorization": "Bearer integration-test"}
+        if extra_headers:
+            headers.update(extra_headers)
         body = None
         if payload is not None:
             headers["Content-Type"] = "application/json"
@@ -87,6 +89,70 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         response = self.connection.getresponse()
         raw = response.read()
         return response.status, json.loads(raw) if raw else {}
+
+    def test_owner_evidence_ledger_is_append_only_idempotent_and_separate_from_catalog(self):
+        intake_sha = "d7eaf58ca04f943a868ca55a5b795620e0b310d30bd9af9ec48658cc93a7ac31"
+        payload = {
+            "field_name": "product_identity",
+            "source_type": "official_marketplace_listing",
+            "source_url": "https://www.amazon.com.br/dp/EXAMPLE",
+            "observed_at": "2026-12-17T10:00:00-03:00",
+            "valid_until": "2027-01-01T10:00:00-03:00",
+            "fact": "Fixture sintética: identidade de produto demonstrativa.",
+            "limitation": "Teste local; não comprova identidade nem constitui evidência comercial.",
+        }
+        headers = {
+            "Idempotency-Key": "integration-evidence-key-0001",
+            "If-Match": intake_sha,
+        }
+        status, created = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", payload, headers,
+        )
+        self.assertEqual(status, 201)
+        self.assertFalse(created["idempotent"])
+        evidence = created["evidence"]
+        self.assertEqual(evidence["source_id"], "ML01")
+        self.assertEqual(evidence["verification_status"], "SUBMITTED_UNVERIFIED")
+        self.assertFalse(evidence["catalog_promotion"])
+        self.assertTrue(evidence["actor_ref"].startswith("owner:"))
+        self.assertEqual(len(self.store.history("product_evidence_observation", evidence["id"])), 1)
+
+        status, replay = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", payload, headers,
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(replay["idempotent"])
+        self.assertEqual(replay["evidence"]["id"], evidence["id"])
+        self.assertEqual(len(self.store.list("product_evidence_observation")), 1)
+
+        changed = dict(payload, fact="Payload diferente reutilizando a mesma chave.")
+        status, conflict = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", changed, headers,
+        )
+        self.assertEqual(status, 409)
+        self.assertEqual(conflict["error"], "idempotency_key_conflict")
+
+        status, stale = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", payload,
+            dict(headers, **{"Idempotency-Key": "integration-evidence-key-0002", "If-Match": "0" * 64}),
+        )
+        self.assertEqual(status, 409)
+        self.assertEqual(stale["error"], "intake_version_conflict")
+
+        invalid_url = dict(payload, source_url="http://127.0.0.1/private")
+        status, rejected = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", invalid_url,
+            dict(headers, **{"Idempotency-Key": "integration-evidence-key-0003"}),
+        )
+        self.assertEqual(status, 400)
+
+        status, listing = self.request("GET", "/api/product-evidence-intake/ML01/evidence")
+        self.assertEqual(status, 200)
+        self.assertEqual(listing["count"], 1)
+        self.assertEqual(listing["decision"], "EVIDENCE_SUBMITTED_NOT_VERIFIED")
+        self.assertFalse(listing["catalog_promotion"])
+        self.assertEqual(self.store.list("product"), [])
+        self.assertEqual(self.store.list("offer"), [])
 
     def test_owner_product_evidence_intake_is_read_only_and_preserves_unknowns(self):
         status, intake = self.request("GET", "/api/product-evidence-intake")
