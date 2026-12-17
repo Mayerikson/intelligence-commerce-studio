@@ -113,6 +113,7 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(package["content_hash"], self.s.store.get("content_package", package["id"])["content_hash"])
         self.assertTrue(package["package"]["quality_gates"])
         self.assertEqual(package["quality_evaluation"]["status"], "REVIEWABLE")
+        self.assertEqual(package["quality_evaluation"]["schema_version"], "ics.content-evaluation.v2")
         self.assertEqual(package["quality_evaluation"]["blockers"], [])
         self.assertEqual(
             package["quality_evaluation_hash"],
