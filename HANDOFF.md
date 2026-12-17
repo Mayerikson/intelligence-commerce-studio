@@ -1,3 +1,31 @@
+# Current execution checkpoint — 2026-12-17 BRT (Day 2 of 15)
+
+**This section supersedes older status statements below.** Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Approved execution window: 2026-12-16 through 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0.
+
+## Mainline reconciliation
+- Current main HEAD: `b687884e075c25f8cc4c2e541d8c7ed72204fc1f` (PR #141 squash merge).
+- PR #137 merged as `54059ee254198a48029fb9c4b82a0880858504c3` after exact-head checks passed: Cloud Container, PostgreSQL Store contract, Market Intelligence Linux/Windows and complete Linux/Windows baselines.
+- PR #141 merged as `b687884e075c25f8cc4c2e541d8c7ed72204fc1f`; exact tested head `f8bceb8d1bdee0a409dfb68efb6ee9111c0675ea`. Market Intelligence Linux/Windows and complete Linux/Windows baselines passed.
+- PR #141 removes fabricated scoring provenance; missing criteria remain UNKNOWN, partial coverage is explicit, incomplete scores cannot be prioritized, and evidence timestamps require timezone-aware ISO-8601.
+- The merge commit itself has no separate push workflow/status entries surfaced in the current check query; report validation against the exact PR head, not as a new post-merge run.
+
+## Current delivery truth
+- Product Intelligence scoring hardening is integrated, but real-record acceptance remains BLOCKED: six original short links and 17 schedule rows must remain unchanged. Product identity, price, seller, commission, eligibility and media rights remain UNKNOWN until supported by authorized source evidence.
+- Content Engine structural evaluation and CE-012 owner-attested editorial gate are implemented. The existing provider-neutral narration preflight is already on main; states remain `PREPARED_PROVIDER_UNSELECTED` and `NOT_GENERATED`.
+- Voice Intelligence comparison/governance is integrated via PR #137, but no voice or TTS provider is production-approved. Kokoro Dora and Piper Helena remain NOT APPROVED based on prior owner evaluation. License, provenance, commercial rights, cost and storage gates remain mandatory.
+- OpenPost is a separate draft-only distribution layer. No deployment, connected social account, live draft, public publication or automated publishing is proven.
+- Hosted OIDC, actual provider PostgreSQL, provider-managed backup/restore, browser E2E and teardown remain NOT_RUN/NOT_PROVEN. No hosting resources have been provisioned.
+- No scraping, unapproved API calls, paid provider, billing, production deployment, publication, DMs, purchases or financial transactions. Incremental spend remains R$ 0.
+
+## Next sequence — single P0 path
+1. Reconcile the original six campaign source records without resolving shortened URLs by guesswork or altering the 17-row schedule.
+2. Continue Content Engine acceptance with synthetic fixtures until real product evidence is legitimately available.
+3. Keep narration preflight disabled for provider dispatch until voice/model license, zero-cost eligibility, data processing and durable artifact storage are proven.
+4. Advance OpenPost only through documented draft-only integration and a verified zero-cost deployment/security gate; otherwise retain manual publishing as a human-operated fallback.
+5. Keep Issue #51 as the sole principal P0 tracker. Supporting P1 work must not delay affiliate pilot readiness.
+
+---
+
 # Current execution checkpoint — 2026-12-16 BRT
 
 **This section supersedes older status statements below.** Canonical tracker: [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Calendar remains **Day 1 of 15** in Brazil local time; GitHub timestamps on 17/12 UTC still fall on 16/12 BRT.
