@@ -55,7 +55,7 @@ Any change to evaluation, rights or processing acknowledgment invalidates the pr
 
 ## Owner access boundary
 
-The Streamlit page is a developer/test compatibility surface only. It is not the approved owner workflow and must not be exposed as the production interface. The owner must manage voice profiles through the authenticated browser application under `docs/CLOUD-ONLY-OWNER-CONTRACT-001.md`. Cloud API and browser UI integration for voice governance remain NOT IMPLEMENTED. No local installation, CMD/PowerShell, local database, or local server is required or permitted as an owner operating step.
+The Streamlit page is a developer/test compatibility surface only. It is not the approved owner workflow and must not be exposed as the production interface. PR #133 and follow-up PRs #135/#137 implement the authenticated cloud API and browser owner workspace for voice governance. Deployment availability still depends on the identity-provider client issuing the dedicated voice scopes and on cloud deployment homologation. No local installation, CMD/PowerShell, local database, or local server is required or permitted as an owner operating step.
 
 ## Local model provenance gate (2026-12-17)
 
