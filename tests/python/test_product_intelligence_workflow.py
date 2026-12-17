@@ -395,6 +395,73 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         self.assertIsNone(rows[second["id"]]["commission_rank"])
         self.assertIsNone(rows[second["id"]]["price_brl"])
 
+    def test_contribution_comparison_ranks_only_when_every_offer_has_current_complete_scenario(self):
+        second = self.studio.offer({
+            "product_id": self.product["id"], "marketplace": "Mercado Livre",
+            "external_id": "PI-SKU-CONTRIBUTION-2",
+            "url": "https://www.mercadolivre.com.br/PI-SKU-CONTRIBUTION-2",
+            "price": 59.90, "commission_percent": 6.0, "available": True,
+            "evidence": EVIDENCE,
+        })
+        base_costs = {
+            "production_cost_cents": 100, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0, "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0, "return_reserve_cents": 0,
+            "tax_cost_cents": 0, "other_operating_cost_cents": 0,
+        }
+        self.studio.profitability({"offer_id": self.offer["id"],
+                                   "offer_version": self.offer["version"], **base_costs})
+        groups = self.studio.product_intelligence_comparison()
+        self.assertEqual(groups[0]["contribution_comparison_status"], "INCOMPLETE_SCENARIO_COVERAGE")
+        self.assertTrue(all(row["contribution_rank"] is None for row in groups[0]["offers"]))
+        self.studio.profitability({"offer_id": second["id"],
+                                   "offer_version": second["version"], **base_costs})
+        groups = self.studio.product_intelligence_comparison()
+        self.assertEqual(groups[0]["contribution_comparison_status"], "SCENARIO_COMPARABLE")
+        rows = {row["offer_id"]: row for row in groups[0]["offers"]}
+        self.assertIsNotNone(rows[self.offer["id"]]["contribution_scenario"])
+        self.assertEqual(rows[self.offer["id"]]["contribution_scenario"]["basis"], "owner_supplied_scenario")
+        self.assertFalse(rows[self.offer["id"]]["contribution_scenario"]["actual_payout"])
+        self.assertEqual(rows[self.offer["id"]]["contribution_rank"], 1)
+        self.assertEqual(rows[second["id"]]["contribution_rank"], 2)
+
+    def test_profitability_scenario_is_versioned_per_offer_and_latest_cost_inputs_replace_prior_scenario(self):
+        first = self.studio.profitability({
+            "offer_id": self.offer["id"], "offer_version": self.offer["version"],
+            "production_cost_cents": 100, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0, "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0, "return_reserve_cents": 0,
+            "tax_cost_cents": 0, "other_operating_cost_cents": 0,
+        })
+        second = self.studio.profitability({
+            "offer_id": self.offer["id"], "offer_version": self.offer["version"],
+            "production_cost_cents": 500, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0, "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0, "return_reserve_cents": 0,
+            "tax_cost_cents": 0, "other_operating_cost_cents": 0,
+        })
+        self.assertEqual(first["id"], second["id"])
+        self.assertEqual(second["version"], first["version"] + 1)
+        groups = self.studio.product_intelligence_comparison()
+        row = groups[0]["offers"][0]
+        self.assertEqual(row["contribution_scenario"]["analysis_id"], second["id"])
+        self.assertEqual(row["contribution_scenario"]["analysis_version"], second["version"])
+        self.assertEqual(row["contribution_scenario"]["estimated_operating_costs_cents"], 500)
+
+    def test_contribution_comparison_ignores_scenarios_from_stale_offer_versions(self):
+        self.studio.profitability({
+            "offer_id": self.offer["id"], "offer_version": self.offer["version"],
+            "production_cost_cents": 0, "promotion_cost_cents": 0,
+            "marketplace_fee_cents": 0, "payment_processing_cost_cents": 0,
+            "shipping_cost_cents": 0, "return_reserve_cents": 0,
+            "tax_cost_cents": 0, "other_operating_cost_cents": 0,
+        })
+        self.studio.offer(self.offer | {"price": 55})
+        groups = self.studio.product_intelligence_comparison()
+        self.assertEqual(groups[0]["contribution_comparison_status"], "INCOMPLETE_SCENARIO_COVERAGE")
+        self.assertIsNone(groups[0]["offers"][0]["contribution_scenario"])
+        self.assertIsNone(groups[0]["offers"][0]["contribution_rank"])
+
     def test_assessment_is_marked_stale_after_product_or_offer_changes(self):
         result = self.studio.product_intelligence_assess(assessment_data(self.product, self.offer))
         self.studio.offer(self.offer | {"price": 55})

@@ -239,6 +239,10 @@ class Studio:
                 continue
             grouped.setdefault(product["id"], []).append(offer)
 
+        analyses = {
+            item["id"]: item for item in self.store.list("profitability_analysis")
+        }
+
         result = []
         for product_id, offers in grouped.items():
             priced = sorted(
@@ -267,9 +271,34 @@ class Studio:
                 commission_ranks[offer_id] = rank
             lowest = priced[0][0] if priced else None
             product = products[product_id]
+            current_scenarios = {}
+            for offer in offers:
+                scenario_id = "PA-" + digest(offer["id"])[:16]
+                scenario = analyses.get(scenario_id)
+                if scenario and scenario.get("offer_version") == offer.get("version"):
+                    estimate = scenario.get("estimate") or {}
+                    contribution = estimate.get("estimated_net_contribution_cents")
+                    if type(contribution) is int:
+                        current_scenarios[offer["id"]] = scenario
+            contribution_complete = len(current_scenarios) == len(offers)
+            contribution_order = sorted(
+                ((current_scenarios[item["id"]]["estimate"]["estimated_net_contribution_cents"], item["id"])
+                 for item in offers if item["id"] in current_scenarios),
+                key=lambda value: (-value[0], value[1]),
+            ) if contribution_complete else []
+            contribution_ranks = {}
+            previous_contribution = None
+            contribution_rank = 0
+            for position, (value, offer_id) in enumerate(contribution_order, start=1):
+                if value != previous_contribution:
+                    contribution_rank = position
+                    previous_contribution = value
+                contribution_ranks[offer_id] = contribution_rank
             rows = []
             for offer in sorted(offers, key=lambda item: (item.get("marketplace") or "", item["id"])):
                 price = Decimal(str(offer["price"])) if offer.get("price") is not None else None
+                scenario = current_scenarios.get(offer["id"])
+                estimate = scenario.get("estimate") if scenario else None
                 rows.append({
                     "offer_id": offer["id"], "offer_version": offer["version"],
                     "marketplace": offer.get("marketplace"), "seller": offer.get("seller"),
@@ -281,16 +310,34 @@ class Studio:
                     "available": offer.get("available"), "delivery": offer.get("delivery"),
                     "affiliate_link_validated": bool(offer.get("affiliate_url") and offer.get("link_validation")),
                     "evidence_count": len(offer.get("evidence") or []),
+                    "contribution_scenario": ({
+                        "analysis_id": scenario["id"],
+                        "analysis_version": scenario["version"],
+                        "offer_version": scenario["offer_version"],
+                        "basis": "owner_supplied_scenario",
+                        "estimated_net_contribution_cents": estimate["estimated_net_contribution_cents"],
+                        "estimated_operating_costs_cents": estimate["estimated_operating_costs_cents"],
+                        "currency": "BRL",
+                        "actual_payout": False,
+                    } if scenario and estimate else None),
+                    "contribution_rank": contribution_ranks.get(offer["id"]),
                 })
             result.append({
                 "product_id": product_id, "product_name": product["name"],
                 "product_version": product["version"], "offer_count": len(rows),
                 "comparison_status": "COMPARABLE_OFFERS" if len(rows) > 1 else "SINGLE_OFFER",
                 "price_basis": "BRL" if priced else "UNKNOWN",
+                "contribution_comparison_status": (
+                    "SCENARIO_COMPARABLE" if contribution_complete and len(rows) > 1
+                    else "SCENARIO_SINGLE_OFFER" if contribution_complete
+                    else "INCOMPLETE_SCENARIO_COVERAGE"
+                ),
+                "contribution_rank_basis": "owner_supplied_scenario_only" if contribution_complete else "UNKNOWN",
                 "offers": rows,
                 "limitations": ["Comparação restrita ao mesmo product_id do catálogo.",
-                                "Preço e comissão são dados registrados; não equivalem a lucro líquido.",
-                                "Frete, taxas, devoluções e custos operacionais não são inferidos."],
+                                "Preço e comissão são dados registrados; frete, taxas, devoluções e custos operacionais só entram na comparação separada quando explicitamente informados em cenários completos do proprietário; não são inferidos.",
+                                "Contribuição compara somente cenários atuais, explícitos e completos para todas as ofertas do grupo; Frete, taxas, devoluções e custos não informados continuam excluídos; não é lucro realizado nem payout.",
+                                "Sem cenário atual para cada oferta, nenhuma posição de contribuição é atribuída."],
             })
         return sorted(result, key=lambda item: (item["product_name"].casefold(), item["product_id"]))
 
@@ -500,12 +547,19 @@ class Studio:
             "tax_cost_cents": d.get("tax_cost_cents"),
             "other_operating_cost_cents": d.get("other_operating_cost_cents"),
         })
-        key = "PA-" + uuid4().hex[:16]
+        # One current scenario per offer; later owner cost inputs replace it.
+        key = "PA-" + digest(offer["id"])[:16]
         body = dict(offer_id=offer["id"], product_id=offer["product_id"],
                     offer_version=offer["version"], owner_cost_inputs_cents={
                         field: estimate["costs_cents"][field] for field in estimate["costs_cents"]
                     }, estimate=estimate)
-        return self.store.put("profitability_analysis", key, body)
+        try:
+            current = self.store.get("profitability_analysis", key)
+        except ValueError:
+            expected_version = 0
+        else:
+            expected_version = current["version"]
+        return self.store.put("profitability_analysis", key, body, expected_version)
 
     def link(self,d):
         offer=self.store.get('offer',ident(d['offer_id']))
