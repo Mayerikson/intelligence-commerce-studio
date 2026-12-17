@@ -131,6 +131,113 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(approved["approval"]["content_hash"], package["content_hash"])
         self.assertEqual(approved["approval"]["destination"], "Instagram")
 
+    def test_narration_preflight_requires_currently_approved_content_package(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        })
+        with self.assertRaisesRegex(ValueError, "sem aprovação vigente"):
+            self.s.prepare_narration_request({
+                "id": package["id"], "version": package["version"],
+                "destination": "Instagram",
+            })
+
+    def test_narration_preflight_is_hash_bound_and_idempotent_without_selecting_voice(self):
+        import hashlib
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        })
+        self.s.approve_content_package({
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram", "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "destination_checked": True, "editorial_review": editorial_review_payload(),
+            "rights_note": "Direitos conferidos na fixture.",
+        })
+        payload = {
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram",
+        }
+        first = self.s.prepare_narration_request(payload)
+        second = self.s.prepare_narration_request(payload)
+        expected_text = "\\n\\n".join(
+            scene["voice_over"] for scene in package["package"]["scenes"]
+        )
+        self.assertEqual(first["id"], second["id"])
+        self.assertEqual(first["version"], second["version"])
+        self.assertEqual(first["voice_over_text"], expected_text)
+        self.assertEqual(
+            first["voice_over_sha256"],
+            hashlib.sha256(expected_text.encode("utf-8")).hexdigest(),
+        )
+        self.assertEqual(first["content_hash"], package["content_hash"])
+        self.assertEqual(first["destination"], "Instagram")
+        self.assertEqual(first["status"], "PREPARED_PROVIDER_UNSELECTED")
+        self.assertIsNone(first["provider_id"])
+        self.assertIsNone(first["voice_id"])
+        self.assertEqual(first["audio_status"], "NOT_GENERATED")
+        self.assertIn(package["package"]["affiliate_disclosure"], first["voice_over_text"])
+        self.assertEqual(self.s.checked_narration_request(first["id"]), first)
+
+    def test_narration_preflight_rejects_tampered_request_text(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        })
+        self.s.approve_content_package({
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram", "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "destination_checked": True, "editorial_review": editorial_review_payload(),
+            "rights_note": "Direitos conferidos na fixture.",
+        })
+        request = self.s.prepare_narration_request({
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram",
+        })
+        stored = self.store.get("narration_request", request["id"])
+        stored["voice_over_text"] += "\\nTexto adulterado."
+        self.store.put("narration_request", stored["id"], stored, stored["version"])
+        with self.assertRaisesRegex(ValueError, "desatualizada ou foi alterada"):
+            self.s.checked_narration_request(request["id"])
+
+    def test_narration_preflight_becomes_ineligible_after_offer_revision_changes(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        package = self.s.generate_content_package({
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos",
+            "channel": "Instagram",
+        })
+        self.s.approve_content_package({
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram", "claims_checked": True,
+            "rights_checked": True, "disclosure_checked": True,
+            "destination_checked": True, "editorial_review": editorial_review_payload(),
+            "rights_note": "Direitos conferidos na fixture.",
+        })
+        request = self.s.prepare_narration_request({
+            "id": package["id"], "version": package["version"],
+            "destination": "Instagram",
+        })
+        self.s.offer(offer | {"version": offer["version"], "price": 45})
+        with self.assertRaisesRegex(ValueError, "Produto ou oferta mudou"):
+            self.s.checked_narration_request(request["id"])
+
     def test_content_engine_requires_ce012_review_and_binds_it_to_approval_hash(self):
         product, offer = self.setup_offer(channels=["Instagram"])
         self._add_product_intelligence_shortlist(product, offer)
