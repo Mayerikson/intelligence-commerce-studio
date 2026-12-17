@@ -169,7 +169,7 @@ class StudioTests(unittest.TestCase):
         }
         first = self.s.prepare_narration_request(payload)
         second = self.s.prepare_narration_request(payload)
-        expected_text = "\\n\\n".join(
+        expected_text = "\n\n".join(
             scene["voice_over"] for scene in package["package"]["scenes"]
         )
         self.assertEqual(first["id"], second["id"])
@@ -209,7 +209,7 @@ class StudioTests(unittest.TestCase):
             "destination": "Instagram",
         })
         stored = self.store.get("narration_request", request["id"])
-        stored["voice_over_text"] += "\\nTexto adulterado."
+        stored["voice_over_text"] += "\nTexto adulterado."
         self.store.put("narration_request", stored["id"], stored, stored["version"])
         with self.assertRaisesRegex(ValueError, "desatualizada ou foi alterada"):
             self.s.checked_narration_request(request["id"])
