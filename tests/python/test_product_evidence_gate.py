@@ -15,7 +15,8 @@ class ProductEvidenceGateTests(unittest.TestCase):
     def observation(self, field, **overrides):
         payload_hash = "a" * 64
         item = {
-            "evidence_id": "PE-" + field,
+            "evidence_id": "PE-" + ("a" * 32),
+            "source_id": "ML01",
             "field_name": field,
             "source_type": {
                 "product_identity": "official_marketplace_listing",
@@ -34,7 +35,8 @@ class ProductEvidenceGateTests(unittest.TestCase):
             "freshness_status": "CURRENT",
             "conflict_status": "NO_CONFLICT_DETECTED",
             "verification_status": "VERIFIED",
-            "review": {"decision": "VERIFIED", "evidence_sha256": payload_hash},
+            "review": {"decision": "VERIFIED", "evidence_id": "PE-" + ("a" * 32),
+                       "source_id": "ML01", "evidence_sha256": payload_hash},
         }
         item.update(overrides)
         return item
