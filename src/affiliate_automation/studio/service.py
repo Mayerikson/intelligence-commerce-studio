@@ -300,7 +300,7 @@ class Studio:
 
     def generate_content_package(self, d):
         """Persist an evidence-first script package for a current, approved PI shortlist."""
-        from ..content_engine import ClaimEvidence, ContentBrief, ContentEngine
+        from ..content_engine import (ClaimEvidence, ContentBrief, ContentEngine, evaluate_content_package)
 
         product = self.store.get("product", ident(d["product_id"]))
         offer = self.store.get("offer", ident(d["offer_id"]))
@@ -369,6 +369,7 @@ class Studio:
         ]
         version = max((item.get("package_version", 0) for item in prior), default=0) + 1
         package = ContentEngine().generate(brief, version=version)
+        evaluation = evaluate_content_package(package)
         package_data = asdict(package)
         body = dict(
             product_id=product["id"], product_version=product["version"],
@@ -376,6 +377,7 @@ class Studio:
             product_intelligence_id=assessment["id"],
             product_intelligence_version=assessment["version"],
             package_version=version, package=package_data,
+            evaluation=asdict(evaluation),
             content_hash=package.content_hash, status="draft",
             approval=None, created_at=now(),
         )
@@ -409,6 +411,13 @@ class Studio:
             raise ValueError("Product Intelligence mudou ou perdeu aprovação; gere novo pacote")
         if digest(package) != record.get("content_hash"):
             raise ValueError("Hash do pacote não confere")
+        from ..content_engine import content_package_from_dict, evaluate_content_package
+        evaluation = evaluate_content_package(content_package_from_dict(package))
+        if evaluation.status != "REVIEWABLE":
+            raise ValueError(
+                "Quality gates do Content Engine bloqueiam a aprovação: "
+                + ", ".join(evaluation.blockers)
+            )
         if not all(d.get(key) is True for key in (
             "claims_checked", "rights_checked", "disclosure_checked", "destination_checked"
         )):
