@@ -80,7 +80,7 @@ The architecture must be able to accommodate these provider families through exp
 | Piper local | `piper_local` | Experimental candidate only; exact model/license/runtime gates unresolved. |
 | Google Cloud TTS | `google_cloud_tts` | Not integrated or approved. |
 | Google Gemini TTS | `google_gemini_api` | Not integrated or approved; cost/entitlement must be verified. |
-| Microsoft Azure Speech | `azure_speech` | Not yet in registry allowlist; adapter is future work. |
+| Microsoft Azure Speech | `azure_speech` | Registry catalog candidate supported by PR #132; adapter is future work. |
 | ElevenLabs | `elevenlabs` | Not integrated or approved; pricing, rights and data-processing terms unverified. |
 
 Additional providers may be added through a reviewed adapter and explicit allowlist change. Listing a provider does not mean an adapter exists, or that it is free, eligible or approved. Provider credentials belong only in a server-side secret manager, never in profile metadata, browser payloads, manifests or logs.
@@ -88,3 +88,10 @@ Additional providers may be added through a reviewed adapter and explicit allowl
 The authenticated browser workspace must eventually let the owner register and compare candidates, select separate voices for roles such as seller and presenter, change provider/model/voice/configuration without modifying downstream content packages, retain history, deactivate a current choice and explicitly return to a previously approved profile. Changing provider, model revision, voice ID, locale or material synthesis parameters invalidates the affected approval and any audio artifact bound to the previous identity. No automatic fallback is allowed.
 
 No Google, Azure or ElevenLabs API call, billing activation, credential provisioning, remote script transfer, audio synthesis, publication or commercial use is authorized. Incremental spend remains R$ 0.
+
+
+## Cloud owner workspace and API (PR #133)
+
+The authenticated Cloud owner workspace now exposes Voice Intelligence candidate registration, profile listing, human evaluation, rights evidence, local model/config provenance, remote data-processing acknowledgment, approval, activation and revocation. Cloud API routes are protected by the configured owner subject and dedicated OIDC scopes: `ics:voices:read`, `ics:voices:write`, `ics:voices:evaluate`, `ics:voices:approve`, and `ics:voices:activate`.
+
+The implementation remains governance-only: no TTS dispatch, provider SDK, audio upload, script transfer, model download, synthesis, billing or publication. The browser's identity-provider client must be configured to issue the added voice scopes before these controls are available in a deployed environment. The local Streamlit view remains a developer interface, not the owner's operational workflow.
