@@ -208,7 +208,7 @@
               "Observado em: "+String(item.observed_at||"UNKNOWN"),
               "Válido até: "+String(item.valid_until||"UNKNOWN"),
               "SHA-256: "+String(item.payload_sha256||"UNKNOWN")
-            ].join("\\n");
+            ].join("\n");
             evidenceDetails.append(evidenceSummary,evidenceContent);
             reviewCell.append(evidenceDetails);
             const decision=document.createElement("select");
