@@ -194,6 +194,36 @@ class SQLiteEvidenceLedgerContractTests(unittest.TestCase):
         review = next(row["review"] for row in stored if row["evidence_id"] == evidence["evidence_id"])
         self.assertIn(review["decision"], decisions)
 
+    def test_stale_evidence_cannot_be_verified_but_can_be_rejected(self):
+        now = datetime.now(timezone.utc)
+        stale_payload = dict(
+            self.payload,
+            observed_at=(now - timedelta(days=8)).isoformat(),
+            valid_until=(now - timedelta(days=1)).isoformat(),
+        )
+        evidence, _ = self.ledger.submit(
+            "ML01", stale_payload, idempotency_key="sqlite-stale-review-20261217",
+            actor_subject="owner-stale-review", expected_intake_sha256=self.intake_sha,
+        )
+        review_payload = {
+            "decision": "VERIFIED",
+            "evidence_sha256": evidence["payload_sha256"],
+            "reviewer_note": "Tentativa de validar evidência vencida.",
+            "confirm": True,
+        }
+        with self.assertRaisesRegex(ValueError, "stale_evidence_cannot_be_verified"):
+            self.ledger.review(
+                "ML01", evidence["evidence_id"], review_payload,
+                actor_subject="owner-stale-review",
+            )
+        rejected, replay = self.ledger.review(
+            "ML01", evidence["evidence_id"],
+            dict(review_payload, decision="REJECTED"),
+            actor_subject="owner-stale-review",
+        )
+        self.assertFalse(replay)
+        self.assertEqual(rejected["decision"], "REJECTED")
+
     def test_owner_review_is_idempotent_and_immutable(self):
         evidence, _ = self.ledger.submit(
             "ML01", self.payload, idempotency_key="price-review-20261217",
