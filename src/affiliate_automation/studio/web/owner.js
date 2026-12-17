@@ -505,16 +505,17 @@
       ?scheduleRows.length+" registros preservados":"Calendário não importado";
     if(!scheduleRows.length){
       const tr=document.createElement("tr"),td=document.createElement("td");
-      td.colSpan=10;td.className="empty";td.textContent="Nenhum calendário importado.";tr.append(td);scheduleBody.append(tr);
+      td.colSpan=11;td.className="empty";td.textContent="Nenhum calendário importado.";tr.append(td);scheduleBody.append(tr);
     }else{
       for(const item of scheduleRows){
         const tr=document.createElement("tr");
         const values=[
-          item["Data"]||"UNKNOWN",item["Responsável principal"]||"UNKNOWN",
-          item["Perfil"]||"UNKNOWN",item["Produto ID"]||"UNKNOWN",
-          item["Marketplace"]||"UNKNOWN",item["Formato"]||"UNKNOWN",
-          item["Horário teste"]||"UNKNOWN",item["Tarefa principal"]||"UNKNOWN",
-          item["Ação das outras duas"]||"UNKNOWN",item["Status"]||"UNKNOWN"
+          item.source_row||"UNKNOWN",item["Data"]||"UNKNOWN",
+          item["Responsável principal"]||"UNKNOWN",item["Perfil"]||"UNKNOWN",
+          item["Produto ID"]||"UNKNOWN",item["Marketplace"]||"UNKNOWN",
+          item["Formato"]||"UNKNOWN",item["Horário teste"]||"UNKNOWN",
+          item["Tarefa principal"]||"UNKNOWN",item["Ação das outras duas"]||"UNKNOWN",
+          item["Status"]||"UNKNOWN"
         ];
         values.forEach((value,index)=>{
           const td=document.createElement("td");td.textContent=String(value);
