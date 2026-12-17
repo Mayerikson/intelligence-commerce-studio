@@ -1273,8 +1273,7 @@ class Studio:
             for index, row in enumerate(parsed["schedule"], start=1):
                 key = campaign_id + "-S" + str(index).zfill(3)
                 history = self.store.history("campaign_schedule_source", key)
-                body = row | {"campaign_id": campaign_id, "source_sha256": parsed["source_sha256"],
-                              "source_row": index + 1}
+                body = row | {"campaign_id": campaign_id, "source_sha256": parsed["source_sha256"]}
                 immutable_schedule = {
                     field: value for field, value in body.items()
                     if field not in ("source_sheet", "source_row")
@@ -1303,8 +1302,7 @@ class Studio:
                 self.store.put("campaign_product_source", key, body, 0)
             for index, row in enumerate(parsed["schedule"], start=1):
                 key = campaign_id + "-S" + str(index).zfill(3)
-                body = row | {"campaign_id": campaign_id, "source_sha256": parsed["source_sha256"],
-                              "source_row": index + 1}
+                body = row | {"campaign_id": campaign_id, "source_sha256": parsed["source_sha256"]}
                 if self.store.history("campaign_schedule_source", key):
                     raise ValueError("Calendário de campanha preexistente; reconciliação necessária.")
                 self.store.put("campaign_schedule_source", key, body, 0)
