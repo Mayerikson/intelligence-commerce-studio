@@ -108,6 +108,15 @@ class ProductEvidenceLedger:
 
     def submit(self, source_id: str, payload: dict, *, idempotency_key: str,
                actor_subject: str, expected_intake_sha256: str) -> tuple[dict, bool]:
+        with self.store.atomic():
+            self.store.lock_evidence_source(source_id)
+            return self._submit_locked(
+                source_id, payload, idempotency_key=idempotency_key,
+                actor_subject=actor_subject, expected_intake_sha256=expected_intake_sha256,
+            )
+
+    def _submit_locked(self, source_id: str, payload: dict, *, idempotency_key: str,
+                       actor_subject: str, expected_intake_sha256: str) -> tuple[dict, bool]:
         intake = self._intake()
         expected_sha = intake.get("source", {}).get("sha256")
         if not isinstance(expected_sha, str) or expected_intake_sha256 != expected_sha:
@@ -171,6 +180,14 @@ class ProductEvidenceLedger:
     def review(self, source_id: str, evidence_id: str, payload: dict, *,
                actor_subject: str) -> tuple[dict, bool]:
         """Record one immutable owner decision bound to the exact evidence hash."""
+        with self.store.atomic():
+            self.store.lock_evidence_source(source_id)
+            return self._review_locked(
+                source_id, evidence_id, payload, actor_subject=actor_subject
+            )
+
+    def _review_locked(self, source_id: str, evidence_id: str, payload: dict, *,
+                       actor_subject: str) -> tuple[dict, bool]:
         if not isinstance(payload, dict) or set(payload) != {
             "decision", "evidence_sha256", "reviewer_note", "confirm"
         }:
