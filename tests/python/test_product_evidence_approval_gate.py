@@ -169,16 +169,26 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
 
     def test_product_approval_rejects_evidence_from_another_intake_source(self):
         observations, reviews = complete_evidence()
-        observations[0]["source_id"] = "AMZ01"
-        observations[0]["review"] = dict(
-            observations[0]["review"], source_id="AMZ01"
-        )
+        for observation in observations:
+            observation["source_id"] = "AMZ01"
+            observation["review"] = dict(
+                observation["review"], source_id="AMZ01"
+            )
+        for review in reviews:
+            review["source_id"] = "AMZ01"
         studio = self.studio_with_product(
             source_id="ML01", observations=observations, reviews=reviews
         )
-        with self.assertRaisesRegex(ValueError, "EVIDENCE_SOURCE_MISMATCH"):
-            studio.approve_product(self.approval_payload())
+        # Simulate a contaminated/mixed-source read reaching the approval gate.
+        # The gate itself must enforce the product's expected source, even when
+        # the ledger query boundary has already been crossed.
+        with patch.object(
+            ProductEvidenceLedger, "list_for_source", return_value=observations
+        ):
+            with self.assertRaisesRegex(ValueError, "EVIDENCE_SOURCE_MISMATCH"):
+                studio.approve_product(self.approval_payload())
         self.assertEqual(studio.store.products["P-001"]["status"], "candidate")
+        self.assertEqual(studio.store.locked_sources, ["ML01"])
 
     def test_direct_product_approval_rechecks_all_nine_fields_and_succeeds_when_complete(self):
         observations, reviews = complete_evidence()
