@@ -58,7 +58,7 @@ def build_signal(data: dict) -> dict:
     if not isinstance(data, dict):
         raise ValueError("market_signal_invalid_payload")
     kind = data.get("signal_kind")
-    if kind not in KINDS:
+    if not isinstance(kind, str) or kind not in KINDS:
         raise ValueError("market_signal_invalid_kind")
 
     provider = _text(data.get("provider"), "provider", 80)
