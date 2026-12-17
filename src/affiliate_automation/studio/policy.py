@@ -30,6 +30,17 @@ class AuthorizationPolicy:
                 or os.getenv('ICS_SEARCH_ZERO_COST_CONFIRMED') != '1'):
             raise ProviderBlocked('Pesquisa externa bloqueada; use material autorizado/manual.')
 
+    def require_marketplace_trends(self):
+        """Require explicit external-research, account, and zero-cost authorization."""
+        s = self.settings
+        if (s.external_enabled is not True
+                or s.research_external_authorized is not True
+                or os.getenv('ICS_MERCADO_LIVRE_TRENDS_AUTHORIZED') != '1'
+                or os.getenv('ICS_MERCADO_LIVRE_TRENDS_ZERO_COST_CONFIRMED') != '1'):
+            raise ProviderBlocked(
+                'Mercado Livre Trends desativado; confirme autorização da conta e custo zero.'
+            )
+
     def require_inference(self, purpose='market_analysis'):
         s = self.settings
         if (s.external_enabled is not True or s.inference_external_authorized is not True
