@@ -281,7 +281,11 @@ class CloudHandler(BaseHTTPRequestHandler):
                     self.server.runtime.studio.store,
                     Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
                 )
-                observations = ledger.list_for_source(source_id)
+                # Keep the observation list on the same consistent snapshot
+                # contract as readiness while writes/reviews may be concurrent.
+                with self.server.runtime.studio.store.atomic():
+                    self.server.runtime.studio.store.lock_evidence_source(source_id)
+                    observations = ledger.list_for_source(source_id)
                 return self._send(200, {
                     "source_id": source_id,
                     "observations": observations,
