@@ -945,14 +945,24 @@
     if(file.name!=="ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx"){
       showError("O nome do arquivo não corresponde ao workbook original esperado.");return;
     }
+    if(file.size<1||file.size>2_000_000){
+      showError("O workbook original deve ter entre 1 byte e 2 MB.");return;
+    }
+    if(!form.elements.source_import_confirm.checked){
+      showError("Confirme que deseja preservar os registros-fonte no Store cloud.");return;
+    }
     button.disabled=true;
     try{
       const result=await apiWrite("/api/campaign-import","POST",{
         filename:file.name,content_base64:await fileToBase64(file)
       });
-      const imported=result.campaign_import||{};
-      $("campaign-source-import-status").textContent="Fonte preservada no Store cloud: "+(imported.products??0)+
-        " links e "+(imported.schedule_rows??0)+" linhas de calendário. Nenhum produto foi promovido ao catálogo.";
+      const imported=result.campaign_import||{},reconciliation=imported.reconciliation||{};
+      const prefix=imported.idempotent?"Workbook já importado; nenhum duplicado foi criado. ":"Importação concluída. ";
+      $("campaign-source-import-status").textContent=prefix+
+        (reconciliation.selected_affiliate_links??imported.products??"UNKNOWN")+" links preservados · "+
+        (reconciliation.schedule_rows??imported.schedule_rows??"UNKNOWN")+" linhas do calendário · "+
+        (result.catalog_promotions??imported.catalog_promotions??0)+" promoções no catálogo · "+
+        (reconciliation.product_identity_resolved??0)+" identidades verificadas. Dados comerciais ausentes permanecem UNKNOWN.";
       form.reset();await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
@@ -1118,42 +1128,6 @@
       const assessment=result.assessment.assessment||{};
       const panel=$("pi-result");panel.hidden=false;
       panel.textContent="Avaliação registrada: "+String(assessment.decision||"UNKNOWN").toUpperCase()+" · nota "+(assessment.score??"UNKNOWN")+" · cobertura "+(assessment.coverage??"UNKNOWN")+" · público: "+(result.assessment.inputs?.audience_fit?.status||"unknown")+" · revisão de riscos: "+(result.assessment.inputs?.risk_review_status||"INCOMPLETE")+(assessment.blocking_gates?.length?" · bloqueios: "+assessment.blocking_gates.join(", "):"");
-      await render();
-    }catch(error){showError(error.message);}finally{button.disabled=false;}
-  });
-  $("campaign-import-form").addEventListener("submit",async(event)=>{
-    event.preventDefault();
-    const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),file=$("campaign-workbook").files[0];
-    if(!file)return;
-    if(file.name!=="ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx"){
-      showError("Selecione o workbook original ICS_Campanha_Afiliados_15-31_Dez_2026.xlsx.");
-      return;
-    }
-    if(file.size<1||file.size>2_000_000){
-      showError("O workbook deve ter até 2 MB.");
-      return;
-    }
-    button.disabled=true;
-    try{
-      const bytes=new Uint8Array(await file.arrayBuffer());
-      let binary="";
-      for(let offset=0;offset<bytes.length;offset+=0x8000){
-        binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
-      }
-      const response=await fetch("/api/campaign-import",{
-        method:"POST",
-        headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Accept:"application/json"},
-        body:JSON.stringify({filename:file.name,content_base64:btoa(binary)}),
-        cache:"no-store"
-      });
-      const result=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(result.error||"Não foi possível importar o workbook ("+response.status+").");
-      const imported=result.campaign_import||{},reconciliation=imported.reconciliation||{};
-      const panel=$("campaign-import-result");panel.hidden=false;
-      panel.textContent=(imported.idempotent?"Workbook já importado; nenhum duplicado criado. ":"Importação registrada. ")+
-        (reconciliation.selected_affiliate_links??imported.products??"UNKNOWN")+" links preservados · "+
-        (reconciliation.schedule_rows??imported.schedule_rows??"UNKNOWN")+" linhas de calendário · "+
-        (result.catalog_promotions??0)+" promoções de catálogo · identidade pendente exige conferência humana.";
       await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
