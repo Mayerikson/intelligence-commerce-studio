@@ -48,6 +48,6 @@ Any change to evaluation, rights or processing acknowledgment invalidates the pr
 
 1. Pass exact-head Linux/Windows full baseline and Market Intelligence workflows.
 2. Pass PostgreSQL Store contract and restore checks.
-3. Add Streamlit operator UI only after the service contract is stable.
+3. Streamlit operator page is now implemented locally: candidate registration, evaluation, rights evidence, remote data-processing acknowledgment, owner approval, activation and revocation. It is metadata-only and does not upload audio or invoke providers.
 4. Continue the current Helena conversational audition or documentary research of Biblr's Gemini adapter; no generation until terms, current pricing, account eligibility and owner consent are independently verified.
 5. Define a separate audio artifact store and review lifecycle before implementing TTS dispatch.
