@@ -86,6 +86,62 @@ class ContentEngineTests(unittest.TestCase):
         evaluation = evaluate_content_package(broken)
         self.assertIn("BLOCKED_AFFILIATE_DISCLOSURE_MISSING", evaluation.blockers)
 
+    def test_evaluator_rejects_noncontiguous_scene_order(self):
+        from dataclasses import replace
+        package = self.engine.generate(brief(affiliate_destination_verified=True))
+        broken_scenes = (replace(package.scenes[0], order=2),) + package.scenes[1:]
+        evaluation = evaluate_content_package(replace(package, scenes=broken_scenes))
+        self.assertEqual(evaluation.status, "BLOCKED")
+        self.assertIn("BLOCKED_SCENE_ORDER_INVALID", evaluation.blockers)
+        self.assertIn(("scene_order", "FAIL"), evaluation.checks)
+
+    def test_evaluator_rejects_incomplete_storyboard_scene(self):
+        from dataclasses import replace
+        package = self.engine.generate(brief(affiliate_destination_verified=True))
+        broken_scene = replace(package.scenes[1], visual_direction=" ")
+        scenes = package.scenes[:1] + (broken_scene,) + package.scenes[2:]
+        evaluation = evaluate_content_package(replace(package, scenes=scenes))
+        self.assertIn("BLOCKED_SCENE_CONTENT_INCOMPLETE:2", evaluation.blockers)
+        self.assertIn(("scene_content", "FAIL"), evaluation.checks)
+
+    def test_evaluator_requires_each_evidence_item_to_be_assigned_to_a_scene(self):
+        from dataclasses import replace
+        package = self.engine.generate(brief(affiliate_destination_verified=True))
+        evidence_scene = replace(package.scenes[2], evidence_ids=())
+        scenes = package.scenes[:2] + (evidence_scene,) + package.scenes[3:]
+        evaluation = evaluate_content_package(replace(package, scenes=scenes))
+        self.assertIn("BLOCKED_EVIDENCE_NOT_ASSIGNED_TO_SCENE:EV-001", evaluation.blockers)
+        self.assertIn(("scene_evidence_references", "FAIL"), evaluation.checks)
+
+    def test_evaluator_requires_evidence_fact_and_source_in_linked_scene(self):
+        from dataclasses import replace
+        package = self.engine.generate(brief(affiliate_destination_verified=True))
+        evidence_scene = replace(package.scenes[2], voice_over="Informação sem referência verificável.")
+        scenes = package.scenes[:2] + (evidence_scene,) + package.scenes[3:]
+        evaluation = evaluate_content_package(replace(package, scenes=scenes))
+        self.assertIn("BLOCKED_EVIDENCE_NOT_RENDERED_IN_SCENE:EV-001", evaluation.blockers)
+
+    def test_evaluator_requires_evidence_limitations_to_remain_in_script(self):
+        from dataclasses import replace
+        package = self.engine.generate(brief(affiliate_destination_verified=True))
+        limitation = "Limitação da fonte: Informação declarada pelo vendedor; não houve teste independente."
+        broken = replace(package, script=package.script.replace(limitation, ""))
+        evaluation = evaluate_content_package(broken)
+        self.assertIn("BLOCKED_EVIDENCE_LIMITATION_NOT_RENDERED:EV-001", evaluation.blockers)
+        self.assertIn(("evidence_limitations", "FAIL"), evaluation.checks)
+
+    def test_voiceover_duration_overrun_is_warning_not_automatic_quality_failure(self):
+        package = self.engine.generate(
+            brief(affiliate_destination_verified=True, duration_seconds=10)
+        )
+        evaluation = evaluate_content_package(package)
+        self.assertEqual(evaluation.status, "REVIEWABLE")
+        self.assertTrue(any(
+            warning.startswith("WARNING_VOICEOVER_EXCEEDS_ESTIMATED_DURATION:")
+            for warning in evaluation.warnings
+        ))
+        self.assertIn(("estimated_voiceover_length", "WARN"), evaluation.checks)
+
     def test_external_evidence_requires_https_and_timestamp(self):
         with self.assertRaises(ValueError):
             evidence_bad = ClaimEvidence(
