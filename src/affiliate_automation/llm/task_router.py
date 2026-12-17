@@ -12,6 +12,9 @@ from typing import Mapping
 from urllib.parse import urlsplit
 
 
+OFFICIAL_EVIDENCE_DOMAINS = {"openrouter": ("openrouter.ai",)}
+
+
 TASK_CLASSES = frozenset({
     "extract_structured",
     "classify",
@@ -55,9 +58,11 @@ class ProviderAccount:
                 or parsed.username or parsed.password or parsed.fragment
                 or parsed.port not in (None, 443)):
             raise TaskRoutingError("official_account_evidence_required")
-        if self.evidence_kind not in {
-            "official_pricing", "official_limits", "official_account_dashboard"
-        }:
+        allowed_domains = OFFICIAL_EVIDENCE_DOMAINS.get(self.provider, ())
+        if (self.evidence_kind not in {
+                "official_pricing", "official_limits", "official_account_dashboard"
+            } or not any(parsed.hostname == domain or parsed.hostname.endswith("." + domain)
+                         for domain in allowed_domains)):
             raise TaskRoutingError("official_account_evidence_required")
         if (not isinstance(self.account_region, str) or not self.account_region.strip()
                 or self.eligibility_verified is not True):
@@ -93,6 +98,8 @@ class ModelCapability:
     priority: int = 100
     max_daily_calls: int | None = None
     max_daily_tokens: int | None = None
+    evidence_url: str = ""
+    evidence_kind: str = "official_model_catalog"
 
     def __post_init__(self):
         for value in (self.route_id, self.account_id, self.model_id, self.benchmark_revision):
@@ -104,6 +111,12 @@ class ModelCapability:
             raise TaskRoutingError("paid_route_denied")
         if type(self.verified_on) is not date:
             raise TaskRoutingError("model_verification_date_required")
+        evidence = urlsplit(self.evidence_url) if isinstance(self.evidence_url, str) else None
+        if (evidence is None or evidence.scheme != "https" or not evidence.hostname
+                or evidence.username or evidence.password or evidence.fragment
+                or evidence.port not in (None, 443)
+                or self.evidence_kind != "official_model_catalog"):
+            raise TaskRoutingError("official_model_evidence_required")
         for value in (self.max_context_tokens, self.max_output_tokens):
             if type(value) is not int or value < 1:
                 raise TaskRoutingError("invalid_model_limits")
@@ -209,6 +222,12 @@ class TaskModelRouter:
             if not 0 <= account_age <= self.max_evidence_age_days:
                 continue
             if not 0 <= model_age <= self.max_evidence_age_days:
+                continue
+            model_evidence = urlsplit(model.evidence_url)
+            allowed_domains = OFFICIAL_EVIDENCE_DOMAINS.get(account.provider, ())
+            if not any(model_evidence.hostname == domain
+                       or model_evidence.hostname.endswith("." + domain)
+                       for domain in allowed_domains):
                 continue
             if model.zero_cost is not True or model.paid_fallbacks is not False:
                 continue
