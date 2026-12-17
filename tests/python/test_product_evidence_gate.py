@@ -1,0 +1,104 @@
+"""Regression tests for the deterministic nine-field commercial evidence gate."""
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from affiliate_automation.studio.product_evidence_gate import (
+    REQUIRED_FIELDS,
+    evaluate_source_readiness,
+)
+
+
+class ProductEvidenceGateTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 12, 17, 15, 0, tzinfo=timezone.utc)
+
+    def observation(self, field, **overrides):
+        payload_hash = "a" * 64
+        item = {
+            "evidence_id": "PE-" + field,
+            "field_name": field,
+            "source_type": {
+                "product_identity": "official_marketplace_listing",
+                "variant": "official_marketplace_listing",
+                "resolved_listing_url": "official_marketplace_listing",
+                "price_brl": "official_marketplace_listing",
+                "seller": "seller_policy_or_profile",
+                "commission_percent": "official_affiliate_dashboard",
+                "affiliate_program_eligibility": "official_program_terms",
+                "channel_eligibility": "official_program_terms",
+                "media_rights": "rights_holder_permission",
+            }[field],
+            "observed_at": (self.now - timedelta(hours=1)).isoformat(),
+            "valid_until": (self.now + timedelta(days=7)).isoformat(),
+            "payload_sha256": payload_hash,
+            "freshness_status": "CURRENT",
+            "conflict_status": "NO_CONFLICT_DETECTED",
+            "verification_status": "VERIFIED",
+            "review": {"decision": "VERIFIED", "evidence_sha256": payload_hash},
+        }
+        item.update(overrides)
+        return item
+
+    def complete_observations(self):
+        return [self.observation(field) for field in REQUIRED_FIELDS]
+
+    def test_all_nine_current_reviewed_fields_are_evidence_complete_not_approved(self):
+        result = evaluate_source_readiness(self.complete_observations(), now=self.now)
+        self.assertEqual(result["status"], "EVIDENCE_COMPLETE")
+        self.assertEqual(result["verified_field_count"], 9)
+        self.assertFalse(result["approval_granted"])
+        self.assertFalse(result["catalog_promotion"])
+
+    def test_missing_field_blocks_gate(self):
+        observations = self.complete_observations()[:-1]
+        result = evaluate_source_readiness(observations, now=self.now)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["verified_field_count"], 8)
+        self.assertIn("media_rights:EVIDENCE_MISSING", result["blockers"])
+
+    def test_expired_evidence_blocks_field(self):
+        item = self.observation(
+            "price_brl",
+            valid_until=(self.now - timedelta(seconds=1)).isoformat(),
+        )
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("price_brl:EVIDENCE_EXPIRED", result["blockers"])
+
+    def test_conflicting_evidence_blocks_field(self):
+        item = self.observation("seller", conflict_status="CONFLICT")
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("seller:EVIDENCE_CONFLICT", result["blockers"])
+
+    def test_unreviewed_evidence_blocks_field(self):
+        item = self.observation(
+            "commission_percent",
+            verification_status="SUBMITTED_UNVERIFIED",
+            review=None,
+        )
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("commission_percent:HUMAN_REVIEW_REQUIRED", result["blockers"])
+
+    def test_review_must_bind_exact_evidence_hash(self):
+        item = self.observation(
+            "product_identity",
+            review={"decision": "VERIFIED", "evidence_sha256": "b" * 64},
+        )
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("product_identity:HUMAN_REVIEW_REQUIRED", result["blockers"])
+
+    def test_wrong_source_type_blocks_field(self):
+        item = self.observation("media_rights", source_type="official_marketplace_listing")
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("media_rights:SOURCE_TYPE_NOT_AUTHORIZED", result["blockers"])
+
+    def test_naive_clock_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "timezone_required"):
+            evaluate_source_readiness([], now=datetime(2026, 12, 17))
+
+    def test_all_nine_fields_are_mandatory(self):
+        self.assertEqual(len(REQUIRED_FIELDS), 9)
+        self.assertEqual(len(set(REQUIRED_FIELDS)), 9)
+
+
+if __name__ == "__main__":
+    unittest.main()
