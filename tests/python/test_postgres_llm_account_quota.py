@@ -9,6 +9,7 @@ import unittest
 from uuid import uuid4
 
 from affiliate_automation.llm.persistence import Limits
+from affiliate_automation.llm.runtime import LLMError
 from affiliate_automation.llm.postgres_persistence import PostgresLedger
 from affiliate_automation.studio.postgres_store import PostgresStore
 
@@ -42,7 +43,7 @@ class PostgresAccountQuotaContractTests(unittest.TestCase):
         account_id = "shared-" + uuid4().hex
         first = self.reserve("route-a", "first-" + uuid4().hex, account_id)
         self.assertEqual(first["status"], "NEW")
-        with self.assertRaisesRegex(Exception, "provider_rolling_call_limit"):
+        with self.assertRaisesRegex(LLMError, "provider_rolling_call_limit"):
             self.reserve("route-b", "second-" + uuid4().hex, account_id)
         usage = self.ledger.account_usage(account_id, self.project)
         self.assertTrue(usage["reconciled"])
@@ -84,7 +85,7 @@ class PostgresAccountQuotaContractTests(unittest.TestCase):
     def test_provider_alias_cannot_be_rebound(self):
         account_a = "binding-a-" + uuid4().hex
         self.reserve("route-a", "bind-a-" + uuid4().hex, account_a, limit=5)
-        with self.assertRaisesRegex(Exception, "account_identity_conflict"):
+        with self.assertRaisesRegex(LLMError, "account_identity_conflict"):
             self.reserve("route-a", "bind-b-" + uuid4().hex,
                          "binding-b-" + uuid4().hex, limit=5)
 
