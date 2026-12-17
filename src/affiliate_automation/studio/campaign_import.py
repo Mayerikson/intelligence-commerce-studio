@@ -100,21 +100,28 @@ def parse_campaign_workbook(payload: bytes) -> dict:
                 raise ValueError("Aba Produtos e links: ID vazio ou duplicado.")
             seen_ids.add(ident)
             marketplace = row["Marketplace"]
-            parsed = urlparse(row["Link fornecido"])
-            allowed_host = (
-                marketplace == "Mercado Livre" and parsed.hostname == "meli.la"
-            ) or (
-                marketplace == "Amazon" and parsed.hostname == "link.amazon"
-            )
-            if (
-                parsed.scheme != "https"
-                or not parsed.hostname
-                or not allowed_host
-                or parsed.username is not None
-                or parsed.password is not None
-                or parsed.port not in (None, 443)
-                or parsed.fragment
-            ):
+            try:
+                parsed = urlparse(row["Link fornecido"])
+                hostname = parsed.hostname
+                port = parsed.port
+                allowed_host = (
+                    marketplace == "Mercado Livre" and hostname == "meli.la"
+                ) or (
+                    marketplace == "Amazon" and hostname == "link.amazon"
+                )
+                valid_url = (
+                    parsed.scheme == "https"
+                    and bool(hostname)
+                    and allowed_host
+                    and parsed.username is None
+                    and parsed.password is None
+                    and port in (None, 443)
+                    and not parsed.fragment
+                    and not any(ord(char) < 32 or char == "\\\\" for char in row["Link fornecido"])
+                )
+            except ValueError:
+                valid_url = False
+            if not valid_url:
                 raise ValueError(f"{ident}: link original inválido para o marketplace declarado.")
             affiliate_products.append({
                 "source_id": ident,
