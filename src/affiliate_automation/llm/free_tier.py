@@ -405,6 +405,7 @@ class FreeTierPersistentRuntime:
             adapter = self.adapters[provider_key]
             plan = self.plan_by_provider[provider_key]
             if (plan.provider_family != decision.provider
+                    or getattr(adapter, "provider_family", None) != decision.provider
                     or getattr(adapter, "name", None) != plan.provider
                     or not adapter.model.endswith(":free")):
                 raise FreeTierPolicyError("task_route_runtime_binding_mismatch")

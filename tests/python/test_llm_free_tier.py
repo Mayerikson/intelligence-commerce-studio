@@ -174,8 +174,9 @@ class PersistentAdapter:
     zero_cost = True
     paid_fallbacks = False
 
-    def __init__(self, name, model, *, fail=False):
+    def __init__(self, name, model, *, fail=False, provider_family=None):
         self.name, self.model = name, model
+        self.provider_family = provider_family
         self.scope = "test-scope-" + name
         self.available = True
         self.fail = fail
@@ -455,47 +456,57 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
             )
 
     def test_task_router_provider_identity_must_match_runtime_plan(self):
-        adapter = PersistentAdapter("other-provider", "vendor/model:free")
         account_id = "provider-binding-account"
-        router = TaskModelRouter(
-            [ProviderAccount(
-                account_id=account_id, provider="openrouter",
-                billing_mode="free_tier", verified_on=date.today(),
-                evidence_url="https://openrouter.ai/docs/limits",
-                evidence_kind="official_limits", account_region="BR",
-                eligibility_verified=True, max_daily_calls=100,
-                max_daily_tokens=100_000, reserve_percent=20,
-            )],
-            [ModelCapability(
-                route_id="provider-mismatch-route", account_id=account_id,
-                model_id=adapter.model, task_quality={"classify": 0.95},
-                max_context_tokens=16_000, max_output_tokens=4_000,
-                supports_json=True, zero_cost=True, paid_fallbacks=False,
-                verified_on=date.today(), benchmark_revision="provider-binding-v1",
-                priority=1, max_daily_calls=20, max_daily_tokens=20_000,
-                evidence_url="https://openrouter.ai/models/vendor/model",
-            )],
-        )
-        runtime = FreeTierPersistentRuntime(
-            FreeTierRegistry([self.plan("other-provider", adapter.model, 1, provider_family="other-provider")]),
-            {"other-provider": adapter}, self.ledger, Limits(10),
-            purpose="task_router_contract",
-            account_ids={"other-provider": account_id}, task_router=router,
-        )
-        with self.assertRaisesRegex(
-            FreeTierPolicyError, "task_route_runtime_binding_mismatch"
+        for suffix, plan_family, adapter_family in (
+            ("plan-mismatch", "other-provider", "openrouter"),
+            ("adapter-mismatch", "openrouter", "other-provider"),
         ):
-            runtime.complete(
-                [{"role": "user", "content": "must not dispatch"}],
-                operation_id="provider-binding-mismatch",
-                task_request=TaskRequest("classify", 10, 10),
+            adapter = PersistentAdapter(
+                "other-provider", "vendor/model:free",
+                provider_family=adapter_family,
             )
-        self.assertEqual(adapter.calls, 0)
-        self.assertEqual(self.ledger.history("ics"), [])
+            router = TaskModelRouter(
+                [ProviderAccount(
+                    account_id=account_id, provider="openrouter",
+                    billing_mode="free_tier", verified_on=date.today(),
+                    evidence_url="https://openrouter.ai/docs/limits",
+                    evidence_kind="official_limits", account_region="BR",
+                    eligibility_verified=True, max_daily_calls=100,
+                    max_daily_tokens=100_000, reserve_percent=20,
+                )],
+                [ModelCapability(
+                    route_id=f"{suffix}-route", account_id=account_id,
+                    model_id=adapter.model, task_quality={"classify": 0.95},
+                    max_context_tokens=16_000, max_output_tokens=4_000,
+                    supports_json=True, zero_cost=True, paid_fallbacks=False,
+                    verified_on=date.today(), benchmark_revision="provider-binding-v1",
+                    priority=1, max_daily_calls=20, max_daily_tokens=20_000,
+                    evidence_url="https://openrouter.ai/models/vendor/model",
+                )],
+            )
+            runtime = FreeTierPersistentRuntime(
+                FreeTierRegistry([
+                    self.plan("other-provider", adapter.model, 1,
+                              provider_family=plan_family)
+                ]),
+                {"other-provider": adapter}, self.ledger, Limits(10),
+                purpose="task_router_contract",
+                account_ids={"other-provider": account_id}, task_router=router,
+            )
+            with self.assertRaisesRegex(
+                FreeTierPolicyError, "task_route_runtime_binding_mismatch"
+            ):
+                runtime.complete(
+                    [{"role": "user", "content": "must not dispatch"}],
+                    operation_id=f"provider-binding-{suffix}",
+                    task_request=TaskRequest("classify", 10, 10),
+                )
+            self.assertEqual(adapter.calls, 0)
+            self.assertEqual(self.ledger.history("ics"), [])
 
     def test_task_router_selects_verified_model_and_dispatches_only_that_route(self):
-        small = PersistentAdapter("openrouter-small", "vendor/small:free")
-        large = PersistentAdapter("openrouter-large", "vendor/large:free")
+        small = PersistentAdapter("openrouter-small", "vendor/small:free", provider_family="openrouter")
+        large = PersistentAdapter("openrouter-large", "vendor/large:free", provider_family="openrouter")
         account_id = "shared-task-router-account"
         plans = [
             self.plan("openrouter-small", small.model, 1, provider_family="openrouter"),
@@ -572,7 +583,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         from datetime import datetime, timedelta, timezone
         import sqlite3
 
-        adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
+        adapter = PersistentAdapter("openrouter-small", "vendor/small:free", provider_family="openrouter")
         account_id = "rolling-model-quota-account"
         self.ledger.reserve(
             project="ics", purpose="task_router_contract",
@@ -714,8 +725,8 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(alias.calls, 0)
 
     def test_runtime_json_mode_requires_a_json_capable_task_route(self):
-        no_json = PersistentAdapter("openrouter-no-json", "vendor/no-json:free")
-        json_capable = PersistentAdapter("openrouter-json", "vendor/json:free")
+        no_json = PersistentAdapter("openrouter-no-json", "vendor/no-json:free", provider_family="openrouter")
+        json_capable = PersistentAdapter("openrouter-json", "vendor/json:free", provider_family="openrouter")
         account_id = "json-mode-account"
         plans = [
             self.plan("openrouter-no-json", no_json.model, 1, provider_family="openrouter"),
@@ -771,7 +782,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertTrue(json_capable.last_json_mode)
 
     def test_task_router_rejects_output_above_runtime_limit(self):
-        adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
+        adapter = PersistentAdapter("openrouter-small", "vendor/small:free", provider_family="openrouter")
         runtime = FreeTierPersistentRuntime(
             FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1, provider_family="openrouter")]),
             {"openrouter-small": adapter}, self.ledger, Limits(10),
@@ -785,7 +796,7 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
             )
 
     def test_task_router_enabled_requires_explicit_task_request(self):
-        adapter = PersistentAdapter("openrouter-small", "vendor/small:free")
+        adapter = PersistentAdapter("openrouter-small", "vendor/small:free", provider_family="openrouter")
         runtime = FreeTierPersistentRuntime(
             FreeTierRegistry([self.plan("openrouter-small", adapter.model, 1, provider_family="openrouter")]),
             {"openrouter-small": adapter}, self.ledger, Limits(10),
