@@ -139,6 +139,8 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
                 self.source_id = source_id
                 return []
 
+        source_lock = MagicMock(wraps=self.store.lock_evidence_source)
+        self.store.lock_evidence_source = source_lock
         with patch(
             "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
             EmptyLedger,
@@ -149,6 +151,7 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
                 self.studio.product_intelligence_assess(
                     assessment_data(product, offer)
                 )
+        source_lock.assert_called_once_with("ML01")
 
     def test_final_owner_approval_rechecks_live_commercial_evidence(self):
         product = self.studio.product({
