@@ -287,7 +287,7 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
             "product-evidence-review-form", "product-evidence-review-details",
             "product-evidence-review-status", "cancel-product-evidence-review",
         }
-        html_ids = set(re.findall(r'\\bid="([^"]+)"', HTML))
+        html_ids = set(re.findall(r'\bid="([^"]+)"', HTML))
         self.assertTrue(required_ids.issubset(html_ids))
         self.assertIn('name="decision"', HTML)
         self.assertIn('value="VERIFIED"', HTML)
