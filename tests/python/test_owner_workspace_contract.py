@@ -173,6 +173,16 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('paid_fallback', SERVER)
         self.assertIn('payload_hash', (ROOT / "src" / "affiliate_automation" / "llm" / "task_queue.py").read_text(encoding="utf-8"))
 
+    def test_market_signals_panel_reads_owner_scoped_cloud_api_without_collection_or_promotion(self):
+        self.assertIn('id="market-signals-refresh"', HTML)
+        self.assertIn('id="market-signals-list"', HTML)
+        self.assertIn('id="market-signals-status"', HTML)
+        self.assertIn('/api/market-signals?limit=100', JS)
+        self.assertIn('renderMarketSignals', JS)
+        self.assertIn('collection automática: NÃO REALIZADA', JS)
+        self.assertIn('aprovação comercial: NÃO REALIZADA', JS)
+        self.assertIn('UNVERIFIED', (ROOT / "src" / "affiliate_automation" / "studio" / "market_signals.py").read_text(encoding="utf-8"))
+
     def test_reported_commerce_dashboard_is_rendered_without_inventing_unknown_values(self):
         self.assertIn('api("/api/dashboard")', JS)
         self.assertIn('renderDashboard(dashboard)', JS)
