@@ -273,5 +273,95 @@ class PersistentFreeTierRuntimeTests(unittest.TestCase):
         self.assertEqual(history[0]["state"], "UNKNOWN")
 
 
+    def test_account_quota_is_shared_across_provider_aliases(self):
+        primary = PersistentAdapter("primary", "primary/model:free")
+        alias = PersistentAdapter("alias", "alias/model:free")
+        plans = [
+            self.plan("primary", primary.model, 1),
+            self.plan("alias", alias.model, 2),
+        ]
+        # One shared account pool with an internal ceiling of one call.
+        plans = [
+            FreeTierPlan(
+                provider=plan.provider, model=plan.model,
+                billing_mode=plan.billing_mode, verified_on=plan.verified_on,
+                evidence_url=plan.evidence_url, evidence_kind=plan.evidence_kind,
+                account_region=plan.account_region, eligibility_verified=True,
+                max_daily_calls=2, max_daily_tokens=100_000,
+                reserve_percent=50, priority=plan.priority,
+            )
+            for plan in plans
+        ]
+        runtime = FreeTierPersistentRuntime(
+            FreeTierRegistry(plans), {"primary": primary, "alias": alias},
+            self.ledger, Limits(10), purpose="contract_test",
+            account_ids={"primary": "shared-openrouter-account",
+                         "alias": "shared-openrouter-account"},
+        )
+        first = runtime.complete(
+            [{"role": "user", "content": "first"}],
+            operation_id="shared-account-first",
+        )
+        self.assertEqual(first["model"], "primary/model:free")
+        primary.available = False
+        with self.assertRaises(NoFreeCapacityError):
+            runtime.complete(
+                [{"role": "user", "content": "second"}],
+                operation_id="shared-account-second",
+            )
+        self.assertEqual(alias.calls, 0)
+        rows = self.ledger.history()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["account_id"], "shared-openrouter-account")
+        self.assertEqual(
+            self.ledger.account_usage("shared-openrouter-account")["calls"], 1
+        )
+
+    def test_concurrent_model_alias_reservations_share_atomic_account_ceiling(self):
+        import threading
+
+        barrier = threading.Barrier(2)
+        outcomes = []
+        lock = threading.Lock()
+
+        def reserve(provider, model, operation_id):
+            barrier.wait()
+            try:
+                result = self.ledger.reserve(
+                    project="ics", purpose="contract_test", provider=provider,
+                    model=model, run_id="parallel", operation_id=operation_id,
+                    request_hash=(("a" if provider == "alpha" else "b") * 64),
+                    tokens_est=10, limits=Limits(10, provider_rolling_calls=1),
+                    account_id="one-shared-account",
+                )
+                outcome = ("reserved", result["id"])
+            except LLMError as exc:
+                outcome = ("blocked", str(exc))
+            with lock:
+                outcomes.append(outcome)
+
+        threads = [
+            threading.Thread(target=reserve, args=("alpha", "alpha/model:free", "parallel-a")),
+            threading.Thread(target=reserve, args=("beta", "beta/model:free", "parallel-b")),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sum(item[0] == "reserved" for item in outcomes), 1)
+        self.assertEqual(sum(item[0] == "blocked" for item in outcomes), 1)
+        self.assertEqual(self.ledger.account_usage("one-shared-account")["calls"], 1)
+
+    def test_legacy_ledger_rows_are_backfilled_to_provider_account_identity(self):
+        import sqlite3
+        with sqlite3.connect(self.path) as connection:
+            connection.execute("ALTER TABLE runtime_ledger ADD COLUMN legacy_marker TEXT")
+        # Reinitialization applies the additive account identity migration safely.
+        migrated = Ledger(self.path)
+        row = migrated.history("ics")[0]
+        self.assertEqual(row["account_id"], row["provider"])
+
+
 if __name__ == "__main__":
     unittest.main()
