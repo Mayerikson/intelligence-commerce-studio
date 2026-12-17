@@ -550,6 +550,14 @@
       ["channel_eligibility","Elegibilidade do canal"],
       ["media_rights","Direitos de mídia"],
     ];
+    const evidenceReadiness = new Map(await Promise.all(intakeOffers.map(async offer=>{
+      try{
+        const result=await api("/api/product-evidence-intake/"+encodeURIComponent(offer.source_id)+"/readiness");
+        return [offer.source_id,result.readiness||null];
+      }catch(error){
+        return [offer.source_id,null];
+      }
+    })));
     const missingCriticalFields=offer=>criticalFields
       .filter(([key])=>offer[key]===null||offer[key]===undefined||offer[key]===""||offer[key]==="UNKNOWN")
       .map(([,label])=>label);
@@ -565,9 +573,15 @@
           item.campaign_id===intakeCampaignId && item.source_id===offer.source_id
         );
         const identityVerified=sourceRecord?.identity_status==="VERIFIED";
-        const displayedStatus=identityVerified
-          ?"IDENTIDADE_VERIFICADA · EVIDÊNCIAS_COMERCIAIS_PENDENTES"
-          :offer.record_status;
+        const readiness=evidenceReadiness.get(offer.source_id);
+        const readinessLabel=readiness
+          ?readiness.status+" · "+readiness.verified_field_count+"/"+readiness.required_field_count+" verificadas"
+          :"PRONTIDÃO INDISPONÍVEL";
+        const displayedStatus=readiness
+          ?readinessLabel
+          :(identityVerified
+            ?"IDENTIDADE_VERIFICADA · EVIDÊNCIAS_COMERCIAIS_PENDENTES"
+            :offer.record_status);
         const values=[offer.source_id,offer.marketplace,offer.source_row,displayedStatus,criticalUnknown(offer)+" de 9"];
         values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"UNKNOWN");tr.append(td);});
         const action=document.createElement("td");
@@ -589,11 +603,16 @@
           ?"Ver "+missing.length+" pendências"
           :"Campos críticos preenchidos; aprovação ainda depende de evidências e revisão.";
         pending.append(pendingSummary);
-        if(missing.length){
+        if(missing.length || readiness?.blockers?.length){
           const list=document.createElement("ul");
           for(const label of missing){
             const item=document.createElement("li");
-            item.textContent=label;
+            item.textContent=label+" · dado comercial ainda ausente no intake original";
+            list.append(item);
+          }
+          for(const blocker of (readiness?.blockers||[])){
+            const item=document.createElement("li");
+            item.textContent=blocker;
             list.append(item);
           }
           pending.append(list);
