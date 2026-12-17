@@ -135,6 +135,22 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('publication-form', HTML)
         self.assertIn('Registrar publicação realizada', HTML)
 
+    def test_openpost_draft_controls_are_owner_scoped_and_never_publish(self):
+        self.assertIn('id="openpost-draft-form"', HTML)
+        self.assertIn('id="openpost-campaign"', HTML)
+        self.assertIn('id="openpost-content-package"', HTML)
+        self.assertIn('id="openpost-draft-list"', HTML)
+        self.assertIn('api("/api/openpost/drafts")', JS)
+        self.assertIn('apiWrite("/api/openpost/drafts","POST"', JS)
+        self.assertIn('openpostRetry', JS)
+        self.assertIn('ics:publications:write', JS)
+        self.assertIn('/api/openpost/drafts', SERVER)
+        self.assertIn('DRAFT_ONLY', SERVER)
+        self.assertIn('publish_invoked', SERVER)
+        self.assertIn('create_openpost_draft', SERVICE)
+        self.assertIn('retry_openpost_draft', SERVICE)
+        self.assertIn('approved_for_manual_export', SERVICE)
+
     def test_llm_governance_panel_displays_provider_capacity_and_deferred_tasks(self):
         self.assertIn('id="llm-governance"', HTML)
         self.assertIn('id="llm-provider-list"', HTML)
