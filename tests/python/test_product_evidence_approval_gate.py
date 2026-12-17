@@ -140,6 +140,24 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
             studio.approve_product(self.approval_payload())
         self.assertEqual(studio.store.products["P-001"]["status"], "candidate")
 
+    def test_approval_digest_changes_when_exact_evidence_payload_changes(self):
+        observations_a, reviews_a = complete_evidence()
+        studio_a = self.studio_with_product(observations=observations_a, reviews=reviews_a)
+        approved_a = studio_a.approve_product(self.approval_payload())
+
+        observations_b, reviews_b = complete_evidence()
+        observations_b[0]["payload_sha256"] = "f" * 64
+        observations_b[0]["review"]["evidence_sha256"] = "f" * 64
+        reviews_b[0]["evidence_sha256"] = "f" * 64
+        studio_b = self.studio_with_product(observations=observations_b, reviews=reviews_b)
+        approved_b = studio_b.approve_product(self.approval_payload())
+
+        self.assertNotEqual(approved_a["approval"]["hash"], approved_b["approval"]["hash"])
+        self.assertEqual(
+            approved_b["approval"]["commercial_evidence_snapshot"]["fields"]["product_identity"]["evidence_sha256"],
+            {"PE-" + str(1).zfill(32): "f" * 64},
+        )
+
     def test_direct_product_approval_rechecks_all_nine_fields_and_succeeds_when_complete(self):
         observations, reviews = complete_evidence()
         studio = self.studio_with_product(observations=observations, reviews=reviews)
