@@ -100,3 +100,8 @@ The implementation remains governance-only: no TTS dispatch, provider SDK, audio
 ## Editorial role assignments (PR #135)
 
 The registry supports explicit, versioned assignment of one active, integrity-checked voice profile to each canonical editorial role: `seller`, `presenter`, and `documentary_narrator`. The profile's declared role must exactly match the target role. Each assignment binds to the profile's approval hash; profile revocation, loss of active state, or approval drift marks the assignment stale/ineligible on read. Re-selecting the same profile with the same approval hash is idempotent. Reassignment is an explicit owner-confirmed action and creates a new revision. No automatic fallback, synthesis, provider dispatch or publication is performed.
+
+
+## Candidate comparison workspace (PR #136)
+
+The authenticated owner workspace includes a side-by-side metadata comparison for two distinct voice profiles. It displays provider/model/voice identity, locale and intended role, current state and rights confirmation, the six recorded human evaluation scores, a descriptive mean where all scores exist, reviewer, sample/text SHA-256 references and review timestamp. The mean is descriptive only and does not rank, approve, activate or select a profile. The comparison does not play audio, upload samples, call providers or transfer campaign text. Human listening and the owner's explicit governance decisions remain separate gates.
