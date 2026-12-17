@@ -359,7 +359,17 @@
             <div class="dialog-actions"><button type="submit" class="button primary">Registrar evidência</button></div>
           </form>
           <p id="product-evidence-action-status" class="footnote" role="status">Nenhuma evidência enviada nesta sessão.</p>
-          <div class="table-wrap"><table><thead><tr><th>Campo</th><th>Fonte</th><th>Observado</th><th>Validade</th><th>Estado</th><th>Conflito</th></tr></thead><tbody id="product-evidence-observations"><tr><td colspan="6" class="empty">Selecione uma oferta para consultar evidências.</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Campo</th><th>Fonte</th><th>Observado</th><th>Validade</th><th>Estado</th><th>Conflito</th><th>Revisão</th></tr></thead><tbody id="product-evidence-observations"><tr><td colspan="7" class="empty">Selecione uma oferta para consultar evidências.</td></tr></tbody></table></div>
+          <form id="product-evidence-review-form" class="dialog-card" hidden>
+            <h3>Revisão humana da evidência selecionada</h3>
+            <p id="product-evidence-review-details" class="evidence-preview">Selecione uma evidência elegível para revisão.</p>
+            <label>Decisão<select name="decision" required><option value="VERIFIED">Verificada — fonte e fato conferidos</option><option value="REJECTED">Rejeitada — fonte ou fato não comprovado</option></select></label>
+            <label>Nota da revisão<textarea name="reviewer_note" maxlength="1000" required placeholder="Descreva o que foi conferido e eventuais limitações."></textarea></label>
+            <label><input type="checkbox" name="confirm" required> Confirmo que revisei a fonte e o fato desta evidência específica.</label>
+            <p class="footnote">A decisão será imutável e vinculada ao SHA-256 exato desta evidência. Verificar uma evidência não aprova o produto nem libera promoção ao catálogo.</p>
+            <div class="dialog-actions"><button type="submit" class="button primary">Registrar decisão humana</button><button type="button" id="cancel-product-evidence-review" class="button quiet">Cancelar</button></div>
+          </form>
+          <p id="product-evidence-review-status" class="footnote" role="status">Nenhuma revisão registrada nesta sessão.</p>
         </div>
       </section>
       <section class="panel">
