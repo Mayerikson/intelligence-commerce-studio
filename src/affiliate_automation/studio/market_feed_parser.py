@@ -58,7 +58,8 @@ def _safe_https_url(value: str, field: str) -> str:
     except ValueError:
         raise ValueError(f"market_feed_invalid_{field}") from None
     if (parsed.scheme.lower() != "https" or not parsed.hostname
-            or parsed.username is not None or parsed.password is not None):
+            or parsed.username is not None or parsed.password is not None
+            or parsed.fragment):
         raise ValueError(f"market_feed_https_required_{field}")
     return raw
 
