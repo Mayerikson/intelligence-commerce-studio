@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from affiliate_automation.studio.service import Studio
@@ -98,6 +99,49 @@ class ProductIntelligenceWorkflowTests(unittest.TestCase):
         })
         self.product = product
         self.offer = offer
+
+    def test_source_bound_assessment_rechecks_live_commercial_evidence(self):
+        product = self.studio.product({
+            "id": "PI-BOUND",
+            "name": "Produto vinculado ao intake",
+            "category": "Casa e organização",
+            "status": "candidate",
+            "commercial_evidence_source_id": "ML01",
+            "evidence": [{
+                "url": "https://www.mercadolivre.com.br/p/MLB123456",
+                "observed_at": "2026-12-17T12:00:00Z",
+                "fact": "Identidade declarada.",
+                "limitation": "Aguardando verificação.",
+            }],
+        })
+        offer = self.studio.offer({
+            "product_id": product["id"],
+            "marketplace": "Mercado Livre",
+            "external_id": "PI-BOUND-1",
+            "url": "https://www.mercadolivre.com.br/p/MLB123456",
+            "price": 49.90,
+            "commission_percent": 8.5,
+            "available": True,
+            "evidence": EVIDENCE,
+        })
+
+        class EmptyLedger:
+            def __init__(self, store, path):
+                self.store = store
+            def list_for_source(self, source_id):
+                self.source_id = source_id
+                return []
+
+        with patch(
+            "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
+            EmptyLedger,
+        ):
+            with self.assertRaisesRegex(
+                ValueError, "Product Intelligence bloqueado: evidências comerciais"
+            ):
+                self.studio.product_intelligence_assess(
+                    assessment_data(product, offer)
+                )
 
     def test_assessment_persists_owner_rubric_and_source_links(self):
         result = self.studio.product_intelligence_assess(
