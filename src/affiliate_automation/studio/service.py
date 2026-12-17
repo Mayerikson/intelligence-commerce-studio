@@ -638,7 +638,12 @@ class Studio:
             expected = build_narration_request(
                 package_record, created_at=existing.get("created_at", "")
             )
-            if existing.get("request_hash") != digest(expected.to_dict()):
+            stored_payload = {
+                key: value for key, value in existing.items()
+                if key not in ("id", "version", "request_hash")
+            }
+            if (digest(stored_payload) != existing.get("request_hash")
+                    or digest(expected.to_dict()) != existing.get("request_hash")):
                 raise ValueError("Registro de preparação da narração foi alterado")
             return existing
 
@@ -660,7 +665,12 @@ class Studio:
         expected = build_narration_request(
             package_record, created_at=request.get("created_at", "")
         )
+        stored_payload = {
+            key: value for key, value in request.items()
+            if key not in ("id", "version", "request_hash")
+        }
         if (expected.request_id != request["id"]
+                or digest(stored_payload) != request.get("request_hash")
                 or digest(expected.to_dict()) != request.get("request_hash")):
             raise ValueError("Preparação da narração está desatualizada ou foi alterada")
         return request
