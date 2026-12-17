@@ -165,3 +165,42 @@ The 20% commission-value criterion and 15% competition/differentiation criterion
 
 ### Immediate next step
 The remaining dependency is not another public-research sprint: it is owner-dashboard evidence for Amazon/Mercado Livre and a small, redacted set of candidate listings. Until that is available, continue only with documentation, offline validation and reusable workflow preparation. No purchases, paid APIs, scraping, account changes or publishing; incremental budget remains R$ 0.
+
+## Owner dashboard observations — exploratory product signals (2026-12-17)
+
+Source: owner-provided screenshots summarized in the Issue #6 discussion on 2026-12-17. These are account-interface observations, not independently re-fetched data. The observation date is retained; availability, price, commission and campaign terms may change.
+
+### Mercado Livre — “Produtos selecionados para você” sample
+
+| Visible item | Displayed price | Displayed gain | Rating | Sales indicator |
+|---|---:|---:|---:|---:|
+| Itatiaia portable air cooler, 4 L | R$ 295.84 | 5% | 4.6 | +5 thousand |
+| Good Pad hygienic pet mat, 50 units, 60×60 cm | R$ 51.59 | 12% | 4.7 | +50 thousand |
+| Philco PGR21PI grill/sandwich maker | R$ 99.90 | 5% | 4.9 | +100 thousand |
+| Ventimais 6-blade pedestal fan | R$ 204.25 | 5% | 4.4 | Count not legible |
+
+Simple gross arithmetic at displayed price × displayed percentage (not a confirmed payout): cooler ~R$14.79; pet mat ~R$6.19; grill ~R$5.00; fan ~R$10.21. Actual eligible commission base, attribution, cancellations, validation and payout remain unverified. Listing URLs/IDs, seller, shipping, return terms and final link conditions were not visible in the summarized capture.
+
+Interpretation: the sample provides useful product-level commission and marketplace-sales indicators, and shows why category-level maximum rates should not replace SKU-level evidence. The pet/hygiene item is an exploratory sub-niche signal outside the three original finalists; do not silently expand the approved niche scope. “+X thousand sold” is a cumulative marketplace indicator, not recent demand or social-channel conversion.
+
+### Mercado Livre — creatine discovery sample
+
+A later owner screenshot showed the affiliate panel filtered to creatine products:
+- Dark Lab monohydrate creatine, 1 kg: R$78.90, displayed gain 12%, rating 4.9, +750 thousand sales indicator visible.
+- Dark Lab creatine, 500 g: R$49.90, displayed gain 12%.
+- A third creatine item whose complete brand/model was not legible: R$37.90, displayed gain 16%.
+- Soldiers Nutrition creatine, 1 kg × 2: sponsored card at R$129.90, rating 4.9, +10 thousand sales indicator, with “extra gains 19%”.
+
+The “extra gains 19%” label is a sponsored/promotional condition, not a standard commission rate. Its validity period, eligible SKU, commission base, attribution and payout conditions must be checked before any calculation or content plan. The screenshot also showed a link-sharing modal and a successful copy notification; this confirms the interface's link-copy workflow for the displayed item, but the actual URL was not visible and was not retained.
+
+**Risk and scope:** supplements/creatine are not part of the three finalist niches in Issue #6 and are not approved for promotion. They are recorded only as a discovery signal for later Product Intelligence assessment. Any future evaluation must check product authenticity, seller, applicable rules, claims restrictions, media rights, return/cancellation profile and the exact affiliate terms. Do not make health, performance or efficacy claims without appropriate substantiation and policy review.
+
+### Evidence classification and next action
+
+- Source type: authenticated marketplace affiliate dashboard, owner-observed.
+- Evidence status: observed in screenshot; not independently revalidated after capture.
+- Confidence: moderate for the visible fields; low/unknown for fields not shown.
+- Permitted use: candidate discovery and prioritization for manual review only.
+- Not permitted: treating cumulative sales as current demand, treating sponsored bonus as permanent rate, inferring seller/eligibility/payout, or automatically approving a product.
+
+Before any of these items enters the commercial shortlist, capture the exact listing URL/ID, seller, current price, final displayed commission terms, shipping/returns, attribution and channel eligibility, with a fresh observation date. Keep screenshots redacted and credentials/private identifiers out of GitHub. Preserve the current Issue #6 three-niche comparison and owner-approval gate; these new observations do not select or expand the niche.
