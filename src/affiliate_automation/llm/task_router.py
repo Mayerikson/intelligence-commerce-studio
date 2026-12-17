@@ -91,6 +91,8 @@ class ModelCapability:
     verified_on: date
     benchmark_revision: str
     priority: int = 100
+    max_daily_calls: int | None = None
+    max_daily_tokens: int | None = None
 
     def __post_init__(self):
         for value in (self.route_id, self.account_id, self.model_id, self.benchmark_revision):
@@ -107,6 +109,9 @@ class ModelCapability:
                 raise TaskRoutingError("invalid_model_limits")
         if type(self.supports_json) is not bool or type(self.priority) is not int or self.priority < 0:
             raise TaskRoutingError("invalid_model_capability")
+        for value in (self.max_daily_calls, self.max_daily_tokens):
+            if value is not None and (type(value) is not int or value < 0):
+                raise TaskRoutingError("invalid_model_quota")
         if not isinstance(self.task_quality, Mapping) or not self.task_quality:
             raise TaskRoutingError("task_benchmark_required")
         for task, score in self.task_quality.items():
@@ -223,9 +228,14 @@ class TaskModelRouter:
                 continue
             calls_left = account.call_ceiling - account_snapshot.calls
             tokens_left = account.token_ceiling - account_snapshot.tokens_est
-            model_calls_left = model.max_daily_calls - model_snapshot.calls if hasattr(model, "max_daily_calls") else None
-            # Model-level ceilings are optional in this first contract; absence is explicit.
-            if calls_left <= 0 or tokens_left < task.input_tokens + task.max_output_tokens:
+            model_calls_left = (model.max_daily_calls - model_snapshot.calls
+                                 if model.max_daily_calls is not None else -1)
+            model_tokens_left = (model.max_daily_tokens - model_snapshot.tokens_est
+                                 if model.max_daily_tokens is not None else -1)
+            estimate = task.input_tokens + task.max_output_tokens
+            if (calls_left <= 0 or tokens_left < estimate
+                    or model_calls_left == 0 or model_calls_left < -1
+                    or model_tokens_left >= 0 and model_tokens_left < estimate):
                 continue
             candidates.append((model.priority, -score, model.route_id, account,
                                model, calls_left, tokens_left, model_calls_left))
@@ -241,5 +251,5 @@ class TaskModelRouter:
             benchmark_score=-neg_score,
             account_calls_remaining=calls_left,
             account_tokens_remaining=tokens_left,
-            model_calls_remaining=model_calls_left if model_calls_left is not None else -1,
+            model_calls_remaining=model_calls_left,
         )
