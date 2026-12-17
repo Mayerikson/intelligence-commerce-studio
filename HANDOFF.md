@@ -3,8 +3,8 @@
 **Canonical delivery:** ICS-AFFILIATE-001, sole P0 delivery tracked by [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Target window: 2026-12-16 to 2026-12-30; operational readiness target: 2027-01-02; incremental budget: R$ 0. This is the only principal WIP item.
 
 ## Session changes
-- PR #140 (supporting P1 AI Task Router) exact HEAD `74ce975b561e35e5239ea270125dbf95fb17865b` passed all six required workflow lanes: Cloud Container, PostgreSQL Store contract, Market Intelligence Linux/Windows, and complete offline baseline Linux/Windows. Baseline counts: 558 Linux tests and 561 Windows tests; zero failures, errors, skips or ResourceWarnings. PR #140 remains OPEN / Draft / unmerged. No provider was activated and no paid fallback was enabled.
-- PR #146 (this branch) adds two synthetic contract tests to the existing campaign-source workflow. They verify official direct-listing identity evidence, source-only verification, candidate creation as a separate unapproved step, evidence provenance preservation, and idempotent re-import after reconciliation. PR #146 is OPEN / Draft; exact-HEAD CI is pending.
+- PR #140 (supporting P1 AI Task Router) prior HEAD `74ce975b561e35e5239ea270125dbf95fb17865b` passed all six required workflow lanes. A further provider-account/FreeTierPlan identity-binding guard and regression test were added at current HEAD `b20e1c08816acc885f214b8b8a13176a750655bb`; fresh exact-HEAD CI is running. PR #140 remains OPEN / Draft / unmerged. No provider was activated and no paid fallback was enabled.
+- PR #146 (this branch) adds two synthetic contract tests to the existing campaign-source workflow. Exact tested HEAD `90b786d2436885b28fa0d91c62f8806869cf9d70` passed full baseline Linux/Windows (533/536 tests) and Market Intelligence Linux/Windows (533/230 tests), with zero failures, errors, skips or ResourceWarnings. Cloud Container and PostgreSQL workflows were not triggered because no cloud/PostgreSQL files changed. PR #146 remains OPEN / Draft / unmerged.
 - No real affiliate URL was resolved, no product identity or commercial fact was invented, and no live campaign record was changed. The six original short links and 17 schedule rows remain the protected source artifacts.
 - Existing mainline flow is reused: workbook source import → owner-recorded identity verification → unapproved catalog candidate → separate offer and Product Intelligence evidence/approval → Content Engine. No parallel importer or business logic was created.
 - No merge, deployment, cloud resource provisioning, external provider activation, publication, DM, purchase or financial transaction occurred.
@@ -16,7 +16,7 @@
 - PR #140 remains supporting P1; it must not delay the P0 affiliate pilot and remains Draft pending owner review/merge authorization.
 
 ## Next action
-Complete exact-HEAD CI for PR #146 and inspect any failures. Keep it Draft and unmerged until the checks pass and the owner review gate is satisfied.
+Complete exact-HEAD CI for the latest PR #140 provider-identity guard; retain PR #140 as Draft and unmerged until the checks pass and the owner merge gate is satisfied.
 
 ---
 
