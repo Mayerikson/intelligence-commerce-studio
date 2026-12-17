@@ -62,7 +62,7 @@ class ProductEvidenceGateTests(unittest.TestCase):
         for field in REQUIRED_FIELDS:
             self.assertEqual(
                 result["fields"][field]["evidence_sha256"],
-                {"PE-" + ("a" * 32): "a" * 64},
+                {"PE-" + format(REQUIRED_FIELDS.index(field) + 1, "032x"): "a" * 64},
             )
         self.assertFalse(result["approval_granted"])
         self.assertFalse(result["catalog_promotion"])
