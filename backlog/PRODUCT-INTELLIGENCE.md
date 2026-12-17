@@ -1,6 +1,6 @@
 # Backlog — Product Intelligence
 
-Updated: 2026-12-16  
+Updated: 2026-12-17  
 Scope: Days 4–6 of Issue #51. Statuses distinguish implemented code from hosted/operational proof.
 
 | ID | Capability | Status | Evidence / boundary |
@@ -21,7 +21,7 @@ Scope: Days 4–6 of Issue #51. Statuses distinguish implemented code from hoste
 - Reads existing versioned products, offers and Product Intelligence assessments from the canonical Store.
 - Readiness returns one row per product/offer, claim-specific evidence gaps, latest observed evidence timestamp, assessment count/decision and stale/approval state.
 - Assessment selection is scoped to the exact offer, not merely the product.
-- Comparison groups offers only when they share the same canonical product_id. It reports known price/commission ranks, price delta versus the lowest known price, availability, seller, rating and affiliate-link validation. It also compares estimated net contribution from explicit owner-entered cost scenarios only when every offer in the product group has a complete current scenario; stale or missing scenarios suppress all contribution ranks for that group.
+- Comparison groups offers only when they share the same canonical product_id. It reports known price/commission ranks, price delta versus the lowest known price, availability, seller, rating and affiliate-link validation. It also compares estimated net contribution from explicit owner-entered cost scenarios only when every offer in the product group has a complete current scenario; stale or missing scenarios suppress all contribution ranks for that group. Scenarios use one stable versioned record per offer, so editing the cost assumptions supersedes the prior scenario without relying on random record ordering. The Owner Workspace displays the estimate, rank and group coverage state.
 - Unknown price/commission values are not ranked. Raw price/commission comparison does not infer freight, marketplace fees, returns or operating costs; the separate contribution view uses only explicit cost inputs from current owner scenarios.
 - Both matrices are exposed in the desktop-first Owner Workspace.
 - Product Intelligence assessments now include a versioned audience-fit brief (target segment, customer problem, purchase context, demo concept and differentiation) that requires linked evidence for documented claims; missing inputs remain UNKNOWN.
