@@ -990,6 +990,9 @@ class CloudServerTests(unittest.TestCase):
         self.assertIn('/readiness', js)
         self.assertIn('verified_field_count', js)
         self.assertIn('PRONTIDÃO INDISPONÍVEL', js)
+        self.assertIn('product-evidence-binding', html)
+        self.assertIn('commercial_evidence_source_id', js)
+        self.assertIn('/candidate', js)
         self.assertNotIn("localStorage", js)
 
     def test_product_intelligence_comparison_is_owner_scoped_and_returns_catalog_groups(self):
