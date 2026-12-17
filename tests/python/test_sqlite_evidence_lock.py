@@ -2,6 +2,7 @@
 import json
 import tempfile
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -117,6 +118,41 @@ class SQLiteEvidenceLedgerContractTests(unittest.TestCase):
                 "ML01", changed, idempotency_key="price-check-20261217",
                 actor_subject="owner-123", expected_intake_sha256=self.intake_sha,
             )
+
+    def test_concurrent_owner_review_is_idempotent_across_connections(self):
+        evidence, _ = self.ledger.submit(
+            "ML01", self.payload, idempotency_key="sqlite-review-race-20261217",
+            actor_subject="owner-sqlite-race", expected_intake_sha256=self.intake_sha,
+        )
+        review_payload = {
+            "decision": "VERIFIED",
+            "evidence_sha256": evidence["payload_sha256"],
+            "reviewer_note": "Conferido na página oficial.",
+            "confirm": True,
+        }
+
+        def review_once(_):
+            connection = Store(self.root / "ledger.sqlite3")
+            try:
+                return ProductEvidenceLedger(
+                    connection, self.intake_path
+                ).review(
+                    "ML01", evidence["evidence_id"], review_payload,
+                    actor_subject="owner-sqlite-race",
+                )
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(review_once, range(6)))
+
+        review_ids = {record["review_id"] for record, _ in results}
+        hashes = {record["evidence_sha256"] for record, _ in results}
+        self.assertEqual(len(review_ids), 1)
+        self.assertEqual(hashes, {evidence["payload_sha256"]})
+        self.assertEqual(sum(not replay for _, replay in results), 1)
+        self.assertEqual(sum(replay for _, replay in results), 5)
+        self.assertTrue(all(record["decision"] == "VERIFIED" for record, _ in results))
 
     def test_owner_review_is_idempotent_and_immutable(self):
         evidence, _ = self.ledger.submit(
