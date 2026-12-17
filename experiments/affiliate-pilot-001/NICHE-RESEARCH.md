@@ -1,3 +1,53 @@
+
+
+## Evidence refresh — 2026-12-17 (public sources; owner dashboards not accessed)
+
+This update adds recent public evidence. It does not complete the weighted scorecard because commission rates, account eligibility, product-level demand and actual channel access require authenticated owner dashboards.
+
+### New observations
+
+| Source | Observation | Classification and limitation |
+|---|---|---|
+| TikTok Newsroom, 2026-06-04 | TikTok reports that 57.8% of 17,000 surveyed in-app users completed a purchase inside TikTok Shop after discovering a product there. Its first-year best-selling subcategories included cookware/pans, bed linen and thermal bottles in Home & Decoration; body splash and perfumes in Beauty; earphones and phone accessories in Electronics. | Official platform-reported discovery-commerce and category signal. Survey is in-app and platform-specific; does not establish a new affiliate's conversion or commission. |
+| CNDL/SPC Brasil, 2026-07-27 | Survey coverage estimates 139 million online buyers. Among social-network purchases, cosmetics/perfumes/hair products were reported by 44% and home items by 39%. | Broad consumer/social-commerce signal. Category incidence is not exclusive market share, sales volume or SKU demand. |
+| E-Commerce Brasil / NIQ Ebit, 2026-07-21 | In a survey of 1,183 respondents, stated purchase intention for the next quarter was 66.5% for Home & Decoration and 64.5% for Cosmetics & Perfumery. | Near-parity stated intent, not realized purchase or affiliate conversion. |
+| JoomPulse Brazil Marketplace Digest, October 2026 | Its marketplace panel reports Home & Decoration sales of R$ 3.0bn on Mercado Livre (+7% vs. September) and R$ 3.2bn on Shopee (+18%). | Third-party marketplace panel estimate; category taxonomy and methodology should be checked before treating values as market totals. Not affiliate commission or profitability. |
+
+### Updated comparative interpretation
+
+- **Home / kitchen / organization:** strongest operational starting hypothesis remains defensible. It has visible, low-complexity demonstrations; TikTok's platform-reported top items include cookware and household goods; a third-party panel shows meaningful marketplace activity. Avoid safety-sensitive, electrical or performance claims and inspect return/fragility risk at SKU level.
+- **Beauty / personal care:** cannot be treated as a distant alternative. Social-network purchase incidence (44%) exceeds home items (39%) in the cited CNDL/SPC survey, and TikTok reports beauty among its prominent categories. However, cosmetics introduce authenticity, ingredient, suitability, health/efficacy-claim and media-rights risks; exclude products requiring medical/therapeutic claims.
+- **Simple technology accessories:** TikTok's reported best-sellers include earphones and phone accessories, and broad consumer surveys show a market. However, compatibility, warranty, counterfeit, electrical safety and obsolescence require more product-level verification.
+
+**Interim decision:** retain practical Home/Kitchen/Organization as the *provisional first test*, with Beauty/Personal Care as a close challenger. This is an operational-risk and content-format choice, not a proven profitability ranking. Do not mark a niche selected or lock brand identity until commission, eligibility, candidate SKU evidence and owner approval are available.
+
+### Scorecard status
+
+| Criterion | Weight | Home | Beauty | Simple tech |
+|---|---:|---|---|---|
+| Demand signals | 25% | Public evidence added; dashboard validation pending | Public evidence added; dashboard validation pending | Public evidence added; dashboard validation pending |
+| Faceless short-video fit | 20% | High hypothesis; test needed | High hypothesis; claims constraints | Medium–high hypothesis; compatibility demos |
+| Commission value in BRL | 20% | UNKNOWN | UNKNOWN | UNKNOWN |
+| Competition / differentiation | 15% | UNKNOWN; manual sample needed | UNKNOWN; manual sample needed | UNKNOWN; manual sample needed |
+| Cross-platform availability | 10% | Product/program eligibility unverified | Product/program eligibility unverified | Product/program eligibility unverified |
+| Risk / operational friction | 10% | Low–medium category-level hypothesis | Medium–high category-level hypothesis | Medium–high category-level hypothesis |
+
+No numerical weighted total is assigned while critical inputs are unknown. A subjective score would create false precision.
+
+### Sources
+
+- TikTok Newsroom (2026-06-04): https://newsroom.tiktok.com/tiktok-shop-cresce-102-vezes-em-seu-primeiro-ano-no-brasil?lang=pt-BR
+- CNDL/SPC Brasil (2026-07-27): https://cndl.org.br/varejosa/com-recorde-historico-consumo-online-levou-139-milhoes-de-consumidores-as-compras-na-internet-no-ultimo-ano-aponta-pesquisa-cndl-spc-brasil/
+- E-Commerce Brasil / NIQ Ebit (2026-07-21): https://www.ecommercebrasil.com.br/noticias/e-commerce-entra-no-terceiro-trimestre-com-consumo-em-alta
+- JoomPulse Brazil Marketplace Digest (October 2026): https://about.joom.com/api/public/blog-file/joompulse-digest-october-2026/joompulse-brazil-marketplace-digest-outubro-2026.pdf
+
+### Remaining owner-only evidence
+
+1. Actual commission rate and payout conditions for the candidate categories/products.
+2. Account-specific eligibility for each affiliate program and target channel.
+3. Native search/trend/bestseller signals available in the owner's dashboards.
+4. Manual sample of competing public videos and product listings, with dates and URLs.
+5. At least three SKU-level candidates per finalist, including rights, seller, price, returns and shipping.
 # Niche Research — Affiliate Pilot 001
 
 **Date:** 2026-12-10  
