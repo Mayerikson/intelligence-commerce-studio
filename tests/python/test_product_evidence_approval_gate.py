@@ -139,6 +139,36 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
             })
         self.assertEqual(studio.store.products, {})
 
+    def test_catalog_update_cannot_remove_binding_or_elevate_status_directly(self):
+        studio = self.studio_with_product()
+        with self.assertRaisesRegex(ValueError, "Vínculo de evidência comercial"):
+            studio.product({
+                "id": "P-001",
+                "version": 1,
+                "name": "Produto de teste",
+                "category": "Casa e organização",
+                "audience": "Público documentado",
+                "historical_segment": None,
+                "status": "candidate",
+                "evidence": [],
+            })
+        with self.assertRaisesRegex(ValueError, "Use a rota de aprovação"):
+            studio.product({
+                "id": "P-001",
+                "version": 1,
+                "name": "Produto de teste",
+                "category": "Casa e organização",
+                "audience": "Público documentado",
+                "historical_segment": None,
+                "status": "approved",
+                "commercial_evidence_source_id": "ML01",
+                "evidence": [],
+            })
+        self.assertEqual(
+            studio.store.products["P-001"]["commercial_evidence_source_id"], "ML01"
+        )
+        self.assertEqual(studio.store.products["P-001"]["status"], "candidate")
+
     def test_evidence_source_candidate_requires_explicit_confirmation(self):
         studio = object.__new__(Studio)
         studio.store = EvidenceStore()
