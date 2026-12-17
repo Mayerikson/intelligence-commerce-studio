@@ -76,4 +76,4 @@ Test provider allowlisting and unsupported providers; catalog-only versus implem
 
 This ADR does not implement or approve any provider adapter, Piper Helena synthesis/commercial use, Google/Azure/ElevenLabs account connection, credentials/billing, audio generation/storage, rendering or publication.
 
-The current VoiceRegistry remains metadata-only. Cloud Voice Intelligence API and authenticated browser UI are not yet implemented. ADR-009 and ADR-010 continue to govern voice approval and audio artifact lifecycle. Production narration remains blocked until all gates are independently passed.
+The VoiceRegistry remains metadata-only. PR #133 introduces owner-scoped cloud routes and browser governance controls for profile registration, evaluation, rights, provenance, remote data acknowledgment, approval, activation and revocation. These controls do not dispatch to a provider. The authenticated browser workspace requests the narrow voice scopes defined above. ADR-009 and ADR-010 continue to govern voice approval and audio artifact lifecycle. Production narration remains blocked until all gates are independently passed.
