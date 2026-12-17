@@ -85,13 +85,16 @@ def evaluate_source_readiness(
             if not observed or not expiry or expiry <= observed:
                 reasons.add("INVALID_VALIDITY_WINDOW")
                 continue
+            if observed > instant:
+                reasons.add("OBSERVATION_FROM_FUTURE")
+                continue
             if expiry <= instant:
                 reasons.add("EVIDENCE_EXPIRED")
                 continue
-            if item.get("conflict_status") == "CONFLICT":
+            if item.get("conflict_status") != "NO_CONFLICT_DETECTED":
                 reasons.add("EVIDENCE_CONFLICT")
                 continue
-            if item.get("freshness_status") == "STALE":
+            if item.get("freshness_status") != "CURRENT":
                 reasons.add("EVIDENCE_EXPIRED")
                 continue
             if item.get("source_type") not in ALLOWED_SOURCE_TYPES[field]:
