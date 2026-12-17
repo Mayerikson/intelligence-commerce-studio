@@ -68,6 +68,7 @@ class ContentEngineTests(unittest.TestCase):
         package = self.engine.generate(brief(affiliate_destination_verified=True))
         evaluation = evaluate_content_package(package)
         self.assertEqual(evaluation.status, "REVIEWABLE")
+        self.assertEqual(evaluation.schema_version, "ics.content-evaluation.v2")
         self.assertNotIn("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED", evaluation.blockers)
         self.assertIn(("affiliate_destination", "PASS"), evaluation.checks)
 
