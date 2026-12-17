@@ -70,6 +70,12 @@ class PostgresStoreContractTests(unittest.TestCase):
     def test_ping_checks_database_connectivity(self):
         self.assertIsNone(self.store.ping())
 
+    def test_evidence_source_advisory_lock_requires_and_uses_transaction(self):
+        with self.assertRaisesRegex(RuntimeError, "evidence_source_lock_requires_transaction"):
+            self.store.lock_evidence_source("ML01")
+        with self.store.atomic():
+            self.store.lock_evidence_source("ML01")
+
     def test_migrations_are_idempotent_and_non_destructive(self):
         before = self.store.db.execute(
             "SELECT COUNT(*) AS n FROM ics_schema_migrations"
