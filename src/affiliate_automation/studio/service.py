@@ -390,6 +390,22 @@ class Studio:
         product=self.store.get('product',ident(d['product_id']))
         if product.get('status') == 'rejected':
             raise ValueError('Produto rejeitado não pode receber novas ofertas')
+        source_id = product.get("commercial_evidence_source_id")
+        if source_id:
+            # Prevent adding or revising offers against an expired or incomplete
+            # commercial evidence set; assessment-time checks remain in place too.
+            from .product_evidence_ledger import ProductEvidenceLedger
+            from .product_evidence_gate import evaluate_source_readiness
+            ledger = ProductEvidenceLedger(
+                self.store,
+                Path(__file__).with_name("data") / "PRODUCT-EVIDENCE-INTAKE-001.json",
+            )
+            readiness = evaluate_source_readiness(ledger.list_for_source(source_id))
+            if readiness["status"] != "EVIDENCE_COMPLETE":
+                raise ValueError(
+                    "Oferta bloqueada: evidências comerciais incompletas ou vencidas ("
+                    + "; ".join(readiness["blockers"][:18]) + ")"
+                )
         market=d['marketplace']
         url=marketplace_url(market,d['url'])
         external=text(d['external_id'],100)
