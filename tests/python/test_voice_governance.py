@@ -121,6 +121,23 @@ class VoiceRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "approval_integrity"):
             self.registry.checked("test-voice")
 
+    def test_changing_remote_data_acknowledgment_invalidates_approval(self):
+        self.register("google_gemini_api")
+        self.registry.record_evaluation("test-voice", evaluation())
+        self.registry.record_rights("test-voice", evidence_ref="license-record-005",
+                                    reviewer="owner-rights", confirmed=True)
+        self.registry.acknowledge_data_processing(
+            "test-voice", service_tier="free_tier", accepted_by="owner", accepted=True,
+        )
+        self.registry.approve("test-voice", owner_authorized=True)
+        updated = self.registry.acknowledge_data_processing(
+            "test-voice", service_tier="standard", accepted_by="owner", accepted=True,
+        )
+        self.assertEqual(updated["status"], "under_evaluation")
+        self.assertIsNone(updated["approval"])
+        with self.assertRaisesRegex(ValueError, "not_ready_for_approval"):
+            self.registry.activate("test-voice", owner_authorized=True)
+
     def test_remote_consent_cannot_be_used_for_local_provider(self):
         self.register()
         with self.assertRaisesRegex(ValueError, "local_provider"):
