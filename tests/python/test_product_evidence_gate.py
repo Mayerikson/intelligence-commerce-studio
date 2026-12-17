@@ -184,6 +184,17 @@ class ProductEvidenceGateTests(unittest.TestCase):
         result = evaluate_source_readiness([item], now=self.now)
         self.assertIn("seller:HUMAN_REVIEW_REQUIRED", result["blockers"])
 
+    def test_human_review_before_evidence_observation_is_rejected(self):
+        item = self.observation(
+            "seller",
+            review={
+                **self.observation("seller")["review"],
+                "reviewed_at": (self.now - timedelta(hours=2)).isoformat(),
+            },
+        )
+        result = evaluate_source_readiness([item], now=self.now)
+        self.assertIn("seller:HUMAN_REVIEW_REQUIRED", result["blockers"])
+
     def test_wrong_source_type_blocks_field(self):
         item = self.observation("media_rights", source_type="official_marketplace_listing")
         result = evaluate_source_readiness([item], now=self.now)
