@@ -33,15 +33,24 @@ class FakeStore:
         self.deferred_tasks = []
         self.voice_profiles = {}
         self.voice_assignments = {}
+        self.evidence_observations = {}
 
     def get(self, kind, key):
-        collection = {"voice_profile": self.voice_profiles, "voice_assignment": self.voice_assignments}.get(kind)
+        collection = {
+            "voice_profile": self.voice_profiles,
+            "voice_assignment": self.voice_assignments,
+            "product_evidence_observation": self.evidence_observations,
+        }.get(kind)
         if collection is None or key not in collection:
             raise ValueError("not_found")
         return collection[key]
 
-    def put(self, kind, key, body, expected_version):
-        collection = {"voice_profile": self.voice_profiles, "voice_assignment": self.voice_assignments}.get(kind)
+    def put(self, kind, key, body, expected_version, actor=None):
+        collection = {
+            "voice_profile": self.voice_profiles,
+            "voice_assignment": self.voice_assignments,
+            "product_evidence_observation": self.evidence_observations,
+        }.get(kind)
         if collection is None:
             raise ValueError("unsupported")
         current = collection.get(key)
@@ -58,7 +67,8 @@ class FakeStore:
         return {"result": self.rows, "product": self.products, "offer": self.offers,
                 "product_intelligence_assessment": self.assessments,
                 "commission_settlement": self.settlements,
-                "llm_deferred_task": self.deferred_tasks, "openpost_draft": [], "voice_profile": list(self.voice_profiles.values()), "voice_assignment": list(self.voice_assignments.values())}.get(kind, [])
+                "llm_deferred_task": self.deferred_tasks, "openpost_draft": [], "voice_profile": list(self.voice_profiles.values()), "voice_assignment": list(self.voice_assignments.values()),
+                "product_evidence_observation": list(self.evidence_observations.values())}.get(kind, [])
 
     def events(self, limit=50, before_seq=None):
         rows = [{"seq": seq, "action": "product.saved", "hash": "abc"} for seq in range(5, 0, -1) if before_seq is None or seq < before_seq]
@@ -632,6 +642,77 @@ class CloudServerTests(unittest.TestCase):
             status, body = self.request("GET", "/app-config")
         self.assertEqual(status, 503)
         self.assertEqual(body["error"], "owner_oidc_client_not_configured")
+
+    def test_product_evidence_capture_is_owner_scoped_idempotent_and_never_promotes(self):
+        intake_path = Path(__file__).parents[2] / "src" / "affiliate_automation" / "studio" / "data" / "PRODUCT-EVIDENCE-INTAKE-001.json"
+        intake = json.loads(intake_path.read_text(encoding="utf-8"))
+        headers = {
+            "Authorization": "Bearer valid",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "test-evidence-key-0001",
+            "If-Match": intake["source"]["sha256"],
+        }
+        status, body = self.request("GET", "/api/product-evidence-intake", {
+            "Authorization": "Bearer valid",
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(body["source"]["sha256"], intake["source"]["sha256"])
+
+        payload = {
+            "field_name": "product_identity",
+            "source_type": "official_marketplace_listing",
+            "source_url": "https://www.amazon.com.br/dp/B0ABC12345",
+            "observed_at": "2026-12-17T12:00:00Z",
+            "valid_until": "2027-01-17T12:00:00Z",
+            "fact": "Nome exibido no anúncio oficial.",
+            "limitation": "A identidade ainda depende de conferência humana.",
+        }
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", headers, payload
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(body["verification"], "SUBMITTED_UNVERIFIED")
+        self.assertFalse(body["catalog_promotion"])
+        evidence_id = body["evidence"]["evidence_id"]
+
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", headers, payload
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(body["idempotent"])
+        self.assertEqual(body["evidence"]["evidence_id"], evidence_id)
+
+        status, body = self.request(
+            "GET", "/api/product-evidence-intake/ML01/evidence",
+            {"Authorization": "Bearer valid"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["count"], 1)
+        self.assertEqual(body["observations"][0]["verification_status"], "SUBMITTED_UNVERIFIED")
+        self.assertFalse(body["catalog_promotion"])
+
+        changed = dict(payload, fact="Fato alterado para testar conflito.")
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", headers, changed
+        )
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"], "idempotency_key_conflict")
+
+        stale_headers = dict(headers)
+        stale_headers["If-Match"] = "0" * 64
+        stale_headers["Idempotency-Key"] = "test-evidence-key-0002"
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", stale_headers, payload
+        )
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"], "intake_version_conflict")
+
+        self.server.owner_subject = "different-owner"
+        status, body = self.request(
+            "POST", "/api/product-evidence-intake/ML01/evidence", headers, payload
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(body["error"], "owner_access_required")
 
     def test_owner_workspace_includes_human_evidence_verification_flow(self):
         from pathlib import Path
