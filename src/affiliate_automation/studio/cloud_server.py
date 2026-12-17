@@ -824,6 +824,7 @@ class CloudHandler(BaseHTTPRequestHandler):
                 error = str(exc)
                 status = 409 if error in (
                     "evidence_revision_conflict", "stale_evidence_cannot_be_verified",
+                    "future_evidence_cannot_be_verified",
                     "conflicting_evidence_cannot_be_verified", "evidence_review_immutable",
                 ) else 400
                 return self._send(status, {"error": error if re.fullmatch(r"[a-z_]{1,64}", error) else "invalid_evidence_review"})
