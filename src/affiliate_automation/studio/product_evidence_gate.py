@@ -65,11 +65,9 @@ def evaluate_source_readiness(
 
     grouped = {field: [] for field in REQUIRED_FIELDS}
     identity_signatures = {}
-    materialized = []
     for item in observations:
         if not isinstance(item, dict):
             continue
-        materialized.append(item)
         field = item.get("field_name")
         if field in grouped:
             grouped[field].append(item)
