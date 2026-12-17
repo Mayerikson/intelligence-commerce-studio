@@ -234,8 +234,8 @@ class TaskModelRouter:
                                  if model.max_daily_tokens is not None else -1)
             estimate = task.input_tokens + task.max_output_tokens
             if (calls_left <= 0 or tokens_left < estimate
-                    or model_calls_left == 0 or model_calls_left < -1
-                    or model_tokens_left >= 0 and model_tokens_left < estimate):
+                    or (model.max_daily_calls is not None and model_calls_left <= 0)
+                    or (model.max_daily_tokens is not None and model_tokens_left < estimate)):
                 continue
             candidates.append((model.priority, -score, model.route_id, account,
                                model, calls_left, tokens_left, model_calls_left))
