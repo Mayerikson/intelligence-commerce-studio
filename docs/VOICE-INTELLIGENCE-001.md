@@ -53,6 +53,10 @@ Any change to evaluation, rights or processing acknowledgment invalidates the pr
 5. Define a separate audio artifact store and review lifecycle before implementing TTS dispatch.
 
 
+## Owner access boundary
+
+The Streamlit page is a developer/test compatibility surface only. It is not the approved owner workflow and must not be exposed as the production interface. The owner must manage voice profiles through the authenticated browser application under `docs/CLOUD-ONLY-OWNER-CONTRACT-001.md`. Cloud API and browser UI integration for voice governance remain NOT IMPLEMENTED. No local installation, CMD/PowerShell, local database, or local server is required or permitted as an owner operating step.
+
 ## Local model provenance gate (2026-12-17)
 
 The registry now requires local-provider profiles to bind the exact model and configuration SHA-256 values, a verifiable source reference, commercial-license evidence, reviewer identity, and explicit commercial-use confirmation before approval. Updating this provenance invalidates any prior approval/activation. The Voice Intelligence page exposes the metadata-only form; it does not inspect files, calculate hashes, download models, or assert that a license is valid. Operators must independently calculate hashes and verify the cited license. No Piper/Kokoro candidate is approved by this change.
