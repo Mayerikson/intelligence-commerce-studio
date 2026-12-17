@@ -60,6 +60,7 @@ class ContentBrief:
     channel: str
     evidence: tuple[ClaimEvidence, ...] = ()
     affiliate_url: Optional[str] = None
+    affiliate_destination_verified: bool = False
     duration_seconds: int = 30
 
     def __post_init__(self) -> None:
@@ -70,6 +71,8 @@ class ContentBrief:
             _required(getattr(self, field), field, limit)
         if self.channel not in _CHANNELS:
             raise ValueError("canal não suportado")
+        if type(self.affiliate_destination_verified) is not bool:
+            raise ValueError("affiliate_destination_verified deve ser booleano")
         if not 10 <= self.duration_seconds <= 180:
             raise ValueError("duration_seconds deve ficar entre 10 e 180")
         if len(self.evidence) > 30:
@@ -172,20 +175,25 @@ class ContentEngine:
                   "Confirme preço, disponibilidade e condições diretamente na plataforma.",
                   "Confira as condições atuais"),
             Scene(5, "Encerrar com CTA e divulgação de afiliado visível.",
-                  "Avalie se atende à sua necessidade e confira os detalhes.",
+                  "Avalie se atende à sua necessidade e confira os detalhes. " + _DISCLOSURE,
                   "Publicidade • Link de afiliado"),
         )
         gates = []
         if not brief.evidence:
             gates.append("BLOCKED_NO_PRODUCT_EVIDENCE")
+        # A URL alone is not verification. Only the trusted Studio service may
+        # set this flag after checking the current owner-approved offer record.
         if not brief.affiliate_url:
-            gates.append("BLOCKED_AFFILIATE_URL_NOT_VALIDATED")
+            gates.append("BLOCKED_AFFILIATE_URL_MISSING")
+        elif not brief.affiliate_destination_verified:
+            gates.append("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED")
         gates.extend(("HUMAN_FACT_CHECK_REQUIRED", "MEDIA_RIGHTS_REVIEW_REQUIRED",
                       "DESTINATION_AND_DISCLOSURE_REVIEW_REQUIRED"))
         caption = (
             f"Guia para avaliar {brief.product_name}: confira as informações, compare "
             "as condições atuais e verifique se atende à sua necessidade. "
-            "Informações podem mudar; confirme na página do vendedor."
+            "Informações podem mudar; confirme na página do vendedor.\n\n"
+            + _DISCLOSURE
         )
         cta = (
             "Confira os detalhes, o vendedor, o preço e as condições atuais na página "
@@ -203,3 +211,83 @@ class ContentEngine:
             affiliate_disclosure=_DISCLOSURE,
             quality_gates=tuple(gates),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class ContentEvaluation:
+    """Deterministic structural/content-safety checks; not a subjective quality score."""
+
+    status: str
+    blockers: tuple[str, ...]
+    warnings: tuple[str, ...]
+    checks: tuple[tuple[str, str], ...]
+
+
+def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
+    """Evaluate traceability and release gates without pretending to fact-check sources.
+
+    This evaluator verifies package structure and evidence linkage only. It cannot
+    establish that a source is truthful, current, authorized, or representative.
+    """
+    blockers: list[str] = []
+    warnings: list[str] = []
+    checks: list[tuple[str, str]] = []
+
+    evidence_by_id = {item.evidence_id: item for item in package.brief.evidence}
+    if evidence_by_id:
+        checks.append(("evidence_present", "PASS"))
+        for evidence_id, item in evidence_by_id.items():
+            if item.fact not in package.script or item.source_url not in package.script:
+                blockers.append("BLOCKED_EVIDENCE_NOT_RENDERED:" + evidence_id)
+        if any(code.startswith("BLOCKED_EVIDENCE_NOT_RENDERED:") for code in blockers):
+            checks.append(("evidence_traceability", "FAIL"))
+        else:
+            checks.append(("evidence_traceability", "PASS"))
+    else:
+        blockers.append("BLOCKED_NO_PRODUCT_EVIDENCE")
+        checks.append(("evidence_present", "FAIL"))
+
+    referenced_ids = {
+        evidence_id for scene in package.scenes for evidence_id in scene.evidence_ids
+    }
+    unknown_ids = sorted(referenced_ids - set(evidence_by_id))
+    if unknown_ids:
+        blockers.append("BLOCKED_UNKNOWN_SCENE_EVIDENCE_REFERENCE")
+        checks.append(("scene_evidence_references", "FAIL"))
+    else:
+        checks.append(("scene_evidence_references", "PASS"))
+
+    if package.scenes and _DISCLOSURE in package.caption and _DISCLOSURE in package.scenes[-1].voice_over:
+        checks.append(("affiliate_disclosure", "PASS"))
+    else:
+        blockers.append("BLOCKED_AFFILIATE_DISCLOSURE_MISSING")
+        checks.append(("affiliate_disclosure", "FAIL"))
+
+    # Verification is asserted only by the trusted Studio service after it
+    # validates the current owner-approved offer/link record.
+    if not package.brief.affiliate_url:
+        blockers.append("BLOCKED_AFFILIATE_URL_MISSING")
+        checks.append(("affiliate_destination", "FAIL"))
+    elif package.brief.affiliate_destination_verified:
+        checks.append(("affiliate_destination", "PASS"))
+    else:
+        blockers.append("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED")
+        checks.append(("affiliate_destination", "NOT_VERIFIED"))
+
+    if package.status == "draft" and package.requires_human_review:
+        checks.append(("human_review_gate", "PASS"))
+    else:
+        blockers.append("BLOCKED_HUMAN_REVIEW_GATE_MISSING")
+        checks.append(("human_review_gate", "FAIL"))
+
+    warnings.extend((
+        "SOURCE_TRUTH_AND_FRESHNESS_NOT_INDEPENDENTLY_VERIFIED",
+        "PRODUCT_USE_OR_PERFORMANCE_NOT_TESTED",
+        "MEDIA_RIGHTS_REQUIRE_OWNER_REVIEW",
+    ))
+    return ContentEvaluation(
+        status="BLOCKED" if blockers else "REVIEWABLE",
+        blockers=tuple(dict.fromkeys(blockers)),
+        warnings=tuple(warnings),
+        checks=tuple(checks),
+    )
