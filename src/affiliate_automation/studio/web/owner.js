@@ -607,7 +607,7 @@
       ?"Intake indisponível · "+(evidenceIntake.reason||"falha de leitura")+" · nenhum dado foi presumido."
       :intakeOffers.length+" registros · "+intakeOffers.filter(item=>item.record_status==="UNRESOLVED").length+
         " não resolvidos · "+(evidenceIntake.status||"UNKNOWN")+
-        " · intake versionado; evidências submetidas exigem revisão humana.";
+        " · intake versionado; nenhuma promoção automática; evidências submetidas exigem revisão humana.";
     await renderProductEvidenceObservations(evidenceSourceSelect.value);
     const scheduleBody=$("schedule-list");scheduleBody.replaceChildren();
     const scheduleRows=(data.schedule_sources||[]).slice().sort((a,b)=>
