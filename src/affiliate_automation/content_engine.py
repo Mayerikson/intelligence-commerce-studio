@@ -339,7 +339,7 @@ def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
         scene.voice_over for scene in package.scenes
         if isinstance(scene.voice_over, str)
     )
-    voice_over_words = len(re.findall(r"\\b[\\wÀ-ÿ'-]+\\b", voice_over))
+    voice_over_words = len(re.findall(r"\b[\wÀ-ÿ'-]+\b", voice_over))
     target_words = max(1, int(package.brief.duration_seconds * 150 / 60))
     if voice_over_words > target_words:
         warnings.append(
