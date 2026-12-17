@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import unittest
+from unittest.mock import patch
 
 from affiliate_automation.studio.service import Studio
 from affiliate_automation.studio.product_intelligence_workflow import _evidence_records
@@ -196,6 +197,31 @@ class CommercialEvidenceApprovalTests(unittest.TestCase):
         self.assertEqual(item["source_type"], "official_marketplace_listing")
         self.assertEqual(item["payload_sha256"], "a" * 64)
         self.assertEqual(item["valid_until"], "2026-12-24T12:00:00Z")
+
+    def test_offer_creation_is_blocked_when_linked_commercial_evidence_is_stale(self):
+        studio = self.studio_with_product()
+
+        class EmptyLedger:
+            def __init__(self, store, path):
+                self.store = store
+            def list_for_source(self, source_id):
+                self.source_id = source_id
+                return []
+
+        with patch(
+            "affiliate_automation.studio.product_evidence_ledger.ProductEvidenceLedger",
+            EmptyLedger,
+        ):
+            with self.assertRaisesRegex(
+                ValueError, "Oferta bloqueada: evidências comerciais incompletas"
+            ):
+                studio.offer({
+                    "product_id": "P-001",
+                    "marketplace": "Mercado Livre",
+                    "external_id": "MLB123456",
+                    "url": "https://www.mercadolivre.com.br/p/MLB123456",
+                })
+        self.assertEqual(studio.store.list("offer"), [])
 
     def test_product_intelligence_preserves_immutable_intake_evidence_ids(self):
         product = {
