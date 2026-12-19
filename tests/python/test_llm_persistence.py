@@ -47,7 +47,17 @@ class PersistenceTests(unittest.TestCase):
 
     def test_migration_idempotent_and_integrity(self):
         Ledger(self.path);Ledger(self.path)
-        self.assertEqual(self.store.db.execute('SELECT COUNT(*) FROM runtime_migrations').fetchone()[0],1)
+        versions = {row[0] for row in self.store.db.execute(
+            'SELECT version FROM runtime_migrations'
+        )}
+        self.assertEqual(versions, {1, 2, 3})
+        Ledger(self.path)
+        self.assertEqual(
+            {row[0] for row in self.store.db.execute(
+                'SELECT version FROM runtime_migrations'
+            )},
+            versions,
+        )
         self.assertEqual(self.store.db.execute('PRAGMA user_version').fetchone()[0],0)
         self.assertEqual(self.store.db.execute('PRAGMA integrity_check').fetchone()[0],'ok')
         self.assertEqual(self.store.db.execute('PRAGMA foreign_key_check').fetchall(),[])
