@@ -1,3 +1,7 @@
+# Captura documental — Mercado Livre 2027 (21/12/2026 BRT)
+
+> [Registro de oportunidade e condições de validação](docs/research/MERCADO-LIVRE-AFFILIATES-2027-OPPORTUNITY-2026-12-21.md): CAPTURE-ONLY, autorização expressa de PR documental, ICS PAUSED_BY_OWNER conforme AVP canônico, BIBLR-MVP2-MOTION-001 ACTIVE (WIP=1, R$0). Anúncio de 24h/7d, comissões/extras e novos recursos sujeito a confirmação dos termos/conta, sem resultado ou obrigação fiscal comprovados. Sem execução, código, mudança de roadmap, reativação, custo ou merge. Próxima ação após autorização futura de retomada: reconciliar regras/conta e evidências do piloto preservado. Ver o registro para testes NOT_RUN, baseline e limitações. Handoff histórico abaixo mantido integralmente; não interpretar estado de 17/12 como autorização concorrente.
+
 # EXECUTION CHECKPOINT — 2026-12-17 BRT — PR #188 MERGED
 
 **Current main:** `892f5b7b712d028b889ea31a1309fda18b38f2f6`. The existing 15-day ICS-AFFILIATE-001 delivery continues; no restart or scope expansion. Incremental budget remains R$ 0. Readiness review remains 2027-01-02.
