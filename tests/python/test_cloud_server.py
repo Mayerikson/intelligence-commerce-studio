@@ -244,6 +244,34 @@ class CloudServerTests(unittest.TestCase):
         body = response.read()
         return response.status, json.loads(body) if body else {}
 
+    def test_conditional_evidence_options_owner_and_dual_scope(self):
+        path = "/api/profitability/evidence-options"
+        headers = {"Authorization": "Bearer valid"}
+        calls = []
+        self.server.runtime.studio.conditional_evidence_options = lambda: calls.append(True) or []
+        self.assertEqual(self.request("GET", path, {})[0], 401)
+
+        class Verifier:
+            def __init__(self, subject, scopes):
+                self.subject, self.scopes = subject, frozenset(scopes)
+            def verify(self, authorization):
+                return SimpleNamespace(subject=self.subject, scopes=self.scopes)
+
+        scopes = {"ics:profitability:read", "ics:research:run"}
+        for scope in scopes:
+            self.server.verifier = Verifier("test-owner", {scope})
+            status, body = self.request("GET", path, headers)
+            self.assertEqual((status, body["error"]), (403, "insufficient_scope"))
+        self.server.verifier = Verifier("other-owner", scopes)
+        status, body = self.request("GET", path, headers)
+        self.assertEqual((status, body["error"]), (403, "owner_access_required"))
+        self.assertEqual(calls, [])
+        self.server.verifier = Verifier("test-owner", scopes)
+        status, body = self.request("GET", path, headers)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["options"], [])
+        self.assertEqual(calls, [True])
+
     def test_conditional_profitability_requires_owner_and_scope(self):
         path = "/api/profitability/conditional"
         headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
