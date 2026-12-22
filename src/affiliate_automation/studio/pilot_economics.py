@@ -19,8 +19,8 @@ def pilot_economics(data):
     minutes = values["production_minutes"]
     return dict(values, currency="BRL", basis="owner_reported_scope",
                 total_cost_cents=total, reported_cash_contribution_cents=net,
-                cost_per_approved_order_cents=None if not orders or total is None else total / orders,
-                reported_cash_contribution_per_hour_cents=None if not minutes or net is None else net * 60 / minutes,
+                cost_per_approved_order_cents=None if not orders or total is None else (total + orders // 2) // orders,
+                reported_cash_contribution_per_hour_cents=None if not minutes or net is None else (net * 60 + minutes // 2) // minutes,
                 independently_verified=False, ranking_eligible=False,
                 scope_verified=False,
                 caveat="Pending, approved and paid are not additive. Cash contribution is not accrued profit.")
