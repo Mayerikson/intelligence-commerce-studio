@@ -308,10 +308,14 @@
         </form>
         <details class="dialog-card">
           <summary>Comparar comissões condicionais (experimental)</summary>
-          <p class="footnote">Usa a oferta e os custos do formulário acima. Informe regras e referências de evidências em JSON. Não salva, não aprova e não altera o ranking.</p>
-          <label>Contexto e regras JSON<textarea id="conditional-profitability-input" rows="8" maxlength="60000" placeholder='{"buyer_profile":null,"campaign":null,"as_of":"2026-12-22T00:00:00Z","rules":[],"references":{}}'></textarea></label>
+          <p class="footnote">Utiliza a oferta e os custos acima. Cada regra é hipotética; vincular uma fonte não comprova a taxa.</p>
+          <label>Perfil do comprador atual<input id="conditional-buyer" placeholder="Deixe vazio se desconhecido"></label>
+          <label>Campanha atual<input id="conditional-campaign" placeholder="Deixe vazio se desconhecida"></label>
+          <label>Data e hora da análise (UTC)<input id="conditional-as-of" type="datetime-local"></label>
+          <div id="conditional-rules"></div>
+          <button type="button" class="button secondary" id="conditional-add-rule">Adicionar regra</button>
           <button type="button" class="button secondary" id="conditional-profitability-run">Comparar cenários</button>
-          <pre id="conditional-profitability-result" role="status"></pre>
+          <div id="conditional-profitability-result" role="status"></div>
         </details>
         <div id="profitability-result" class="notice" hidden role="status"></div>
         <div class="table-wrap"><table><thead><tr><th>Oferta</th><th>Comissão estimada</th><th>Custos</th><th>Contribuição</th><th>Margem</th></tr></thead><tbody id="profitability-history"><tr><td colspan="5" class="empty">Nenhuma simulação registrada.</td></tr></tbody></table></div>
