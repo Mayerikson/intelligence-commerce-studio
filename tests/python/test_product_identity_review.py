@@ -70,3 +70,33 @@ class ProductIdentityReviewTests(unittest.TestCase):
             compare_variants(dict(voltage=110), {})
         with self.assertRaises(ValueError):
             compare_variants(dict(unrecognized="x"), {})
+
+    def test_identity_observation_evidence_gates(self):
+        import tempfile
+        from pathlib import Path
+        from affiliate_automation.studio.store import Store
+        from affiliate_automation.studio.research.evidence import acquire, reference
+        from affiliate_automation.studio.product_identity_review import link_identity_observation
+        with tempfile.TemporaryDirectory() as directory:
+            store = Store(Path(directory) / "identity.sqlite3")
+            try:
+                evidence = acquire(store, dict(url="https://amazon.com.br/example",
+                    excerpt="Fixture GTIN 036000291452",
+                    observed_at="2026-12-01T00:00:00Z",
+                    valid_until="2027-01-01T00:00:00Z"), "Amazon", "manual")
+                observation = dict(field="gtin", value="036000291452",
+                                   reference=reference("research_evidence", evidence))
+                instant = "2026-12-22T00:00:00Z"
+                result = link_identity_observation(store, observation, instant)
+                self.assertEqual(result["normalized_value"], "00036000291452")
+                self.assertFalse(result["identity_verified"])
+                self.assertFalse(result["automatic_merge"])
+                with self.assertRaises(ValueError):
+                    link_identity_observation(store, dict(observation, value="96385074"), instant)
+                with self.assertRaises(ValueError):
+                    link_identity_observation(store, observation, "2027-01-02T00:00:00Z")
+                with self.assertRaises(ValueError):
+                    link_identity_observation(store, dict(observation,
+                        reference=dict(observation["reference"], hash="invalid")), instant)
+            finally:
+                store.close()
