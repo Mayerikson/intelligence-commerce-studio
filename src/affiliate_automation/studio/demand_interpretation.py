@@ -36,3 +36,38 @@ def interpret_indicator(kind, value, *, observed_at, period_start=None, period_e
         "verification_status": "UNVERIFIED",
         "ranking_eligible": False,
     }
+
+
+def review_offer_indicator(store, *, offer_id, offer_version, evidence_ref,
+                           kind, value, quote, as_of, period_start=None, period_end=None):
+    """Read-only provenance association, not semantic verification."""
+    from .research.evidence import resolve, verify_source_metadata
+    if type(offer_version) is not int or offer_version < 1:
+        raise ValueError("demand_invalid_offer_version")
+    offer = store.get("offer", offer_id)
+    if offer["version"] != offer_version:
+        raise ValueError("demand_stale_offer")
+    if (not isinstance(evidence_ref, dict)
+            or set(evidence_ref) != {"kind", "id", "version", "hash"}
+            or evidence_ref["kind"] != "research_evidence"
+            or type(evidence_ref["version"]) is not int):
+        raise ValueError("demand_invalid_reference")
+    evidence = resolve(store, evidence_ref)
+    source = resolve(store, {"kind": "research_source", "id": evidence["source_id"],
+                             "version": evidence["source_version"], "hash": evidence["source_hash"]})
+    verify_source_metadata(evidence, source)
+    if source["marketplace"] != offer["marketplace"] or source["url"] != offer["url"]:
+        raise ValueError("demand_offer_source_mismatch")
+    current = _time(as_of)
+    if (evidence.get("conflict") or not evidence.get("valid_until")
+            or _time(evidence["observed_at"]) > current
+            or current >= _time(evidence["valid_until"])):
+        raise ValueError("demand_evidence_not_current")
+    if not isinstance(quote, str) or not quote.strip() or len(quote) > 1000 or quote not in evidence["text"]:
+        raise ValueError("demand_quote_missing")
+    result = interpret_indicator(kind, value, observed_at=evidence["observed_at"],
+                                 period_start=period_start, period_end=period_end)
+    return result | {"offer_id": offer_id, "offer_version": offer_version,
+                     "product_id": offer["product_id"], "evidence_ref": dict(evidence_ref),
+                     "source_url": source["url"], "quote": quote,
+                     "semantic_verification": False}
