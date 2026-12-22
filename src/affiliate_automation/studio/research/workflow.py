@@ -4,6 +4,7 @@ import sqlite3
 import time
 from uuid import uuid4
 from ..providers import ProviderBlocked, marketplace_url
+from ..marketplace_registry import research_domain
 from ..store import digest,now
 from .contracts import brief, identifier, seal, verify, text, finite,stamp
 from datetime import datetime,timezone,timedelta
@@ -77,7 +78,7 @@ class Research:
             for market in b['marketplaces']:
                 self._owned(run)
                 if run['search_calls']>=2:break
-                query=f"{b['need']} {b['category']} {b['min_price']}-{b['max_price']} BRL site:"+('amazon.com.br' if market=='Amazon' else 'mercadolivre.com.br')
+                query=f"{b['need']} {b['category']} {b['min_price']}-{b['max_price']} BRL site:"+research_domain(market)
                 cache_key='Q-'+digest([query,market,self.studio.search.name,self.settings.cache_namespace,self.settings.cache_config_version])[:24]
                 cache_allowed=policy.cache_allowed('search')
                 cached=get(self.store,'research_query_cache',cache_key) if cache_allowed else None
