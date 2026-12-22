@@ -49,3 +49,24 @@ class ProductIdentityReviewTests(unittest.TestCase):
                       "０３６０００２９１４５２", 36000291452, None):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 canonical_gtin(value)
+
+    def test_variant_differences_and_unknowns(self):
+        from affiliate_automation.studio.product_identity_review import compare_variants
+        result = compare_variants(
+            dict(brand="ACME", voltage="110V", capacity="4L", pack_quantity="1"),
+            dict(brand="acme", voltage="220V", capacity="5L", pack_quantity="2"))
+        self.assertEqual(result["matching"], ["brand"])
+        self.assertEqual(result["different"], ["capacity", "voltage", "pack_quantity"])
+        self.assertIn("mpn", result["unknown"])
+        self.assertEqual(result["equivalence"], "UNKNOWN")
+        self.assertFalse(result["automatic_merge"])
+
+    def test_variant_matching_is_not_proof(self):
+        from affiliate_automation.studio.product_identity_review import compare_variants
+        result = compare_variants(dict(mpn="A-1"), dict(mpn="A-1"))
+        self.assertEqual(result["status"], "INSUFFICIENT_PROOF")
+        self.assertEqual(result["matching"], ["mpn"])
+        with self.assertRaises(ValueError):
+            compare_variants(dict(voltage=110), {})
+        with self.assertRaises(ValueError):
+            compare_variants(dict(unrecognized="x"), {})
