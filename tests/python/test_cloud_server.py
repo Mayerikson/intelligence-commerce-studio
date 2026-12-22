@@ -244,6 +244,72 @@ class CloudServerTests(unittest.TestCase):
         body = response.read()
         return response.status, json.loads(body) if body else {}
 
+    def test_marketplace_candidate_routes_require_auth_scope_and_owner(self):
+        path = "/api/marketplace-candidates"
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        payload = {"program_id": "shein", "display_name": "SHEIN", "confirm": True}
+        for method in ("GET", "POST"):
+            data = payload if method == "POST" else None
+            self.assertEqual(self.request(method, path, {}, data)[0], 401)
+            status, body = self.request(method, path, headers, data)
+            self.assertEqual((status, body["error"]), (403, "insufficient_scope"))
+
+        class OtherOwner:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner", scopes=frozenset({
+                    "ics:marketplaces:read", "ics:marketplaces:write"}))
+
+        self.server.verifier = OtherOwner()
+        for method in ("GET", "POST"):
+            status, body = self.request(method, path, headers, payload if method == "POST" else None)
+            self.assertEqual((status, body["error"]), (403, "owner_access_required"))
+
+    def test_marketplace_candidate_routes_confirm_and_delegate(self):
+        class OwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset({
+                    "ics:marketplaces:read", "ics:marketplaces:write"}))
+
+        self.server.verifier = OwnerVerifier()
+        studio = self.server.runtime.studio
+        from affiliate_automation.studio.service import Studio
+        from affiliate_automation.studio.store import Store
+        import tempfile
+        path = "/api/marketplace-candidates"
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        with tempfile.TemporaryDirectory() as directory:
+            store = Store(Path(directory) / "candidate.sqlite3")
+            # SQLite connections are thread-bound; create the service store in
+            # the request thread through the test delegates below.
+            store.close()
+            def register(payload):
+                db = Store(Path(directory) / "candidate.sqlite3")
+                try:
+                    return Studio(db).marketplace_candidate_register(payload)
+                finally:
+                    db.close()
+            def listing():
+                db = Store(Path(directory) / "candidate.sqlite3")
+                try:
+                    return Studio(db).marketplace_candidate_list()
+                finally:
+                    db.close()
+            studio.marketplace_candidate_register = register
+            studio.marketplace_candidate_list = listing
+            payload = {"program_id": "shein", "display_name": "SHEIN"}
+            self.assertEqual(self.request("POST", path, headers, payload)[0], 400)
+            self.assertEqual(self.request("POST", path, headers,
+                dict(payload, confirm=True, capabilities={"catalog": True}))[0], 400)
+            status, body = self.request("POST", path, headers, dict(payload, confirm=True))
+            self.assertEqual(status, 201)
+            self.assertEqual(body["activation"], "NOT_GRANTED")
+            self.assertFalse(any(body["candidate"]["capabilities"].values()))
+            self.assertEqual(self.request("POST", path, headers, dict(payload, confirm=True))[0], 400)
+            status, body = self.request("GET", path, headers)
+            self.assertEqual(status, 200)
+            self.assertEqual(len(body["candidates"]), 1)
+            self.assertEqual(body["candidates"][0]["program_id"], "shein")
+
     def test_market_feed_import_and_signal_read_are_owner_scoped_and_offline(self):
         headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
         raw = b"<rss><channel><item><title>Signal</title><link>https://example.org/item</link></item></channel></rss>"
