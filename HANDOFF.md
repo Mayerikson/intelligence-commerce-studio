@@ -1,3 +1,25 @@
+# CURRENT EXECUTION CHECKPOINT — 2026-12-22 BRT — ICS RESUMED AS SOLE PORTFOLIO WIP
+
+**Canonical delivery:** [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Founder reprioritized ICS as the sole principal delivery, replacing BIBLR-MVP2-MOTION-001. The portfolio transition is recorded in [AVP PR #47](https://github.com/Mayerikson/ai-venture-powerhouse/pull/47), merged after governance CI passed. Biblr MVP 2 is paused, not completed; preserve its checkpoint and blocked M2-01B dependency. Incremental budget remains R$ 0.
+
+## Latest commercial decision state
+- Rodada 4.5 PR #206 (public evidence refresh) and PR #207 (reproducible scorecard method) are merged; 4/4 required checks passed on each.
+- The latest 22-Dec owner checkpoint explicitly leaves Home/Kitchen/Organization, Beauty/Personal Care and simple Technology under comparison; no niche winner or weighted score is approved. This supersedes the historical 17-Dec approval comment for the current decision round.
+- The six WhatsApp entries and campaign-workbook rows are demo/test fixtures, not commercial candidates. Preserve them unchanged for regression/provenance; do not repurpose them for Issue #8.
+- P0 sequence is strictly Issue #6 (comparable niche evidence and owner decision) → Issue #7 (one current eligible affiliate program and one eligible public channel) → Issue #8 (fresh ten-product shortlist). Do not skip gates or rebuild existing modules.
+- The first public discovery tranche is documented in [PUBLIC-DISCOVERY-SCAN-2026-12-22.md](experiments/affiliate-pilot-001/PUBLIC-DISCOVERY-SCAN-2026-12-22.md): six examples per category from public Mercado Livre category pages. It is exploratory and insufficient for scoring; it does not replace account-native commission/eligibility evidence or the comparable competitor sample.
+
+## Immediate next actions
+1. Continue Issue #6 evidence collection: expand public discovery to the method's 10–20 representative SKUs per niche, collect comparable platform-native signals with the same marketplace/metric/window, and sample 20 comparable faceless posts per niche over the same 30-day window. Keep views, cumulative sales, marketplace orders and affiliate commissions separate.
+2. Reconcile the 17-Dec owner screenshots already recorded in Issue #6 comments with current owner-account evidence. For SKU commissions and program/channel eligibility, request only the minimum redacted dashboard evidence needed; no login automation or credentials.
+3. Close Issue #7 only after one usable program and one eligible public social channel are verified in the authenticated owner account.
+4. Only then create the fresh ten-product shortlist in Issue #8, requiring at least three viable candidates and current SKU-level evidence.
+
+## Guardrails
+R$ 0 incremental budget. No paid services, purchases, scraping, login automation, account changes, autonomous publication, DMs, financial transactions or production deployment. Existing Product Intelligence, Market Intelligence, Content Engine, Voice Governance and OpenPost draft-only integration must be reused, not rebuilt. Public research and green CI do not prove account eligibility, profitability or live operational readiness.
+
+---
+
 # Captura documental — Mercado Livre 2027 (21/12/2026 BRT)
 
 > [Registro de oportunidade e condições de validação](docs/research/MERCADO-LIVRE-AFFILIATES-2027-OPPORTUNITY-2026-12-21.md): CAPTURE-ONLY, autorização expressa de PR documental, ICS PAUSED_BY_OWNER conforme AVP canônico, BIBLR-MVP2-MOTION-001 ACTIVE (WIP=1, R$0). Anúncio de 24h/7d, comissões/extras e novos recursos sujeito a confirmação dos termos/conta, sem resultado ou obrigação fiscal comprovados. Sem execução, código, mudança de roadmap, reativação, custo ou merge. Próxima ação após autorização futura de retomada: reconciliar regras/conta e evidências do piloto preservado. Ver o registro para testes NOT_RUN, baseline e limitações. Handoff histórico abaixo mantido integralmente; não interpretar estado de 17/12 como autorização concorrente.
