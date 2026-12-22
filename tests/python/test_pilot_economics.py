@@ -68,3 +68,21 @@ class PilotEconomicsTests(unittest.TestCase):
                 self.assertEqual(store.list("result"), before)
             finally:
                 store.close()
+
+
+    def test_studio_pilot_economics_contract(self):
+        from unittest.mock import Mock, patch
+        from affiliate_automation.studio.service import Studio
+        studio = Mock()
+        payload = dict(result_id="M-fixture", result_version=1,
+                       fixed_cost_cents=100, variable_cost_cents=50,
+                       production_minutes=30)
+        with patch("affiliate_automation.studio.pilot_economics.review_result_economics") as review:
+            review.return_value = {"ranking_eligible": False}
+            self.assertEqual(Studio.pilot_result_economics(studio, payload), review.return_value)
+            review.assert_called_once_with(studio.store, **payload)
+            with self.assertRaises(ValueError):
+                Studio.pilot_result_economics(studio, payload | {"approve": True})
+            with self.assertRaises(ValueError):
+                Studio.pilot_result_economics(studio, {})
+            self.assertEqual(review.call_count, 1)
