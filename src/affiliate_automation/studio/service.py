@@ -950,6 +950,23 @@ class Studio:
         from .voice_governance import VoiceRegistry
         return VoiceRegistry(self.store).list((d or {}).get("limit", 100))
 
+    def marketplace_candidate_register(self, d):
+        """Internal service operation; expose only through an owner-authorized route."""
+        from .marketplace_registry import MarketplaceCandidate
+        from .marketplace_candidate_store import register_candidate
+        if not isinstance(d, dict) or set(d) - {"program_id", "display_name", "region"}:
+            raise ValueError("marketplace_invalid_candidate")
+        if not {"program_id", "display_name"} <= set(d):
+            raise ValueError("marketplace_invalid_candidate")
+        candidate = MarketplaceCandidate(d["program_id"], d["display_name"], d.get("region", "BR"))
+        return register_candidate(self.store, candidate)
+
+    def marketplace_candidate_list(self, d=None):
+        from .marketplace_candidate_store import list_candidates
+        if d is not None and d != {}:
+            raise ValueError("marketplace_invalid_query")
+        return list_candidates(self.store)
+
     def research_brief(self,d):
         from .research.workflow import Research
         return Research(self).request(d)
