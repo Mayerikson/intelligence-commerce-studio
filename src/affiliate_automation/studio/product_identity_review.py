@@ -26,3 +26,19 @@ def identity_review(products):
                                    equivalence="UNKNOWN", requires_owner_review=True))
     return dict(policy_version="product-identity-review-v1", candidates=candidates,
                 automatic_merge=False)
+
+
+def canonical_gtin(value):
+    """Validate GTIN-8/12/13/14 and return its zero-padded 14-digit form.
+
+    A valid checksum is not evidence of assignment or product equivalence.
+    """
+    if not isinstance(value, str) or len(value) not in (8, 12, 13, 14):
+        raise ValueError("invalid_gtin")
+    if not value.isascii() or not value.isdigit() or not any(c != "0" for c in value):
+        raise ValueError("invalid_gtin")
+    total = sum(int(digit) * (3 if index % 2 == 0 else 1)
+                for index, digit in enumerate(reversed(value[:-1])))
+    if (10 - total % 10) % 10 != int(value[-1]):
+        raise ValueError("invalid_gtin_checksum")
+    return value.zfill(14)
