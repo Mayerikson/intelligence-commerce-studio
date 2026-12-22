@@ -2,10 +2,16 @@
 from .commission_conditions import match_commission_conditions, _time
 from .commission_scenarios import compare_commission_scenarios
 from .research.evidence import resolve
+from .profitability import calculate_affiliate_contribution, COST_FIELDS
 
 
 def evaluate_commission_evidence(store, base, rules, context, as_of, references):
     """Use existing revision resolver; never approve, select or stack rates."""
+    if not isinstance(base, dict) or set(base) != {"sale_price_cents", *COST_FIELDS}:
+        raise ValueError("commission_invalid_base")
+    calculate_affiliate_contribution(dict(base, commission_rate_bps=0))
+    if not isinstance(rules, list) or len(rules) > 20:
+        raise ValueError("commission_invalid_scenarios")
     matched = match_commission_conditions(rules, context, as_of)
     if not isinstance(references, dict):
         raise ValueError("commission_invalid_references")
@@ -14,7 +20,7 @@ def evaluate_commission_evidence(store, base, rules, context, as_of, references)
     for rule in matched["matches"]:
         key = rule["rule_id"]
         ref = references.get(rule["source_ref"])
-        if not isinstance(ref, dict) or ref.get("kind") != "research_evidence":
+        if not isinstance(ref, dict) or ref.get("kind") != "research_evidence" or set(ref) != {"kind", "id", "version", "hash"}:
             blocked.append({"rule_id": key, "reason": "EVIDENCE_MISSING"})
             continue
         try:
