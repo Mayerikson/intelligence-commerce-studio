@@ -1040,3 +1040,7 @@ The directional research in [COMPETITIVE-CONTENT-LANDSCAPE-2026-12-22.md](experi
 Current interpretation only: Home/Organization offers strong faceless demonstration patterns; Beauty has high attention but greater personal-use, authenticity and claims burden; Technology supports hands-only demonstrations but requires exact compatibility, safety/certification and warranty evidence. Views and likes are attention signals, never sales.
 
 The P0 order remains Issue #6 (comparable niche evidence and owner decision) → Issue #7 (one current eligible affiliate program and one eligible public channel) → Issue #8 (fresh ten-product shortlist). The six WhatsApp/workbook entries remain test fixtures, not commercial candidates. R$ 0 incremental budget; no login automation, scraping, purchases, account changes, outreach, publication or production deployment.
+
+
+## Narrative planning v1 — 2026-12-22
+Founder authorized implementation/PR, not merge. Opt-in deterministic selector in existing content_engine.py supports nine planning hints and source-only fallback using reviewer-assigned evidence tags. No package schema/hash changes; no runtime caller integration, no independent truth/rights validation, no commercial efficacy claim. Three new unit test methods; CI pending. R$0, no publication. Next action: verify exact-head CI before requesting merge approval.

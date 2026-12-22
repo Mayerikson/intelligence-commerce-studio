@@ -182,5 +182,26 @@ class ContentEngineTests(unittest.TestCase):
         self.assertNotEqual(one.content_hash, two.content_hash)
 
 
+
+class NarrativeSelectorTests(unittest.TestCase):
+    def test_supported_format_requires_matching_evidence(self):
+        from affiliate_automation.content_engine import select_narrative
+        self.assertEqual(select_narrative(brief(), "measured_fit", {"EV-001": ("dimensions",)}), "measured_fit")
+        self.assertEqual(select_narrative(brief(), "spec_comparison", {"EV-001": ("comparison",)}), "source_only_guide")
+
+    def test_unknown_evidence_and_missing_demo_fall_back(self):
+        from affiliate_automation.content_engine import select_narrative
+        self.assertEqual(select_narrative(brief(), "transformation", {"EV-999": ("authorized_demo",)}), "source_only_guide")
+        self.assertEqual(select_narrative(brief(), "transformation", {}), "source_only_guide")
+        self.assertEqual(select_narrative(brief(evidence=()), "label_literacy", {}), "source_only_guide")
+        self.assertEqual(select_narrative(brief(), "unknown", {}), "source_only_guide")
+
+    def test_planning_does_not_mutate_legacy_package(self):
+        from affiliate_automation.content_engine import select_narrative
+        b = brief()
+        before = ContentEngine().generate(b).content_hash
+        select_narrative(b, "label_literacy", {"EV-001": ("label",)})
+        self.assertEqual(before, ContentEngine().generate(b).content_hash)
+
 if __name__ == "__main__":
     unittest.main()
