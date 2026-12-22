@@ -35,3 +35,17 @@ class ProductIdentityReviewTests(unittest.TestCase):
                 self.assertEqual(store.list("product"), before)
             finally:
                 store.close()
+
+    def test_gtin_canonicalization(self):
+        from affiliate_automation.studio.product_identity_review import canonical_gtin
+        self.assertEqual(canonical_gtin("036000291452"), "00036000291452")
+        self.assertEqual(canonical_gtin("0036000291452"), "00036000291452")
+        self.assertEqual(canonical_gtin("4006381333931"), "04006381333931")
+        self.assertEqual(canonical_gtin("96385074"), "00000096385074")
+
+    def test_invalid_gtin_rejected(self):
+        from affiliate_automation.studio.product_identity_review import canonical_gtin
+        for value in ("036000291453", "00000000", "123", " 036000291452",
+                      "０３６０００２９１４５２", 36000291452, None):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                canonical_gtin(value)
