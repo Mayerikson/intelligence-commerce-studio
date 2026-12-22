@@ -1583,6 +1583,26 @@
       if(key==="evidence_version"){input.min="1";input.step="1";}
       wrapper.append(input);row.append(wrapper);
     }
+    const picker=document.createElement("select"),load=document.createElement("button"),status=document.createElement("p");
+    load.type="button";load.textContent="Consultar evidências";status.setAttribute("role","status");
+    let options=[];
+    load.addEventListener("click",async()=>{
+      load.disabled=true;picker.replaceChildren();options=[];
+      try{
+        const result=await api("/api/profitability/evidence-options");
+        options=result.options||[];
+        const empty=document.createElement("option");empty.value="";empty.textContent="Selecione uma evidência";picker.append(empty);
+        options.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=item.marketplace+" · "+item.title+" · "+(item.valid_until||"validade desconhecida")+(item.conflict?" · conflito":"");picker.append(option);});
+        status.textContent=options.length+" referência(s). A taxa não está verificada.";
+      }catch(error){status.textContent="Consulta bloqueada: "+error.message;}
+      finally{load.disabled=false;}
+    });
+    picker.addEventListener("change",()=>{
+      if(picker.value==="")return;
+      const item=options[Number(picker.value)];if(!item)return;
+      for(const [key,value] of Object.entries({marketplace:item.marketplace,evidence_id:item.reference.id,evidence_version:item.reference.version,evidence_hash:item.reference.hash}))row.querySelector('[data-key="'+key+'"]').value=value;
+    });
+    row.append(load,picker,status);
     const remove=document.createElement("button");remove.type="button";remove.textContent="Remover regra";remove.addEventListener("click",()=>row.remove());row.append(remove);conditionalRules.append(row);
   };
   $("conditional-add-rule").addEventListener("click",addConditionalRule);
