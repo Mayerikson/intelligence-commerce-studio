@@ -2040,6 +2040,38 @@
   $("voice-selected").addEventListener("change",event=>{selectedVoiceId=event.currentTarget.value||null;renderVoices(ownerVoices);renderVoiceAssignments(ownerVoiceAssignments);});
   $("voice-compare-a").addEventListener("change",renderVoiceComparison);
   $("voice-compare-b").addEventListener("change",renderVoiceComparison);
+  const loadMarketplaceCandidates = async () => {
+    const list=$("marketplace-candidate-list");list.replaceChildren();
+    const result=await api("/api/marketplace-candidates");
+    for(const candidate of result.candidates||[]){
+      const li=document.createElement("li");
+      li.textContent=candidate.display_name+" ("+candidate.program_id+") · Não verificado · Sem ativação";
+      list.append(li);
+    }
+    $("marketplace-status").textContent=(result.candidates||[]).length+" candidato(s).";
+  };
+  $("marketplace-refresh").addEventListener("click",async()=>{
+    try{await loadMarketplaceCandidates();}
+    catch(error){$("marketplace-status").textContent="Consulta bloqueada: "+error.message;}
+  });
+  $("marketplace-register-form").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    if(!form.elements.confirm.checked)return;
+    button.disabled=true;
+    try{
+      await apiWrite("/api/marketplace-candidates","POST",{
+        program_id:form.elements.program_id.value.trim(),
+        display_name:form.elements.display_name.value.trim(),
+        region:"BR",confirm:true
+      });
+      form.reset();
+      $("marketplace-status").textContent="Cadastro salvo. Nenhuma ativação concedida.";
+      try{await loadMarketplaceCandidates();}
+      catch(error){$("marketplace-status").textContent="Cadastro salvo; consulta indisponível: "+error.message;}
+    }catch(error){$("marketplace-status").textContent="Cadastro não confirmado: "+error.message;}
+    finally{button.disabled=false;}
+  });
   $("voice-register-form").addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
     try{let configuration;try{configuration=JSON.parse(form.elements.configuration.value||"{}");}catch(_){throw new Error("Configuração JSON inválida.");}
