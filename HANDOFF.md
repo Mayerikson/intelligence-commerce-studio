@@ -1007,3 +1007,53 @@ Owner decision: run Kokoro first; defer VoxCPM2 and Qwen3-TTS to the roadmap; re
 - Evidence freshness thresholds remain undefined by the owner; do not invent stale-age limits.
 - Next single action: close the durable R$ 0 hosting/staging feasibility gate; keep hosted operations NOT_RUN until a qualifying provider and persistence/backup controls are proven.
 - Biblr integration remains deferred under Issue #84; no new commercial workstream was opened.
+
+
+---
+
+# EXECUTION CHECKPOINT — 2026-12-17 20:20 BRT — END OF SESSION
+
+**Canonical project:** [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51)  
+**Verified main at checkpoint:** `d796e5502a20195e22555f3babdf0904168c8e67`  
+**Latest completed commercial-scope merge:** PR #197 → `d796e5502a20195e22555f3babdf0904168c8e67`  
+**Pending documentation PR:** [#198 — PCCI-DV roadmap evolution](https://github.com/Mayerikson/intelligence-commerce-studio/pull/198), head `7bc6922a202760c73726c596bb9a537a5654ba36`; four exact-head CI jobs were observed IN_PROGRESS at checkpoint time. Do not claim #198 is merged or CI-passing until rechecked.
+
+## What was completed in this session
+
+1. **Owner-approved pilot niche recorded:** Casa, Cozinha e Organização Prática. PR #197 was merged successfully as `d796e5502a20195e22555f3babdf0904168c8e67`. Its documentation/research record preserves the candidate product leads as discovery evidence only, not approved catalog offers or the ten-product shortlist.
+2. **Consumer hypothesis clarified:** initial priority test segment is women with income up to two Brazilian minimum wages. This is an owner-selected hypothesis, not measured audience truth, not a permanent restriction and not permission to infer personal attributes about individuals.
+3. **PCCI-DV specified:** Perfil do Consumidor, Contexto e Inteligência de Demanda / Validação, as a FUTURE evolution of existing Product Intelligence. Scope: consumer needs, demand/trends, geography (only to source-supported granularity), seasonality, price response/elasticity, content-to-commerce outcomes and controlled experiments. It must reuse existing catalog, evidence provenance, scorecards, experiment and approval workflows; no parallel engines.
+4. **PCCI-DV controls:** no implementation/live collection now; no paid sources or new infrastructure; incremental budget R$ 0. Missing evidence remains UNKNOWN / INSUFFICIENT_DATA. National signals must not be described as municipal demand. Sales volume alone does not prove elasticity. Additional audience segments can be tested later using evidence.
+5. **PCCI-DV documentation PR #198 opened** against main. Its four exact-head jobs (Ubuntu/Windows Studio and complete baseline/integration) were IN_PROGRESS when last checked. A decision note was also added to Issue #51.
+
+## Current delivery state — do not rebuild
+
+The 15-day ICS-AFFILIATE-001 delivery remains the active P0; no reset and no scope expansion. Readiness target remains **2027-01-02** and incremental budget remains **R$ 0**.
+
+Previously implemented capabilities remain in place: Product Intelligence, Market Intelligence/opportunity radar, evidence/provenance and scoring, human review/approval, Content Engine, voice governance and draft-only distribution integration. Preserve the six old WhatsApp entries as test fixtures only; they are not commercial products and do not count toward the ten-product shortlist.
+
+## Commercial gates still ahead
+
+- **Issue #6 — niche:** the owner has now selected Casa, Cozinha e Organização Prática as the initial pilot niche. Do not reopen the niche decision absent new evidence or an explicit owner decision. Any remaining issue closure must reflect the owner decision and evidence limits.
+- **Issue #7 — program/channel:** confirm actual account-native affiliate program status, SKU commission conditions/payout and one eligible initial channel. Public eligibility research does not prove the owner's current account state.
+- **Issue #8 — products:** only after the niche/program gates, build the fresh shortlist of ten real products using existing Product Intelligence. Verify exact listing/SKU, seller, current price, commission basis/terms, availability, shipping/returns, eligibility, media rights and source freshness. Do not fabricate or promote discovery leads automatically.
+- **Issue #9 — content:** use the existing Content Engine for first original shorts only after products and commercial rights/voice clearance are approved.
+- **Distribution:** complete operational homologation. Keep OpenPost draft-only until its zero-cost, security, persistence, recovery and integration gates are proven; manual native publishing remains the fallback with explicit approval.
+- **Issue #10 — measurement:** reconcile clicks, attributed orders, cancellations and commission states. Start the 14-day measurement period only after the first approved real publication. Views alone are not sales.
+- **Issue #51:** complete the private end-to-end vertical slice and the 2027-01-02 readiness assessment.
+
+## Tomorrow's exact starting procedure
+
+1. Start from the main SHA `d796e5502a20195e22555f3babdf0904168c8e67` (not an older local branch or worktree).
+2. First check PR #198's four exact-head CI jobs and merge status. If all four pass, review and merge #198; if not, inspect only the failing job/log and make the smallest documentation correction. Do not rerun the whole project audit.
+3. Re-read this checkpoint and the current state of Issues #6, #7, #8 and #51 only as needed; use existing records. Do not repeat repository-wide branch/PR audits.
+4. Continue the active commercial path: reflect the approved niche in Issue #6, then obtain account-native confirmation for Issue #7. Do not begin the ten-product shortlist until the program/channel evidence is sufficient.
+5. Do not implement PCCI-DV yet. Keep it future roadmap until the active pilot produces attributable observations and a separate prioritization gate is reached.
+
+## Copy/paste resume phrase
+
+```text
+CONTINUAR ICS A PARTIR DO CHECKPOINT EOD 2026-12-17 20:20 BRT. Base verificada: main d796e5502a20195e22555f3babdf0904168c8e67 (PR #197 integrada). Primeiro verificar os quatro checks e o estado da PR #198 (PCCI-DV; HEAD 7bc6922a202760c73726c596bb9a537a5654ba36); não presumir merge. Depois continuar Issue #51 pela sequência: nicho já aprovado Casa, Cozinha e Organização Prática → confirmar programa/canal real na #7 → shortlist de 10 produtos reais na #8 → shorts aprovados na #9 → homologar distribuição → mensurar na #10. Não reconstruir módulos existentes, não repetir auditoria geral, não iniciar PCCI-DV agora. Preservar WhatsApp fixtures, orçamento incremental R$ 0 e meta 02/01/2027.
+```
+
+**Checkpoint discipline:** this section is the latest handoff for the end of 2026-12-17. If newer merges/checks occur, append a new dated checkpoint rather than silently rewriting this historical record.
