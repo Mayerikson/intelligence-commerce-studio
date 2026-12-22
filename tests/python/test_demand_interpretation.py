@@ -73,3 +73,24 @@ class DemandInterpretationTests(unittest.TestCase):
                     review_offer_indicator(store, **(args | {"offer_version": 2}))
             finally:
                 store.close()
+
+
+    def test_studio_review_contract(self):
+        from unittest.mock import Mock, patch
+        from contextlib import nullcontext
+        from affiliate_automation.studio.service import Studio
+        studio = Mock()
+        studio.store.atomic.return_value = nullcontext()
+        payload = dict(offer_id="O-test", offer_version=1, evidence_ref={},
+                       kind="cumulative_sales", value=42, quote="fixture",
+                       as_of="2026-12-22T00:00:00Z")
+        with patch("affiliate_automation.studio.demand_interpretation.review_offer_indicator") as review:
+            review.return_value = {"ranking_eligible": False}
+            self.assertEqual(Studio.offer_demand_review(studio, payload), review.return_value)
+            review.assert_called_once_with(studio.store, **payload)
+            studio.store.atomic.assert_called_once()
+            with self.assertRaises(ValueError):
+                Studio.offer_demand_review(studio, payload | {"approve": True})
+            with self.assertRaises(ValueError):
+                Studio.offer_demand_review(studio, {})
+            self.assertEqual(review.call_count, 1)
