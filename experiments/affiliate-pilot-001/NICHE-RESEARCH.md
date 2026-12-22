@@ -220,6 +220,12 @@ This refresh adds current public category and commission evidence. It deliberate
 
 Sources: Nuvemshop November 2026 D2C Radar; TikTok Newsroom (2026-06-04); Amazon Associates standard commission schedule, consulted 2026-12-22. Exact category mapping and qualified revenue base must be checked before estimating any SKU.
 
+### Important distinction: Amazon off-site vs on-site commission schedules
+
+The 13% Beauty / 8% Home-Kitchen-Electronics figures above refer to the standard Associates schedule for qualified purchases generated through eligible external affiliate links. Amazon publishes a separate **on-site commission** schedule for qualifying content used within Amazon.com.br itself: 7.5% Beauty, 4.5% for Home/Kitchen and many Electronics categories, and 3.5% for Cellphones/Wireless. These are different earning mechanisms and must never be blended. For this pilot's intended external social/video traffic, use the standard external schedule only as a public reference; actual account terms and SKU qualification must still be checked.
+
+Official references: [Standard commission schedule](https://associados.amazon.com.br/help/node/topic/GRXPHT8U84RAYDXZ) and [On-site commission statement](https://associados.amazon.com.br/help/node/topic/G4ARBJC7Z2NK48CA), both consulted 2026-12-22.
+
 ### Cross-program economics — do not overgeneralize
 
 - Amazon's current public standard table lists 13% for Beauty and 8% for Casa/Cozinha and many Electronics/Technology categories. These percentages apply to qualified purchases and the defined qualified revenue, not automatically to the displayed retail price.
