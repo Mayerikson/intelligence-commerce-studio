@@ -1052,3 +1052,7 @@ PR #211 merged with explicit Founder approval, 4/4 checks, squash e14606994ab6e0
 
 ## Narrative arcs V3 — 2026-12-22
 PR #212 merged with explicit owner approval and 4/4 checks, e7f62997a8335eb218261ad79e6b6bb660a74feb. V3 adds opt-in five-scene editorial arcs with distinct context, evidence framing, decision and CTA for nine strategies. Legacy fallback unchanged; synthetic tests only, no independent tag or commercial validation. All arcs retain five scenes; pacing, production caller integration and actual asset authorization remain pending. R$0. Next: exact-head CI and separate merge approval.
+
+
+## Studio narrative integration — 2026-12-22
+PR #213 merged with explicit owner approval, 4/4 checks, 52f9321334be1120bd3b5c78746cbd49679b8a24. Existing generate_content_package service now accepts optional narrative plan with explicit reviewer attestation and evidence tags, records preferred/selected strategy, preserves existing product/offer/PI gates and draft approval. Legacy payload unchanged. Attestation is caller supplied, not independent verification; metadata is not separately hash-bound; UI and authenticated reviewer identity not added. Synthetic service test pending CI. R$0. Next: exact-head CI and review before merge.

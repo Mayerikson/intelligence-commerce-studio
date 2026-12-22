@@ -589,7 +589,8 @@ class Studio:
 
     def generate_content_package(self, d):
         """Persist an evidence-first script package for a current, approved PI shortlist."""
-        from ..content_engine import ClaimEvidence, ContentBrief, ContentEngine, evaluate_content_package
+        from ..content_engine import (ClaimEvidence, ContentBrief, ContentEngine,
+                                      evaluate_content_package, generate_narrative_arc, select_narrative)
 
         product = self.store.get("product", ident(d["product_id"]))
         offer = self.store.get("offer", ident(d["offer_id"]))
@@ -657,7 +658,29 @@ class Studio:
             if item.get("product_id") == product["id"]
         ]
         version = max((item.get("package_version", 0) for item in prior), default=0) + 1
-        package = ContentEngine().generate(brief, version=version)
+        narrative = d.get("narrative")
+        narrative_record = None
+        if narrative is None:
+            package = ContentEngine().generate(brief, version=version)
+        else:
+            if not isinstance(narrative, dict) or set(narrative) != {"preferred", "evidence_tags", "reviewer_attested"}:
+                raise ValueError("Planejamento narrativo inválido")
+            if narrative["reviewer_attested"] is not True:
+                raise ValueError("Revisão humana das etiquetas narrativas obrigatória")
+            preferred = text(narrative["preferred"], 100)
+            raw_tags = narrative["evidence_tags"]
+            if not isinstance(raw_tags, dict) or len(raw_tags) > 30:
+                raise ValueError("Etiquetas narrativas inválidas")
+            tags = {}
+            for key, values in raw_tags.items():
+                if not isinstance(key, str) or not isinstance(values, (list, tuple)) or len(values) > 10:
+                    raise ValueError("Etiquetas narrativas inválidas")
+                tags[key] = tuple(text(value, 100) for value in values)
+            selected = select_narrative(brief, preferred, tags)
+            package = generate_narrative_arc(brief, preferred, tags, version=version)
+            narrative_record = dict(preferred=preferred, selected=selected,
+                                    evidence_tags=tags, reviewer_attested=True,
+                                    schema_version="ics.narrative-plan.v1")
         package_data = asdict(package)
         quality_evaluation = asdict(evaluate_content_package(package))
         quality_evaluation_hash = digest(quality_evaluation)
@@ -673,6 +696,8 @@ class Studio:
             status="draft",
             approval=None, created_at=now(),
         )
+        if narrative_record is not None:
+            body["narrative_plan"] = narrative_record
         return self.store.put("content_package", package.content_id, body, 0)
 
     def approve_content_package(self, d):

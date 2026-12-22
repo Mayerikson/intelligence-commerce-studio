@@ -131,6 +131,29 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(approved["approval"]["content_hash"], package["content_hash"])
         self.assertEqual(approved["approval"]["destination"], "Instagram")
 
+    def test_narrative_arc_uses_existing_approved_package_flow(self):
+        product, offer = self.setup_offer(channels=["Instagram"])
+        self._add_product_intelligence_shortlist(product, offer)
+        payload = {
+            "product_id": product["id"], "product_version": product["version"],
+            "offer_id": offer["id"], "offer_version": offer["version"],
+            "problem": "Necessidade", "objective": "Comparar fatos", "channel": "Instagram",
+        }
+        legacy = self.s.generate_content_package(payload)
+        self.assertNotIn("narrative_plan", legacy)
+        plan = {"preferred": "measured_fit", "evidence_tags": {
+            f"P-{product['id']}-1": ["dimensions"]}, "reviewer_attested": True}
+        arc = self.s.generate_content_package(dict(payload, narrative=plan))
+        self.assertEqual(arc["narrative_plan"]["selected"], "measured_fit")
+        self.assertEqual(arc["status"], "draft")
+        self.assertIsNone(arc["approval"])
+        self.assertEqual(arc["quality_evaluation"]["status"], "REVIEWABLE")
+        self.assertEqual(arc["package_version"], legacy["package_version"] + 1)
+        fallback = self.s.generate_content_package(dict(payload, narrative=dict(plan, evidence_tags={})))
+        self.assertEqual(fallback["narrative_plan"]["selected"], "source_only_guide")
+        with self.assertRaisesRegex(ValueError, "Revisão humana"):
+            self.s.generate_content_package(dict(payload, narrative=dict(plan, reviewer_attested=False)))
+
     def test_narration_preflight_requires_currently_approved_content_package(self):
         product, offer = self.setup_offer(channels=["Instagram"])
         self._add_product_intelligence_shortlist(product, offer)
