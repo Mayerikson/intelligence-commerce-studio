@@ -1571,6 +1571,26 @@
       await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
+  $("conditional-profitability-run").addEventListener("click",async event=>{
+    const button=event.currentTarget,form=$("profitability-form"),output=$("conditional-profitability-result");
+    output.textContent="";
+    if(!form.reportValidity())return;
+    button.disabled=true;
+    try{
+      const data=JSON.parse($("conditional-profitability-input").value);
+      if(!data||Array.isArray(data)||Object.keys(data).sort().join(",")!=="as_of,buyer_profile,campaign,references,rules")throw new Error("Informe apenas contexto, regras e referências.");
+      const selected=form.elements.offer_id.selectedOptions[0];
+      const payload={...data,offer_id:selected.value,offer_version:Number(selected.dataset.version)};
+      for(const [key,name] of Object.entries({production_cost_cents:"production_cost",promotion_cost_cents:"promotion_cost",marketplace_fee_cents:"marketplace_fee",payment_processing_cost_cents:"payment_processing_cost",shipping_cost_cents:"shipping_cost",return_reserve_cents:"return_reserve",tax_cost_cents:"tax_cost",other_operating_cost_cents:"other_cost"})){
+        const raw=form.elements[name].value,value=Number(raw);
+        if(!raw.trim()||!Number.isFinite(value)||value<0)throw new Error("Informe todos os custos.");
+        payload[key]=Math.round(value*100);
+      }
+      const result=await apiWrite("/api/profitability/conditional","POST",payload);
+      output.textContent="Cenários hipotéticos — sem aprovação comercial.\n"+JSON.stringify(result.analysis,null,2);
+    }catch(error){output.textContent="Comparação bloqueada: "+error.message;}
+    finally{button.disabled=false;}
+  });
   $("profitability-form").addEventListener("submit",async(event)=>{
     event.preventDefault();
     const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
