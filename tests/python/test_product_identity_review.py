@@ -18,3 +18,20 @@ class ProductIdentityReviewTests(unittest.TestCase):
                 dict(id="C", name="Air fryer 4L", category="other"),
                 dict(id="A", name="Air fryer 4L", category="home")]
         self.assertEqual(identity_review(rows)["candidates"], [])
+
+    def test_studio_review_preserves_catalog(self):
+        import tempfile
+        from pathlib import Path
+        from affiliate_automation.studio.store import Store
+        from affiliate_automation.studio.service import Studio
+        with tempfile.TemporaryDirectory() as directory:
+            store = Store(Path(directory) / "identity.sqlite3")
+            try:
+                store.put("product", "P-A", dict(name="Café 500g", category="food"), 0)
+                store.put("product", "P-B", dict(name="CAFÉ  500g", category="food"), 0)
+                before = store.list("product")
+                result = Studio(store).product_identity_review()
+                self.assertEqual(result["candidates"][0]["product_ids"], ["P-A", "P-B"])
+                self.assertEqual(store.list("product"), before)
+            finally:
+                store.close()
