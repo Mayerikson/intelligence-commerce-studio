@@ -234,5 +234,41 @@ class NarrativeGenerationTests(unittest.TestCase):
         p = generate_narrative_package(b, "measured_fit", {"EV-001": ("dimensions",)})
         self.assertIn("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED", evaluate_content_package(p).blockers)
 
+
+class NarrativeArcTests(unittest.TestCase):
+    def test_nine_arcs_preserve_evidence_and_distinct_decisions(self):
+        from dataclasses import replace
+        from affiliate_automation.content_engine import generate_narrative_arc
+        cases = {
+            "measured_fit": (("dimensions",), "Dimensões declaradas: 20 x 30 cm."),
+            "transformation": (("authorized_demo",), "Registro fictício de demonstração autorizada."),
+            "practical_comparison": (("comparison",), "Modelo A tem duas divisórias; B tem três."),
+            "label_literacy": (("label",), "Rótulo informa 250 ml."),
+            "routine_compatibility": (("usage_instructions",), "Instrução: lavar após o uso."),
+            "format_comparison": (("comparison",), "Formato A é redondo; B é quadrado."),
+            "model_compatibility": (("compatibility",), "Fabricante declara compatibilidade com modelo X."),
+            "spec_comparison": (("comparison", "specifications"), "Modelo A: 10 W; modelo B: 20 W."),
+            "setup_tutorial": (("usage_instructions",), "Manual: encaixar a base antes do uso."),
+        }
+        decisions = set()
+        for angle, (tags, fact) in cases.items():
+            with self.subTest(angle=angle):
+                b = brief(evidence=(replace(evidence(), fact=fact),), affiliate_destination_verified=True)
+                p = generate_narrative_arc(b, angle, {"EV-001": tags})
+                decisions.add(p.scenes[3].on_screen_text)
+                self.assertEqual(evaluate_content_package(p).status, "REVIEWABLE")
+                self.assertEqual(p.content_hash, generate_narrative_arc(b, angle, {"EV-001": tags}).content_hash)
+                self.assertEqual(p.quality_gates, ContentEngine().generate(b).quality_gates)
+                self.assertIn(p.call_to_action, p.scenes[-1].voice_over)
+                self.assertIn(fact, p.script)
+        self.assertEqual(len(decisions), 9)
+
+    def test_fallback_and_destination_gate(self):
+        from affiliate_automation.content_engine import generate_narrative_arc
+        b = brief()
+        self.assertEqual(generate_narrative_arc(b, "transformation", {}), ContentEngine().generate(b))
+        p = generate_narrative_arc(b, "transformation", {"EV-001": ("authorized_demo",)})
+        self.assertIn("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED", evaluate_content_package(p).blockers)
+
 if __name__ == "__main__":
     unittest.main()
