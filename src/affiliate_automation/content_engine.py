@@ -470,3 +470,44 @@ def generate_narrative_package(brief: ContentBrief, preferred: str,
     return replace(package, hooks=(hook,) + package.hooks[1:],
                    script=package.script.replace(package.hooks[0], hook, 1),
                    scenes=tuple(scenes))
+
+
+# Each arc defines context, evidence framing, decision guidance and CTA.
+_NARRATIVE_ARCS = {
+    "measured_fit": ("Espaço disponível", "Medidas documentadas", "Compare com seu espaço", "Confira as dimensões"),
+    "transformation": ("Estado inicial documentado", "Demonstração autorizada", "Avalie os limites da demonstração", "Confira as condições demonstradas"),
+    "practical_comparison": ("Necessidade de escolha", "Alternativas documentadas", "Compare diferenças relevantes", "Confira as alternativas"),
+    "label_literacy": ("Dúvida sobre o rótulo", "Informações do rótulo", "Confira advertências e limites", "Consulte o rótulo completo"),
+    "routine_compatibility": ("Contexto da rotina", "Instruções de uso", "Avalie adequação à rotina", "Confira as instruções"),
+    "format_comparison": ("Escolha de formato", "Características dos formatos", "Compare aplicações documentadas", "Confira os formatos"),
+    "model_compatibility": ("Modelo e requisitos", "Compatibilidade documentada", "Confirme seu modelo exato", "Confira a compatibilidade"),
+    "spec_comparison": ("Critérios técnicos", "Especificações documentadas", "Compare critérios equivalentes", "Confira as especificações"),
+    "setup_tutorial": ("Objetivo da instalação", "Instruções documentadas", "Confira cuidados e pré-requisitos", "Consulte o manual"),
+}
+
+
+def generate_narrative_arc(brief: ContentBrief, preferred: str,
+                           evidence_tags: dict[str, tuple[str, ...]], *,
+                           version: int = 1) -> ContentPackage:
+    """Opt-in full editorial arc; no invented demonstration or product claim."""
+    from dataclasses import replace
+    selected = select_narrative(brief, preferred, evidence_tags)
+    base = ContentEngine().generate(brief, version=version)
+    if selected == "source_only_guide":
+        return base
+    context, framing, decision, action = _NARRATIVE_ARCS[selected]
+    hook = f"{_NARRATIVE_ANGLES[selected]}: {brief.product_name}."
+    cta = action + " na fonte e confirme as condições atuais antes de decidir."
+    scenes = (
+        replace(base.scenes[0], voice_over=hook, on_screen_text=_NARRATIVE_ANGLES[selected]),
+        replace(base.scenes[1], visual_direction=context + "; não simular uso.",
+                voice_over=context + ": " + brief.problem, on_screen_text=context),
+        replace(base.scenes[2], visual_direction=framing + "; exibir fontes, sem inventar imagens ou resultados.",
+                on_screen_text=framing),
+        replace(base.scenes[3], voice_over=base.scenes[3].voice_over + "\n" + decision + ".",
+                visual_direction=decision + "; manter limitações visíveis.", on_screen_text=decision),
+        replace(base.scenes[4], voice_over=cta + " " + _DISCLOSURE),
+    )
+    return replace(base, hooks=(hook,) + base.hooks[1:],
+                   script="\n\n".join(scene.voice_over for scene in scenes),
+                   scenes=scenes, call_to_action=cta)
