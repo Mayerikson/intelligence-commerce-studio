@@ -17,6 +17,18 @@ LEDGER = (ROOT / "src" / "affiliate_automation" / "studio" / "product_evidence_l
 
 
 class OwnerWorkspaceContractTests(unittest.TestCase):
+    def test_pilot_economics_wiring(self):
+        for element in ("pilot-economics-form", "pilot-economics-result"):
+            self.assertIn('id="' + element + '"', HTML)
+            self.assertIn('$("' + element + '")', JS)
+        self.assertIn("/api/results/pilot-economics", JS)
+        handler = JS.split('$("pilot-economics-form").addEventListener', 1)[1].split("const conditionalRules", 1)[0]
+        self.assertIn('apiWrite("/api/results/pilot-economics","POST",payload)', handler)
+        self.assertIn("ranking_eligible!==false", handler)
+        self.assertIn("independently_verified!==false", handler)
+        self.assertIn("aria-live", HTML)
+        self.assertNotIn("innerHTML", handler)
+
     def test_conditional_profitability_and_evidence_picker_wiring(self):
         for path in ("/api/profitability/conditional", "/api/profitability/evidence-options"):
             self.assertIn(path, JS)
