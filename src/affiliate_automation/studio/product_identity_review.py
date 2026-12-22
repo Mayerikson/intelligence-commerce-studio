@@ -73,3 +73,34 @@ def compare_variants(left, right):
     return dict(matching=matching, different=different, unknown=unknown,
                 status="REVIEW_DIFFERENCES" if different else "INSUFFICIENT_PROOF",
                 equivalence="UNKNOWN", automatic_merge=False)
+
+
+def link_identity_observation(store, observation, as_of):
+    """Link a supplied literal to current evidence, without verifying identity."""
+    from .research.evidence import resolve, verify_source_metadata
+    from .commission_conditions import _time
+
+    if not isinstance(observation, dict) or set(observation) != {"field", "value", "reference"}:
+        raise ValueError("invalid_identity_observation")
+    field, value, ref = (observation[k] for k in ("field", "value", "reference"))
+    if field not in ("gtin", *VARIANT_FIELDS):
+        raise ValueError("invalid_identity_field")
+    if not isinstance(value, str) or not value.strip() or len(value) > 200:
+        raise ValueError("invalid_identity_value")
+    normalized = canonical_gtin(value) if field == "gtin" else normalized_name(value)
+    if not isinstance(ref, dict) or set(ref) != {"kind", "id", "version", "hash"} or ref.get("kind") != "research_evidence":
+        raise ValueError("invalid_identity_reference")
+    instant = _time(as_of)
+    evidence = resolve(store, ref)
+    source = resolve(store, dict(kind="research_source", id=evidence["source_id"],
+                                 version=evidence["source_version"], hash=evidence["source_hash"]))
+    verify_source_metadata(evidence, source)
+    for record in (evidence, source):
+        if (record.get("conflict") or _time(record["observed_at"]) > instant
+                or not record.get("valid_until") or instant >= _time(record["valid_until"])):
+            raise ValueError("identity_evidence_not_current")
+    if value not in evidence["text"]:
+        raise ValueError("identity_literal_not_in_evidence")
+    return dict(field=field, value=value, normalized_value=normalized,
+                evidence_ref=dict(ref), source_url=source["url"],
+                identity_verified=False, automatic_merge=False)
