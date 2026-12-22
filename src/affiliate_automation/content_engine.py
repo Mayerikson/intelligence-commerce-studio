@@ -432,3 +432,41 @@ def select_narrative(brief: ContentBrief, preferred: str, evidence_tags: dict[st
         return "source_only_guide"
     available = {tag for tags in evidence_tags.values() for tag in tags}
     return preferred if all(tag in available for tag in requirements) else "source_only_guide"
+
+
+_NARRATIVE_ANGLES = {
+    "measured_fit": "Confira as medidas documentadas antes de escolher",
+    "transformation": "Avalie a demonstração disponível e suas limitações",
+    "practical_comparison": "Compare os critérios documentados",
+    "label_literacy": "Entenda as informações do rótulo",
+    "routine_compatibility": "Confira as instruções e a adequação à sua rotina",
+    "format_comparison": "Compare os formatos documentados",
+    "model_compatibility": "Confira a compatibilidade com seu modelo",
+    "spec_comparison": "Compare as especificações documentadas",
+    "setup_tutorial": "Confira as instruções de instalação ou uso",
+}
+
+
+def generate_narrative_package(brief: ContentBrief, preferred: str,
+                               evidence_tags: dict[str, tuple[str, ...]], *,
+                               version: int = 1) -> ContentPackage:
+    """Opt-in editorial adaptation; evidence and approval gates remain intact.
+
+    Caller must supply trusted reviewer tags. This does not authorize assets,
+    independently verify claims, or simulate product use.
+    """
+    from dataclasses import replace
+    package = ContentEngine().generate(brief, version=version)
+    selected = select_narrative(brief, preferred, evidence_tags)
+    if selected == "source_only_guide":
+        return package
+    angle = _NARRATIVE_ANGLES[selected]
+    hook = f"{angle}: {brief.product_name}."
+    scenes = list(package.scenes)
+    scenes[0] = replace(scenes[0], voice_over=hook, on_screen_text=angle)
+    scenes[1] = replace(scenes[1], visual_direction=(
+        f"Enquadramento editorial: {angle}. Não inventar testes ou resultados. "
+        + scenes[1].visual_direction))
+    return replace(package, hooks=(hook,) + package.hooks[1:],
+                   script=package.script.replace(package.hooks[0], hook, 1),
+                   scenes=tuple(scenes))
