@@ -369,6 +369,20 @@ class CloudHandler(BaseHTTPRequestHandler):
             except Exception:
                 return self._send(500, {"error": "template_unavailable"})
 
+        if parsed.path == "/api/profitability/evidence-options" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if not {"ics:profitability:read", "ics:research:run"}.issubset(principal.scopes):
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                return self._send(200, {"options": self.server.runtime.studio.conditional_evidence_options()})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         if parsed.path == "/api/marketplace-candidates" and not parsed.query:
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
