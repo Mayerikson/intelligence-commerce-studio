@@ -1322,6 +1322,14 @@ class Studio:
         return dict(status='PREVIEW_ONLY',network_called=False,payload=publisher.payload,
                     limitation='Contrato offline. Nenhum rascunho real criado ou conector homologado.')
 
+    def pilot_result_economics(self, d):
+        from .pilot_economics import review_result_economics
+        required = {"result_id", "result_version", "fixed_cost_cents",
+                    "variable_cost_cents", "production_minutes"}
+        if not isinstance(d, dict) or set(d) != required:
+            raise ValueError("pilot_economics_invalid_payload")
+        return review_result_economics(self.store, **d)
+
     def results(self,d):
         rows=d['rows']
         if not isinstance(rows,list) or not 1<=len(rows)<=200:

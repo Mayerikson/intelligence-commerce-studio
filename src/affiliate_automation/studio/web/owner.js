@@ -1571,6 +1571,25 @@
       await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
+  $("pilot-economics-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),status=$("pilot-economics-result");
+    const data=new FormData(form),get=key=>String(data.get(key)||"").trim();
+    button.disabled=true;status.textContent="Calculando…";
+    try{
+      const payload={result_id:get("result_id"),result_version:Number(get("result_version")),
+        fixed_cost_cents:Number(get("fixed_cost_cents")),variable_cost_cents:Number(get("variable_cost_cents")),
+        production_minutes:Number(get("production_minutes"))};
+      if(Object.values(payload).some(value=>!Number.isSafeInteger(value)||value<0))throw new Error("Informe números inteiros não negativos.");
+      if(!payload.result_id||payload.result_version<1)throw new Error("Identificador e versão são obrigatórios.");
+      const response=await apiWrite("/api/results/pilot-economics","POST",payload);
+      const result=response.economics;
+      if(!result||result.ranking_eligible!==false||result.independently_verified!==false)throw new Error("Resposta inesperada.");
+      const brl=value=>value===null?"Desconhecido":(value/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+      status.textContent="Contribuição de caixa reportada: "+brl(result.reported_cash_contribution_cents)+". Custos: "+brl(result.total_cost_cents)+". Resultado não verificado; ranking inalterado.";
+    }catch(error){status.textContent="Cálculo bloqueado: "+error.message;}
+    finally{button.disabled=false;}
+  });
   const conditionalRules=$("conditional-rules");
   const addConditionalRule=()=>{
     if(conditionalRules.children.length>=20)return;

@@ -317,6 +317,19 @@
           <button type="button" class="button secondary" id="conditional-profitability-run">Comparar cenários</button>
           <div id="conditional-profitability-result" role="status"></div>
         </details>
+        <details class="dialog-card">
+          <summary>Economia do piloto (resultado importado)</summary>
+          <p class="footnote">Consulta um único registro importado. Custos são informados pelo proprietário; valores não comprovam atribuição ou liquidação.</p>
+          <form id="pilot-economics-form">
+            <label>ID do resultado<input name="result_id" required maxlength="120"></label>
+            <label>Versão do resultado<input name="result_version" type="number" min="1" step="1" required></label>
+            <label>Custo fixo (centavos BRL)<input name="fixed_cost_cents" type="number" min="0" step="1" required></label>
+            <label>Custo variável total (centavos BRL)<input name="variable_cost_cents" type="number" min="0" step="1" required></label>
+            <label>Tempo de produção (minutos)<input name="production_minutes" type="number" min="0" step="1" required></label>
+            <button class="button secondary" type="submit">Calcular economia</button>
+          </form>
+          <p id="pilot-economics-result" role="status" aria-live="polite"></p>
+        </details>
         <div id="profitability-result" class="notice" hidden role="status"></div>
         <div class="table-wrap"><table><thead><tr><th>Oferta</th><th>Comissão estimada</th><th>Custos</th><th>Contribuição</th><th>Margem</th></tr></thead><tbody id="profitability-history"><tr><td colspan="5" class="empty">Nenhuma simulação registrada.</td></tr></tbody></table></div>
         <p class="footnote">Cenário baseado no preço e comissão cadastrados na oferta e nos custos informados pelo proprietário. Não representa venda, comissão recebida ou pagamento confirmado.</p>
