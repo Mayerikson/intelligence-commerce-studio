@@ -70,6 +70,26 @@ class PilotEconomicsTests(unittest.TestCase):
                 store.close()
 
 
+    def test_unknown_orders_and_zero_time_are_not_divided(self):
+        result = pilot_economics(self.fixture(orders_approved=None, production_minutes=0,
+                                              commission_paid_cents=None))
+        self.assertIsNone(result["cost_per_approved_order_cents"])
+        self.assertIsNone(result["reported_cash_contribution_cents"])
+        self.assertIsNone(result["reported_cash_contribution_per_hour_cents"])
+        self.assertEqual(result["commission_pending_cents"], 500)
+        self.assertEqual(result["commission_approved_cents"], 800)
+
+    def test_paid_commission_is_not_inferred_from_approved(self):
+        result = pilot_economics(self.fixture(commission_paid_cents=None,
+                                              commission_approved_cents=9000))
+        self.assertIsNone(result["reported_cash_contribution_cents"])
+        self.assertEqual(result["commission_approved_cents"], 9000)
+
+    def test_zero_orders_keep_fixed_cost_and_no_unit_cost(self):
+        result = pilot_economics(self.fixture(orders_approved=0, fixed_cost_cents=2500))
+        self.assertEqual(result["total_cost_cents"], 2500)
+        self.assertIsNone(result["cost_per_approved_order_cents"])
+
     def test_studio_pilot_economics_contract(self):
         from unittest.mock import Mock, patch
         from affiliate_automation.studio.service import Studio
