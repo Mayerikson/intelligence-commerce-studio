@@ -1,7 +1,7 @@
 """Read-only evidence linkage; provenance is not commercial verification."""
 from .commission_conditions import match_commission_conditions, _time
 from .commission_scenarios import compare_commission_scenarios
-from .research.evidence import resolve
+from .research.evidence import resolve, verify_source_metadata
 from .profitability import calculate_affiliate_contribution, COST_FIELDS
 
 
@@ -34,8 +34,7 @@ def evaluate_commission_evidence(store, base, rules, context, as_of, references)
                         or not record.get("valid_until")
                         or instant >= _time(record["valid_until"])):
                     raise ValueError("commission_evidence_not_current")
-            if evidence["url"] != source["url"]:
-                raise ValueError("commission_source_mismatch")
+            verify_source_metadata(evidence, source)
         except (ValueError, KeyError, TypeError):
             blocked.append({"rule_id": key, "reason": "EVIDENCE_INVALID"})
             continue
