@@ -17,6 +17,18 @@ LEDGER = (ROOT / "src" / "affiliate_automation" / "studio" / "product_evidence_l
 
 
 class OwnerWorkspaceContractTests(unittest.TestCase):
+    def test_demand_review_wiring(self):
+        for element in ("demand-review-form", "demand-review-result"):
+            self.assertIn('id="' + element + '"', HTML)
+            self.assertIn('$("' + element + '")', JS)
+        self.assertIn("/api/products/demand-review", SERVER)
+        handler = JS.split('$("demand-review-form").addEventListener', 1)[1].split("const conditionalRules", 1)[0]
+        self.assertIn('apiWrite("/api/products/demand-review","POST",payload)', handler)
+        self.assertIn("ranking_eligible!==false", handler)
+        self.assertIn("semantic_verification!==false", handler)
+        self.assertIn("status.textContent", handler)
+        self.assertNotIn("innerHTML", handler)
+
     def test_conditional_profitability_and_evidence_picker_wiring(self):
         for path in ("/api/profitability/conditional", "/api/profitability/evidence-options"):
             self.assertIn(path, JS)
