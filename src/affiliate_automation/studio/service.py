@@ -845,6 +845,23 @@ class Studio:
             raise ValueError("Preparação da narração está desatualizada ou foi alterada")
         return request
 
+    def conditional_evidence_options(self):
+        """Bounded owner-only projection of existing immutable research references."""
+        from .research.evidence import reference, resolve
+        options = []
+        for evidence in self.store.list("research_evidence")[:200]:
+            try:
+                ref = reference("research_evidence", evidence)
+                source = resolve(self.store, dict(kind="research_source",
+                    id=evidence["source_id"], version=evidence["source_version"],
+                    hash=evidence["source_hash"]))
+                options.append(dict(reference=ref, marketplace=source["marketplace"],
+                    title=source["title"], observed_at=evidence["observed_at"],
+                    valid_until=evidence.get("valid_until"), conflict=bool(evidence.get("conflict") or source.get("conflict"))))
+            except (ValueError, KeyError, TypeError):
+                continue
+        return options
+
     def conditional_profitability(self, d):
         """Read-only hypothetical comparison bound to a current offer revision."""
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
