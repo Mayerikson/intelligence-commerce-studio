@@ -76,6 +76,34 @@ class PostgresStoreContractTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.store.close()
 
+    def test_marketplace_candidate_persists_without_activation(self):
+        from affiliate_automation.studio.service import Studio
+        program_id = "contract-" + uuid.uuid4().hex
+        saved = Studio(self.store).marketplace_candidate_register({
+            "program_id": program_id, "display_name": "Contract fixture"})
+        self.assertEqual(saved["state"], "UNVERIFIED")
+        connection = PostgresStore(DSN)
+        try:
+            studio = Studio(connection)
+            rows = [row for row in studio.marketplace_candidate_list()
+                    if row["program_id"] == program_id]
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["version"], 1)
+            self.assertFalse(any(rows[0]["capabilities"].values()))
+            with self.assertRaises(ValueError):
+                studio.marketplace_candidate_register({
+                    "program_id": program_id, "display_name": "Duplicate"})
+            with self.assertRaises(ValueError):
+                studio.marketplace_candidate_register({
+                    "program_id": program_id + "-x", "display_name": "Injection",
+                    "capabilities": {"catalog": True}})
+            rows = [row for row in studio.marketplace_candidate_list()
+                    if row["program_id"] == program_id]
+            self.assertEqual(rows[0]["version"], 1)
+            self.assertEqual(rows[0]["display_name"], "Contract fixture")
+        finally:
+            connection.close()
+
     def test_product_evidence_ledger_idempotency_and_immutable_review(self):
         source_id = "ML01"
         token = uuid.uuid4().hex
