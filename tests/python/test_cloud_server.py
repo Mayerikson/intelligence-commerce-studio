@@ -244,6 +244,56 @@ class CloudServerTests(unittest.TestCase):
         body = response.read()
         return response.status, json.loads(body) if body else {}
 
+    def test_conditional_profitability_requires_owner_and_scope(self):
+        path = "/api/profitability/conditional"
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        calls = []
+        self.server.runtime.studio.conditional_profitability = lambda payload: calls.append(payload)
+        self.assertEqual(self.request("POST", path, {}, {})[0], 401)
+
+        class NoScope:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner", scopes=frozenset())
+
+        self.server.verifier = NoScope()
+        status, body = self.request("POST", path, headers, {})
+        self.assertEqual((status, body["error"]), (403, "insufficient_scope"))
+
+        class OtherOwner:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="other-owner",
+                                       scopes=frozenset({"ics:profitability:read"}))
+
+        self.server.verifier = OtherOwner()
+        status, body = self.request("POST", path, headers, {})
+        self.assertEqual((status, body["error"]), (403, "owner_access_required"))
+        self.assertEqual(calls, [])
+
+    def test_conditional_profitability_delegation_and_invalid_input(self):
+        class OwnerVerifier:
+            def verify(self, authorization):
+                return SimpleNamespace(subject="test-owner",
+                                       scopes=frozenset({"ics:profitability:read"}))
+
+        self.server.verifier = OwnerVerifier()
+        calls = []
+        def evaluate(payload):
+            calls.append(payload)
+            if payload != {"fixture": True}:
+                raise ValueError("invalid")
+            return {"ranking_eligible": False, "commercial_approval": False}
+        self.server.runtime.studio.conditional_profitability = evaluate
+        path = "/api/profitability/conditional"
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        self.assertEqual(self.request("POST", path, dict(headers, **{"Content-Type": "text/plain"}), {})[0], 415)
+        self.assertEqual(self.request("POST", path, headers, {"large": "x" * 65536})[0], 413)
+        self.assertEqual(calls, [])
+        self.assertEqual(self.request("POST", path, headers, {})[0], 400)
+        status, body = self.request("POST", path, headers, {"fixture": True})
+        self.assertEqual(status, 200)
+        self.assertFalse(body["analysis"]["ranking_eligible"])
+        self.assertFalse(body["analysis"]["commercial_approval"])
+
     def test_marketplace_candidate_routes_require_auth_scope_and_owner(self):
         path = "/api/marketplace-candidates"
         headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
