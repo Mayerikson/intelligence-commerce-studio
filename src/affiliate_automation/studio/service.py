@@ -1660,6 +1660,17 @@ class Studio:
             owner_authorized=d.get("owner_authorized") is True,
         )
 
+    def offer_demand_review(self, d):
+        """Review reported demand against an existing offer without changing ranking."""
+        from .demand_interpretation import review_offer_indicator
+        required = {"offer_id", "offer_version", "evidence_ref", "kind", "value",
+                    "quote", "as_of"}
+        optional = {"period_start", "period_end"}
+        if not isinstance(d, dict) or not required <= d.keys() or d.keys() - required - optional:
+            raise ValueError("demand_invalid_payload")
+        with self.store.atomic():
+            return review_offer_indicator(self.store, **d)
+
     def market_signal_list(self, d=None):
         from .market_signals import list_signals
         data = d or {}
