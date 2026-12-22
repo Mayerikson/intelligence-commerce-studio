@@ -401,3 +401,34 @@ def evaluate_content_package(package: ContentPackage) -> ContentEvaluation:
         warnings=tuple(warnings),
         checks=tuple(checks),
     )
+
+
+# Explicit opt-in narrative planning; legacy package serialization is unchanged.
+_NARRATIVE_REQUIREMENTS = {
+    "measured_fit": ("dimensions",),
+    "transformation": ("authorized_demo",),
+    "practical_comparison": ("comparison",),
+    "label_literacy": ("label",),
+    "routine_compatibility": ("usage_instructions",),
+    "format_comparison": ("comparison",),
+    "model_compatibility": ("compatibility",),
+    "spec_comparison": ("comparison", "specifications"),
+    "setup_tutorial": ("usage_instructions",),
+}
+
+
+def select_narrative(brief: ContentBrief, preferred: str, evidence_tags: dict[str, tuple[str, ...]]) -> str:
+    """Select an editorial planning hint, never an approval or proof of product use.
+
+    Tags must be assigned by a trusted reviewer to existing evidence IDs.
+    A tag is not independent verification of the underlying claim or media rights.
+    Missing or unknown evidence falls back to the existing source-only guide.
+    """
+    requirements = _NARRATIVE_REQUIREMENTS.get(preferred)
+    if requirements is None or not brief.evidence:
+        return "source_only_guide"
+    known_ids = {item.evidence_id for item in brief.evidence}
+    if set(evidence_tags) - known_ids:
+        return "source_only_guide"
+    available = {tag for tags in evidence_tags.values() for tag in tags}
+    return preferred if all(tag in available for tag in requirements) else "source_only_guide"
