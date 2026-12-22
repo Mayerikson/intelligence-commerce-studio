@@ -50,3 +50,14 @@ class CommissionEvidenceTests(unittest.TestCase):
         result = self.evaluate(instant="2027-01-02T00:00:00Z")
         self.assertEqual(result["blocked"][0]["reason"], "EVIDENCE_INVALID")
         self.assertIsNone(result["comparison"])
+
+    def test_invalid_costs_rejected_even_without_matching_rules(self):
+        base = dict(self.base, tax_cost_cents=-1)
+        with self.assertRaises(ValueError):
+            evaluate_commission_evidence(self.store, base, [], self.context,
+                                         self.instant, {})
+
+    def test_comparison_rule_limit_is_enforced_before_matching(self):
+        with self.assertRaisesRegex(ValueError, "commission_invalid_scenarios"):
+            evaluate_commission_evidence(self.store, self.base, [self.rule] * 21,
+                                         self.context, self.instant, self.refs)
