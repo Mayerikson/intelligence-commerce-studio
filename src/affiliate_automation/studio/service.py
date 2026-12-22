@@ -845,6 +845,34 @@ class Studio:
             raise ValueError("Preparação da narração está desatualizada ou foi alterada")
         return request
 
+    def conditional_profitability(self, d):
+        """Read-only hypothetical comparison bound to a current offer revision."""
+        from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+        from .profitability import COST_FIELDS
+        from .commission_evidence import evaluate_commission_evidence
+        required = {"offer_id", "offer_version", "rules", "references",
+                    "buyer_profile", "campaign", "as_of", *COST_FIELDS}
+        if not isinstance(d, dict) or set(d) != required:
+            raise ValueError("commission_invalid_request")
+        with self.store.atomic():
+            offer = self.store.get("offer", ident(d["offer_id"]))
+            if type(d["offer_version"]) is not int or d["offer_version"] != offer["version"]:
+                raise ValueError("commission_stale_offer")
+            product = self.store.get("product", offer["product_id"])
+            try:
+                price = int((Decimal(str(offer["price"])) * 100).quantize(
+                    Decimal("1"), rounding=ROUND_HALF_UP))
+            except (InvalidOperation, ValueError, TypeError, KeyError, OverflowError):
+                raise ValueError("commission_invalid_offer_price") from None
+            base = dict(sale_price_cents=price, **{k: d[k] for k in COST_FIELDS})
+            context = dict(marketplace=offer["marketplace"], category=product.get("category"),
+                           buyer_profile=d["buyer_profile"], campaign=d["campaign"])
+            result = evaluate_commission_evidence(self.store, base, d["rules"], context,
+                                                  d["as_of"], d["references"])
+            return dict(result, offer_id=offer["id"], offer_version=offer["version"],
+                        product_id=product["id"], product_version=product["version"],
+                        basis="hypothetical_comparison", ranking_eligible=False)
+
     def profitability(self, d):
         """Persist a versioned owner scenario against an existing offer revision."""
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
