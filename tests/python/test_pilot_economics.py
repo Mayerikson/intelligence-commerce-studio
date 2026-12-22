@@ -70,6 +70,15 @@ class PilotEconomicsTests(unittest.TestCase):
                 store.close()
 
 
+    def test_derived_unit_metrics_are_whole_cents(self):
+        result = pilot_economics(self.fixture(fixed_cost_cents=100, variable_cost_cents=0,
+                                              orders_approved=3, commission_paid_cents=0,
+                                              production_minutes=7))
+        self.assertEqual(result["cost_per_approved_order_cents"], 33)
+        self.assertEqual(result["reported_cash_contribution_per_hour_cents"], -857)
+        self.assertIs(type(result["cost_per_approved_order_cents"]), int)
+        self.assertIs(type(result["reported_cash_contribution_per_hour_cents"]), int)
+
     def test_unknown_orders_and_zero_time_are_not_divided(self):
         result = pilot_economics(self.fixture(orders_approved=None, production_minutes=0,
                                               commission_paid_cents=None))
