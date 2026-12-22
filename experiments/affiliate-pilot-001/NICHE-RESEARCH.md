@@ -267,3 +267,8 @@ These new signals are more relevant to marketplaces than the Nuvemshop D2C data,
 - [JoomPulse — Brazil Marketplace Digest, November 2026](https://about.joom.com/api/public/blog-page/joompulse-digest-november-2026), published 2026-12-16.
 - [Motriz Brasil / ANYTOOLS — Appliances, fashion and home account for 48.4% of Black Friday marketplace orders](https://motrizbrasil.com.br/eletrodomesticos-moda-e-casa-somam-484-dos-pedidos-da-black-friday-na-base-do-anytools/), published week of 2026-12-15.
 - [Times Brasil / CNBC — Shopee's largest Black Friday and most-purchased items](https://timesbrasil.com.br/empresas-e-negocios/e-commerce/pix-black-friday-shopee-itens-mais-comprados/), published Dec 2026.
+
+
+## Public discovery scan — 2026-12-22
+
+A first public Mercado Livre category-page discovery tranche (six visible examples each in Home/Kitchen/Organization, Beauty/Personal Care and simple Technology) is documented in [PUBLIC-DISCOVERY-SCAN-2026-12-22.md](PUBLIC-DISCOVERY-SCAN-2026-12-22.md). It is **PARTIAL** and exploratory only: cumulative sold-count bands have no exposed common time window; listing URLs, seller details, SKU commissions, rights and owner eligibility are incomplete. No weighted score, winner or shortlist is produced. The latest 22-Dec checkpoint leaves all three niches under comparison. Shopee's official help explains that the owner Affiliate Program app separates last-30-day best sellers from last-7-day trends; those authenticated native views have not been inspected.
