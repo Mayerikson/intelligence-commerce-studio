@@ -42,3 +42,34 @@ def canonical_gtin(value):
     if (10 - total % 10) % 10 != int(value[-1]):
         raise ValueError("invalid_gtin_checksum")
     return value.zfill(14)
+
+
+VARIANT_FIELDS = ("brand", "manufacturer", "mpn", "capacity", "dimensions",
+                  "voltage", "pack_quantity", "size", "color")
+
+
+def compare_variants(left, right):
+    """Compare supplied textual attributes, not independently verified facts.
+
+    Missing values stay unknown; no unit conversion or fuzzy equivalence.
+    """
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        raise ValueError("invalid_variant_attributes")
+    if set(left).difference(VARIANT_FIELDS) or set(right).difference(VARIANT_FIELDS):
+        raise ValueError("unknown_variant_attribute")
+    matching, different, unknown = [], [], []
+    for field in VARIANT_FIELDS:
+        values = (left.get(field), right.get(field))
+        if any(v is not None and (not isinstance(v, str) or len(v) > 200)
+               for v in values):
+            raise ValueError("invalid_variant_value")
+        a, b = (normalized_name(v) for v in values)
+        if not a or not b:
+            unknown.append(field)
+        elif a == b:
+            matching.append(field)
+        else:
+            different.append(field)
+    return dict(matching=matching, different=different, unknown=unknown,
+                status="REVIEW_DIFFERENCES" if different else "INSUFFICIENT_PROOF",
+                equivalence="UNKNOWN", automatic_merge=False)
