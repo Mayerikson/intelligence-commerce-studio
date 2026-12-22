@@ -245,3 +245,25 @@ Beauty now deserves a stronger challenge position than the previous research sna
 3. Sample competing short-form videos using the same observation window and record hook, format, proof, CTA and visible engagement; views are attention, not sales.
 4. Fill the weighted scorecard only where evidence is comparable; retain UNKNOWN for missing cells.
 5. Obtain owner approval before selecting the niche, identity or profile positioning.
+
+## Marketplace evidence refresh — Black Friday and November 2026 (published 2026-12-16 to 2026-12-22)
+
+New third-party marketplace-panel and platform-reported signals add context beyond D2C:
+
+| Source / scope | Observation | What it does and does not show |
+|---|---|---|
+| JoomPulse Brazil Marketplace Digest, Nov 2026 (published 2026-12-16) | Mercado Livre Black Friday week GMV: Games +57%, Phones +45%. November monthly category growth: air conditioners +100%, TVs +90%, mattresses +80%, generators +80%; skin-care gift kits +75%. Shopee November: games/consoles +35%, Home & Decor +13%. | Third-party marketplace analytics digest; useful category momentum context, not SKU-level demand, affiliate conversions or a comparable all-category sales share. Seasonal/event effects are material. |
+| ANYTOOLS / Motriz Brasil Black Friday 2026 marketplace report (published week of 2026-12-15) | Reported Black Friday order shares: Appliances 17.8%, Home/Furniture/Decor 15.1%, Beauty/Personal Care 14.1%; total marketplace orders +3.2% YoY and average ticket R$788. | Third-party ecosystem report. Category groupings are not identical to our three pilot niches; one Black Friday day is not a stable annual baseline. |
+| Shopee Black Friday results, reported by Times Brasil/CNBC (published Dec 2026) | High-order examples included blenders, hair-treatment kits and bedding sets; high sales-value examples included TVs, refrigerators and air conditioners. | Platform-reported campaign highlights via media; not a ranked SKU dataset or affiliate commission evidence. |
+
+### Revised interpretation
+
+Home/Kitchen now has a more concrete marketplace-context signal: Home/Furniture/Decor represented 15.1% of reported Black Friday orders in the ANYTOOLS panel, and Shopee Home & Decor rose 13% month over month in November per JoomPulse. Beauty remains a serious contender at 14.1% of Black Friday orders in the same panel; JoomPulse also reports skin-care gift kits +75% during November. Technology is not a single coherent category: phones, TVs, computers, gaming and accessories must be separated before comparing it with Home or Beauty. Phone and gaming growth around Black Friday is strongly seasonal and does not establish demand for simple low-cost accessories.
+
+These new signals are more relevant to marketplaces than the Nuvemshop D2C data, but they still do not satisfy the scorecard minimums. Do not assign numerical demand scores: the panel's category definitions, periods and metrics differ, and none proves the owner's account-specific affiliate commission, conversion or profit. Preserve UNKNOWN until native marketplace demand is sampled consistently across candidate SKUs.
+
+### Source references
+
+- [JoomPulse — Brazil Marketplace Digest, November 2026](https://about.joom.com/api/public/blog-page/joompulse-digest-november-2026), published 2026-12-16.
+- [Motriz Brasil / ANYTOOLS — Appliances, fashion and home account for 48.4% of Black Friday marketplace orders](https://motrizbrasil.com.br/eletrodomesticos-moda-e-casa-somam-484-dos-pedidos-da-black-friday-na-base-do-anytools/), published week of 2026-12-15.
+- [Times Brasil / CNBC — Shopee's largest Black Friday and most-purchased items](https://timesbrasil.com.br/empresas-e-negocios/e-commerce/pix-black-friday-shopee-itens-mais-comprados/), published Dec 2026.
