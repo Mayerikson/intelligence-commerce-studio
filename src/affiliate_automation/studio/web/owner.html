@@ -570,6 +570,19 @@
         <div class="dialog-actions"><button type="submit" class="button primary">Criar candidato</button></div>
       </form>
     </dialog>
+    <section class="panel" id="marketplace-registry">
+      <div class="section-head"><div><p class="eyebrow">MARKETPLACE REGISTRY</p><h2>Novos programas de afiliados</h2></div><span class="pill">Sem ativação</span></div>
+      <p class="footnote">Amazon, Mercado Livre, Shopee e TikTok Shop mantêm suas regras atuais. Novos candidatos não autorizam pesquisa, links ou acesso externo.</p>
+      <form id="marketplace-register-form" class="dialog-card">
+        <label>Identificador<input name="program_id" required minlength="2" maxlength="64" pattern="[a-z][a-z0-9\-]{1,63}" placeholder="shein"></label>
+        <label>Nome<input name="display_name" required maxlength="100" placeholder="SHEIN"></label>
+        <label><input type="checkbox" name="confirm" required> Confirmo o cadastro somente como candidato não verificado.</label>
+        <button type="submit" class="button primary">Cadastrar candidato</button>
+      </form>
+      <button type="button" id="marketplace-refresh" class="button quiet">Consultar candidatos</button>
+      <p id="marketplace-status" role="status"></p>
+      <ul id="marketplace-candidate-list"></ul>
+    </section>
     <section class="panel" id="voice-intelligence">
       <div class="section-head"><div><p class="eyebrow">VOICE INTELLIGENCE</p><h2>Governança de vozes</h2></div><span class="pill">Geração desativada</span></div>
       <p class="footnote">Cadastro, avaliação e governança de perfis. Esta área não chama provedores, não envia roteiros e não gera áudio.</p>
