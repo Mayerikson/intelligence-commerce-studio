@@ -272,3 +272,8 @@ These new signals are more relevant to marketplaces than the Nuvemshop D2C data,
 ## Public discovery scan — 2026-12-22
 
 A first public Mercado Livre category-page discovery tranche (six visible examples each in Home/Kitchen/Organization, Beauty/Personal Care and simple Technology) is documented in [PUBLIC-DISCOVERY-SCAN-2026-12-22.md](PUBLIC-DISCOVERY-SCAN-2026-12-22.md). It is **PARTIAL** and exploratory only: cumulative sold-count bands have no exposed common time window; listing URLs, seller details, SKU commissions, rights and owner eligibility are incomplete. No weighted score, winner or shortlist is produced. The latest 22-Dec checkpoint leaves all three niches under comparison. Shopee's official help explains that the owner Affiliate Program app separates last-30-day best sellers from last-7-day trends; those authenticated native views have not been inspected.
+
+
+## Competitive content landscape — 2026-12-22
+
+A directional cross-category content scan is documented in [COMPETITIVE-CONTENT-LANDSCAPE-2026-12-22.md](COMPETITIVE-CONTENT-LANDSCAPE-2026-12-22.md). It adds third-party TikTok Shop aggregate samples and 13 publicly indexed creator-profile examples across Home/Organization, Beauty and Technology. This is **not** the required 20-post-per-niche matched sample: sources use different observation windows, search frames and content types. No category score or winner is produced. The current hypothesis is format-dependent: Home has strong faceless demonstration potential; Beauty has high attention but greater personal-use/claims burden; Technology is demonstrable hands-only but requires exact compatibility, certification and warranty proof.

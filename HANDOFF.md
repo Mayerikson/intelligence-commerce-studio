@@ -1029,3 +1029,14 @@ Owner decision: run Kokoro first; defer VoxCPM2 and Qwen3-TTS to the roadmap; re
 - Evidence freshness thresholds remain undefined by the owner; do not invent stale-age limits.
 - Next single action: close the durable R$ 0 hosting/staging feasibility gate; keep hosted operations NOT_RUN until a qualifying provider and persistence/backup controls are proven.
 - Biblr integration remains deferred under Issue #84; no new commercial workstream was opened.
+
+
+---
+
+## Competitive content landscape checkpoint — 2026-12-22
+
+The directional research in [COMPETITIVE-CONTENT-LANDSCAPE-2026-12-22.md](experiments/affiliate-pilot-001/COMPETITIVE-CONTENT-LANDSCAPE-2026-12-22.md) was added on this branch. It records third-party TikTok Shop aggregate samples and 13 publicly indexed creator-profile examples across Home/Organization, Beauty and Technology. It is **not** the required matched sample of 20 creator posts per niche: source windows, search frames and creator types differ. No weighted score, niche winner or product shortlist is authorized.
+
+Current interpretation only: Home/Organization offers strong faceless demonstration patterns; Beauty has high attention but greater personal-use, authenticity and claims burden; Technology supports hands-only demonstrations but requires exact compatibility, safety/certification and warranty evidence. Views and likes are attention signals, never sales.
+
+The P0 order remains Issue #6 (comparable niche evidence and owner decision) → Issue #7 (one current eligible affiliate program and one eligible public channel) → Issue #8 (fresh ten-product shortlist). The six WhatsApp/workbook entries remain test fixtures, not commercial candidates. R$ 0 incremental budget; no login automation, scraping, purchases, account changes, outreach, publication or production deployment.
