@@ -56,14 +56,18 @@ def reference(kind,record):
     return dict(kind=kind,id=record['id'],version=record['version'],hash=record['record_hash'])
 
 
+def verify_source_metadata(evidence, source):
+    if any(evidence.get(k)!=source.get(k) for k in ('url','observed_at','method','provider','valid_until','conflict','validity_policy')):
+        raise ValueError('research_source_metadata_mismatch')
+
+
 def chain(store,candidate):
     verify(candidate)
     evidences=[resolve(store,r) for r in candidate['evidence_refs']]
     sources=[resolve(store,dict(kind='research_source',id=e['source_id'],
              version=e['source_version'],hash=e['source_hash'])) for e in evidences]
     for e,s in zip(evidences,sources):
-        if any(e.get(k)!=s.get(k) for k in ('url','observed_at','method','provider','valid_until','conflict','validity_policy')):
-            raise ValueError('research_source_metadata_mismatch')
+        verify_source_metadata(e,s)
     by_id={e['id']:e for e in evidences}
     for obs in candidate['observations']:
         e=by_id[obs['evidence_id']]
