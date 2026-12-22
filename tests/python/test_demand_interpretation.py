@@ -44,10 +44,10 @@ class DemandInterpretationTests(unittest.TestCase):
             try:
                 url = "https://amazon.com.br/example"
                 offer = store.put("offer", "O-test", {"product_id": "P-test",
-                    "marketplace": "amazon", "url": url})
+                    "marketplace": "Amazon", "url": url})
                 evidence = acquire(store, {"url": url, "excerpt": "Fixture: 42 sales in seven days",
                     "observed_at": "2026-12-22T00:00:00Z",
-                    "valid_until": "2027-01-01T00:00:00Z"}, "amazon", "fixture")
+                    "valid_until": "2027-01-01T00:00:00Z"}, "Amazon", "fixture")
                 ref = reference("research_evidence", evidence)
                 args = dict(offer_id=offer["id"], offer_version=offer["version"],
                     evidence_ref=ref, kind="period_sales", value=42,
@@ -68,7 +68,7 @@ class DemandInterpretationTests(unittest.TestCase):
                         review_offer_indicator(store, **(args | changes))
                 self.assertEqual(store.list("offer"), before)
                 store.put("offer", "O-test", {"product_id": "P-test",
-                    "marketplace": "amazon", "url": "https://amazon.com.br/other"}, 1)
+                    "marketplace": "Amazon", "url": "https://amazon.com.br/other"}, 1)
                 with self.assertRaisesRegex(ValueError, "demand_offer_source_mismatch"):
                     review_offer_indicator(store, **(args | {"offer_version": 2}))
             finally:
