@@ -17,6 +17,19 @@ LEDGER = (ROOT / "src" / "affiliate_automation" / "studio" / "product_evidence_l
 
 
 class OwnerWorkspaceContractTests(unittest.TestCase):
+    def test_conditional_profitability_and_evidence_picker_wiring(self):
+        for path in ("/api/profitability/conditional", "/api/profitability/evidence-options"):
+            self.assertIn(path, JS)
+            self.assertIn(path, SERVER)
+        for element in ("conditional-rules", "conditional-add-rule",
+                        "conditional-profitability-run", "conditional-profitability-result"):
+            self.assertIn('id="' + element + '"', HTML)
+            self.assertIn('$("' + element + '")', JS)
+        self.assertIn('"ics:profitability:read"', JS)
+        self.assertIn('"ics:research:run"', JS)
+        self.assertIn("ranking_eligible=False", SERVICE)
+        self.assertNotIn('id="conditional-profitability-input"', HTML)
+
     def test_every_form_has_one_submit_handler_and_all_dom_references_exist(self):
         forms = re.findall(r'<form[^>]*\bid="([^"]+)"', HTML)
         handlers = re.findall(r'\$\("([^"]+)"\)\.addEventListener\("submit"', JS)

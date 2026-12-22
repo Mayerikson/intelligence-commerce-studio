@@ -8,6 +8,7 @@ import math
 import re
 from ..store import digest
 from ..providers import https, marketplace_url
+from ..marketplace_registry import research_marketplaces
 from ..service import CATEGORIES
 
 VERSION = 'ics.research.v1'
@@ -52,8 +53,9 @@ def brief(data):
         raise ValueError('research_invalid_segment_category')
     if result['min_price']>result['max_price']:raise ValueError('research_invalid_price_range')
     if (not isinstance(result['marketplaces'],list) or not result['marketplaces']
+        or any(not isinstance(market, str) for market in result['marketplaces'])
         or len(set(result['marketplaces']))!=len(result['marketplaces'])
-        or set(result['marketplaces'])-{'Amazon','Mercado Livre'}):raise ValueError('research_invalid_marketplaces')
+        or set(result['marketplaces'])-research_marketplaces()):raise ValueError('research_invalid_marketplaces')
     result['marketplaces']=sorted(result['marketplaces'])
     result['locality']=text(data.get('locality','Brasil'),120)
     return result

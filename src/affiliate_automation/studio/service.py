@@ -845,6 +845,51 @@ class Studio:
             raise ValueError("Preparação da narração está desatualizada ou foi alterada")
         return request
 
+    def conditional_evidence_options(self):
+        """Bounded owner-only projection of existing immutable research references."""
+        from .research.evidence import reference, resolve
+        options = []
+        for evidence in self.store.list("research_evidence")[:200]:
+            try:
+                ref = reference("research_evidence", evidence)
+                source = resolve(self.store, dict(kind="research_source",
+                    id=evidence["source_id"], version=evidence["source_version"],
+                    hash=evidence["source_hash"]))
+                options.append(dict(reference=ref, marketplace=source["marketplace"],
+                    title=source["title"], observed_at=evidence["observed_at"],
+                    valid_until=evidence.get("valid_until"), conflict=bool(evidence.get("conflict") or source.get("conflict"))))
+            except (ValueError, KeyError, TypeError):
+                continue
+        return options
+
+    def conditional_profitability(self, d):
+        """Read-only hypothetical comparison bound to a current offer revision."""
+        from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+        from .profitability import COST_FIELDS
+        from .commission_evidence import evaluate_commission_evidence
+        required = {"offer_id", "offer_version", "rules", "references",
+                    "buyer_profile", "campaign", "as_of", *COST_FIELDS}
+        if not isinstance(d, dict) or set(d) != required:
+            raise ValueError("commission_invalid_request")
+        with self.store.atomic():
+            offer = self.store.get("offer", ident(d["offer_id"]))
+            if type(d["offer_version"]) is not int or d["offer_version"] != offer["version"]:
+                raise ValueError("commission_stale_offer")
+            product = self.store.get("product", offer["product_id"])
+            try:
+                price = int((Decimal(str(offer["price"])) * 100).quantize(
+                    Decimal("1"), rounding=ROUND_HALF_UP))
+            except (InvalidOperation, ValueError, TypeError, KeyError, OverflowError):
+                raise ValueError("commission_invalid_offer_price") from None
+            base = dict(sale_price_cents=price, **{k: d[k] for k in COST_FIELDS})
+            context = dict(marketplace=offer["marketplace"], category=product.get("category"),
+                           buyer_profile=d["buyer_profile"], campaign=d["campaign"])
+            result = evaluate_commission_evidence(self.store, base, d["rules"], context,
+                                                  d["as_of"], d["references"])
+            return dict(result, offer_id=offer["id"], offer_version=offer["version"],
+                        product_id=product["id"], product_version=product["version"],
+                        basis="hypothetical_comparison", ranking_eligible=False)
+
     def profitability(self, d):
         """Persist a versioned owner scenario against an existing offer revision."""
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -949,6 +994,23 @@ class Studio:
     def voice_profile_list(self, d=None):
         from .voice_governance import VoiceRegistry
         return VoiceRegistry(self.store).list((d or {}).get("limit", 100))
+
+    def marketplace_candidate_register(self, d):
+        """Internal service operation; expose only through an owner-authorized route."""
+        from .marketplace_registry import MarketplaceCandidate
+        from .marketplace_candidate_store import register_candidate
+        if not isinstance(d, dict) or set(d) - {"program_id", "display_name", "region"}:
+            raise ValueError("marketplace_invalid_candidate")
+        if not {"program_id", "display_name"} <= set(d):
+            raise ValueError("marketplace_invalid_candidate")
+        candidate = MarketplaceCandidate(d["program_id"], d["display_name"], d.get("region", "BR"))
+        return register_candidate(self.store, candidate)
+
+    def marketplace_candidate_list(self, d=None):
+        from .marketplace_candidate_store import list_candidates
+        if d is not None and d != {}:
+            raise ValueError("marketplace_invalid_query")
+        return list_candidates(self.store)
 
     def research_brief(self,d):
         from .research.workflow import Research

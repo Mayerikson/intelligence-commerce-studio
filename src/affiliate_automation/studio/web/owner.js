@@ -1571,6 +1571,78 @@
       await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
+  const conditionalRules=$("conditional-rules");
+  const addConditionalRule=()=>{
+    if(conditionalRules.children.length>=20)return;
+    const row=document.createElement("fieldset");
+    const legend=document.createElement("legend");legend.textContent="Regra hipotética";row.append(legend);
+    for(const [key,label,type] of [["rule_id","Identificador","text"],["marketplace","Marketplace (nome cadastrado)","text"],["category","Categoria (vazio = qualquer)","text"],["buyer_profile","Perfil exigido (vazio = qualquer)","text"],["campaign","Campanha exigida (vazio = qualquer)","text"],["rate","Comissão (%)","number"],["valid_from","Início UTC","datetime-local"],["valid_until","Fim UTC","datetime-local"],["evidence_id","ID da evidência","text"],["evidence_version","Versão da evidência","number"],["evidence_hash","Hash da evidência","text"]]){
+      const wrapper=document.createElement("label"),input=document.createElement("input");
+      wrapper.textContent=label;input.type=type;input.dataset.key=key;
+      if(key==="rate"){input.min="0";input.max="100";input.step="0.01";}
+      if(key==="evidence_version"){input.min="1";input.step="1";}
+      wrapper.append(input);row.append(wrapper);
+    }
+    const picker=document.createElement("select"),load=document.createElement("button"),status=document.createElement("p");
+    load.type="button";load.textContent="Consultar evidências";status.setAttribute("role","status");
+    let options=[];
+    load.addEventListener("click",async()=>{
+      load.disabled=true;picker.replaceChildren();options=[];
+      try{
+        const result=await api("/api/profitability/evidence-options");
+        options=result.options||[];
+        const empty=document.createElement("option");empty.value="";empty.textContent="Selecione uma evidência";picker.append(empty);
+        options.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=item.marketplace+" · "+item.title+" · "+(item.valid_until||"validade desconhecida")+(item.conflict?" · conflito":"");picker.append(option);});
+        status.textContent=options.length+" referência(s). A taxa não está verificada.";
+      }catch(error){status.textContent="Consulta bloqueada: "+error.message;}
+      finally{load.disabled=false;}
+    });
+    picker.addEventListener("change",()=>{
+      if(picker.value==="")return;
+      const item=options[Number(picker.value)];if(!item)return;
+      for(const [key,value] of Object.entries({marketplace:item.marketplace,evidence_id:item.reference.id,evidence_version:item.reference.version,evidence_hash:item.reference.hash}))row.querySelector('[data-key="'+key+'"]').value=value;
+    });
+    row.append(load,picker,status);
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Remover regra";remove.addEventListener("click",()=>row.remove());row.append(remove);conditionalRules.append(row);
+  };
+  $("conditional-add-rule").addEventListener("click",addConditionalRule);
+  addConditionalRule();
+  $("conditional-profitability-run").addEventListener("click",async event=>{
+    const button=event.currentTarget,form=$("profitability-form"),output=$("conditional-profitability-result");
+    output.replaceChildren();
+    if(!form.reportValidity())return;
+    button.disabled=true;
+    try{
+      const utc=value=>{if(!value)throw new Error("Informe todas as datas UTC.");return new Date(value+"Z").toISOString();};
+      const optional=value=>value.trim()||null;
+      const data={as_of:utc($("conditional-as-of").value),buyer_profile:optional($("conditional-buyer").value),campaign:optional($("conditional-campaign").value),rules:[],references:Object.create(null)};
+      for(const row of conditionalRules.children){
+        const v=key=>row.querySelector('[data-key="'+key+'"]').value.trim();
+        const rate=Number(v("rate")),version=Number(v("evidence_version")),id=v("rule_id");
+        if(!id||!v("marketplace")||!v("rate")||!Number.isFinite(rate)||rate<0||rate>100||!v("evidence_id")||!Number.isSafeInteger(version)||version<1||!v("evidence_hash"))throw new Error("Preencha os campos obrigatórios da regra e evidência.");
+        if(Object.hasOwn(data.references,id))throw new Error("Identificador de regra duplicado.");
+        data.rules.push({rule_id:id,conditions:{marketplace:v("marketplace"),category:optional(v("category")),buyer_profile:optional(v("buyer_profile")),campaign:optional(v("campaign"))},commission_rate_bps:Math.round(rate*100),valid_from:utc(v("valid_from")),valid_until:utc(v("valid_until")),source_ref:id});
+        data.references[id]={kind:"research_evidence",id:v("evidence_id"),version,hash:v("evidence_hash")};
+      }
+      if(!data.rules.length)throw new Error("Adicione pelo menos uma regra.");
+      const selected=form.elements.offer_id.selectedOptions[0];
+      const payload={...data,offer_id:selected.value,offer_version:Number(selected.dataset.version)};
+      for(const [key,name] of Object.entries({production_cost_cents:"production_cost",promotion_cost_cents:"promotion_cost",marketplace_fee_cents:"marketplace_fee",payment_processing_cost_cents:"payment_processing_cost",shipping_cost_cents:"shipping_cost",return_reserve_cents:"return_reserve",tax_cost_cents:"tax_cost",other_operating_cost_cents:"other_cost"})){
+        const raw=form.elements[name].value,value=Number(raw);
+        if(!raw.trim()||!Number.isFinite(value)||value<0)throw new Error("Informe todos os custos.");
+        payload[key]=Math.round(value*100);
+      }
+      const result=await apiWrite("/api/profitability/conditional","POST",payload),analysis=result.analysis;
+      const money=value=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value/100);
+      const line=value=>{const p=document.createElement("p");p.textContent=value;output.append(p);};
+      line("Cenários hipotéticos — sem aprovação comercial ou alteração do ranking.");
+      for(const scenario of analysis.comparison?.scenarios||[])line(scenario.label+" · Comissão bruta: "+money(scenario.estimate.estimated_gross_commission_cents)+" · Contribuição líquida: "+money(scenario.estimate.estimated_net_contribution_cents));
+      for(const item of [...(analysis.blocked||[]),...(analysis.matching?.excluded||[])])line(item.rule_id+" · "+item.reason);
+      for(const id of analysis.matching?.unresolved||[])line(id+" · Contexto desconhecido");
+      if(!analysis.comparison)line("Nenhum cenário com evidência vinculada.");
+    }catch(error){output.textContent="Comparação bloqueada: "+error.message;}
+    finally{button.disabled=false;}
+  });
   $("profitability-form").addEventListener("submit",async(event)=>{
     event.preventDefault();
     const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
@@ -2040,6 +2112,38 @@
   $("voice-selected").addEventListener("change",event=>{selectedVoiceId=event.currentTarget.value||null;renderVoices(ownerVoices);renderVoiceAssignments(ownerVoiceAssignments);});
   $("voice-compare-a").addEventListener("change",renderVoiceComparison);
   $("voice-compare-b").addEventListener("change",renderVoiceComparison);
+  const loadMarketplaceCandidates = async () => {
+    const list=$("marketplace-candidate-list");list.replaceChildren();
+    const result=await api("/api/marketplace-candidates");
+    for(const candidate of result.candidates||[]){
+      const li=document.createElement("li");
+      li.textContent=candidate.display_name+" ("+candidate.program_id+") · Não verificado · Sem ativação";
+      list.append(li);
+    }
+    $("marketplace-status").textContent=(result.candidates||[]).length+" candidato(s).";
+  };
+  $("marketplace-refresh").addEventListener("click",async()=>{
+    try{await loadMarketplaceCandidates();}
+    catch(error){$("marketplace-status").textContent="Consulta bloqueada: "+error.message;}
+  });
+  $("marketplace-register-form").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    if(!form.elements.confirm.checked)return;
+    button.disabled=true;
+    try{
+      await apiWrite("/api/marketplace-candidates","POST",{
+        program_id:form.elements.program_id.value.trim(),
+        display_name:form.elements.display_name.value.trim(),
+        region:"BR",confirm:true
+      });
+      form.reset();
+      $("marketplace-status").textContent="Cadastro salvo. Nenhuma ativação concedida.";
+      try{await loadMarketplaceCandidates();}
+      catch(error){$("marketplace-status").textContent="Cadastro salvo; consulta indisponível: "+error.message;}
+    }catch(error){$("marketplace-status").textContent="Cadastro não confirmado: "+error.message;}
+    finally{button.disabled=false;}
+  });
   $("voice-register-form").addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
     try{let configuration;try{configuration=JSON.parse(form.elements.configuration.value||"{}");}catch(_){throw new Error("Configuração JSON inválida.");}

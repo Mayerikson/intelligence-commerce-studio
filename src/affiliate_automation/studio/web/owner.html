@@ -306,6 +306,17 @@
           <label>Outros custos operacionais (R$)<input name="other_cost" type="number" min="0" step="0.01" required placeholder="0 se não houver"></label>
           <div class="dialog-actions"><button type="submit" class="button primary">Calcular cenário</button></div>
         </form>
+        <details class="dialog-card">
+          <summary>Comparar comissões condicionais (experimental)</summary>
+          <p class="footnote">Utiliza a oferta e os custos acima. Cada regra é hipotética; vincular uma fonte não comprova a taxa.</p>
+          <label>Perfil do comprador atual<input id="conditional-buyer" placeholder="Deixe vazio se desconhecido"></label>
+          <label>Campanha atual<input id="conditional-campaign" placeholder="Deixe vazio se desconhecida"></label>
+          <label>Data e hora da análise (UTC)<input id="conditional-as-of" type="datetime-local"></label>
+          <div id="conditional-rules"></div>
+          <button type="button" class="button secondary" id="conditional-add-rule">Adicionar regra</button>
+          <button type="button" class="button secondary" id="conditional-profitability-run">Comparar cenários</button>
+          <div id="conditional-profitability-result" role="status"></div>
+        </details>
         <div id="profitability-result" class="notice" hidden role="status"></div>
         <div class="table-wrap"><table><thead><tr><th>Oferta</th><th>Comissão estimada</th><th>Custos</th><th>Contribuição</th><th>Margem</th></tr></thead><tbody id="profitability-history"><tr><td colspan="5" class="empty">Nenhuma simulação registrada.</td></tr></tbody></table></div>
         <p class="footnote">Cenário baseado no preço e comissão cadastrados na oferta e nos custos informados pelo proprietário. Não representa venda, comissão recebida ou pagamento confirmado.</p>
@@ -570,6 +581,19 @@
         <div class="dialog-actions"><button type="submit" class="button primary">Criar candidato</button></div>
       </form>
     </dialog>
+    <section class="panel" id="marketplace-registry">
+      <div class="section-head"><div><p class="eyebrow">MARKETPLACE REGISTRY</p><h2>Novos programas de afiliados</h2></div><span class="pill">Sem ativação</span></div>
+      <p class="footnote">Amazon, Mercado Livre, Shopee e TikTok Shop mantêm suas regras atuais. Novos candidatos não autorizam pesquisa, links ou acesso externo.</p>
+      <form id="marketplace-register-form" class="dialog-card">
+        <label>Identificador<input name="program_id" required minlength="2" maxlength="64" pattern="[a-z][a-z0-9\-]{1,63}" placeholder="shein"></label>
+        <label>Nome<input name="display_name" required maxlength="100" placeholder="SHEIN"></label>
+        <label><input type="checkbox" name="confirm" required> Confirmo o cadastro somente como candidato não verificado.</label>
+        <button type="submit" class="button primary">Cadastrar candidato</button>
+      </form>
+      <button type="button" id="marketplace-refresh" class="button quiet">Consultar candidatos</button>
+      <p id="marketplace-status" role="status"></p>
+      <ul id="marketplace-candidate-list"></ul>
+    </section>
     <section class="panel" id="voice-intelligence">
       <div class="section-head"><div><p class="eyebrow">VOICE INTELLIGENCE</p><h2>Governança de vozes</h2></div><span class="pill">Geração desativada</span></div>
       <p class="footnote">Cadastro, avaliação e governança de perfis. Esta área não chama provedores, não envia roteiros e não gera áudio.</p>

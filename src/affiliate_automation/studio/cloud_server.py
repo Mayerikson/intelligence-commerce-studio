@@ -369,6 +369,34 @@ class CloudHandler(BaseHTTPRequestHandler):
             except Exception:
                 return self._send(500, {"error": "template_unavailable"})
 
+        if parsed.path == "/api/profitability/evidence-options" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if not {"ics:profitability:read", "ics:research:run"}.issubset(principal.scopes):
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                return self._send(200, {"options": self.server.runtime.studio.conditional_evidence_options()})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
+        if parsed.path == "/api/marketplace-candidates" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:marketplaces:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                return self._send(200, {"candidates": self.server.runtime.studio.marketplace_candidate_list()})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         if parsed.path == "/api/research/requests" and not parsed.query:
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
@@ -782,6 +810,59 @@ class CloudHandler(BaseHTTPRequestHandler):
             return self._send(500, {"error": "internal_error"})
 
     def do_POST(self):
+        if self.path == "/api/profitability/conditional":
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:profitability:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 65536:
+                return self._send(413 if length > 65536 else 400, {"error": "invalid_body_size"})
+            try:
+                payload = json.loads(self.rfile.read(length))
+                result = self.server.runtime.studio.conditional_profitability(payload)
+                return self._send(200, {"analysis": result})
+            except (ValueError, KeyError, TypeError):
+                return self._send(400, {"error": "invalid_request"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+        if self.path == "/api/marketplace-candidates":
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:marketplaces:write" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                return self._send(415, {"error": "application_json_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self._send(400, {"error": "invalid_content_length"})
+            if length < 2 or length > 4096:
+                return self._send(413 if length > 4096 else 400, {"error": "invalid_body_size"})
+            try:
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict) or payload.pop("confirm", None) is not True:
+                    return self._send(400, {"error": "explicit_confirmation_required"})
+                result = self.server.runtime.studio.marketplace_candidate_register(payload)
+                return self._send(201, {"candidate": result, "activation": "NOT_GRANTED"})
+            except (ValueError, KeyError, TypeError):
+                return self._send(400, {"error": "invalid_marketplace_candidate"})
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         evidence_path = urlsplit(self.path)
         evidence_parts = evidence_path.path.split("/")
         if (
