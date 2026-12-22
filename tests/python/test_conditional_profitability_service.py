@@ -41,6 +41,13 @@ class ConditionalProfitabilityServiceTests(unittest.TestCase):
         self.assertEqual(self.store.get("offer", "O-test")["version"], 1)
         self.assertEqual(self.store.list("profitability_analysis"), [])
 
+    def test_evidence_picker_returns_immutable_reference(self):
+        options = self.studio.conditional_evidence_options()
+        self.assertEqual(len(options), 1)
+        self.assertEqual(options[0]["reference"], self.payload["references"]["fixture"])
+        self.assertEqual(options[0]["marketplace"], "Amazon")
+        self.assertNotIn("text", options[0])
+
     def test_stale_offer_rejected(self):
         self.store.put("offer", "O-test", dict(self.offer, price=200), 1)
         with self.assertRaisesRegex(ValueError, "commission_stale_offer"):
