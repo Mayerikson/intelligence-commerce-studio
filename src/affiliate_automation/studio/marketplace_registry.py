@@ -50,3 +50,20 @@ def candidate_registry(candidates):
             raise ValueError("marketplace_duplicate_id")
         result[candidate.program_id] = candidate.record()
     return result
+
+
+# Explicit legacy research allowlist. Candidate metadata cannot extend it.
+_RESEARCH_DOMAINS = (("Amazon", "amazon.com.br"),
+                     ("Mercado Livre", "mercadolivre.com.br"))
+
+
+def research_marketplaces():
+    return frozenset(name for name, _ in _RESEARCH_DOMAINS)
+
+
+def research_domain(marketplace):
+    from .providers import MARKETPLACES
+    domain = dict(_RESEARCH_DOMAINS).get(marketplace)
+    if domain is None or domain not in MARKETPLACES.get(marketplace, {}).get("hosts", ()):
+        raise ValueError("research_invalid_marketplaces")
+    return domain
