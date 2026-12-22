@@ -24,3 +24,27 @@ def pilot_economics(data):
                 independently_verified=False, ranking_eligible=False,
                 scope_verified=False,
                 caveat="Pending, approved and paid are not additive. Cash contribution is not accrued profit.")
+
+
+def review_result_economics(store, *, result_id, result_version, fixed_cost_cents,
+                            variable_cost_cents, production_minutes):
+    """Use one stored report row; never aggregate overlapping report revisions."""
+    if not isinstance(result_id, str) or not result_id.strip():
+        raise ValueError("pilot_invalid_result_id")
+    if type(result_version) is not int or result_version < 1:
+        raise ValueError("pilot_invalid_result_version")
+    with store.atomic():
+        row = store.get("result", result_id)
+        if row["version"] != result_version:
+            raise ValueError("pilot_stale_result")
+        metrics = row["metrics"]
+        data = {key: metrics[key] for key in ("commission_pending_cents",
+                "commission_approved_cents", "commission_paid_cents", "orders_approved")}
+        data.update(fixed_cost_cents=fixed_cost_cents, variable_cost_cents=variable_cost_cents,
+                    production_minutes=production_minutes)
+        result = pilot_economics(data)
+        return dict(result, result_id=row["id"], result_version=row["version"],
+                    marketplace=row["marketplace"], report_id=row["report_id"],
+                    row_id=row["row_id"], period=row["period"], source=row["source"],
+                    attribution=row["attribution"], cost_scope_verified=False,
+                    basis="stored_report_row_owner_costs")
