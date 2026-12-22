@@ -32,3 +32,39 @@ class PilotEconomicsTests(unittest.TestCase):
                 pilot_economics(self.fixture(fixed_cost_cents=value))
         with self.assertRaises(ValueError):
             pilot_economics(self.fixture(extra=True))
+
+
+    def test_stored_result_review(self):
+        import tempfile
+        from pathlib import Path
+        from affiliate_automation.studio.store import Store
+        from affiliate_automation.studio.service import Studio
+        from affiliate_automation.studio.providers import Settings
+        from affiliate_automation.studio.pilot_economics import review_result_economics
+        with tempfile.TemporaryDirectory() as temp:
+            store = Store(Path(temp) / "pilot.db")
+            try:
+                studio = Studio(store, settings=Settings())
+                studio.results({"rows": [{
+                    "marketplace": "Amazon", "report_id": "fixture-report",
+                    "row_id": "fixture-row", "period": "2026-12-01/2026-12-15",
+                    "source": "https://www.amazon.com.br/associados/relatorio",
+                    "orders_approved": 2, "commission_paid_cents": 1200,
+                    "commission_pending_cents": 500, "commission_approved_cents": 1500,
+                }]})
+                before = store.list("result")
+                row = before[0]
+                args = dict(result_id=row["id"], result_version=row["version"],
+                            fixed_cost_cents=200, variable_cost_cents=100,
+                            production_minutes=60)
+                review = review_result_economics(store, **args)
+                self.assertEqual(review["reported_cash_contribution_cents"], 900)
+                self.assertEqual(review["period"], row["period"])
+                self.assertEqual(review["attribution"], "reported_only")
+                self.assertFalse(review["cost_scope_verified"])
+                self.assertFalse(review["ranking_eligible"])
+                with self.assertRaises(ValueError):
+                    review_result_economics(store, **dict(args, result_version=2))
+                self.assertEqual(store.list("result"), before)
+            finally:
+                store.close()
