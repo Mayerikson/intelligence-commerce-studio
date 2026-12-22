@@ -471,6 +471,10 @@ class Studio:
         from .product_intelligence_workflow import product_intelligence_readiness
         return product_intelligence_readiness(self)
 
+    def product_identity_review(self):
+        from .product_identity_review import identity_review
+        return identity_review(self.store.list("product"))
+
     def product_intelligence_comparison(self):
         """Compare existing offers only within the same canonical product identity."""
         products = {item["id"]: item for item in self.store.list("product")}

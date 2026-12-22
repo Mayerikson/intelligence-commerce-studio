@@ -244,6 +244,33 @@ class CloudServerTests(unittest.TestCase):
         body = response.read()
         return response.status, json.loads(body) if body else {}
 
+    def test_product_identity_review_owner_and_scope(self):
+        path = "/api/products/identity-review"
+        headers = {"Authorization": "Bearer valid"}
+        calls = []
+        self.server.runtime.studio.product_identity_review = lambda: calls.append(True) or {
+            "candidates": [], "automatic_merge": False}
+        self.assertEqual(self.request("GET", path, {})[0], 401)
+
+        class Verifier:
+            def __init__(self, subject, scopes):
+                self.subject, self.scopes = subject, frozenset(scopes)
+            def verify(self, authorization):
+                return SimpleNamespace(subject=self.subject, scopes=self.scopes)
+
+        self.server.verifier = Verifier("test-owner", set())
+        status, body = self.request("GET", path, headers)
+        self.assertEqual((status, body["error"]), (403, "insufficient_scope"))
+        self.server.verifier = Verifier("other-owner", {"ics:products:read"})
+        status, body = self.request("GET", path, headers)
+        self.assertEqual((status, body["error"]), (403, "owner_access_required"))
+        self.assertEqual(calls, [])
+        self.server.verifier = Verifier("test-owner", {"ics:products:read"})
+        status, body = self.request("GET", path, headers)
+        self.assertEqual(status, 200)
+        self.assertFalse(body["automatic_merge"])
+        self.assertEqual(calls, [True])
+
     def test_conditional_evidence_options_owner_and_dual_scope(self):
         path = "/api/profitability/evidence-options"
         headers = {"Authorization": "Bearer valid"}

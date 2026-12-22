@@ -17,6 +17,18 @@ LEDGER = (ROOT / "src" / "affiliate_automation" / "studio" / "product_evidence_l
 
 
 class OwnerWorkspaceContractTests(unittest.TestCase):
+    def test_product_identity_review_wiring(self):
+        for element in ("identity-review-refresh", "identity-review-status", "identity-review-list"):
+            self.assertIn('id="' + element + '"', HTML)
+            self.assertIn('$("' + element + '")', JS)
+        self.assertIn("/api/products/identity-review", JS)
+        self.assertIn("/api/products/identity-review", SERVER)
+        handler = JS.split('$("identity-review-refresh").addEventListener', 1)[1].split("const loadMarketplaceCandidates", 1)[0]
+        self.assertIn("li.textContent", handler)
+        self.assertIn("result.automatic_merge!==false", handler)
+        self.assertNotIn("innerHTML", handler)
+        self.assertNotIn("apiWrite", handler)
+
     def test_conditional_profitability_and_evidence_picker_wiring(self):
         for path in ("/api/profitability/conditional", "/api/profitability/evidence-options"):
             self.assertIn(path, JS)
