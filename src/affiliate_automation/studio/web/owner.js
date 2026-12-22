@@ -2112,6 +2112,21 @@
   $("voice-selected").addEventListener("change",event=>{selectedVoiceId=event.currentTarget.value||null;renderVoices(ownerVoices);renderVoiceAssignments(ownerVoiceAssignments);});
   $("voice-compare-a").addEventListener("change",renderVoiceComparison);
   $("voice-compare-b").addEventListener("change",renderVoiceComparison);
+  $("identity-review-refresh").addEventListener("click",async event=>{
+    const button=event.currentTarget,list=$("identity-review-list"),status=$("identity-review-status");
+    button.disabled=true;list.replaceChildren();status.textContent="Consultando...";
+    try{
+      const result=await api("/api/products/identity-review");
+      if(!Array.isArray(result.candidates)||result.automatic_merge!==false)throw new Error("Resposta inválida.");
+      for(const candidate of result.candidates){
+        const li=document.createElement("li");
+        li.textContent=candidate.normalized_name+" · "+candidate.category+" · "+candidate.product_ids.join(", ")+" · Equivalência não comprovada";
+        list.append(li);
+      }
+      status.textContent=result.candidates.length+" grupo(s) para revisão. Nenhuma mesclagem automática.";
+    }catch(error){list.replaceChildren();status.textContent="Consulta indisponível: "+error.message;}
+    finally{button.disabled=false;}
+  });
   const loadMarketplaceCandidates = async () => {
     const list=$("marketplace-candidate-list");list.replaceChildren();
     const result=await api("/api/marketplace-candidates");
