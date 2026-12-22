@@ -573,6 +573,20 @@ class CloudHandler(BaseHTTPRequestHandler):
                 })
             except Exception:
                 return self._send(500, {"error": "internal_error"})
+        if parsed.path == "/api/products/identity-review" and not parsed.query:
+            try:
+                principal = self.server.verifier.verify(self.headers.get("Authorization"))
+            except Exception:
+                return self._send(401, {"error": "unauthorized"})
+            if "ics:products:read" not in principal.scopes:
+                return self._send(403, {"error": "insufficient_scope"})
+            if not self.server.owner_subject or principal.subject != self.server.owner_subject:
+                return self._send(403, {"error": "owner_access_required"})
+            try:
+                return self._send(200, self.server.runtime.studio.product_identity_review())
+            except Exception:
+                return self._send(500, {"error": "internal_error"})
+
         if parsed.path in ("/api/products", "/api/offers") and not parsed.query:
             try:
                 principal = self.server.verifier.verify(self.headers.get("Authorization"))
