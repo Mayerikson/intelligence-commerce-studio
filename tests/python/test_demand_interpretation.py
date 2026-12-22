@@ -31,3 +31,45 @@ class DemandInterpretationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             interpret_indicator("cumulative_sales", 1, observed_at="2026-12-22T00:00:00Z",
                 period_start="2026-12-15T00:00:00Z")
+
+
+    def test_offer_evidence_review(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from affiliate_automation.studio.store import Store
+        from affiliate_automation.studio.research.evidence import acquire, reference
+        from affiliate_automation.studio.demand_interpretation import review_offer_indicator
+        with TemporaryDirectory() as directory:
+            store = Store(Path(directory) / "demand.db")
+            try:
+                url = "https://amazon.com.br/example"
+                offer = store.put("offer", "O-test", {"product_id": "P-test",
+                    "marketplace": "amazon", "url": url})
+                evidence = acquire(store, {"url": url, "excerpt": "Fixture: 42 sales in seven days",
+                    "observed_at": "2026-12-22T00:00:00Z",
+                    "valid_until": "2027-01-01T00:00:00Z"}, "amazon", "fixture")
+                ref = reference("research_evidence", evidence)
+                args = dict(offer_id=offer["id"], offer_version=offer["version"],
+                    evidence_ref=ref, kind="period_sales", value=42,
+                    quote="42 sales in seven days", as_of="2026-12-23T00:00:00Z",
+                    period_start="2026-12-15T00:00:00Z", period_end="2026-12-22T00:00:00Z")
+                before = store.list("offer")
+                result = review_offer_indicator(store, **args)
+                self.assertEqual(result["reported_period_sales"], 42)
+                self.assertEqual(result["product_id"], "P-test")
+                self.assertIsNone(result["verified_period_sales"])
+                self.assertFalse(result["ranking_eligible"])
+                self.assertFalse(result["semantic_verification"])
+                for changes in ({"offer_version": 2}, {"quote": "missing"},
+                                {"as_of": "2027-01-01T00:00:00Z"},
+                                {"as_of": "2026-12-21T00:00:00Z"},
+                                {"evidence_ref": ref | {"hash": "0" * 64}}):
+                    with self.assertRaises(ValueError):
+                        review_offer_indicator(store, **(args | changes))
+                self.assertEqual(store.list("offer"), before)
+                store.put("offer", "O-test", {"product_id": "P-test",
+                    "marketplace": "amazon", "url": "https://amazon.com.br/other"}, 1)
+                with self.assertRaisesRegex(ValueError, "demand_offer_source_mismatch"):
+                    review_offer_indicator(store, **(args | {"offer_version": 2}))
+            finally:
+                store.close()
