@@ -826,7 +826,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             except ValueError:
                 return self._send(400, {"error": "invalid_content_length"})
             if length < 2 or length > 8192:
-                return self._send(413 if length > 65536 else 400, {"error": "invalid_body_size"})
+                return self._send(413 if length > 8192 else 400, {"error": "invalid_body_size"})
             try:
                 payload = json.loads(self.rfile.read(length))
                 result = self.server.runtime.studio.offer_demand_review(payload)
