@@ -203,5 +203,36 @@ class NarrativeSelectorTests(unittest.TestCase):
         select_narrative(b, "label_literacy", {"EV-001": ("label",)})
         self.assertEqual(before, ContentEngine().generate(b).content_hash)
 
+
+class NarrativeGenerationTests(unittest.TestCase):
+    def test_all_angles_preserve_structural_gates(self):
+        from affiliate_automation.content_engine import generate_narrative_package
+        cases = {
+            "measured_fit": ("dimensions",), "transformation": ("authorized_demo",),
+            "practical_comparison": ("comparison",), "label_literacy": ("label",),
+            "routine_compatibility": ("usage_instructions",), "format_comparison": ("comparison",),
+            "model_compatibility": ("compatibility",), "spec_comparison": ("comparison", "specifications"),
+            "setup_tutorial": ("usage_instructions",),
+        }
+        b = brief(affiliate_destination_verified=True)
+        legacy = ContentEngine().generate(b)
+        hooks = set()
+        for angle, tags in cases.items():
+            with self.subTest(angle=angle):
+                package = generate_narrative_package(b, angle, {"EV-001": tags})
+                hooks.add(package.hooks[0])
+                self.assertNotEqual(package.content_hash, legacy.content_hash)
+                self.assertEqual(package.scenes[0].voice_over, package.hooks[0])
+                self.assertEqual(package.scenes[2:], legacy.scenes[2:])
+                self.assertEqual(evaluate_content_package(package).status, "REVIEWABLE")
+        self.assertEqual(len(hooks), 9)
+
+    def test_fallback_is_identical_and_unverified_destination_stays_blocked(self):
+        from affiliate_automation.content_engine import generate_narrative_package
+        b = brief()
+        self.assertEqual(generate_narrative_package(b, "measured_fit", {}), ContentEngine().generate(b))
+        p = generate_narrative_package(b, "measured_fit", {"EV-001": ("dimensions",)})
+        self.assertIn("BLOCKED_AFFILIATE_DESTINATION_NOT_VERIFIED", evaluate_content_package(p).blockers)
+
 if __name__ == "__main__":
     unittest.main()

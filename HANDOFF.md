@@ -1044,3 +1044,7 @@ The P0 order remains Issue #6 (comparable niche evidence and owner decision) →
 
 ## Narrative planning v1 — 2026-12-22
 Founder authorized implementation/PR, not merge. Opt-in deterministic selector in existing content_engine.py supports nine planning hints and source-only fallback using reviewer-assigned evidence tags. No package schema/hash changes; no runtime caller integration, no independent truth/rights validation, no commercial efficacy claim. Three new unit test methods; CI pending. R$0, no publication. Next action: verify exact-head CI before requesting merge approval.
+
+
+## Narrative generation V2 — 2026-12-22
+PR #211 merged with explicit Founder approval, 4/4 checks, squash e14606994ab6e06d1141021a25757c4bf1da7b66. V2 adds opt-in generate_narrative_package: nine distinct opening angles, adapted script opening and storyboard opening/context direction; evidence scenes, disclosure, CTA and existing evaluation preserved. No production caller integration, no full distinct narrative arc, no independent tag verification. Test cases use synthetic evidence tags, not commercial validation. CI pending; R$0. Next action: verify exact-head CI before separate merge approval.
