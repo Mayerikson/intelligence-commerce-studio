@@ -272,6 +272,34 @@ class CloudServerTests(unittest.TestCase):
         self.assertEqual(body["options"], [])
         self.assertEqual(calls, [True])
 
+    def test_offer_demand_review_route(self):
+        path = "/api/products/demand-review"
+        headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}
+        calls = []
+        self.server.runtime.studio.offer_demand_review = lambda payload: calls.append(payload) or {"ranking_eligible": False}
+        self.assertEqual(self.request("POST", path, {}, {})[0], 401)
+
+        class Verifier:
+            subject = "test-owner"
+            scopes = frozenset({"ics:products:read"})
+            def verify(self, authorization):
+                return SimpleNamespace(subject=self.subject, scopes=self.scopes)
+
+        verifier = Verifier()
+        self.server.verifier = verifier
+        self.assertEqual(self.request("POST", path, headers, {})[0], 403)
+        verifier.scopes = frozenset({"ics:products:read", "ics:research:run"})
+        verifier.subject = "other-owner"
+        self.assertEqual(self.request("POST", path, headers, {})[0], 403)
+        verifier.subject = "test-owner"
+        self.assertEqual(self.request("POST", path, dict(headers, **{"Content-Type": "text/plain"}), {})[0], 415)
+        self.assertEqual(self.request("POST", path, headers, {"large": "x" * 8192})[0], 413)
+        self.assertEqual(calls, [])
+        status, body = self.request("POST", path, headers, {"fixture": True})
+        self.assertEqual(status, 200)
+        self.assertFalse(body["review"]["ranking_eligible"])
+        self.assertEqual(calls, [{"fixture": True}])
+
     def test_conditional_profitability_requires_owner_and_scope(self):
         path = "/api/profitability/conditional"
         headers = {"Authorization": "Bearer valid", "Content-Type": "application/json"}

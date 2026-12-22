@@ -1571,6 +1571,23 @@
       await render();
     }catch(error){showError(error.message);}finally{button.disabled=false;}
   });
+  $("demand-review-form").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),status=$("demand-review-result");
+    const data=new FormData(form),get=key=>String(data.get(key)||"").trim();
+    button.disabled=true;status.textContent="Revisando evidência…";
+    try{
+      const payload={offer_id:get("offer_id"),offer_version:Number(get("offer_version")),
+        kind:get("kind"),value:get("value")===""?null:Number(get("value")),
+        evidence_ref:{kind:"research_evidence",id:get("evidence_id"),version:Number(get("evidence_version")),hash:get("evidence_hash")},
+        quote:get("quote"),as_of:new Date().toISOString()};
+      for(const key of ["period_start","period_end"])if(get(key))payload[key]=get(key)+":00Z";
+      const result=await apiWrite("/api/products/demand-review","POST",payload);
+      if(!result.review||result.review.ranking_eligible!==false||result.review.semantic_verification!==false)throw new Error("Resposta inesperada");
+      status.textContent="Indicador reportado: "+(result.review.reported_value??"Desconhecido")+" · Não verificado; ranking inalterado.";
+    }catch(error){status.textContent="Revisão bloqueada: "+error.message;}
+    finally{button.disabled=false;}
+  });
   const conditionalRules=$("conditional-rules");
   const addConditionalRule=()=>{
     if(conditionalRules.children.length>=20)return;

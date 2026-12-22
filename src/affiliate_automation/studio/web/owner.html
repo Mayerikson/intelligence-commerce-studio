@@ -317,6 +317,24 @@
           <button type="button" class="button secondary" id="conditional-profitability-run">Comparar cenários</button>
           <div id="conditional-profitability-result" role="status"></div>
         </details>
+        <details class="dialog-card">
+          <summary>Revisar indicador de demanda (experimental)</summary>
+          <p class="footnote">Informe a oferta e a referência imutável de evidência. A revisão não comprova vendas nem altera o ranking. Campo de valor vazio significa desconhecido.</p>
+          <form id="demand-review-form">
+            <label>ID da oferta<input name="offer_id" required maxlength="120"></label>
+            <label>Versão da oferta<input name="offer_version" type="number" min="1" step="1" required></label>
+            <label>Indicador<select name="kind"><option value="search_interest">Interesse de pesquisa</option><option value="cumulative_sales">Vendas acumuladas</option><option value="commercial_rank">Posição comercial</option><option value="period_sales">Vendas no período</option></select></label>
+            <label>Valor reportado<input name="value" type="number" min="0" step="1"></label>
+            <label>Início do período (UTC, somente vendas no período)<input name="period_start" type="datetime-local"></label>
+            <label>Fim do período (UTC, somente vendas no período)<input name="period_end" type="datetime-local"></label>
+            <label>ID da evidência<input name="evidence_id" required maxlength="120"></label>
+            <label>Versão da evidência<input name="evidence_version" type="number" min="1" step="1" required></label>
+            <label>Hash da evidência<input name="evidence_hash" required pattern="[a-f0-9]{64}" maxlength="64"></label>
+            <label>Trecho literal<textarea name="quote" required maxlength="1000"></textarea></label>
+            <button class="button secondary" type="submit">Revisar demanda</button>
+          </form>
+          <p id="demand-review-result" role="status"></p>
+        </details>
         <div id="profitability-result" class="notice" hidden role="status"></div>
         <div class="table-wrap"><table><thead><tr><th>Oferta</th><th>Comissão estimada</th><th>Custos</th><th>Contribuição</th><th>Margem</th></tr></thead><tbody id="profitability-history"><tr><td colspan="5" class="empty">Nenhuma simulação registrada.</td></tr></tbody></table></div>
         <p class="footnote">Cenário baseado no preço e comissão cadastrados na oferta e nos custos informados pelo proprietário. Não representa venda, comissão recebida ou pagamento confirmado.</p>
