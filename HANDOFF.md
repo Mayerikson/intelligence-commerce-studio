@@ -1048,3 +1048,7 @@ Founder authorized implementation/PR, not merge. Opt-in deterministic selector i
 
 ## Narrative generation V2 — 2026-12-22
 PR #211 merged with explicit Founder approval, 4/4 checks, squash e14606994ab6e06d1141021a25757c4bf1da7b66. V2 adds opt-in generate_narrative_package: nine distinct opening angles, adapted script opening and storyboard opening/context direction; evidence scenes, disclosure, CTA and existing evaluation preserved. No production caller integration, no full distinct narrative arc, no independent tag verification. Test cases use synthetic evidence tags, not commercial validation. CI pending; R$0. Next action: verify exact-head CI before separate merge approval.
+
+
+## Narrative arcs V3 — 2026-12-22
+PR #212 merged with explicit owner approval and 4/4 checks, e7f62997a8335eb218261ad79e6b6bb660a74feb. V3 adds opt-in five-scene editorial arcs with distinct context, evidence framing, decision and CTA for nine strategies. Legacy fallback unchanged; synthetic tests only, no independent tag or commercial validation. All arcs retain five scenes; pacing, production caller integration and actual asset authorization remain pending. R$0. Next: exact-head CI and separate merge approval.
