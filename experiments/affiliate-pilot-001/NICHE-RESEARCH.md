@@ -204,3 +204,66 @@ The “extra gains 19%” label is a sponsored/promotional condition, not a stan
 - Not permitted: treating cumulative sales as current demand, treating sponsored bonus as permanent rate, inferring seller/eligibility/payout, or automatically approving a product.
 
 Before any of these items enters the commercial shortlist, capture the exact listing URL/ID, seller, current price, final displayed commission terms, shipping/returns, attribution and channel eligibility, with a fresh observation date. Keep screenshots redacted and credentials/private identifiers out of GitHub. Preserve the current Issue #6 three-niche comparison and owner-approval gate; these new observations do not select or expand the niche.
+
+
+## Public evidence refresh — 2026-12-22 (post-Black-Friday; owner dashboards still unavailable)
+
+This refresh adds current public category and commission evidence. It deliberately does **not** select a winning niche or assign weighted scores: marketplace-native demand, current SKU-level commission, comparable competitor samples, account eligibility and content-rights evidence are still missing.
+
+### Comparable observations
+
+| Candidate | Recent category signal | Public Amazon standard commission | Main interpretation / limitation |
+|---|---|---:|---|
+| Beauty / personal care | Nuvemshop D2C stores: 583,675 orders, 12.64% of categorized revenue, R$252 average ticket; revenue +48% YoY in Nov 2026. TikTok's first-year Brazil Shop report lists body splash/perfumes among top Beauty products. | 13% | Strongest current broad category-growth and nominal Amazon-rate signal. Nuvemshop is D2C store data, not marketplace/affiliate data; TikTok list is platform-specific. Claims, authenticity, skin/hair suitability and trust create higher editorial risk. |
+| Home / kitchen / organization | Nuvemshop D2C stores: 152,160 orders, 6.80% of categorized revenue, R$520 average ticket; revenue +41% YoY in Nov 2026. TikTok's first-year report lists cookware/pans, bedding and thermal bottles among leading Home & Decoration products. | 8% | Higher average ticket and clear visual-demonstration potential; lower nominal Amazon rate than Beauty. D2C category metrics do not establish affiliate demand or SKU commission. |
+| Simple technology accessories | Nuvemshop D2C stores: Electronics & IT 33,570 orders, 1.22% of categorized revenue, R$424 average ticket; revenue +36% YoY in Nov 2026. TikTok lists earphones, screen protectors/cases and smart watches among leading electronics products. | 8% for many listed electronics categories; category exceptions apply | Weaker share in this D2C sample, but growth and TikTok category presence remain signals. Compatibility, warranty, counterfeit, safety and obsolescence risks are higher. |
+
+Sources: Nuvemshop November 2026 D2C Radar; TikTok Newsroom (2026-06-04); Amazon Associates standard commission schedule, consulted 2026-12-22. Exact category mapping and qualified revenue base must be checked before estimating any SKU.
+
+### Important distinction: Amazon off-site vs on-site commission schedules
+
+The 13% Beauty / 8% Home-Kitchen-Electronics figures above refer to the standard Associates schedule for qualified purchases generated through eligible external affiliate links. Amazon publishes a separate **on-site commission** schedule for qualifying content used within Amazon.com.br itself: 7.5% Beauty, 4.5% for Home/Kitchen and many Electronics categories, and 3.5% for Cellphones/Wireless. These are different earning mechanisms and must never be blended. For this pilot's intended external social/video traffic, use the standard external schedule only as a public reference; actual account terms and SKU qualification must still be checked.
+
+Official references: [Standard commission schedule](https://associados.amazon.com.br/help/node/topic/GRXPHT8U84RAYDXZ) and [On-site commission statement](https://associados.amazon.com.br/help/node/topic/G4ARBJC7Z2NK48CA), both consulted 2026-12-22.
+
+### Cross-program economics — do not overgeneralize
+
+- Amazon's current public standard table lists 13% for Beauty and 8% for Casa/Cozinha and many Electronics/Technology categories. These percentages apply to qualified purchases and the defined qualified revenue, not automatically to the displayed retail price.
+- Mercado Livre's public affiliate page advertises **up to 16%**, states that the exact percentage is available per product, and requires approved/validated sales. Treat 16% as a maximum marketing claim, not the rate for any candidate SKU.
+- No current account-native commission rate for the owner's actual accounts was accessed. Shopee and TikTok Shop rates remain product/campaign/account dependent and unverified.
+
+### Updated provisional reading (not a decision)
+
+Beauty now deserves a stronger challenge position than the previous research snapshot: it has a higher public Amazon standard rate and strong recent D2C growth. Home/Kitchen remains a serious pilot candidate because of demonstration fit, higher average ticket in the cited D2C sample and lower claim complexity. Technology remains third for the first faceless pilot because its evidence is less compelling in the current D2C sample and operational friction is higher.
+
+**No winner is declared.** Do not convert these different populations (D2C platform stores, TikTok Shop's own reported data and affiliate program rates) into a single demand or profit score. The next decision requires: (1) comparable native marketplace trend/bestseller signals for all three niches; (2) actual account/SKU commission examples; (3) a dated sample of competing faceless content; and (4) owner confirmation of one eligible affiliate program and one channel.
+
+### Next research actions
+
+1. Collect 10–20 candidate SKUs per niche from permitted, visible marketplace surfaces; do not scrape or automate login.
+2. Record seller, current price, review count/rating, shipping, availability, commission base/rate, attribution and asset rights.
+3. Sample competing short-form videos using the same observation window and record hook, format, proof, CTA and visible engagement; views are attention, not sales.
+4. Fill the weighted scorecard only where evidence is comparable; retain UNKNOWN for missing cells.
+5. Obtain owner approval before selecting the niche, identity or profile positioning.
+
+## Marketplace evidence refresh — Black Friday and November 2026 (published 2026-12-16 to 2026-12-22)
+
+New third-party marketplace-panel and platform-reported signals add context beyond D2C:
+
+| Source / scope | Observation | What it does and does not show |
+|---|---|---|
+| JoomPulse Brazil Marketplace Digest, Nov 2026 (published 2026-12-16) | Mercado Livre Black Friday week GMV: Games +57%, Phones +45%. November monthly category growth: air conditioners +100%, TVs +90%, mattresses +80%, generators +80%; skin-care gift kits +75%. Shopee November: games/consoles +35%, Home & Decor +13%. | Third-party marketplace analytics digest; useful category momentum context, not SKU-level demand, affiliate conversions or a comparable all-category sales share. Seasonal/event effects are material. |
+| ANYTOOLS / Motriz Brasil Black Friday 2026 marketplace report (published week of 2026-12-15) | Reported Black Friday order shares: Appliances 17.8%, Home/Furniture/Decor 15.1%, Beauty/Personal Care 14.1%; total marketplace orders +3.2% YoY and average ticket R$788. | Third-party ecosystem report. Category groupings are not identical to our three pilot niches; one Black Friday day is not a stable annual baseline. |
+| Shopee Black Friday results, reported by Times Brasil/CNBC (published Dec 2026) | High-order examples included blenders, hair-treatment kits and bedding sets; high sales-value examples included TVs, refrigerators and air conditioners. | Platform-reported campaign highlights via media; not a ranked SKU dataset or affiliate commission evidence. |
+
+### Revised interpretation
+
+Home/Kitchen now has a more concrete marketplace-context signal: Home/Furniture/Decor represented 15.1% of reported Black Friday orders in the ANYTOOLS panel, and Shopee Home & Decor rose 13% month over month in November per JoomPulse. Beauty remains a serious contender at 14.1% of Black Friday orders in the same panel; JoomPulse also reports skin-care gift kits +75% during November. Technology is not a single coherent category: phones, TVs, computers, gaming and accessories must be separated before comparing it with Home or Beauty. Phone and gaming growth around Black Friday is strongly seasonal and does not establish demand for simple low-cost accessories.
+
+These new signals are more relevant to marketplaces than the Nuvemshop D2C data, but they still do not satisfy the scorecard minimums. Do not assign numerical demand scores: the panel's category definitions, periods and metrics differ, and none proves the owner's account-specific affiliate commission, conversion or profit. Preserve UNKNOWN until native marketplace demand is sampled consistently across candidate SKUs.
+
+### Source references
+
+- [JoomPulse — Brazil Marketplace Digest, November 2026](https://about.joom.com/api/public/blog-page/joompulse-digest-november-2026), published 2026-12-16.
+- [Motriz Brasil / ANYTOOLS — Appliances, fashion and home account for 48.4% of Black Friday marketplace orders](https://motrizbrasil.com.br/eletrodomesticos-moda-e-casa-somam-484-dos-pedidos-da-black-friday-na-base-do-anytools/), published week of 2026-12-15.
+- [Times Brasil / CNBC — Shopee's largest Black Friday and most-purchased items](https://timesbrasil.com.br/empresas-e-negocios/e-commerce/pix-black-friday-shopee-itens-mais-comprados/), published Dec 2026.
