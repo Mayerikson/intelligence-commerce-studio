@@ -1,0 +1,8 @@
+# AI shopping and commercial intelligence
+
+Date: 2026-12-23 | P1 | CAPTURE-ONLY
+
+Reference: TLDR Marketing 23 Dec, AI Shopping, discount copy, cultural calendar and effort signalling; supplied The Neuron paid adoption sample. Complement #215/#216/#217 and existing commercial scorecard. Hypothesis: assistant-mediated discovery is another channel, not guaranteed sales. Audit product data completeness, current prices, availability, limitations, provenance, reviews and authorized feeds; test representative buyer queries across channels with dated evidence. Measure qualified traffic, conversion, commissions, margin and cost per accepted creative; distinguish visibility from revenue. Use truthful absolute savings and comparable bundle prices; no fabricated reviews, misleading claims or crawler evasion. Seasonal events and cross-market signals reuse existing collectors. Evaluate ghostwriting, product-data audit and accessible content as standardized paid services only after willingness-to-pay validation. No new ecommerce platform, paid ads, external publishing or product selection authorized.
+
+## Governance and acceptance
+Preserve active checkpoints, WIP=1 and incremental budget R$0. Source claims from supplied materials are not independently verified; repository overlap, licenses, versions and actual viability remain pending. Before implementation, audit existing interfaces, establish baseline and measurable acceptance thresholds, document risks, rollback and owner authorization. Reject duplication or no measurable benefit. No private messages, personal identifiers, credentials, proprietary source, new dependencies or runtime changes. Runtime tests: NOT_RUN. No merge or implementation authorized.
