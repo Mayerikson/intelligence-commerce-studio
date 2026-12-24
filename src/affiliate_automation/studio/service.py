@@ -14,7 +14,7 @@ from ..content import TemplateContentGenerator
 from ..models import TrendCandidate, SignalAssessment, PublicationApproval, ContentDraft
 from ..connectors.openpost import OpenPostConfig, OpenPostDraftPublisher
 from .providers import (Settings, MARKETPLACES, ManualSearch, BraveSearch,
-                        OpenRouter, marketplace_url, https, ProviderBlocked)
+                        OpenRouter, affiliate_link, marketplace_url, https, ProviderBlocked)
 from .scoring import commercial_score, segment
 from .store import now, digest
 from .ports import StorePort
@@ -960,7 +960,7 @@ class Studio:
         offer=self.store.get('offer',ident(d['offer_id']))
         if d.get('version')!=offer['version']:
             raise ValueError('Oferta mudou; atualize')
-        affiliate=marketplace_url(offer['marketplace'],d['affiliate_url'])
+        affiliate=affiliate_link(offer['marketplace'],d['affiliate_url'])
         destination=marketplace_url(offer['marketplace'],d['resolved_url'])
         if not all(d.get(k) is True for k in ('destination_matches','official_generator','tag_preserved','channel_allowed')):
             raise ValueError('Confirme destino, gerador oficial, etiqueta e canais autorizados')

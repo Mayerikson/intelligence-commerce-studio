@@ -1,3 +1,17 @@
+# CHECKPOINT — 2026-12-24 BRT — C3: link curto oficial de afiliado
+
+**Entrega:** ICS-AFFILIATE-001, IN-SCOPE, R$ 0. C1 (#222) e C2 (#223) integradas.
+
+- O cadastro de link aceita `meli.la` (Mercado Livre) e `link.amazon` (Amazon), só no campo do link de afiliado. O destino e a oferta continuam exigindo o endereço completo, porque o link curto esconde o produto.
+- O owner continua confirmando gerador oficial, etiqueta, destino e canal. Nada é aberto na rede.
+- Base: `.amazon` é operado pela Amazon Registry Services, segundo a [IANA](https://www.iana.org/domains/root/db/amazon.html). `meli.la`: links gerados pelo owner nas próprias contas; não achei página oficial que cite o domínio.
+- Linux: suíte completa, contagem na PR. Windows e PostgreSQL: CI. Link real cadastrado: NOT_RUN. `independent: false`.
+- Limite: anúncio em `produto.mercadolivre.com.br` ainda é recusado como destino; usar o endereço em `www.mercadolivre.com.br`.
+
+**Próxima ação única:** owner decidir o nicho (PFD-2 no AVP). Rollback: reverter a PR.
+
+---
+
 # CHECKPOINT — 2026-12-24 BRT — C1: resultados comerciais confiáveis
 
 **Entrega:** ICS-AFFILIATE-001, IN-SCOPE, R$ 0. Retomada registrada na [AVP #75](https://github.com/Mayerikson/ai-venture-powerhouse/pull/75).
