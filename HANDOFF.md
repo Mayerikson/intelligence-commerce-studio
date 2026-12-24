@@ -1,3 +1,30 @@
+# CHECKPOINT — 2026-12-24 BRT — C1: resultados comerciais confiáveis
+
+**Entrega:** ICS-AFFILIATE-001, IN-SCOPE, R$ 0. Retomada registrada na [AVP #75](https://github.com/Mayerikson/ai-venture-powerhouse/pull/75).
+
+## O que mudou
+- Um relatório reemitido pode dizer qual ele substitui (`replaces_report_id`). O painel soma só a versão vigente; a antiga continua no histórico.
+- Relatórios diferentes do mesmo programa que podem cobrir os mesmos dias deixam o total UNKNOWN. Antes eram somados.
+- Uma comissão percorre PENDING, APPROVED, PAID e RECEIVED no mesmo registro. Antes, mudar o status era recusado como conflito. PAID é o que o programa informou; RECEIVED é o dinheiro conferido pelo owner.
+- `data_class` separa REPORTED de SYNTHETIC. Dado sintético nunca entra em total.
+- `publication_id` liga o resultado a publicação, campanha, conteúdo, produto, oferta e link de afiliado. Exige a prova de como o relatório identifica a publicação.
+
+## Evidência
+- Antes da correção: a mesma linha reemitida com 40 cliques, após 35, aparecia como 75.
+- Linux, cópia isolada: suíte completa, contagem na PR. PostgreSQL e Windows: pelo CI da PR.
+- O ciclo completo foi demonstrado com fixture **sintética**. Resultado real importado: nenhum. Receita comprovada: R$ 0.
+
+## Limites
+- `row_id` precisa ser estável entre versões do relatório para a comissão não contar duas vezes.
+- Linhas sem `data_class` continuam aceitas e são contadas em `rows_without_data_class`.
+- O cadastro de link ainda recusa os domínios curtos `meli.la` e `link.amazon`, usados na campanha. Próximo incremento, depois de conferir a origem oficial de cada um.
+- A atribuição continua `reported_only`. `independent: false`.
+
+## Próxima ação única
+Corrigir o cadastro de link para os domínios curtos oficiais. A campanha de dezembro é um teste pessoal do owner, fora do ICS: não importar nem contar como resultado. O nicho segue em aberto (PFD-2 no AVP). Rollback: reverter a PR; registros com os campos novos continuam legíveis, mas voltam a ser somados.
+
+---
+
 # CURRENT EXECUTION CHECKPOINT — 2026-12-22 BRT — ICS RESUMED AS SOLE PORTFOLIO WIP
 
 **Canonical delivery:** [Issue #51 — ICS-AFFILIATE-001](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51). Founder reprioritized ICS as the sole principal delivery, replacing BIBLR-MVP2-MOTION-001. The portfolio transition is recorded in [AVP PR #47](https://github.com/Mayerikson/ai-venture-powerhouse/pull/47), merged after governance CI passed. Biblr MVP 2 is paused, not completed; preserve its checkpoint and blocked M2-01B dependency. Incremental budget remains R$ 0.

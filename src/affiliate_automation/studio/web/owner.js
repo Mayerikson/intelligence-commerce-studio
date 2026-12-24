@@ -371,7 +371,10 @@
     $("dashboard-period").textContent=dashboard.period==="all_imported_reports"?"Todos os relatórios importados":"Período não identificado";
     $("dashboard-status").textContent=dashboard.data_status==="NO_REPORTS"
       ?"NO_REPORTS — nenhum relatório foi importado. Nenhuma venda ou comissão é presumida."
-      :"Dados reportados; atribuição não verificada independentemente. Linhas importadas: "+dashboard.rows+".";
+      :"Dados reportados; atribuição não verificada independentemente. Linhas consideradas: "+dashboard.rows+".";
+    const excluded=dashboard.rows_excluded||{},overlapping=dashboard.overlapping_marketplaces||[];
+    if(excluded.replaced||excluded.synthetic)$("dashboard-status").textContent+=" Fora da soma: "+(excluded.replaced||0)+" substituída(s) e "+(excluded.synthetic||0)+" sintética(s).";
+    if(overlapping.length)$("dashboard-status").textContent+=" Relatórios de "+overlapping.join(", ")+" podem cobrir os mesmos dias; o total fica UNKNOWN até você informar qual substitui qual.";
     const fields=[
       ["dashboard-clicks","clicks","dashboard-clicks-unknown",false],
       ["dashboard-orders","orders_attributed","dashboard-orders-unknown",false],
@@ -403,10 +406,23 @@
         body.append(tr);
       }
     }
+    const publicationBody=$("dashboard-publications"),linked=dashboard.by_publication||[];publicationBody.replaceChildren();
+    if(!linked.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.className="empty";
+      td.textContent="Nenhum resultado ligado a uma publicação.";tr.append(td);publicationBody.append(tr);
+    }
+    for(const item of linked){
+      const tr=document.createElement("tr"),metrics=item.metrics;
+      for(const value of [item.publication_id,item.channel,item.campaign??"UNKNOWN",item.product??"UNKNOWN",item.affiliate_url??"UNKNOWN",
+        formatCount(metrics.clicks),formatCount(metrics.orders_attributed),formatCount(metrics.orders_approved),formatMoneyCents(metrics.commission_approved_cents)]){
+        const td=document.createElement("td");td.textContent=String(value);tr.append(td);
+      }
+      publicationBody.append(tr);
+    }
     const reconciled=dashboard.reconciliation?.amounts_cents_by_status||{};
     const counts=dashboard.reconciliation?.observations_by_status||{};
     $("dashboard-reconciliation").textContent="Conciliação baseada em evidência do operador — não verificada independentemente. "+
-      ["PENDING","APPROVED","PAID"].map(status=>status+": "+formatMoneyCents(reconciled[status])+
+      ["PENDING","APPROVED","PAID","RECEIVED"].map(status=>status+": "+formatMoneyCents(reconciled[status])+
         " ("+(counts[status]||0)+" registro(s))").join(" · ");
   };
   const renderLlmOverview = overview => {
@@ -1288,7 +1304,7 @@
     if(rows.length<2)throw new Error("O CSV precisa conter cabeçalho e ao menos uma linha.");
     const headers=rows.shift().map(value=>value.trim());
     const required=["marketplace","report_id","row_id","period","source","clicks","orders_attributed","orders_approved","cancelled","commission_pending_cents","commission_approved_cents","commission_paid_cents"];
-    if(new Set(headers).size!==headers.length || required.some(key=>!headers.includes(key)) || headers.some(key=>!required.includes(key)&&!["origin","native_origin_evidence"].includes(key)))throw new Error("Cabeçalho CSV incompatível com o contrato ICS.");
+    if(new Set(headers).size!==headers.length || required.some(key=>!headers.includes(key)) || headers.some(key=>!required.includes(key)&&!["origin","native_origin_evidence","data_class","replaces_report_id","publication_id"].includes(key)))throw new Error("Cabeçalho CSV incompatível com o contrato ICS.");
     if(rows.length>200)throw new Error("Importe no máximo 200 linhas por lote.");
     return rows.map((values,index)=>{
       if(values.length!==headers.length)throw new Error("Quantidade de colunas inválida na linha "+(index+2)+".");
@@ -1300,6 +1316,7 @@
       }
       if(!item.origin)item.origin="UNKNOWN";
       if(!item.native_origin_evidence)item.native_origin_evidence=null;
+      for(const key of ["data_class","replaces_report_id","publication_id"])if(!item[key])delete item[key];
       return item;
     });
   };

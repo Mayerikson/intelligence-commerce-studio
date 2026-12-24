@@ -1,3 +1,9 @@
+# CHECKPOINT — 2026-12-24 BRT — C1: resultados comerciais confiáveis
+
+ICS-AFFILIATE-001 retomada pela [AVP #75](https://github.com/Mayerikson/ai-venture-powerhouse/pull/75). Detalhes, limites e próxima ação em [HANDOFF.md](HANDOFF.md). Resultado real importado: nenhum. Receita comprovada: R$ 0. Nicho, produto e canal: não aprovados.
+
+---
+
 # EXECUTION CHECKPOINT — 2026-12-17 BRT — PR #188 MERGED
 
 **Current main:** `892f5b7b712d028b889ea31a1309fda18b38f2f6`. The existing 15-day ICS-AFFILIATE-001 delivery continues; no restart or scope expansion. Incremental budget remains R$ 0. Readiness review remains 2027-01-02.

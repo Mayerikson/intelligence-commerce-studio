@@ -21,6 +21,7 @@ from .runtime_factory import RuntimeConfigurationError
 from .composition import build_studio_runtime
 from .voice_governance import VoiceRegistry
 from .product_evidence_ledger import ProductEvidenceLedger
+from .commerce_summary import summarize
 from .product_evidence_gate import evaluate_source_readiness
 
 
@@ -131,68 +132,7 @@ class CloudHandler(BaseHTTPRequestHandler):
             if not self.server.owner_subject or principal.subject != self.server.owner_subject:
                 return self._send(403, {"error": "owner_access_required"})
             try:
-                rows = self.server.runtime.studio.store.list("result")
-                metric_keys = ("clicks", "orders_attributed", "orders_approved", "cancelled",
-                               "commission_pending_cents", "commission_approved_cents",
-                               "commission_paid_cents")
-                totals = {key: 0 for key in metric_keys}
-                unknown_counts = {key: 0 for key in metric_keys}
-                by_marketplace = {}
-                unknown_by_marketplace = {}
-                for row in rows:
-                    market = row["marketplace"]
-                    metrics = row["metrics"]
-                    bucket = by_marketplace.setdefault(market, {key: 0 for key in metric_keys})
-                    unknown_bucket = unknown_by_marketplace.setdefault(
-                        market, {key: 0 for key in metric_keys}
-                    )
-                    for key in metric_keys:
-                        value = metrics.get(key)
-                        if value is None:
-                            unknown_counts[key] += 1
-                            unknown_bucket[key] += 1
-                        else:
-                            totals[key] += value
-                            bucket[key] += value
-                # Missing report fields remain UNKNOWN; they are never silently summed as zero.
-                for key in metric_keys:
-                    if not rows or unknown_counts[key]:
-                        totals[key] = None
-                    for market, bucket in by_marketplace.items():
-                        if unknown_by_marketplace[market][key]:
-                            bucket[key] = None
-                settlements = self.server.runtime.studio.store.list("commission_settlement")
-                settlement_statuses = ("PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED")
-                reconciled = {key: 0 for key in settlement_statuses}
-                reconciliation_counts = {key: 0 for key in settlement_statuses}
-                for settlement in settlements:
-                    status = settlement["status"]
-                    reconciled[status] += settlement["amount_cents"]
-                    reconciliation_counts[status] += 1
-                for status in settlement_statuses:
-                    if reconciliation_counts[status] == 0:
-                        reconciled[status] = None
-                return self._send(200, {
-                    "period": "all_imported_reports",
-                    "attribution": "reported_only",
-                    "reconciliation": {
-                        "source": "operator_evidence",
-                        "independently_verified": False,
-                        "currency": "BRL",
-                        "amounts_cents_by_status": reconciled,
-                        "observations_by_status": reconciliation_counts,
-                        "records": len(settlements),
-                    },
-                    "independently_verified": False,
-                    "totals": totals,
-                    "data_status": "REPORTED" if rows else "NO_REPORTS",
-                    "unknown_counts": unknown_counts,
-                    "by_marketplace": by_marketplace,
-                    "unknown_counts_by_marketplace": unknown_by_marketplace,
-                    "rows": len(rows),
-                    "financial_unit": "BRL_cents",
-                    "publication": "DISABLED",
-                })
+                return self._send(200, summarize(self.server.runtime.studio.store))
             except Exception:
                 return self._send(500, {"error": "internal_error"})
         parsed = urlsplit(self.path)

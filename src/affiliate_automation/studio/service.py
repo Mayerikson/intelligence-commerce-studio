@@ -19,6 +19,7 @@ from .scoring import commercial_score, segment
 from .store import now, digest
 from .ports import StorePort
 from .policy import AuthorizationPolicy
+from .commerce_summary import DATA_CLASSES, SETTLEMENT_STATUSES, SETTLEMENT_TRANSITIONS, moment
 
 CHANNELS=('Instagram','Facebook','TikTok','YouTube','WhatsApp')
 PARTNERS=('parceira-1','parceira-2')
@@ -1355,6 +1356,48 @@ class Studio:
             raise ValueError("pilot_economics_invalid_payload")
         return review_result_economics(self.store, **d)
 
+    def _result_links(self, row, marketplace, report_id, native_origin_evidence):
+        """Optional fields; absent ones are not stored, so earlier rows stay identical."""
+        links = {}
+        if row.get('data_class'):
+            if row['data_class'] not in DATA_CLASSES:
+                raise ValueError('Classe de dado inválida; use REPORTED ou SYNTHETIC')
+            links['data_class'] = row['data_class']
+        if row.get('replaces_report_id'):
+            links['replaces_report_id'] = text(row['replaces_report_id'], 120)
+            if links['replaces_report_id'] == report_id:
+                raise ValueError('Um relatório não pode substituir a si mesmo')
+        if row.get('publication_id'):
+            publication = self.store.get('publication', ident(row['publication_id']))
+            content = self.store.get(publication['content_kind'], publication['content_id'])
+            if self.store.get('offer', content['offer_id'])['marketplace'] != marketplace:
+                raise ValueError('A publicação divulga oferta de outro programa')
+            if not native_origin_evidence:
+                raise ValueError('Informe como o relatório identifica esta publicação')
+            links['publication_id'] = publication['id']
+        return links
+
+    def _check_report_revisions(self, bodies):
+        """One report has one class and one predecessor, and is replaced at most once."""
+        traits = {}
+        for body in [*self.store.list('result'), *bodies]:
+            traits.setdefault((body['marketplace'], body['report_id']), set()).add(
+                (body.get('data_class'), body.get('replaces_report_id')))
+        successors = {}
+        for (market, report_id), values in traits.items():
+            if len(values) != 1:
+                raise ValueError('Linhas do mesmo relatório divergem na classe ou no relatório substituído')
+            data_class, replaced = next(iter(values))
+            if replaced is None:
+                continue
+            previous = traits.get((market, replaced))
+            if previous is None:
+                raise ValueError('Relatório substituído não encontrado neste programa')
+            if {item[0] for item in previous} != {data_class}:
+                raise ValueError('Um relatório só substitui outro da mesma classe de dado')
+            if successors.setdefault((market, replaced), report_id) != report_id:
+                raise ValueError('Relatório já substituído; substitua a revisão mais recente')
+
     def results(self,d):
         rows=d['rows']
         if not isinstance(rows,list) or not 1<=len(rows)<=200:
@@ -1388,18 +1431,20 @@ class Studio:
                       period=text(row['period'],100),source=https(row['source']),metrics=metrics,
                       origin=origin,native_origin_evidence=native_origin_evidence,
                       attribution='reported_only')
+            body|=self._result_links(row,market,report_id,native_origin_evidence)
             old=self.store.history('result',key)
             if old and old[-1]['body']!=body:
-                raise ValueError('Linha conflitante; use revisão distinta do relatório, preservando histórico')
+                raise ValueError('Linha conflitante; importe com novo report_id e informe o anterior em replaces_report_id')
             cleaned.append((key,body,len(old)))
         # Validate all rows first. The outer transaction makes the entire import atomic.
         with self.store.atomic():
+            self._check_report_revisions([body for _,body,_ in cleaned])
             for key,body,version in cleaned:
                 self.store.put('result',key,body,version)
         return dict(imported=len(cleaned),attribution='reported_only')
 
     def reconcile_commission(self, d):
-        """Append an evidence-backed commission settlement observation."""
+        """Record one commission as it moves through its states; every state is kept in history."""
         from ..models import validate_timestamp
 
         marketplace = d["marketplace"]
@@ -1419,8 +1464,7 @@ class Studio:
         if source is None:
             raise ValueError("Resultado de origem não encontrado; importe a linha antes da conciliação")
         status = d["status"]
-        allowed = {"PENDING", "APPROVED", "PAID", "CANCELLED", "REVERSED"}
-        if status not in allowed:
+        if status not in SETTLEMENT_STATUSES:
             raise ValueError("Status de conciliação inválido")
         amount = numeric(d["amount_cents"], 1000000000, True)
         if type(amount) is not int:
@@ -1440,11 +1484,17 @@ class Studio:
         )
         history = self.store.history("commission_settlement", settlement_id)
         if history:
-            if history[-1]["body"] != body:
+            last = history[-1]["body"]
+            if last == body:
+                return dict(settlement_id=settlement_id, idempotent=True,
+                            status=status, amount_cents=amount)
+            if last["status"] == status:
                 raise ValueError("Referência de conciliação já existe com dados diferentes")
-            return dict(settlement_id=settlement_id, idempotent=True,
-                        status=status, amount_cents=amount)
-        self.store.put("commission_settlement", settlement_id, body, 0)
+            if status not in SETTLEMENT_TRANSITIONS[last["status"]]:
+                raise ValueError(f"Comissão não pode passar de {last['status']} para {status}")
+            if moment(observed_at) <= moment(last["observed_at"]):
+                raise ValueError("A nova observação precisa ser posterior à anterior")
+        self.store.put("commission_settlement", settlement_id, body, len(history))
         return dict(settlement_id=settlement_id, idempotent=False,
                     status=status, amount_cents=amount)
 
