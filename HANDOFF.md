@@ -21,7 +21,7 @@
 - A atribuição continua `reported_only`. `independent: false`.
 
 ## Próxima ação única
-O owner responde sobre nicho, campanha e canais (PFD-2 e PFD-3 no AVP). Rollback: reverter a PR; registros com os campos novos continuam legíveis, mas voltam a ser somados.
+Corrigir o cadastro de link para os domínios curtos oficiais. A campanha de dezembro é um teste pessoal do owner, fora do ICS: não importar nem contar como resultado. O nicho segue em aberto (PFD-2 no AVP). Rollback: reverter a PR; registros com os campos novos continuam legíveis, mas voltam a ser somados.
 
 ---
 
