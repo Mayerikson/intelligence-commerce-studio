@@ -1,5 +1,6 @@
 """Explicit authorization of OFFLINE doubles, never imported by application code."""
 import os
+from datetime import datetime, timezone
 from unittest.mock import patch
 from affiliate_automation.studio.providers import Settings
 
@@ -10,7 +11,7 @@ def authorized_settings(**changes):
     values.update(changes)
     values.setdefault('free_tier_plans', [{
         'provider': 'openrouter', 'model': values['model'],
-        'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+        'billing_mode': 'free_tier', 'verified_on': datetime.now(timezone.utc).date().isoformat(),
         'evidence_url': 'https://openrouter.ai/docs/limits',
         'evidence_kind': 'official_limits', 'account_region': 'BR',
         'eligibility_verified': True, 'max_daily_calls': 100,
