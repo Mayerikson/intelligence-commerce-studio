@@ -8,6 +8,7 @@ import http.client
 import io
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 import shutil
@@ -46,7 +47,7 @@ def child_probe(path):
                             cache_enabled=True, max_requests=1,
                             free_tier_plans=[{
                                 'provider': 'openrouter', 'model': 'fixture/model:free',
-                                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                                'billing_mode': 'free_tier', 'verified_on': datetime.now(timezone.utc).date().isoformat(),
                                 'evidence_url': 'https://openrouter.ai/docs/limits',
                                 'evidence_kind': 'official_limits', 'account_region': 'BR',
                                 'eligibility_verified': True, 'max_daily_calls': 100,
