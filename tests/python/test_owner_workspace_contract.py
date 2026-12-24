@@ -330,6 +330,13 @@ class OwnerWorkspaceContractTests(unittest.TestCase):
         self.assertIn('promotion', SERVER)
         self.assertIn('[hidden]{display:none!important}', (ROOT / "src" / "affiliate_automation" / "studio" / "web" / "owner.css").read_text(encoding="utf-8"))
 
+    def test_results_show_exclusions_publications_and_received_money(self):
+        self.assertIn('id="dashboard-publications"', HTML)
+        self.assertIn('<option value="RECEIVED">', HTML)
+        self.assertIn('dashboard.rows_excluded', JS)
+        self.assertIn('dashboard.overlapping_marketplaces', JS)
+        self.assertIn('"data_class","replaces_report_id","publication_id"', JS)
+
 
 if __name__ == "__main__":
     unittest.main()
