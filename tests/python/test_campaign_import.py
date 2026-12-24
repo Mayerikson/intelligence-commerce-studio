@@ -38,21 +38,21 @@ def workbook_bytes(url_overrides=None):
     for index in range(17):
         ident = ids[index % 6]
         market = markets[index % 6]
-        calendar.append([f"2026-12-{15 + index:02d}", "Tuesday", "Andreia",
-                         "@andreia", ident, market, "Reel", "12h30",
+        calendar.append([f"2026-12-{15 + index:02d}", "Tuesday", "pessoa-1",
+                         "@pessoa-1", ident, market, "Reel", "12h30",
                          "Conferir anúncio", "Sem link", "Planejado", "Pendente"])
     scripts = book.create_sheet(SHEET_NAMES[3])
     scripts.append(["Formato", "Etapa", "Texto-base copiável", "Personalizar antes de publicar"])
     scripts.append(["Reel", "Abertura", "Texto", "Personalizar"])
     messages = book.create_sheet(SHEET_NAMES[4])
     messages.append(["Pessoa", "Perfil", "Mensagem pronta para copiar"])
-    messages.append(["Andreia", "@andreia", "Mensagem"])
+    messages.append(["pessoa-1", "@pessoa-1", "Mensagem"])
     results = book.create_sheet(SHEET_NAMES[5])
     results.append(["Data", "Pessoa", "Perfil", "Produto ID", "Marketplace", "Formato",
                     "Link publicado", "Cliques", "Pedidos", "Unidades",
                     "Comissão estimada (R$)", "Observações"])
     for index in range(17):
-        results.append([f"2026-12-{15 + index:02d}", "Andreia", "@andreia",
+        results.append([f"2026-12-{15 + index:02d}", "pessoa-1", "@pessoa-1",
                         ids[index % 6], markets[index % 6], "Reel", None, None,
                         None, None, None, None])
     output = io.BytesIO()
