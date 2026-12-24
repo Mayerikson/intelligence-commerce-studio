@@ -445,10 +445,13 @@ class OpenRouter:
 
 MARKETPLACES = {
  'Amazon': dict(state='MANUAL', hosts=('amazon.com.br','www.amazon.com.br','amzn.to'),
+                # Links the owner generates; .amazon is a registry run by Amazon itself.
+                short_hosts=('link.amazon',),
                 official='https://associados.amazon.com.br/',
                 api='Creators API BLOCKED — elegibilidade e contrato atuais não verificados',
                 next='Verificar acesso autorizado à Creators API; sem acesso usar SiteStripe manualmente'),
  'Mercado Livre': dict(state='MANUAL', hosts=('mercadolivre.com.br','www.mercadolivre.com.br','mercadolivre.com','www.mercadolivre.com'),
+                       short_hosts=('meli.la',),
                        official='https://www.mercadolivre.com.br/afiliados',
                        api='Sem API de geração de links homologada',
                        next='Gerar no mecanismo oficial e confirmar destino e etiqueta manualmente'),
@@ -468,3 +471,14 @@ def marketplace_url(market: str, url: str) -> str:
     if urlparse(url).hostname not in MARKETPLACES[market]['hosts']:
         raise ValueError('Domínio não permitido para este programa')
     return url
+
+
+def affiliate_link(market: str, url: str) -> str:
+    """Also accept the program's short link, which hides the product and never serves as destination."""
+    https(url)
+    parsed = urlparse(url)
+    if parsed.hostname in MARKETPLACES.get(market, {}).get('short_hosts', ()):
+        if not parsed.path.strip('/'):
+            raise ValueError('Link curto sem código')
+        return url
+    return marketplace_url(market, url)

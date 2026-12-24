@@ -658,6 +658,33 @@ class StudioTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.s.link(dict(offer_id=o['id'],version=o['version'],affiliate_url=o['url'],resolved_url=o['url']))
 
+    def test_amazon_short_link_is_only_an_affiliate_link(self):
+        self.check_short_link('Amazon','https://link.amazon/TESTE','https://meli.la/TESTE')
+
+    def test_mercado_livre_short_link_is_only_an_affiliate_link(self):
+        self.check_short_link('Mercado Livre','https://meli.la/TESTE','https://link.amazon/TESTE')
+
+    def check_short_link(self,market,short,other):
+        _,o=self.setup_offer(market,['Instagram'])
+        data=dict(offer_id=o['id'],version=o['version'],affiliate_url=short,resolved_url=o['url'],
+                  note='Somente fixture de teste',channels=['Instagram'],destination_matches=True,
+                  official_generator=True,tag_preserved=True,channel_allowed=True)
+        host=short.split('/')[2]
+        for bad in (other,f'https://{host}',f'https://{host}/',f'https://{host}.evil.invalid/x',
+                    f'https://evil{host}/x',f'http://{host}/x',f'https://user@{host}/x'):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                self.s.link(data|dict(affiliate_url=bad))
+        with self.assertRaises(ValueError):
+            self.s.link(data|dict(resolved_url=short))
+        with self.assertRaises(ValueError):
+            self.s.link(data|dict(official_generator=False))
+        with self.assertRaises(ValueError):
+            self.s.offer(dict(product_id=o['product_id'],marketplace=market,external_id='CURTO',
+                              url=short,evidence=EVIDENCE))
+        saved=self.s.link(data)
+        self.assertEqual(saved['affiliate_url'],short)
+        self.assertEqual(saved['link_validation']['resolved_url'],o['url'])
+
     def test_mercado_livre_whatsapp_blocked(self):
         with self.assertRaises(ValueError):
             self.setup_offer('Mercado Livre')
