@@ -108,7 +108,7 @@ class PersistenceTests(unittest.TestCase):
             purpose_daily_calls={'market_analysis': 0},
             free_tier_plans=[{
                 'provider': 'openrouter', 'model': 'test/model:free',
-                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'billing_mode': 'free_tier', 'verified_on': datetime.now(timezone.utc).date().isoformat(),
                 'evidence_url': 'https://openrouter.ai/docs/limits',
                 'evidence_kind': 'official_limits', 'account_region': 'BR',
                 'eligibility_verified': True, 'max_daily_calls': 100,
@@ -134,7 +134,7 @@ class PersistenceTests(unittest.TestCase):
             model='', external_enabled=True, inference_external_authorized=True,
             free_tier_plans=[{
                 'provider': 'testprovider', 'model': 'test/model:free',
-                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'billing_mode': 'free_tier', 'verified_on': datetime.now(timezone.utc).date().isoformat(),
                 'evidence_url': 'https://provider.example/official/limits',
                 'evidence_kind': 'official_limits', 'account_region': 'BR',
                 'eligibility_verified': True, 'max_daily_calls': 100,
@@ -261,7 +261,7 @@ class PersistenceTests(unittest.TestCase):
             inference_cache_authorized=True,
             free_tier_plans=[{
                 'provider': 'openrouter', 'model': 'test/model:free',
-                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'billing_mode': 'free_tier', 'verified_on': datetime.now(timezone.utc).date().isoformat(),
                 'evidence_url': 'https://openrouter.ai/docs/limits',
                 'evidence_kind': 'official_limits', 'account_region': 'BR',
                 'eligibility_verified': True, 'max_daily_calls': 100,
@@ -287,7 +287,7 @@ class PersistenceTests(unittest.TestCase):
             inference_external_authorized=True,
             free_tier_plans=[{
                 'provider': 'openrouter', 'model': 'test/model:free',
-                'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+                'billing_mode': 'free_tier', 'verified_on': datetime.now(timezone.utc).date().isoformat(),
                 'evidence_url': 'https://openrouter.ai/docs/limits',
                 'evidence_kind': 'official_limits', 'account_region': 'BR',
                 'eligibility_verified': True, 'max_daily_calls': 100,
@@ -324,7 +324,7 @@ class PersistenceTests(unittest.TestCase):
     def test_invalid_resume_configuration_keeps_deferred_task_recoverable(self):
         plan = {
             'provider': 'openrouter', 'model': 'test/model:free',
-            'billing_mode': 'free_tier', 'verified_on': '2026-12-16',
+            'billing_mode': 'free_tier', 'verified_on': datetime.now(timezone.utc).date().isoformat(),
             'evidence_url': 'https://openrouter.ai/docs/limits',
             'evidence_kind': 'official_limits', 'account_region': 'BR',
             'eligibility_verified': True, 'max_daily_calls': 100,
@@ -361,7 +361,7 @@ class PersistenceTests(unittest.TestCase):
     def test_duplicate_openrouter_secret_aliases_are_rejected(self):
         common = {
             'model': 'test/model:free', 'billing_mode': 'free_tier',
-            'verified_on': '2026-12-16',
+            'verified_on': datetime.now(timezone.utc).date().isoformat(),
             'evidence_url': 'https://openrouter.ai/docs/limits',
             'evidence_kind': 'official_limits', 'account_region': 'BR',
             'eligibility_verified': True, 'max_daily_calls': 100,
