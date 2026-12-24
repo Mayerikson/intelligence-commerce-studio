@@ -9,8 +9,9 @@
 | Programa | O que foi conferido | Efeito |
 |---|---|---|
 | Amazon | [Políticas](https://associados.amazon.com.br/help/operating/policies), atualizadas em 14/04/2026: links em mensagem direta só quando o destinatário pediu a mensagem; material impresso é proibido. A página não cita WhatsApp | WhatsApp só com pedido do destinatário e canal conferido no cadastro |
+| Amazon | Mesmas políticas, cláusula 2(b): não criar link com a própria etiqueta para divulgar em site que não seja o seu | Perfil de outra pessoa não pode usar a etiqueta do owner; cada perfil precisa da própria conta |
 | Amazon | [Comissão padrão](https://associados.amazon.com.br/help/node/topic/GRXPHT8U84RAYDXZ): Beleza 13%; Casa, Cozinha e Eletrônicos 8%. Sem data de vigência na página | Taxas de 17/12 mantidas |
-| Mercado Livre | [Boas práticas](https://www.mercadolivre.com.br/l/boas-praticas-links): grupo privado e meio offline aparecem como canais não permitidos. Lido pelo trecho do buscador; a página não abriu | Não usar link do Mercado Livre em grupo privado. O sistema já bloqueia Mercado Livre no WhatsApp |
+| Mercado Livre | [Boas práticas](https://www.mercadolivre.com.br/l/boas-praticas-links) lista grupo privado e meio offline como canais não permitidos; [Comece a recomendar](https://www.mercadolivre.com.br/l/comece-a-recomendar) cita grupos do WhatsApp entre os lugares para publicar. Lidos pelo trecho do buscador; as páginas não abriram | WhatsApp não é proibido em geral, mas grupo privado é. O bloqueio total neste sistema é mais rígido que a regra; manter até ler os termos completos |
 | Shopee, TikTok Shop | Não reconferidos | Sem mudança |
 
 A situação das contas do owner não foi conferida. Blogs de terceiros que liberam WhatsApp não valem como fonte.
