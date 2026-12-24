@@ -6,6 +6,8 @@
 **Research gate:** [Issue #6](https://github.com/Mayerikson/intelligence-commerce-studio/issues/6)  
 **Incremental budget:** R$ 0
 
+> **Confirmado pelo owner em 24/12/2026.** Casa, Cozinha e Organização é o nicho do ICS. A confirmação encerra a dúvida aberta em 22/12 e registrada como PFD-2 no AVP. Não aprova produto, canal nem publicação.
+
 ## 1. Decision
 
 The owner explicitly selected **Casa, Cozinha e Organização Prática** as the first commercial pilot niche.

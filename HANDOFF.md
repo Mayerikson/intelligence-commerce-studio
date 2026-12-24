@@ -8,7 +8,9 @@
 - Linux: suíte completa, contagem na PR. Windows e PostgreSQL: CI. Link real cadastrado: NOT_RUN. `independent: false`.
 - Limite: anúncio em `produto.mercadolivre.com.br` ainda é recusado como destino; usar o endereço em `www.mercadolivre.com.br`.
 
-**Próxima ação única:** owner decidir o nicho (PFD-2 no AVP). Rollback: reverter a PR.
+**Nicho confirmado pelo owner em 24/12:** Casa, Cozinha e Organização. [Lista de 10 candidatos](experiments/affiliate-pilot-001/PRODUCT-SHORTLIST-2026-12-24.md), todos em HOLD.
+
+**Próxima ação única:** owner conferir os candidatos 1, 2 e 3 no painel e aprovar ou recusar. Rollback: reverter a PR.
 
 ---
 
