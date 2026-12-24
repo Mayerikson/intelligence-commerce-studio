@@ -28,6 +28,8 @@ The next P0 sequence remains Issue #6 niche decision → Issue #7 account/progra
 
 ## 2. Preliminary niche recommendation
 
+**Decision status as of 2026-12-24:** the owner confirmed Home, Kitchen and Organization. Candidates: [PRODUCT-SHORTLIST-2026-12-24.md](PRODUCT-SHORTLIST-2026-12-24.md). The paragraph below is the earlier analysis.
+
 **Decision status as of 2026-12-17:** no niche has been approved. Home/Kitchen/Organization remains a provisional operational hypothesis; Beauty/Personal Care is a close challenger; simple Technology remains a viable but higher-friction alternative. No weighted numeric winner is assigned while SKU-level commissions, native demand and comparable competitor evidence remain unknown.
 
 **Candidate:** practical home, kitchen and organization utilities.
