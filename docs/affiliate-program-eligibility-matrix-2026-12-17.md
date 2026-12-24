@@ -4,6 +4,17 @@
 **Budget:** R$ 0.  
 **Evidence rule:** Public program rules are not proof that this operator's account is approved, nor proof that a specific SKU is commissionable. Account status must be confirmed in the authenticated owner dashboard. Do not store credentials, identity documents, cookies or screenshots containing sensitive data in this repository.
 
+## 0. Conferência de 2026-12-24
+
+| Programa | O que foi conferido | Efeito |
+|---|---|---|
+| Amazon | [Políticas](https://associados.amazon.com.br/help/operating/policies), atualizadas em 14/04/2026: links em mensagem direta só quando o destinatário pediu a mensagem; material impresso é proibido. A página não cita WhatsApp | WhatsApp só com pedido do destinatário e canal conferido no cadastro |
+| Amazon | [Comissão padrão](https://associados.amazon.com.br/help/node/topic/GRXPHT8U84RAYDXZ): Beleza 13%; Casa, Cozinha e Eletrônicos 8%. Sem data de vigência na página | Taxas de 17/12 mantidas |
+| Mercado Livre | [Boas práticas](https://www.mercadolivre.com.br/l/boas-praticas-links): grupo privado e meio offline aparecem como canais não permitidos. Lido pelo trecho do buscador; a página não abriu | Não usar link do Mercado Livre em grupo privado. O sistema já bloqueia Mercado Livre no WhatsApp |
+| Shopee, TikTok Shop | Não reconferidos | Sem mudança |
+
+A situação das contas do owner não foi conferida. Blogs de terceiros que liberam WhatsApp não valem como fonte.
+
 ## 1. Executive decision
 
 - **First program candidates:** Mercado Livre Afiliados and Amazon Associados. The owner previously reported both accounts as approved; treat this as owner-reported status, not independently verified current account state. Reconfirm that links can be generated and commissions are enabled in each dashboard before choosing the pilot program.
