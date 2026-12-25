@@ -12,7 +12,7 @@ Before starting any work, read:
 
 ## Current portfolio constraint
 
-Portfolio WIP limit is one principal delivery. The current ICS delivery is ICS-AFFILIATE-001, tracked in Issue #51, with operational readiness targeted for 2027-01-02. Opportunity Radar homologation is a technical component/dependency, not a separate principal WIP item.
+Portfolio WIP limit is one principal delivery. Historical ICS plan (not current portfolio authorization): The current ICS delivery is ICS-AFFILIATE-001, tracked in Issue #51, with operational readiness targeted for 2027-01-02. This statement records the former plan only. Resolve current ICS status and permitted actions from the AVP canonical YAML; a paused delivery cannot be reactivated by this historical record. Opportunity Radar homologation is a technical component/dependency, not a separate principal WIP item.
 
 The owner-approved operating model is agent-operated affiliate commerce. The owner builds/evolves the software and sets objectives, policies and risk limits; agents perform routine research, evaluation, content preparation, campaign coordination, performance analysis and permitted optimization. Do not require the owner to perform routine analysis or operational work. Escalate only policy exceptions, insufficient/contradictory evidence and high-impact or irreversible actions.
 
@@ -37,3 +37,6 @@ Do not create unrelated issues, branches or PRs. Capture future ideas centrally 
 At session end, update HANDOFF.md with changes, commits, tests, evidence, limitations, approvals and exactly one next action. Update PROJECT-STATUS.md at meaningful checkpoints. Update the central AVP YAML/board only when portfolio state actually changes and regenerate its board. Follow branch protection and explicit owner approvals.
 
 This file is agent guidance, not a security boundary.
+
+## GEL V1.0 — Entry and exceptions
+Before any mutation, including direct repository entry, apply the current [AVP Focus Lock](https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/FOCUS-LOCK-AND-DELIVERY-CONTROL.md) entry and exception rules. Resolve canonical SHA, current authorization, WIP, scope, target checkpoint, classification and exactly one next action. Read-only inspection remains permitted within access and confidentiality limits. If authority is unavailable or contradictory, stop mutations and escalate. Direct entry with successful preflight needs no exception. Genuine exceptions require mandatory justification/comment, evidence, risk, alternatives, scope, resource ceiling, explicit Founder approval reference, expiry, result and reconciliation in existing records. No automatic spend, merge or priority change. Use [COMECE POR AQUI](https://github.com/Mayerikson/ai-venture-powerhouse#readme) and [Session Continuity](https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/SESSION-CONTINUITY-PROTOCOL.md) for exact portable next prompts; if persistence is not authorized or available, report NOT_PERSISTED. A prompt is not authority. This is procedural guidance, not technical enforcement.
