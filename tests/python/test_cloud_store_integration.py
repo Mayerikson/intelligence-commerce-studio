@@ -43,7 +43,7 @@ class OwnerVerifier:
             "ics:content:generate", "ics:content:approve",
             "ics:campaigns:read", "ics:campaigns:write",
             "ics:campaigns:approve", "ics:campaigns:export",
-            "ics:results:read", "ics:results:import",
+            "ics:results:read", "ics:results:import", "ics:dashboard:read",
             "ics:reconciliation:read", "ics:reconciliation:write",
             "ics:publications:read", "ics:publications:write",
             "ics:product-intelligence:read", "ics:product-intelligence:write",
@@ -472,10 +472,22 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         self.assertEqual(exported["publication"], "NOT_PUBLISHED")
         self.assertTrue(exported["content_base64"])
 
+        status, replaced_link = self.request("PUT", f"/api/offers/{offer['id']}/link", {
+            "version": linked["offer"]["version"],
+            "affiliate_url": "https://link.amazon/integration-fixture-new",
+            "resolved_url": offer["url"], "note": "Regressão sintética; sem validação externa",
+            "channels": ["Instagram"], "destination_matches": True, "official_generator": True,
+            "tag_preserved": True, "channel_allowed": True,
+        })
+        self.assertEqual(status, 200)
+        self.assertNotEqual(replaced_link["offer"]["affiliate_url"], linked["offer"]["affiliate_url"])
+
         status, imported = self.request("POST", "/api/results", {"rows": [{
             "marketplace": "Amazon", "report_id": "integration-report",
             "row_id": "line-1", "period": "2026-12",
             "source": "https://associados.amazon.com.br/",
+            "publication_id": publication_record["id"],
+            "native_origin_evidence": "Teste sintético do vínculo histórico; nenhum resultado real.",
             "clicks": 5, "orders_attributed": 1, "orders_approved": 0,
             "cancelled": 0, "commission_pending_cents": 1250,
             "commission_approved_cents": 0, "commission_paid_cents": 0,
@@ -487,6 +499,13 @@ class CloudStoreIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(results["count"], 1)
         self.assertEqual(results["items"][0]["metrics"]["clicks"], 5)
+        status, dashboard = self.request("GET", "/api/dashboard")
+        self.assertEqual(status, 200)
+        traced = dashboard["by_publication"][0]
+        self.assertEqual(traced["content_id"], package["id"])
+        self.assertEqual(traced["affiliate_url"], linked["offer"]["affiliate_url"])
+        self.assertEqual(traced["offer_version"], linked["offer"]["version"])
+        self.assertEqual(traced["trace_status"], "VERSION_BOUND")
 
         status, settlement = self.request("POST", "/api/reconciliation", {
             "marketplace": "Amazon", "report_id": "integration-report",

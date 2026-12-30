@@ -19,7 +19,7 @@ from .scoring import commercial_score, segment
 from .store import now, digest
 from .ports import StorePort
 from .policy import AuthorizationPolicy
-from .commerce_summary import DATA_CLASSES, SETTLEMENT_STATUSES, SETTLEMENT_TRANSITIONS, moment
+from .commerce_summary import DATA_CLASSES, SETTLEMENT_STATUSES, SETTLEMENT_TRANSITIONS, moment, publication_trace
 
 CHANNELS=('Instagram','Facebook','TikTok','YouTube','WhatsApp')
 PARTNERS=('parceira-1','parceira-2')
@@ -1369,8 +1369,10 @@ class Studio:
                 raise ValueError('Um relatório não pode substituir a si mesmo')
         if row.get('publication_id'):
             publication = self.store.get('publication', ident(row['publication_id']))
-            content = self.store.get(publication['content_kind'], publication['content_id'])
-            if self.store.get('offer', content['offer_id'])['marketplace'] != marketplace:
+            trace = publication_trace(self.store, publication)
+            if trace.get('trace_status') != 'VERSION_BOUND':
+                raise ValueError('Histórico da publicação não verificável; preserve a atribuição como desconhecida')
+            if trace['marketplace'] != marketplace:
                 raise ValueError('A publicação divulga oferta de outro programa')
             if not native_origin_evidence:
                 raise ValueError('Informe como o relatório identifica esta publicação')
