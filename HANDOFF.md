@@ -1,3 +1,33 @@
+# CHECKPOINT — 2026-12-29 BRT — PR #228: unblock container CI
+
+- Founder explicitly authorized fixing and merging PR #228 only, subject to applicable gates. FD-020/ICS only, IN-SCOPE, R$0, existing expiry unchanged; no Biblr/PIA, deployment, publication, or extra commercial increment.
+- Head 19516dedfabe79f19a5910f26ec821b25d0ac7f3: offline pilot, PostgreSQL and full Linux/Windows homologation PASS after retry of failed Windows job (run 52644196476). Container run 52644196538 failed twice at public ECR base image HTTP 429; auth/HTTP/service tests had passed, container smoke NOT_RUN. No further retry against ECR in that run.
+- Preserve production base image default and all runtime/security checks. Parameterize the base source and select the upstream official Docker Hub Python 3.12 slim image only in the existing container CI. No extra external commercial service or cost; no test/check disabled, no deployment. Tags remain floating, not digest-equivalence proof. New exact-head CI required.
+- Next single action: finish the existing PR #228 checks and merge only on green, under the Founder’s explicit authorization. Portable prompt: “Concluir a PR #228 do ICS no head exato, verificar todos os checks aplicáveis e registrar o merge autorizado; não publicar ou implantar.” Prompt is not authorization.
+
+- Follow-up on e9aa44e04b34bd6d81a5b1f25d3fa5cfd246b032: container build and both fail-closed smoke checks PASS (52648731556); pilot PASS (52648731414). PostgreSQL service setup failed before checkout/tests after three ECR pulls (52648731496, Data limit exceeded). Change only its CI service image to the same upstream official PostgreSQL 16 Alpine tag on Docker Hub; preserve health check, DSN, all test commands and production config. New exact-head checks required.
+
+# CHECKPOINT — 2026-12-29 BRT — FD-020: vínculo histórico da publicação
+
+**Entrega:** ICS-AFFILIATE-001, IN-SCOPE, R$0; GPT somente ICS, Claude somente Biblr. [AVP #142](https://github.com/Mayerikson/ai-venture-powerhouse/pull/142) integrada em `5c9ad4cd56a42b82758d0d51dbe013bc994f771f`, CI do head 52642860680 e CI integrado 52642977149 SUCCESS. Janela FD-020 até 30/12 00:00 BRT exclusive; não autoriza merge, nova alocação, operação externa, deploy ou extensão automática. Biblr e PIA não alterados. Base ICS `b39a86f9b3e23e8f20a803a836bbb89a66909edf` (#227 CAPTURE-ONLY).
+
+## Resultado funcional
+- Base reutilizada: 149/149 arquivos de source/tests/documentação essencial conferidos por blob Git contra o SHA. 133 testes iniciais de fluxo, evidência, conteúdo, publicação, dashboard e segurança PASS.
+- Contraprova reproduzida antes da correção: registro de publicação vinculado à versão 2 de uma oferta; ao substituir seu link por uma nova versão 3, o relatório da publicação anterior exibia o link novo. Foi um teste sintético, não uma atividade comercial. O problema compromete a rastreabilidade exigida na Issue #51/C1.
+- Correção mínima: buscar a versão de conteúdo gravada na publicação e as revisões de produto/oferta nela referenciadas através do contrato de histórico existente (SQLite de teste e PostgreSQL de produção). Conferir link do conteúdo/canal contra a versão da oferta; nunca usar a versão corrente como substituto. Vínculo histórico incompleto aparece UNKNOWN e nova atribuição a ele é recusada; as métricas já importadas permanecem preservadas. O nome de campanha continua metadado atual, não snapshot de nome histórico. A atribuição continua reportada pelo operador, sem inferência de venda.
+- Testes da contraprova, histórico ausente e idempotência; fluxo Content Engine via API HTTP e dashboard com troca de link. Pós-correção: 316 testes relevantes PASS no snapshot verificado, Python 3.12, rede externa bloqueada (somente loopback de teste). PostgreSQL e Windows não executados localmente; CI hospedado requerido. Sem schema/migração, sem alterações em dados de produção, instalação de ferramentas, criação de mídia ou chamada a provedores. Rollback: reverter a PR; os registros persistidos não mudam. Autorrevisão, independent: false.
+
+## Qualificação comercial delimitada
+- Nicho Casa, Cozinha e Organização aprovado em 24/12; dez candidatos seguem HOLD. #222–225 integradas. ASINs B0BLZR6JFJ, B0DGRBZMZV e B08JQKJFQ4, primeiros três candidatos existentes, consultados via indexação pública em 29/12: páginas de produto bloqueadas por robots.txt; não se reiteram preço, comissão, estoque, vendedor ou demanda como fatos atuais.
+- Fontes oficiais consultadas em 29/12: [qualificação e plataformas públicas](https://associados.amazon.com.br/help/node/topic/G8TW5AE9XL2VX9VM) e [transparência/divulgação](https://associados.amazon.com.br/help/node/topic/GPXFHVYZMTGPUMPE). Reconfirmam exigências gerais, não o canal cadastrado, conta ou elegibilidade de cada item. Nenhum sinal comercial novo qualificado; acesso autenticado ao painel ausente. Não recomeçar busca de nicho/produtos e não usar a campanha pessoal FD-014 como resultado ICS.
+- Resultados positivos: demonstração técnica HTTP e persistência temporária; defeito de atribuição reproduzido e corrigido. Negativos: nenhum link real registrado, nenhum produto/canal confirmado, nenhum relatório real importado, nenhuma publicação/deploy, aceite operacional e receita positiva não comprovados (R$0 comprovado). Probabilidade INDETERMINATE, custo caixa incremental R$0, horas reais UNKNOWN. Nenhuma promoção da lista ou do backlog.
+
+**Próxima ação única:** revisão e merge pelo Founder apenas após CI no head exato; confirmar SHA integrado e evidência. Encerrar/reconciliar a janela no prazo, sem declarar o MVP concluído. Novo ciclo real só com uma prova autorizada de oferta/canal/etiqueta do programa e nova autoridade se necessária. PFD-4 permanece pendente.
+
+**Prompt portátil (P06/P11/P15):** Retomar ICS-AFFILIATE-001 via AVP FD-020, verificar SHA/CI integrado, autorização e janela até 2026-12-30 00:00 BRT exclusivo. GPT somente ICS, Claude/Biblr intocado, R$0. Revisar a correção de vínculo histórico e seus testes; não repetir descoberta nem testar mídia. Preservar nicho e três primeiros candidatos HOLD; sem programa/canal/oferta e link comprovados não publicar nem inventar receita. Aplicar Lifecycle V1, Starter Kit, Radar, priorização e continuidade; reconciliar o resultado e expiração, sem extensão automática. Este prompt não concede autorização.
+
+---
+
 # CHECKPOINT — 2026-12-24 BRT — C3: link curto oficial de afiliado
 
 **Entrega:** ICS-AFFILIATE-001, IN-SCOPE, R$ 0. C1 (#222) e C2 (#223) integradas.

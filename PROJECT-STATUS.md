@@ -1,3 +1,9 @@
+# CHECKPOINT — 2026-12-29 BRT — FD-020, integridade histórica
+
+ICS-AFFILIATE-001 temporariamente autorizada pela [AVP #142](https://github.com/Mayerikson/ai-venture-powerhouse/pull/142) até 30/12 00:00 BRT exclusivo, R$0. Correção de vínculo histórico publicação→versão de conteúdo→oferta/link preparada nesta PR; 316 testes focados PASS, CI/merge/aceite ainda pendentes. Não confundir demonstração sintética com operação. Nicho aprovado em 24/12, dez candidatos HOLD, nenhum produto ou canal homologado, nenhuma receita positiva comprovada. O acesso público não confirmou os três ASINs; nenhuma nova coleta foi ativada. Detalhes, evidências, limites e stop em [HANDOFF.md](HANDOFF.md).
+
+---
+
 # CHECKPOINT — 2026-12-24 BRT — C1: resultados comerciais confiáveis
 
 ICS-AFFILIATE-001 retomada pela [AVP #75](https://github.com/Mayerikson/ai-venture-powerhouse/pull/75). Detalhes, limites e próxima ação em [HANDOFF.md](HANDOFF.md). Resultado real importado: nenhum. Receita comprovada: R$ 0. Nicho, produto e canal: não aprovados.

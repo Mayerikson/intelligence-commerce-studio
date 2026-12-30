@@ -23,6 +23,12 @@ class DeploymentManifestTests(unittest.TestCase):
         self.assertIn("key: ICS_OIDC_JWKS_URL\n        sync: false", manifest)
         self.assertIn("key: ICS_CLOUD_OWNER_SUBJECT\n        sync: false", manifest)
 
+    def test_ci_base_image_override_preserves_production_default(self):
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github/workflows/cloud-container.yml").read_text(encoding="utf-8")
+        self.assertIn("ARG PYTHON_BASE_IMAGE=public.ecr.aws/docker/library/python:3.12-slim\nFROM ${PYTHON_BASE_IMAGE}", dockerfile)
+        self.assertIn("docker build --pull --build-arg PYTHON_BASE_IMAGE=docker.io/library/python:3.12-slim --tag ics-cloud-api:ci .", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

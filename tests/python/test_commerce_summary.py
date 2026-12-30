@@ -168,6 +168,50 @@ class TraceableCycleTests(unittest.TestCase):
         self.assertEqual(summary["rows_without_publication"], 1)
         self.assertEqual(found["attribution"], "reported_only")
 
+    def test_historical_publication_keeps_original_link_after_offer_revision(self):
+        product, offer, content, campaign, publication = self.publish()
+        replacement = self.studio.link({
+            "offer_id": offer["id"], "version": offer["version"],
+            "affiliate_url": "https://link.amazon/fixture-replacement",
+            "resolved_url": offer["url"], "note": "Synthetic replacement for regression",
+            "channels": ["Instagram"], "destination_matches": True,
+            "official_generator": True, "tag_preserved": True, "channel_allowed": True,
+        })
+        self.assertNotEqual(offer["affiliate_url"], replacement["affiliate_url"])
+        report = row(marketplace=offer["marketplace"], publication_id=publication["id"],
+                     native_origin_evidence="Synthetic integration test only")
+        self.studio.results({"rows": [report]})
+        found = summarize(self.store)["by_publication"][0]
+        self.assertEqual(found["affiliate_url"], offer["affiliate_url"])
+        self.assertEqual(found["offer_version"], offer["version"])
+        self.assertEqual(found["product_version"], product["version"])
+        self.assertEqual(found["trace_status"], "VERSION_BOUND")
+        self.assertEqual(self.store.get("offer", offer["id"])["affiliate_url"], replacement["affiliate_url"])
+        self.studio.results({"rows": [report]})
+        self.assertEqual(len(self.store.list("result")), 1)
+
+    def test_missing_historical_revision_does_not_use_latest_or_drop_report(self):
+        _, offer, content, _, publication = self.publish()
+        report = row(marketplace=offer["marketplace"], publication_id=publication["id"],
+                     native_origin_evidence="Synthetic fixture")
+        self.studio.results({"rows": [report]})
+        real_history = self.store.history
+
+        def incomplete(kind, record_id):
+            if kind == "offer" and record_id == offer["id"]:
+                return [r for r in real_history(kind, record_id) if r["version"] != offer["version"]]
+            return real_history(kind, record_id)
+
+        with patch.object(self.store, "history", side_effect=incomplete):
+            found = summarize(self.store)["by_publication"][0]
+            self.assertIsNone(found["affiliate_url"])
+            self.assertIsNone(found["marketplace"])
+            self.assertEqual(found["trace_status"], "UNKNOWN")
+            self.assertEqual(found["metrics"]["clicks"], 35)
+            with self.assertRaisesRegex(ValueError, "Histórico da publicação não verificável"):
+                self.studio.results({"rows": [report | {"row_id": "another"}]})
+        self.assertEqual(len(self.store.list("result")), 1)
+
     def test_a_link_needs_evidence_an_existing_publication_and_the_same_program(self):
         *_, offer, _, _, publication = self.publish()
         market = self.store.get("offer", offer["id"])["marketplace"]

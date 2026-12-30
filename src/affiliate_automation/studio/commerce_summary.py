@@ -108,6 +108,51 @@ def _settlements(store, rows, root):
     return amounts, counts, synthetic
 
 
+def _revision(store, kind, record_id, version):
+    """Read the recorded revision, never substitute the latest mutable record."""
+    if not record_id or type(version) is not int or version < 1:
+        return {}
+    return next((item["body"] for item in store.history(kind, record_id)
+                 if item["version"] == version), {})
+
+
+def publication_trace(store, publication):
+    """Resolve the offer and link bound to the published content revision.
+
+    Both stores preserve revision history. Missing or inconsistent ancestry is
+    UNKNOWN rather than repaired from the latest catalog. This is still only
+    operator-reported attribution, not proof of a click, sale or receipt.
+    """
+    kind = publication.get("content_kind")
+    if kind not in {"content", "content_package"}:
+        return dict.fromkeys(("product_id", "product_version", "product", "offer_id",
+                              "offer_version", "marketplace", "affiliate_url")) | {"trace_status": "UNKNOWN"}
+    content = _revision(store, kind, publication.get("content_id"),
+                        publication.get("content_version"))
+    product_id, offer_id = content.get("product_id"), content.get("offer_id")
+    product_version, offer_version = content.get("product_version"), content.get("offer_version")
+    product = _revision(store, "product", product_id, product_version)
+    offer = _revision(store, "offer", offer_id, offer_version)
+    channel = publication.get("channel")
+    if kind == "content":
+        destination = (content.get("channels") or {}).get(channel) or {}
+        content_link = destination.get("link") if destination.get("blocked") is False else None
+    else:
+        brief = (content.get("package") or {}).get("brief") or {}
+        content_link = brief.get("affiliate_url") if brief.get("channel") == channel else None
+    binding = (bool(product_id and offer_id and product and offer and content_link)
+               and offer.get("product_id") == product_id
+               and offer.get("affiliate_url") == content_link
+               and channel in (offer.get("link_validation") or {}).get("channels", []))
+    return {
+        "product_id": product_id, "product_version": product_version,
+        "product": product.get("name"), "offer_id": offer_id, "offer_version": offer_version,
+        "marketplace": offer.get("marketplace") if binding else None,
+        "affiliate_url": content_link if binding else None,
+        "trace_status": "VERSION_BOUND" if binding else "UNKNOWN",
+    }
+
+
 def _by_publication(store, rows, blocked):
     linked = {}
     for row in rows:
@@ -116,23 +161,19 @@ def _by_publication(store, rows, blocked):
     if not linked:
         return []
     records = {kind: {item["id"]: item for item in store.list(kind)}
-               for kind in ("publication", "campaign", "content", "content_package", "product", "offer")}
+               for kind in ("publication", "campaign")}
     output = []
     for key, group in sorted(linked.items()):
-        publication = records["publication"][key]
-        content = records[publication["content_kind"]].get(publication["content_id"], {})
-        offer = records["offer"].get(content.get("offer_id"), {})
+        publication = records["publication"].get(key, {})
+        provenance = publication_trace(store, publication)
         totals, unknown = _add(group, any(row["marketplace"] in blocked for row in group))
         clicks, orders = totals["clicks"], totals["orders_attributed"]
         output.append({
-            "publication_id": key, "channel": publication["channel"], "url": publication["url"],
-            "campaign_id": publication["campaign_id"],
-            "campaign": records["campaign"].get(publication["campaign_id"], {}).get("name"),
-            "content_id": publication["content_id"], "content_version": publication["content_version"],
-            "product_id": content.get("product_id"),
-            "product": records["product"].get(content.get("product_id"), {}).get("name"),
-            "offer_id": content.get("offer_id"), "marketplace": offer.get("marketplace"),
-            "affiliate_url": offer.get("affiliate_url"),
+            "publication_id": key, "channel": publication.get("channel"), "url": publication.get("url"),
+            "campaign_id": publication.get("campaign_id"),
+            "campaign": records["campaign"].get(publication.get("campaign_id"), {}).get("name"),
+            "content_id": publication.get("content_id"), "content_version": publication.get("content_version"),
+            **provenance,
             "metrics": totals, "unknown_counts": unknown,
             "orders_per_click": round(orders / clicks, 4) if clicks and orders is not None else None,
             "attribution": "reported_only",
