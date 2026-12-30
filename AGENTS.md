@@ -3,22 +3,22 @@
 This repository is governed by the portfolio-wide execution policy maintained in AI Venture Powerhouse.
 
 Before starting any work, read:
-- https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/active-delivery.yml
-- https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/EXECUTION_BOARD.md
-- https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/FOCUS-LOCK-AND-DELIVERY-CONTROL.md
-- This repository's README.md, canonical roadmap and HANDOFF.md.
-- docs/governance/ICS-AUTONOMOUS-OPERATING-MODEL.md
-- docs/planning/ICS-AFFILIATE-001-AGENTIC-DELIVERY-PLAN.md
+- [AVP AGORA.md](https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/AGORA.md): active deliveries, limits and decisions in force.
+- This repository's README.md and HANDOFF.md.
+
+Before changing state or priority, also read the AVP [Focus Lock](https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/FOCUS-LOCK-AND-DELIVERY-CONTROL.md) and the delivery entry in [active-delivery.yml](https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/active-delivery.yml).
 
 ## Current portfolio constraint
 
-Portfolio WIP limit is one principal delivery. Historical ICS plan (not current portfolio authorization): The current ICS delivery is ICS-AFFILIATE-001, tracked in Issue #51, with operational readiness targeted for 2027-01-02. This statement records the former plan only. Resolve current ICS status and permitted actions from the AVP canonical YAML; a paused delivery cannot be reactivated by this historical record. Opportunity Radar homologation is a technical component/dependency, not a separate principal WIP item.
+ICS is frozen (AVP FD-029): no new functions, hosting, integrations or real commercial operation. Only organization and security fixes are allowed. The AVP decides when this changes; older plans in this repository do not reactivate it.
 
-The owner-approved operating model is agent-operated affiliate commerce. The owner builds/evolves the software and sets objectives, policies and risk limits; agents perform routine research, evaluation, content preparation, campaign coordination, performance analysis and permitted optimization. Do not require the owner to perform routine analysis or operational work. Escalate only policy exceptions, insufficient/contradictory evidence and high-impact or irreversible actions.
+If ICS is resumed, the approved operating model still holds: agents do the routine research, evaluation and preparation, and the owner sets objectives and limits and approves. Do not turn routine analysis into manual work for the owner; if an official data source is missing, say so before building.
+
+Keep at most three open pull requests. Merge or close each one with a written reason.
 
 ## Binding constraints
 
-- Preserve the owner's already selected products, affiliate links, completed checks, campaign artifacts and running 15-day WhatsApp experiment. Do not reselect or restart them.
+- Preserve the owner's WhatsApp experiment until he closes it. Its exact figures stay private.
 - Reuse existing ICS backend, catalog, scoring, Research Evidence/provenance and Opportunity Radar; do not create duplicate business logic. PostgreSQL is the authoritative production/cloud database. SQLite is restricted to development fixtures, tests and controlled import/export; never use SQLite or the owner's computer as a production runtime, database, worker, scheduler or availability dependency.
 - Incremental cash budget remains R$ 0 recurring. Apply the approved Zero Cost First + Paid Contingency policy: normal operation stays free; temporary paid cloud execution is OFF unless the owner explicitly approves a hard total BRL cap, duration, providers, per-run limits and expiry. Continuous paid infrastructure requires verified realized net revenue and separate approval. No auto-renewal, top-up, overage or paid fallback.
 - Production is cloud-only and accessed through HTTPS in a browser. Never ask the owner to run commands, install dependencies, host services, open ports, expose localhost, manage SQLite or perform imports on their PC. Execute code changes and tests through GitHub-hosted CI and authorized cloud tooling.
@@ -34,7 +34,7 @@ At task start, report active delivery ID/status, classify the request as IN-SCOP
 
 Do not create unrelated issues, branches or PRs. Capture future ideas centrally without implementation. Only the owner can reprioritize.
 
-At session end, update HANDOFF.md with changes, commits, tests, evidence, limitations, approvals and exactly one next action. Update PROJECT-STATUS.md at meaningful checkpoints. Update the central AVP YAML/board only when portfolio state actually changes and regenerate its board. Follow branch protection and explicit owner approvals.
+At session end, update HANDOFF.md with changes, commits, tests, evidence, limitations, approvals and exactly one next action. Update the central AVP YAML/board only when portfolio state actually changes and regenerate its board. Follow branch protection and explicit owner approvals.
 
 This file is agent guidance, not a security boundary.
 

@@ -112,4 +112,4 @@ Candidate niche: practical home, kitchen and organization utilities. Compare wit
 
 Pilot design: 10 scored product candidates, up to 10 original vertical videos, manual/human-approved posting, 14-day measurement from first approved publication. Track clicks, attributed orders, approved commissions, cancellations and paid commissions separately.
 
-No paid media, paid subscriptions, sample purchases, autonomous posting, scraping, fake reviews or unlicensed seller/creator footage. See [Affiliate Pilot 001](../experiments/affiliate-pilot-001/README.md) and issues #6–#10.
+No paid media, paid subscriptions, sample purchases, autonomous posting, scraping, fake reviews or unlicensed seller/creator footage. See [Affiliate Pilot 001](../../experiments/affiliate-pilot-001/README.md) and issues #6–#10.

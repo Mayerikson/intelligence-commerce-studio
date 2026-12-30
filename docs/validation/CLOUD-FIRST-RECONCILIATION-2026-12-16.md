@@ -16,7 +16,7 @@ The approved cloud-only contract explicitly states that no hosting provider has 
 
 | Area | Evidence | Finding |
 |---|---|---|
-| Owner experience | README.md; docs/CLOUD-ONLY-OWNER-CONTRACT-001.md | Browser-only operation is the approved owner contract. Local terminal/Streamlit/SQLite is not the owner workflow. |
+| Owner experience | README.md; docs/nuvem/CLOUD-ONLY-OWNER-CONTRACT-001.md | Browser-only operation is the approved owner contract. Local terminal/Streamlit/SQLite is not the owner workflow. |
 | Cloud API | src/affiliate_automation/studio/cloud_server.py | Authenticated HTTP server and owner-scoped business routes exist, including static /app, /app-config, /health, and /api/*. |
 | Identity | src/affiliate_automation/studio/cloud_auth.py | OIDC JWT verification is implemented; interactive identity provider configuration and production issuer/audience/JWKS are not proven live. |
 | Runtime composition | pyproject.toml (`ics-cloud-api`), src/affiliate_automation/studio/cloud_server.py (`main`), composition.py | Authenticated cloud HTTP entrypoint is registered and composes OIDC + PostgreSQL runtime. Startup requires `ICS_RUNTIME_MODE=cloud`, explicit bind host, OIDC config and `ICS_CLOUD_OWNER_SUBJECT`. Runtime startup is implemented; provider deployment/configuration is not verified. |
@@ -24,8 +24,8 @@ The approved cloud-only contract explicitly states that no hosting provider has 
 | PostgreSQL | src/affiliate_automation/studio/postgres_store.py | Store adapter exists; local-file backup method intentionally raises NotImplementedError because cloud backup belongs to provider snapshots. |
 | Browser UI | src/affiliate_automation/studio/web/owner.html and owner.js | Private owner browser interface and OIDC browser flow code exist. This does not prove the API/UI are hosted or reachable. |
 | Packaging | Dockerfile; pyproject.toml | Dockerfile now installs the `[cloud]` extra, sets `ICS_RUNTIME_MODE=cloud` and `ICS_CLOUD_BIND=0.0.0.0`, runs non-root, exposes `/data` as a volume, and uses `ENTRYPOINT ["ics-cloud-api"]`. The prior CLI `--help` entrypoint finding is obsolete. Container build/CI is verified; real provider startup, ingress and persistence remain NOT_VERIFIED. |
-| Deployment | Repository root inspection and docs/CLOUD-ONLY-OWNER-CONTRACT-001.md | No verified provider deployment, service manifest, managed ingress, secret configuration, production URL or live deployment evidence was found in this audit. |
-| Backup/restore | docs/CLOUD-ONLY-OWNER-CONTRACT-001.md; postgres_store.py | Managed backup adapter and isolated cloud restore drill are explicitly pending. |
+| Deployment | Repository root inspection and docs/nuvem/CLOUD-ONLY-OWNER-CONTRACT-001.md | No verified provider deployment, service manifest, managed ingress, secret configuration, production URL or live deployment evidence was found in this audit. |
+| Backup/restore | docs/nuvem/CLOUD-ONLY-OWNER-CONTRACT-001.md; postgres_store.py | Managed backup adapter and isolated cloud restore drill are explicitly pending. |
 | Observability/recovery | Cloud-only contract | Monitoring, error reporting and recovery runbook are release requirements; live operational evidence was not found. |
 | Commercial operations | Issue #51; PRs #105/#106; merged service modules | OpenPost v9.16.0 draft-only HTTP adapter and owner-scoped persisted draft workflow are integrated on main (PR #106 merge `bc79afaf34a67e3e62d7b16649e7b0583e0ba388`). Exact PR-head Cloud Container, PostgreSQL, Market Intelligence Linux/Windows and complete Linux/Windows baseline workflows passed. No OpenPost instance, token, social account, live draft or publication exists; sales/payout data remain unverified. |
 

@@ -21,7 +21,7 @@
 ## Current execution sequence — no restart
 
 1. **Issue #6:** finish the owner decision on niche. Current evidence supports Home/Kitchen/Organization as a provisional low-friction first test; Beauty/Personal Care remains a close challenger. Do not assign a weighted numerical winner while actual SKU commissions, account eligibility and comparable native demand evidence are unknown. Owner approval is still required before fixing profile identity.
-2. **Issue #7:** reconfirm one affiliate program and one eligible public channel in the authenticated owner dashboard. The public matrix is documented in `docs/affiliate-program-eligibility-matrix-2026-12-17.md`; public policy is not proof of account approval or SKU commissionability.
+2. **Issue #7:** reconfirm one affiliate program and one eligible public channel in the authenticated owner dashboard. The public matrix is documented in `docs/integracoes/affiliate-program-eligibility-matrix-2026-12-17.md`; public policy is not proof of account approval or SKU commissionability.
 3. **Issue #8:** create a fresh ten-product shortlist with current source evidence and at least three viable candidates. The six WhatsApp entries are historical test fixtures only and remain unchanged.
 4. **Issue #9:** produce original, rights-cleared content for approved products; no false first-person testing claims.
 5. **Issue #12:** validate OpenPost draft-only operation within R$ 0, or use manual native publishing as a human-operated fallback.
@@ -222,7 +222,7 @@ Actual commission per approved order must come from each program/product panel. 
 - README.md
 - PROJECT-STATUS.md
 - HANDOFF.md
-- docs/HANDOFF-PROTOCOL.md
+- docs/padroes/HANDOFF-PROTOCOL.md
 - Architecture
 - AI governance
 - Security standard

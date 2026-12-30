@@ -126,4 +126,4 @@ Não inferir causalidade de métricas de vaidade ou de amostras insuficientes.
 
 Uma hipótese só passa a READY quando houver segmento, problema observado, cliente/owner, evidência, escopo limitado, orçamento, dependências, threat model, critérios de aceitação e aprovação. Até lá, permanece IDEA/CANDIDATE.
 
-**Relação com documentos vigentes:** complementa `docs/ICS-AGENTIC-CONTENT-ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md` e `backlog/BACKLOG.md`. Não altera os compromissos de execução nem autoriza implementação.
+**Relação com documentos vigentes:** complementa `docs/ideias/ICS-AGENTIC-CONTENT-ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md` e `backlog/BACKLOG.md`. Não altera os compromissos de execução nem autoriza implementação.

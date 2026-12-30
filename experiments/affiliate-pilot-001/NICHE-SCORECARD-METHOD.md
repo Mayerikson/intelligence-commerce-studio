@@ -63,7 +63,7 @@ For each niche:
 | Beauty/Personal Care | Nuvemshop D2C Nov 2026: 583,675 orders, 12.64%, R$252 ticket, +48% YoY. Not marketplace/affiliate demand. | UNKNOWN |
 | Simple Technology Accessories | Nuvemshop D2C Electronics & IT Nov 2026: 33,570 orders, 1.22%, R$424 ticket, +36% YoY. Broader category does not isolate simple accessories. | UNKNOWN |
 
-Public context supports investigation but is insufficient for a weighted score. Refer to NICHE-RESEARCH.md and docs/SOURCES-REGISTER.md for sources and caveats.
+Public context supports investigation but is insufficient for a weighted score. Refer to NICHE-RESEARCH.md and docs/padroes/SOURCES-REGISTER.md for sources and caveats.
 
 ## Decision gate
 
