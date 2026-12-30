@@ -58,6 +58,6 @@ The `awesome-generative-ai-data-scientist` repository is a curated resource list
 - [AI Data Science Team](https://github.com/business-science/ai-data-science-team) — MIT; Beta; inspected source version `0.0.0.9017`.
 - [Awesome Generative AI Data Scientist](https://github.com/business-science/awesome-generative-ai-data-scientist) — curated reference list only.
 - [ICS MVP 001 scope](../MVP-001-SCOPE.md)
-- [ICS AI governance](../AI-GOVERNANCE.md)
-- [ICS security standard](../SECURITY-STANDARD.md)
-- [ICS evaluation standard](../EVALUATION-STANDARD.md)
+- [ICS AI governance](../padroes/AI-GOVERNANCE.md)
+- [ICS security standard](../padroes/SECURITY-STANDARD.md)
+- [ICS evaluation standard](../padroes/EVALUATION-STANDARD.md)

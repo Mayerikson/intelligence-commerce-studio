@@ -55,7 +55,7 @@ Formatos POV/UGC; biblioteca de prompts versionada; prospecção UGC sem disparo
 Compra de seguidores/engajamento artificial; bypass de limites ou scraping não autorizado; depoimentos/provas sociais fabricados; clonagem de identidade/voz sem consentimento e direitos documentados.
 
 ## P4 — Agentic Content & Commerce (proposta documental)
-Documento: [docs/ICS-AGENTIC-CONTENT-ROADMAP.md](../docs/ICS-AGENTIC-CONTENT-ROADMAP.md).
+Documento: [docs/ideias/ICS-AGENTIC-CONTENT-ROADMAP.md](../docs/ideias/ICS-AGENTIC-CONTENT-ROADMAP.md).
 - ICS-401 Definir contratos de Market Opportunity Brief, Product Scorecard e Content Brief.
 - ICS-402 Versionar framework GPEC e rubrica de avaliação.
 - ICS-403 Criar registry de frameworks/Skills com proveniência, licença, validade e versão.
@@ -69,7 +69,7 @@ Documento: [docs/ICS-AGENTIC-CONTENT-ROADMAP.md](../docs/ICS-AGENTIC-CONTENT-ROA
 
 
 ## P5 — Portfolio Execution Control integration (2027)
-Documento específico: [docs/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md](../docs/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md). Contrato transversal: [PIA PEC](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md).
+Documento específico: [docs/ideias/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md](../docs/ideias/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md). Contrato transversal: [PIA PEC](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md).
 - ICS-501 Definir compromisso semanal e resultado comercial principal.
 - ICS-502 Registrar capacidade planejada versus horas reais.
 - ICS-503 Adicionar check-in diário com evidências de clientes, ofertas e vendas.

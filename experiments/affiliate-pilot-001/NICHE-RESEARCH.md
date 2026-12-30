@@ -22,7 +22,7 @@ Compare:
 | Nolyn sample of TikTok affiliate videos in Brazil, 13–20 Oct 2026 | Hair and fashion showed high attention in the sample; home/kitchen and cleaning also appeared | Limited sample and time window; views do not establish purchases |
 | Nolyn sample of affiliate offers shared 21 Sep–21 Oct 2026 | Several high-view examples involved food processors, mini mops, egg mixers and organizers | Indicates demonstrable content angles, not official sales ranking |
 
-Sources and limitations are listed in [the repository Sources Register](../../docs/SOURCES-REGISTER.md).
+Sources and limitations are listed in [the repository Sources Register](../../docs/padroes/SOURCES-REGISTER.md).
 
 ## 3. Preliminary qualitative comparison
 

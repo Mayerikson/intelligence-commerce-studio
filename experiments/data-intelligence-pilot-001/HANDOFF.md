@@ -24,9 +24,9 @@ The source of truth is this repository. Do not rely on chat history.
 6. `docs/architecture-decisions/ADR-002-data-intelligence-pilot-001.md`
 7. `experiments/data-intelligence-pilot-001/TECHNICAL-PLAN.md`
 8. `experiments/data-intelligence-pilot-001/VALIDATION-PLAN.md`
-9. `docs/AI-GOVERNANCE.md`
-10. `docs/SECURITY-STANDARD.md`
-11. `docs/EVALUATION-STANDARD.md`
+9. `docs/padroes/AI-GOVERNANCE.md`
+10. `docs/padroes/SECURITY-STANDARD.md`
+11. `docs/padroes/EVALUATION-STANDARD.md`
 12. `experiments/affiliate-pilot-001/README.md`
 13. `experiments/affiliate-pilot-001/PRODUCT-SCORECARD.md`
 14. `experiments/affiliate-pilot-001/EXECUTION-PLAN.md`

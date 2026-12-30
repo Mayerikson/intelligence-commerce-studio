@@ -55,7 +55,7 @@ Registrar arquivo, página/seção ou URL, data de consulta, trecho, licença/te
 | `02. VPS KVM1.zip` | Material didático sobre Hermes Agent, Cron, `/goal`, plugins, subagentes e exemplos YAML de agente/tarefa. | Sem adoção no ICS. Conceitos de coordenação ficam como referência futura para avaliação pelo AVP/PIA. | Não é um pacote completo de implantação VPS nem uma arquitetura de produção validada. Nenhuma instalação, serviço ou integração foi aprovada. |
 | `5. Ideias--visuais.zip` | PDFs de ganchos, formatos, cliffhangers, ideias visuais, edição, e-books e modelos de imagem; notebooks didáticos de Agent Loop, schemas/function calling, seleção de ferramentas e tratamento de erros. | Padrões criativos abstratos mapeados para CE/AN; notebooks não entram no runtime ICS. | Exemplos não comprovam viralidade ou conversão. Notebooks indicam uso de modelo simulado/offline. Direitos de reutilização dos materiais integrais não foram verificados. |
 
-**Decisão detalhada:** [Revisão de adoção dos pacotes de referência](ADOPTION-REVIEW-2026-12-11.md).
+**Decisão detalhada:** [Revisão de adoção dos pacotes de referência](../ADOPTION-REVIEW-2026-12-11.md).
 
 **Regra de proveniência:** o registro não reproduz PDFs, imagens, prompts, notebooks ou aulas. Não reutilizar conteúdo integral sem confirmar licença, autoria, direitos e autorização. Tratar métodos como hipóteses até que sejam testados com dados autorizados e critérios definidos.
 
@@ -69,7 +69,7 @@ Registrar arquivo, página/seção ou URL, data de consulta, trecho, licença/te
 | [E-Commerce Brasil / NIQ Ebit — Q3 purchase intent](https://www.ecommercebrasil.com.br/noticias/e-commerce-entra-no-terceiro-trimestre-com-consumo-em-alta) (2026-07-21) | Stated next-quarter purchase intention: Home & Decoration 66.5%, Cosmetics & Perfumery 64.5% in a survey of 1,183 respondents. | Stated intent, not realized purchase or affiliate conversion. |
 | [JoomPulse — Brazil Marketplace Digest, October 2026](https://about.joom.com/api/public/blog-file/joompulse-digest-october-2026/joompulse-brazil-marketplace-digest-outubro-2026.pdf) | Panel estimates Home & Decoration sales at R$3.0bn on Mercado Livre (+7% month over month) and R$3.2bn on Shopee (+18%). | Third-party panel estimate; validate methodology/taxonomy before using as total market size. Not affiliate commission or profitability. |
 
-These sources support continued comparison of Home/Kitchen, Beauty/Personal Care and simple Technology accessories. They do not validate profitability, conversion or the owner's eligibility. See [Niche Research](../experiments/affiliate-pilot-001/NICHE-RESEARCH.md) for the updated interpretation and evidence gaps.
+These sources support continued comparison of Home/Kitchen, Beauty/Personal Care and simple Technology accessories. They do not validate profitability, conversion or the owner's eligibility. See [Niche Research](../../experiments/affiliate-pilot-001/NICHE-RESEARCH.md) for the updated interpretation and evidence gaps.
 
 
 ## Public market evidence refresh — Affiliate Pilot 001 (consulted 2026-12-22)
@@ -83,7 +83,7 @@ These sources support continued comparison of Home/Kitchen, Beauty/Personal Care
 
 Additional Amazon schedule distinction: the 13% Beauty / 8% Home-Kitchen-Electronics standard rates are for eligible external Associates referrals; Amazon separately publishes an on-site commission table (7.5% Beauty, 4.5% Home/Kitchen and many Electronics categories, 3.5% Cellphones/Wireless). These mechanisms are not interchangeable. Official references: [standard schedule](https://associados.amazon.com.br/help/node/topic/GRXPHT8U84RAYDXZ) and [on-site statement](https://associados.amazon.com.br/help/node/topic/G4ARBJC7Z2NK48CA), consulted 2026-12-22.
 
-These observations strengthen Beauty as a serious challenger while retaining Home/Kitchen as a viable low-claim, demonstrable-content hypothesis. They do not settle Issue #6. Keep the weighted scorecard incomplete until native marketplace demand, comparable competitor evidence and owner-account SKU commissions are available. See [Niche Research](../experiments/affiliate-pilot-001/NICHE-RESEARCH.md).
+These observations strengthen Beauty as a serious challenger while retaining Home/Kitchen as a viable low-claim, demonstrable-content hypothesis. They do not settle Issue #6. Keep the weighted scorecard incomplete until native marketplace demand, comparable competitor evidence and owner-account SKU commissions are available. See [Niche Research](../../experiments/affiliate-pilot-001/NICHE-RESEARCH.md).
 
 ## Marketplace evidence refresh — Black Friday / November 2026 (consulted 2026-12-22)
 

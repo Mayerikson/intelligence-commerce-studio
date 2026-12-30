@@ -1,12 +1,12 @@
 # CHECKPOINT — 2026-12-29 BRT — FD-020, integridade histórica
 
-ICS-AFFILIATE-001 temporariamente autorizada pela [AVP #142](https://github.com/Mayerikson/ai-venture-powerhouse/pull/142) até 30/12 00:00 BRT exclusivo, R$0. Correção de vínculo histórico publicação→versão de conteúdo→oferta/link preparada nesta PR; 316 testes focados PASS, CI/merge/aceite ainda pendentes. Não confundir demonstração sintética com operação. Nicho aprovado em 24/12, dez candidatos HOLD, nenhum produto ou canal homologado, nenhuma receita positiva comprovada. O acesso público não confirmou os três ASINs; nenhuma nova coleta foi ativada. Detalhes, evidências, limites e stop em [HANDOFF.md](HANDOFF.md).
+ICS-AFFILIATE-001 temporariamente autorizada pela [AVP #142](https://github.com/Mayerikson/ai-venture-powerhouse/pull/142) até 30/12 00:00 BRT exclusivo, R$0. Correção de vínculo histórico publicação→versão de conteúdo→oferta/link preparada nesta PR; 316 testes focados PASS, CI/merge/aceite ainda pendentes. Não confundir demonstração sintética com operação. Nicho aprovado em 24/12, dez candidatos HOLD, nenhum produto ou canal homologado, nenhuma receita positiva comprovada. O acesso público não confirmou os três ASINs; nenhuma nova coleta foi ativada. Detalhes, evidências, limites e stop em [HANDOFF.md](../../HANDOFF.md).
 
 ---
 
 # CHECKPOINT — 2026-12-24 BRT — C1: resultados comerciais confiáveis
 
-ICS-AFFILIATE-001 retomada pela [AVP #75](https://github.com/Mayerikson/ai-venture-powerhouse/pull/75). Detalhes, limites e próxima ação em [HANDOFF.md](HANDOFF.md). Resultado real importado: nenhum. Receita comprovada: R$ 0. Nicho, produto e canal: não aprovados.
+ICS-AFFILIATE-001 retomada pela [AVP #75](https://github.com/Mayerikson/ai-venture-powerhouse/pull/75). Detalhes, limites e próxima ação em [HANDOFF.md](../../HANDOFF.md). Resultado real importado: nenhum. Receita comprovada: R$ 0. Nicho, produto e canal: não aprovados.
 
 ---
 
@@ -71,7 +71,7 @@ The six WhatsApp entries remain historical demo/test fixtures and are not commer
 - The six historical WhatsApp fixture records and their JSON, original URLs, workbook hash and source-row provenance are preserved unchanged for regression/traceability. They are not active offers, are not awaiting commercial validation, and do not count toward Issue #8's ten-product shortlist.
 - Fresh commercial work starts at Issue #6 (niche comparison and owner approval), then Issue #7 (account/program/channel eligibility), then Issue #8 (new real-product shortlist using the existing Product Scorecard).
 - Public research baseline: home/kitchen/organization remains a provisional operational hypothesis; beauty/personal care is a close challenger; simple technology has higher compatibility/warranty/obsolescence friction. No weighted winner is defensible while actual SKU-level commission, authenticated account eligibility, platform-native demand and comparable competitor evidence are unknown.
-- The four-program public eligibility matrix is documented in `docs/affiliate-program-eligibility-matrix-2026-12-17.md`. Public terms do not prove the operator's account approval or a specific SKU's commissionability. Owner-reported Mercado Livre/Amazon approval must be reconfirmed in their dashboards; Shopee/TikTok remain unverified.
+- The four-program public eligibility matrix is documented in `docs/integracoes/affiliate-program-eligibility-matrix-2026-12-17.md`. Public terms do not prove the operator's account approval or a specific SKU's commissionability. Owner-reported Mercado Livre/Amazon approval must be reconfirmed in their dashboards; Shopee/TikTok remain unverified.
 - Existing Product Intelligence, Market Intelligence, Content Engine, Voice Governance and OpenPost draft-only integration are implemented to their documented boundaries. Do not rebuild them. No live OpenPost deployment, connected social account, public publication, paid commission or production voice generation is proven.
 
 ## Current P0 path
@@ -97,7 +97,7 @@ The six WhatsApp entries remain historical demo/test fixtures and are not commer
 
 ## Verified mainline updates
 - PR #179 merged as `f178fb6f45ac3f9ebdb764284c3fdb99a6770bdf`. It reconciles the root status/handoff with the 2026-12-17 audit and confirms the previously implemented modules and actual P0 path.
-- PR #180 merged as `3ca510e1ba789ffe8c9ce69327f02c66daf209ff`. It adds `docs/affiliate-program-eligibility-matrix-2026-12-17.md`, a source-linked public-policy matrix for Mercado Livre, Amazon, Shopee and TikTok Shop.
+- PR #180 merged as `3ca510e1ba789ffe8c9ce69327f02c66daf209ff`. It adds `docs/integracoes/affiliate-program-eligibility-matrix-2026-12-17.md`, a source-linked public-policy matrix for Mercado Livre, Amazon, Shopee and TikTok Shop.
 - PR #180 is documentation-only under `docs/`; no runtime code, credentials, accounts, provider, billing, hosting or publication changed.
 - The matrix distinguishes Mercado Livre affiliate links from its separate Creator campaigns; records Amazon's published 13% Beauty/Personal Care and 8% Home/Kitchen/common Technology rates, subject to qualified purchases; records Shopee onboarding and terms; and records TikTok Shop Brazil's 1,000-follower creator threshold and identity-verification requirement.
 - Account states are not independently verified: prior owner-reported approval for Mercado Livre and Amazon must be reconfirmed in the authenticated dashboards. Shopee and TikTok attempts remain unresolved. No credentials or account access were used.
@@ -181,7 +181,7 @@ R$ 0 incremental spend. No paid provider, trial conversion, billing change, host
 
 ## Mainline and research
 - Current `main`: `6b43cd51ae2d41aa32ef57ec6bc0b356bc3ed25e`; verified identical to the PR #175 squash merge commit (0 ahead / 0 behind).
-- PR #175 merged: refreshed `experiments/affiliate-pilot-001/NICHE-RESEARCH.md` and `docs/SOURCES-REGISTER.md` with public evidence from TikTok Newsroom, CNDL/SPC Brasil, NIQ Ebit/E-Commerce Brasil and JoomPulse.
+- PR #175 merged: refreshed `experiments/affiliate-pilot-001/NICHE-RESEARCH.md` and `docs/padroes/SOURCES-REGISTER.md` with public evidence from TikTok Newsroom, CNDL/SPC Brasil, NIQ Ebit/E-Commerce Brasil and JoomPulse.
 - Updated research keeps Home/Kitchen/Organization as a provisional first test; Beauty/Personal Care is a close challenger; simple Technology remains viable but carries greater compatibility/warranty/obsolescence verification.
 - No weighted profitability score or validated niche is declared. Affiliate commissions, account eligibility, competitor sample and SKU-level demand remain unverified and require owner dashboards/manual evidence.
 - PR #175 was documentation/research only; no runtime code, product records, account settings or operational state changed. No separate post-merge push workflow was returned for the docs-only merge SHA.
@@ -379,7 +379,7 @@ No scraping, guessed commercial facts, publication, DMs, purchases or financial 
 
 # ICS-AFFILIATE-001 — canonical checkpoint (2026-12-15)
 
-**Authoritative technical inventory:** [docs/validation/MAIN-INVENTORY-2026-12-15.md](docs/validation/MAIN-INVENTORY-2026-12-15.md)  
+**Authoritative technical inventory:** [docs/validation/MAIN-INVENTORY-2026-12-15.md](../validation/MAIN-INVENTORY-2026-12-15.md)  
 **Canonical execution tracker:** [Issue #51](https://github.com/Mayerikson/intelligence-commerce-studio/issues/51)  
 **Current main baseline at inventory:** `bf3683aa346667d4b292d2722e0343d509daab84`  
 **Approved execution window:** 2026-12-16 to 2026-12-30 · **Readiness target:** 2027-01-02 · **Incremental budget:** R$ 0.
@@ -400,24 +400,24 @@ GitHub reconciliation confirms PRs #44, #49, #56, #60, #61, #63, #64, #67, #68 a
 
 ## GATE-HARDENING-001 — checkpoint em 14/12/2026
 
-Branch própria fix/gate-hardening-001 sobre main ad230e6, em worktree exclusivo. Gates centralizados para busca/inferência/cache/manual, 142 testes preservados +19 novos (161), ensaios integrados/browsers offline locais PASS. PR #44 Draft; código be9d8c7. CI Ubuntu/Windows Python 3.12 SUCCESS (homologação completa 49199857856:161/161 em cada plataforma; Studio 49199857905). Sem merge, credenciais ou ativação real; revisão independente pendente. Estado atual: [relatório](docs/validation/GATE-HARDENING-001.md). LIVE01 e revisão independente NOT_RUN. Os registros anteriores abaixo são históricos.
+Branch própria fix/gate-hardening-001 sobre main ad230e6, em worktree exclusivo. Gates centralizados para busca/inferência/cache/manual, 142 testes preservados +19 novos (161), ensaios integrados/browsers offline locais PASS. PR #44 Draft; código be9d8c7. CI Ubuntu/Windows Python 3.12 SUCCESS (homologação completa 49199857856:161/161 em cada plataforma; Studio 49199857905). Sem merge, credenciais ou ativação real; revisão independente pendente. Estado atual: [relatório](../validation/GATE-HARDENING-001.md). LIVE01 e revisão independente NOT_RUN. Os registros anteriores abaixo são históricos.
 
 
 ## Research & Evidence 001 — PR #40 Draft, IN REVIEW
 
-Implementação autorizada sobre #39 4a1b0ef; código validado d663362. Fluxo offline estruturado até aprovação/catálogo, indicadores independentes, evidências/manifestações e regressões preservados. 122/122 testes (94 anteriores +28 novos) em Linux, Windows CI e Windows 10 real; ensaios HTTP novo/anterior, restart/restore e browser novo passaram, com evidências do operador separadas da CI. Ver [matriz](docs/validation/RESEARCH-EVIDENCE-001.md). LIVE01 NÃO EXECUTADO, fontes/contas reais fechadas. Parecer técnico offline PASS, aceite/merge humanos pendentes; sem resultado comercial verificado.
+Implementação autorizada sobre #39 4a1b0ef; código validado d663362. Fluxo offline estruturado até aprovação/catálogo, indicadores independentes, evidências/manifestações e regressões preservados. 122/122 testes (94 anteriores +28 novos) em Linux, Windows CI e Windows 10 real; ensaios HTTP novo/anterior, restart/restore e browser novo passaram, com evidências do operador separadas da CI. Ver [matriz](../validation/RESEARCH-EVIDENCE-001.md). LIVE01 NÃO EXECUTADO, fontes/contas reais fechadas. Parecer técnico offline PASS, aceite/merge humanos pendentes; sem resultado comercial verificado.
 
 
 ## Homologação integrada em 13/12/2026 — PARTIAL / Windows proprietário BLOCKED
 
 PR [#38](https://github.com/Mayerikson/intelligence-commerce-studio/pull/38), Draft, branch audit/mvp-homologacao-2026-12-13, base #37 `43d62bfdea2467b821eeef23fdcacecf7f96f27c`. Código dos ensaios `1b141c36a02028427f29d4415ccd1d9899200ac7`. #35/#36/#37 reconciliadas, abertas e Draft; main preservada. Linux: 85/85 testes sem skips, fluxo HTTP comercial com duas ofertas, runtime simulado em processo separado, reinício/cache/quota, backup/restauração e Chromium passaram. Nova CI cobre também todos os 22 testes legados no Windows, sem exclusões.
 
-O proprietário confirmou ausência de acesso ao Windows 10; instalação, diretório original, NTFS e fluxo nativo não foram verificados. Homologação nativa 0% executada; percentual global de implementação não aferível sem baseline ponderada. [Relatório, matriz, comandos CMD e evidências](docs/validation/MVP-HOMOLOGATION-2026-12-13.md). Artefatos sanitizados com manifesto SHA-256. Mantidos seis módulos, administrador único, parceiras externas, defaults desativados e R$ 0. Correção P1 isolada reutiliza o writer JSONL privado da #27 cdd5441 para os dois erros os.fchmod reproduzidos no Windows CI, com nove testes de segurança adicionais; Linux 94/94 passou, sem skips. Código corrigido 3bfa08e; ensaios finais 3e50d7c2f572a026432267c89949973de7914462. CI integral 49137544049 SUCCESS: 94/94 Ubuntu e 94/94 Windows hospedado, sem skips/ResourceWarnings, integração em ambos PASS. Inspeção independente de DACL usa .NET Framework para evitar falha de autoload de módulo PowerShell. Nenhuma mudança em PR anterior, conta real, publicação ou merge. Próxima ação única: executar o roteiro no Windows 10 do proprietário e registrar o aceite/bloqueios.
+O proprietário confirmou ausência de acesso ao Windows 10; instalação, diretório original, NTFS e fluxo nativo não foram verificados. Homologação nativa 0% executada; percentual global de implementação não aferível sem baseline ponderada. [Relatório, matriz, comandos CMD e evidências](../validation/MVP-HOMOLOGATION-2026-12-13.md). Artefatos sanitizados com manifesto SHA-256. Mantidos seis módulos, administrador único, parceiras externas, defaults desativados e R$ 0. Correção P1 isolada reutiliza o writer JSONL privado da #27 cdd5441 para os dois erros os.fchmod reproduzidos no Windows CI, com nove testes de segurança adicionais; Linux 94/94 passou, sem skips. Código corrigido 3bfa08e; ensaios finais 3e50d7c2f572a026432267c89949973de7914462. CI integral 49137544049 SUCCESS: 94/94 Ubuntu e 94/94 Windows hospedado, sem skips/ResourceWarnings, integração em ambos PASS. Inspeção independente de DACL usa .NET Framework para evitar falha de autoload de módulo PowerShell. Nenhuma mudança em PR anterior, conta real, publicação ou merge. Próxima ação única: executar o roteiro no Windows 10 do proprietário e registrar o aceite/bloqueios.
 
 
 ## Implementação autorizada em 13/12/2026 — IN REVIEW
 
-Base main 40f149e0e71c4e31e3a121b1d8a1e91f8721109f. Branch `feat/market-intelligence-pilot-001`, refs #6–#10/#12/#13. Painel local, SQLite separado, catálogo/evidências, score comercial com cobertura, revisão de links, conteúdos, campanhas, exportação e resultados reportados implementados. Reuso do núcleo e adaptador OpenPost. Manual-first funcional, sem novas dependências de runtime. Pesquisa e geração externas são contratos configuráveis não homologados ao vivo. Não há três ofertas reais aprovadas nem links reais validados. Homologação Windows do proprietário e aceite pendentes. [Evidências e matriz](docs/validation/STUDIO-2026-12-13.md).
+Base main 40f149e0e71c4e31e3a121b1d8a1e91f8721109f. Branch `feat/market-intelligence-pilot-001`, refs #6–#10/#12/#13. Painel local, SQLite separado, catálogo/evidências, score comercial com cobertura, revisão de links, conteúdos, campanhas, exportação e resultados reportados implementados. Reuso do núcleo e adaptador OpenPost. Manual-first funcional, sem novas dependências de runtime. Pesquisa e geração externas são contratos configuráveis não homologados ao vivo. Não há três ofertas reais aprovadas nem links reais validados. Homologação Windows do proprietário e aceite pendentes. [Evidências e matriz](../validation/STUDIO-2026-12-13.md).
 
 O novo pedido define operação local privada, substituindo a exigência anterior de implantação remota para este recorte. Preservam-se os registros de cloud/OpenPost como histórico e backlog. A conta local do sistema operacional é a fronteira do administrador único. Parceiras não recebem credenciais. MVP comercial continua NOT_READY e nenhuma PR anterior foi integrada.
 
@@ -476,7 +476,7 @@ Planning estimate at approximately 12 hours/week with AI-assisted development:
 
 ## Commercial status
 
-No profitability has been demonstrated. Use actual paid/approved commissions, cancellations, taxes, direct costs and owner time. The project is not to be described as profitable until the economic viability gates in [MVP-001-SCOPE.md](docs/MVP-001-SCOPE.md) are met.
+No profitability has been demonstrated. Use actual paid/approved commissions, cancellations, taxes, direct costs and owner time. The project is not to be described as profitable until the economic viability gates in [MVP-001-SCOPE.md](../MVP-001-SCOPE.md) are met.
 
 The official December 2027 gross monthly revenue target remains pending owner confirmation: the portfolio documents contain R$ 3,500 and R$ 5,000. Neither amount should be used as the official KPI until the conflict is resolved.
 

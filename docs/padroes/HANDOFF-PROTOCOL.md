@@ -7,7 +7,6 @@ At every meaningful milestone, before ending a work session, or before transferr
 ## Required companion updates
 
 When project scope, architecture, status, priority, budget, deployment state or acceptance criteria change, update the relevant source-of-truth files in the same PR:
-- PROJECT-STATUS.md
 - docs/MVP-001-SCOPE.md
 - docs/ROADMAP.md
 - backlog/BACKLOG.md
@@ -32,7 +31,7 @@ When project scope, architecture, status, priority, budget, deployment state or 
 
 ## Instructions for a receiving AI
 
-1. Read README, PROJECT-STATUS, HANDOFF, MVP scope and governance/security docs first.
+1. Read README, HANDOFF, MVP scope and governance/security docs first.
 2. Fetch current GitHub main, open PRs and open issues; do not assume this handoff is newer than repository state.
 3. Reconcile differences and report stale/conflicting information before editing.
 4. Preserve owner decisions; do not broaden scope without explicit approval.

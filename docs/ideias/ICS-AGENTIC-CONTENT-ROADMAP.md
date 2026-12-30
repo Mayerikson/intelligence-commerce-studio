@@ -159,9 +159,9 @@ Complementa:
 - `docs/PRODUCT-VISION.md`
 - `docs/PRODUCT-REQUIREMENTS.md`
 - `docs/ARCHITECTURE.md`
-- `docs/AI-GOVERNANCE.md`
-- `docs/OBSERVABILITY-STANDARD.md`
-- `docs/EVALUATION-STANDARD.md`
+- `docs/padroes/AI-GOVERNANCE.md`
+- `docs/padroes/OBSERVABILITY-STANDARD.md`
+- `docs/padroes/EVALUATION-STANDARD.md`
 - `docs/ROADMAP.md`
 - `backlog/BACKLOG.md`
 

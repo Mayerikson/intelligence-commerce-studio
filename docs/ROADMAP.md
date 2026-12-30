@@ -192,7 +192,7 @@ REVIEW → DONE: testes/evals, segurança, observabilidade e homologação concl
 SaaS público, multi-tenancy completo e billing; publicação autônoma; compra automática e mídia paga autônoma; clone de pessoa sem consentimento/direitos; editor proprietário completo; rede de agentes sem necessidade comprovada.
 
 ## Extensão proposta — Agentic Content & Commerce Roadmap
-Documento complementar: [ICS-AGENTIC-CONTENT-ROADMAP.md](ICS-AGENTIC-CONTENT-ROADMAP.md).
+Documento complementar: [ICS-AGENTIC-CONTENT-ROADMAP.md](ideias/ICS-AGENTIC-CONTENT-ROADMAP.md).
 
 - **P0:** contratos de Market Opportunity Brief, Product Scorecard e Content Brief; rubrica GPEC; proveniência e limites.
 - **P1:** primeiro workflow interno assistido, com evidências, cálculos determinísticos e revisão humana.
@@ -213,13 +213,13 @@ A extensão complementa as fases oficiais sem antecipar distribuição, operaç�
 - [ ] Exigir trade-off explícito para cada nova tarefa que entre em execução.
 - [ ] Revisar mensalmente o progresso para a meta atribuída de receita bruta mensal em dezembro de 2027; o valor oficial está pendente de confirmação do proprietário, pois os documentos divergem entre R$ 3.500 e R$ 5.000.
 
-Contrato comum: [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). Compromissos específicos: [Portfolio Execution Commitments 2027](PORTFOLIO-EXECUTION-COMMITMENTS-2027.md).
+Contrato comum: [Portfolio Execution Control (PIA)](https://github.com/Mayerikson/Portfolio-Intelligence-Agent/blob/main/docs/PORTFOLIO-EXECUTION-CONTROL.md). Compromissos específicos: [Portfolio Execution Commitments 2027](ideias/PORTFOLIO-EXECUTION-COMMITMENTS-2027.md).
 
 **Gate de execução:** READY exige hipótese, público, escopo, evidência, orçamento, dependências e critério de aceite; progresso comercial é medido por evidência de cliente e resultado econômico, não por volume de código.
 
 ## Distribution & Commerce — OpenPost evaluation record
 
-OpenPost adoption is approved for the bounded ICS MVP 001 as a separate service, conditional on free cloud capacity, license/security review and verification of the exact social-channel capability. It does not authorize autonomous publishing or paid infrastructure. See [OPENPOST-ADOPTION-DECISION.md](OPENPOST-ADOPTION-DECISION.md).
+OpenPost adoption is approved for the bounded ICS MVP 001 as a separate service, conditional on free cloud capacity, license/security review and verification of the exact social-channel capability. It does not authorize autonomous publishing or paid infrastructure. See [OPENPOST-ADOPTION-DECISION.md](integracoes/OPENPOST-ADOPTION-DECISION.md).
 
 
 ## Experimento comercial interno — ICS Affiliate Pilot 001 (2026-12-10)
