@@ -5,6 +5,8 @@
 - Preserve production base image default and all runtime/security checks. Parameterize the base source and select the upstream official Docker Hub Python 3.12 slim image only in the existing container CI. No extra external commercial service or cost; no test/check disabled, no deployment. Tags remain floating, not digest-equivalence proof. New exact-head CI required.
 - Next single action: finish the existing PR #228 checks and merge only on green, under the Founder’s explicit authorization. Portable prompt: “Concluir a PR #228 do ICS no head exato, verificar todos os checks aplicáveis e registrar o merge autorizado; não publicar ou implantar.” Prompt is not authorization.
 
+- Follow-up on e9aa44e04b34bd6d81a5b1f25d3fa5cfd246b032: container build and both fail-closed smoke checks PASS (52648731556); pilot PASS (52648731414). PostgreSQL service setup failed before checkout/tests after three ECR pulls (52648731496, Data limit exceeded). Change only its CI service image to the same upstream official PostgreSQL 16 Alpine tag on Docker Hub; preserve health check, DSN, all test commands and production config. New exact-head checks required.
+
 # CHECKPOINT — 2026-12-29 BRT — FD-020: vínculo histórico da publicação
 
 **Entrega:** ICS-AFFILIATE-001, IN-SCOPE, R$0; GPT somente ICS, Claude somente Biblr. [AVP #142](https://github.com/Mayerikson/ai-venture-powerhouse/pull/142) integrada em `5c9ad4cd56a42b82758d0d51dbe013bc994f771f`, CI do head 52642860680 e CI integrado 52642977149 SUCCESS. Janela FD-020 até 30/12 00:00 BRT exclusive; não autoriza merge, nova alocação, operação externa, deploy ou extensão automática. Biblr e PIA não alterados. Base ICS `b39a86f9b3e23e8f20a803a836bbb89a66909edf` (#227 CAPTURE-ONLY).
