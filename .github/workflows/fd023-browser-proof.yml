@@ -1,0 +1,51 @@
+name: FD-023 isolated Owner Workspace browser proof
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tests/browser/fd023_owner_workspace.py"
+      - ".github/workflows/fd023-browser-proof.yml"
+permissions:
+  contents: read
+jobs:
+  synthetic-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ics_fd023
+          POSTGRES_PASSWORD: ics_fd023_ephemeral_fixture
+          POSTGRES_DB: ics_fd023
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ics_fd023 -d ics_fd023"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing cloud package and browser test dependencies
+        run: |
+          python -m pip install --disable-pip-version-check -e ".[cloud]" "playwright>=1.50,<2"
+          python -m playwright install --with-deps chromium
+      - name: Execute one isolated browser and PostgreSQL proof
+        env:
+          PYTHONPATH: src:tests/python
+          ICS_FD023_TEST_DSN: postgresql://ics_fd023:ics_fd023_ephemeral_fixture@127.0.0.1:5432/ics_fd023
+        run: python tests/browser/fd023_owner_workspace.py
+      - name: Publish sanitized synthetic test evidence
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fd023-synthetic-browser-evidence
+          path: fd023-evidence/
+          retention-days: 1
+          if-no-files-found: error
