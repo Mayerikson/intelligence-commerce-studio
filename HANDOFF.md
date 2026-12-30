@@ -1,6 +1,6 @@
 # Situação do ICS
 
-**Atualizado em 30/12/2026.** Congelado pelo Founder ([AVP, FD-029](https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/AGORA.md)). O histórico está em [docs/historico/](docs/historico/HANDOFF-ate-2026-12-30.md).
+**Atualizado em 30/12/2026.** Congelado pelo Founder ([AVP, FD-030](https://github.com/Mayerikson/ai-venture-powerhouse/blob/main/portfolio/AGORA.md)). O histórico está em [docs/historico/](docs/historico/HANDOFF-ate-2026-12-30.md).
 
 | Parte | Situação |
 |---|---|

@@ -10,7 +10,7 @@ Before changing state or priority, also read the AVP [Focus Lock](https://github
 
 ## Current portfolio constraint
 
-ICS is frozen (AVP FD-029): no new functions, hosting, integrations or real commercial operation. Only organization and security fixes are allowed. The AVP decides when this changes; older plans in this repository do not reactivate it.
+ICS is frozen (AVP FD-030): no new functions, hosting, integrations or real commercial operation. Only organization and security fixes are allowed. The AVP decides when this changes; older plans in this repository do not reactivate it.
 
 If ICS is resumed, the approved operating model still holds: agents do the routine research, evaluation and preparation, and the owner sets objectives and limits and approves. Do not turn routine analysis into manual work for the owner; if an official data source is missing, say so before building.
 
